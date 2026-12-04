@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz do Milhão · Live</title>
+<style>
+:root{--bg:#0a1240;--card:#16226b;--line:#f5c542;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d2d9a,var(--bg));color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:24px 18px}
+h1{color:var(--line);font-size:28px;margin:8px 0}
+p{opacity:.9;line-height:1.45}
+label{display:block;margin:20px 0 6px;font-weight:700}
+input{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:10px;border:0;color:#111}
+button{width:100%;margin-top:14px;font:inherit;font-size:18px;font-weight:700;padding:15px;border:0;border-radius:10px;background:var(--line);color:#111}
+ol{padding-left:20px;line-height:1.6;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 14px 14px 36px;margin-top:24px}
+.err{color:#ff8a80;min-height:22px;margin-top:8px}
+.note{font-size:13px;opacity:.75;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+ <h1>💰 Quiz do Milhão</h1>
+ <p>Seus espectadores jogam pelo chat da live do TikTok. Funciona direto do celular.</p>
+ <label for="u">Seu @ do TikTok</label>
+ <input id="u" placeholder="@seuusuario" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+ <div class="err" id="err"></div>
+ <button id="go">Abrir o jogo</button>
+ <ol>
+  <li>Digite seu @, toque em <b>Abrir o jogo</b> e depois <b>toque na tela</b> para ativar a voz do apresentador.</li>
+  <li>Sem fechar esta aba, abra o TikTok e vá em <b>+ → LIVE</b>. Escolha o modo de <b>jogo / compartilhar tela</b> e toque em <b>Go LIVE</b>.</li>
+  <li>Volte para o navegador. O jogo começa sozinho quando a live conectar.</li>
+  <li>Os espectadores votam com <b>A, B, C ou D</b> no chat. Presente = +10 segundos.</li>
+ </ol>
+ <p class="note">Dica: ative o modo Não Perturbe antes. O compartilhamento de tela mostra tudo o que aparecer no celular.</p>
+</main>
+<script>
+const u=document.getElementById("u"),err=document.getElementById("err");
+try{u.value=localStorage.getItem("quiz_user")||"";}catch(_){}
+document.getElementById("go").onclick=()=>{
+  const name=u.value.trim().replace(/^@/,"").toLowerCase();
+  if(!/^[a-z0-9_.]{2,24}$/.test(name)){err.textContent="Digite um @ válido, sem espaços.";return;}
+  try{localStorage.setItem("quiz_user",name);}catch(_){}
+  location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";
+};
+</script>
+</body>
+</html>

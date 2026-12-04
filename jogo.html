@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz do Milhão · Live</title>
+<style>
+:root{--bg:#0a1240;--bg2:#16226b;--card:#1b2a8a;--line:#f5c542;--txt:#fff;--ok:#1fa54a;--bad:#d32f2f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% 0,var(--bg2),var(--bg));color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:12px;display:grid;gap:12px;grid-template-columns:1fr 150px}
+@media(max-width:640px){.wrap{grid-template-columns:1fr}.ladder{display:none}}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--line);gap:8px}
+.timer{font-size:28px;min-width:48px;text-align:center;border:3px solid var(--line);border-radius:50%;width:56px;height:56px;display:grid;place-items:center}
+.q{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:18px;font-size:clamp(18px,3.4vw,26px);text-align:center;margin:10px 0;min-height:90px;display:grid;place-items:center}
+.opts{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+@media(max-width:640px){.opts{grid-template-columns:1fr}}
+.o{position:relative;overflow:hidden;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:12px 16px;font-size:clamp(15px,2.6vw,20px);display:flex;gap:10px;align-items:center}
+.o b{color:var(--line)}
+.o .fill{position:absolute;inset:0 auto 0 0;width:0;background:rgba(245,197,66,.28);transition:width .4s}
+.o span,.o b{position:relative}
+.o .pct{margin-left:auto}
+.o.ok{background:var(--ok)}.o.bad{background:var(--bad)}
+.ladder{background:rgba(0,0,0,.25);border-radius:12px;padding:8px;font-size:13px;align-self:start}
+.ladder div{padding:3px 8px;border-radius:6px;display:flex;justify-content:space-between}
+.ladder .cur{background:var(--line);color:#111;font-weight:700}
+.ladder .safe{color:var(--line)}
+.ladder .done{opacity:.45}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button,input{font:inherit;border-radius:8px;border:0;padding:9px 14px}
+button{background:var(--line);color:#111;font-weight:700;cursor:pointer}
+button.alt{background:#2a3aa8;color:#fff}
+input{background:#fff;color:#111;flex:1;min-width:150px}
+.msg{text-align:center;margin-top:8px;min-height:24px;font-weight:700}
+.small{font-size:12px;opacity:.8}
+body.clean .bar,body.clean .small{display:none}
+body.clean .wrap{padding:16px 12px}
+body.clean .q{font-size:clamp(22px,6vw,34px);min-height:150px}
+body.clean .o{font-size:clamp(18px,5vw,26px);padding:16px 18px}
+body.clean .msg{font-size:18px}
+body.clean .top{font-size:20px}
+#unlock{position:fixed;inset:0;background:rgba(10,18,64,.97);display:grid;place-items:center;text-align:center;font-size:24px;font-weight:700;padding:24px;z-index:9;color:var(--line);line-height:1.5}
+#unlock[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="unlock" hidden><div>🔊<br>Toque na tela para ativar a voz do apresentador</div></div>
+<div class="wrap">
+ <main>
+  <div class="top"><div id="prize">R$ 1.000</div><div class="timer" id="timer">–</div><div id="voters">0 votos</div></div>
+  <div class="q" id="q">Clique em Iniciar para começar!</div>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg">No chat, digite A, B, C ou D para votar. Presente = +10s!</div>
+  <div class="bar">
+   <button id="start">Iniciar</button>
+   <button class="alt" id="sim">Simular chat</button>
+   <button class="alt" id="vz">🔊 Voz: ligada</button>
+  </div>
+  <div class="bar">
+   <input id="ws" value="ws://localhost:8080" aria-label="Endereço do WebSocket">
+   <button class="alt" id="conn">Conectar backend</button>
+  </div>
+  <div class="small">Eventos aceitos: {"type":"chat","user":"ana","comment":"B"} e {"type":"gift","user":"ana"}</div>
+ </main>
+ <aside class="ladder" id="ladder"></aside>
+</div>
+<script>
+const BASE=[
+{q:"Qual é a capital do Brasil?",o:["São Paulo","Rio de Janeiro","Brasília","Salvador"],a:2},
+{q:"Qual é o maior bioma brasileiro?",o:["Cerrado","Amazônia","Mata Atlântica","Pampa"],a:1},
+{q:"Quem escreveu o romance “Dom Casmurro”?",o:["José de Alencar","Machado de Assis","Graciliano Ramos","Jorge Amado"],a:1},
+{q:"Em que ano o Brasil conquistou o pentacampeonato mundial de futebol?",o:["1994","1998","2002","2006"],a:2},
+{q:"Qual rio é conhecido como “Velho Chico”?",o:["Rio Tietê","Rio Paraná","Rio Madeira","Rio São Francisco"],a:3},
+{q:"Quem proclamou a Independência do Brasil em 1822?",o:["Dom João VI","Dom Pedro I","Dom Pedro II","Tiradentes"],a:1},
+{q:"Qual prato baiano é feito de massa de feijão-fradinho frita no dendê?",o:["Moqueca","Vatapá","Acarajé","Caruru"],a:2},
+{q:"Quem pintou o quadro “Abaporu”?",o:["Candido Portinari","Tarsila do Amaral","Di Cavalcanti","Anita Malfatti"],a:1},
+{q:"Em que ano foi lançado o Plano Real?",o:["1986","1990","1994","1999"],a:2},
+{q:"Qual foi a primeira capital do Brasil?",o:["Rio de Janeiro","Salvador","Olinda","São Vicente"],a:1},
+{q:"Quem escreveu “Grande Sertão: Veredas”?",o:["Guimarães Rosa","Clarice Lispector","Rachel de Queiroz","Carlos Drummond de Andrade"],a:0},
+{q:"Qual é o ponto mais alto do Brasil?",o:["Pico da Bandeira","Monte Roraima","Pico da Neblina","Pico das Agulhas Negras"],a:2},
+{q:"Qual presidente inaugurou Brasília, em 1960?",o:["Getúlio Vargas","Juscelino Kubitschek","Jânio Quadros","Eurico Gaspar Dutra"],a:1},
+{q:"Em que ano foi assinada a Lei Áurea?",o:["1822","1871","1888","1889"],a:2},
+{q:"Quem foi o primeiro presidente eleito pelo voto direto após a ditadura militar?",o:["José Sarney","Tancredo Neves","Fernando Collor","Itamar Franco"],a:2}
+];
+BASE.forEach((x,k)=>x.t=Math.floor(k/5));
+const MORE=[
+{t:0,q:"Qual é a maior cidade do Brasil em população?",o:["Rio de Janeiro","São Paulo","Brasília","Belo Horizonte"],a:1},
+{t:0,q:"Qual festa é famosa pelos desfiles de escolas de samba?",o:["Festa Junina","Carnaval","Círio de Nazaré","Natal"],a:1},
+{t:0,q:"Qual é a língua oficial do Brasil?",o:["Português","Espanhol","Tupi","Inglês"],a:0},
+{t:0,q:"Quantos estados tem o Brasil, sem contar o Distrito Federal?",o:["24","26","27","25"],a:1},
+{t:0,q:"Qual destes países faz fronteira com o Brasil?",o:["Chile","Equador","Argentina","México"],a:2},
+{t:0,q:"Quem é conhecido como “Rei do Futebol”?",o:["Garrincha","Pelé","Zico","Ronaldo"],a:1},
+{t:0,q:"Qual bebida brasileira leva cachaça, limão e açúcar?",o:["Caipirinha","Mojito","Margarita","Piña colada"],a:0},
+{t:0,q:"Qual é a cor da camisa tradicional da seleção brasileira?",o:["Azul","Verde","Amarela","Branca"],a:2},
+{t:0,q:"Qual cidade abriga o Cristo Redentor?",o:["São Paulo","Rio de Janeiro","Salvador","Recife"],a:1},
+{t:0,q:"Em qual região do Brasil fica o estado do Amazonas?",o:["Nordeste","Norte","Sul","Centro-Oeste"],a:1},
+{t:1,q:"Qual animal aparece na nota de R$ 200?",o:["Onça-pintada","Lobo-guará","Garoupa","Arara-vermelha"],a:1},
+{t:1,q:"Quem criou o Sítio do Picapau Amarelo?",o:["Ziraldo","Monteiro Lobato","Ruth Rocha","Vinicius de Moraes"],a:1},
+{t:1,q:"Qual cidade abriga as famosas Cataratas do Iguaçu?",o:["Curitiba","Foz do Iguaçu","Florianópolis","Campo Grande"],a:1},
+{t:1,q:"Qual ritmo ficou famoso nos anos 1950 com João Gilberto?",o:["Forró","Bossa Nova","Axé","Frevo"],a:1},
+{t:1,q:"Qual piloto brasileiro foi campeão mundial de F1 em 1988, 1990 e 1991?",o:["Nelson Piquet","Emerson Fittipaldi","Ayrton Senna","Felipe Massa"],a:2},
+{t:1,q:"Qual é a capital de Minas Gerais?",o:["Uberlândia","Ouro Preto","Belo Horizonte","Juiz de Fora"],a:2},
+{t:1,q:"Qual movimento de 1789 teve Tiradentes como mártir?",o:["Cabanagem","Inconfidência Mineira","Guerra de Canudos","Farroupilha"],a:1},
+{t:1,q:"Quem foi a primeira mulher eleita presidente do Brasil?",o:["Marina Silva","Dilma Rousseff","Benedita da Silva","Luiza Erundina"],a:1},
+{t:1,q:"Qual é o maior estado do Brasil em área?",o:["Pará","Amazonas","Mato Grosso","Minas Gerais"],a:1},
+{t:1,q:"Qual cantora ficou conhecida como “Pequena Notável”?",o:["Elis Regina","Carmen Miranda","Clara Nunes","Gal Costa"],a:1},
+{t:2,q:"Qual guerra, de 1864 a 1870, opôs Brasil, Argentina e Uruguai ao Paraguai?",o:["Guerra do Contestado","Guerra do Paraguai","Guerra de Canudos","Guerra dos Farrapos"],a:1},
+{t:2,q:"Quem escreveu “Vidas Secas”?",o:["Rachel de Queiroz","José Lins do Rego","Graciliano Ramos","Jorge Amado"],a:2},
+{t:2,q:"Em que ano o Brasil venceu sua primeira Copa do Mundo?",o:["1950","1954","1958","1962"],a:2},
+{t:2,q:"Qual arquiteto projetou os principais prédios de Brasília?",o:["Burle Marx","Oscar Niemeyer","Paulo Mendes da Rocha","Vilanova Artigas"],a:1},
+{t:2,q:"Qual tratado de 1494 dividiu terras entre Portugal e Espanha?",o:["Tratado de Madri","Tratado de Tordesilhas","Tratado de Utrecht","Tratado de Versalhes"],a:1},
+{t:2,q:"Quem compôs “Aquarela do Brasil”?",o:["Noel Rosa","Ary Barroso","Dorival Caymmi","Pixinguinha"],a:1},
+{t:2,q:"Qual é o estado brasileiro com a menor área territorial?",o:["Alagoas","Sergipe","Espírito Santo","Rio Grande do Norte"],a:1},
+{t:2,q:"Qual presidente criou a CLT, em 1943?",o:["Juscelino Kubitschek","Getúlio Vargas","Eurico Gaspar Dutra","João Goulart"],a:1},
+{t:2,q:"Quem escreveu “A Hora da Estrela”?",o:["Cecília Meireles","Clarice Lispector","Lygia Fagundes Telles","Hilda Hilst"],a:1},
+{t:2,q:"Qual cidade foi sede da corte portuguesa a partir de 1808?",o:["Salvador","Rio de Janeiro","Recife","São Paulo"],a:1}
+];
+const ALL=BASE.concat(MORE);
+let Q=[];
+function build(){
+  Q=[];
+  for(let tier=0;tier<3;tier++){
+    const pool=ALL.filter(x=>x.t===tier).sort(()=>Math.random()-.5).slice(0,5);
+    pool.forEach(x=>{
+      const ix=[0,1,2,3].sort(()=>Math.random()-.5);
+      Q.push({q:x.q,o:ix.map(k=>x.o[k]),a:ix.indexOf(x.a)});
+    });
+  }
+}
+const L=[1000,2000,3000,4000,5000,10000,20000,30000,40000,50000,100000,200000,300000,500000,1000000];
+const SAFE=[4,9];
+const $=id=>document.getElementById(id);
+const fmt=n=>"R$ "+n.toLocaleString("pt-BR");
+let i=0,votes={},phase="idle",t=0,timer=null;
+
+function drawLadder(){
+  $("ladder").innerHTML=L.map((v,k)=>k).reverse().map(k=>`<div class="${k===i&&phase!=="idle"?"cur":""} ${SAFE.includes(k)?"safe":""} ${k<i?"done":""}"><span>${k+1}</span><span>${fmt(L[k])}</span></div>`).join("");
+}
+function counts(){
+  const c=[0,0,0,0];Object.values(votes).forEach(v=>c[v]++);
+  return c;
+}
+function drawOpts(reveal,win){
+  const c=counts(),tot=c.reduce((a,b)=>a+b,0)||1,cq=Q[i];
+  $("opts").innerHTML=cq.o.map((txt,k)=>{
+    let cls="o";
+    if(reveal){if(k===cq.a)cls+=" ok";else if(k===win)cls+=" bad";}
+    const p=Math.round(c[k]/tot*100);
+    return `<div class="${cls}"><div class="fill" style="width:${p}%"></div><b>${"ABCD"[k]}:</b><span>${txt}</span><span class="pct">${p}%</span></div>`;
+  }).join("");
+  $("voters").textContent=Object.keys(votes).length+" votos";
+}
+let voiceOn=new URLSearchParams(location.search).get("voice")!=="0",askId=0,lastGift=0;
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const spk=n=>n>=1e6?"um milhão de reais":n===1000?"mil reais":(n/1000)+" mil reais";
+// fala o texto e chama cb UMA vez ao terminar (ou por tempo, se a voz falhar)
+function say(text,cb,silentMs){
+  let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
+  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR";u.rate=1.08;u.pitch=1.1;
+    const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+    if(v)u.voice=v;
+    u.onend=fin;u.onerror=fin;
+    speechSynthesis.speak(u);
+  }catch(_){}
+}
+function ask(){
+  const my=++askId,cq=Q[i];
+  votes={};phase="reading";t=20;
+  $("q").textContent=cq.q;
+  $("prize").textContent="Vale "+fmt(L[i]);
+  $("msg").textContent="🎙️ Ouçam a pergunta...";
+  $("timer").textContent="–";
+  drawOpts();drawLadder();
+  clearInterval(timer);
+  const intro=i===0?R(["Olá, pessoal! Bem-vindos ao Quiz do Milhão! Hoje o chat inteiro joga junto! ","Chegou a hora! Quiz do Milhão, valendo um milhão de reais! Vocês estão prontos? "]):"";
+  const hook=i===Q.length-1?"Atenção, atenção! Esta é a pergunta do milhão! Respirem fundo! ":i>=10?R(["Agora a coisa ficou séria! ","Essa é das difíceis! ","Segura o coração! "]):i>=5?R(["Subiu o nível! ","Vamos lá, valendo mais! ","Hora de esquentar! "]):i>0?R(["Vamos lá! ","Próxima! ","Bora! "]):"";
+  const cta=R(["Podem votar!","Mandem a letra no chat!","Valendo! Votem agora!"]);
+  const txt=intro+hook+"Pergunta "+(i+1)+", valendo "+spk(L[i])+". "+cq.q+" "+cq.o.map((o,k)=>"Alternativa "+"ABCD"[k]+": "+o+".").join(" ")+" "+cta;
+  say(txt,()=>{
+    if(my!==askId)return;
+    phase="vote";$("msg").textContent="Digite A, B, C ou D no chat!";$("timer").textContent=t;
+    timer=setInterval(()=>{t--;$("timer").textContent=t;if(t===5&&phase==="vote")say(R(["Faltam cinco segundos! Corre, chat!","Tá acabando o tempo! Votem!","Cinco segundos! Última chance!"]));if(t<=0)reveal();},1000);
+  },300);
+}
+function reveal(){
+  clearInterval(timer);
+  const c=counts(),max=Math.max(...c),tot=c.reduce((a,b)=>a+b,0);
+  if(max===0){
+    t=10;$("msg").textContent="Ninguém votou! +10s";
+    say(R(["Ninguém votou? Acorda, chat! Mais dez segundos!","Cadê vocês? Mais dez segundos! Votem!"]));
+    timer=setInterval(()=>{t--;$("timer").textContent=t;if(t<=0)reveal();},1000);return;
+  }
+  const tops=c.map((v,k)=>v===max?k:-1).filter(k=>k>=0);
+  const win=tops[Math.floor(Math.random()*tops.length)];
+  const cq=Q[i],my=askId,pct=Math.round(c[win]/tot*100),ok=win===cq.a,L1="ABCD"[win];
+  phase="reveal";drawOpts(false);
+  $("msg").textContent="🥁 O chat escolheu a alternativa "+L1+"...";
+  const close=pct<45?R(["Foi apertado! ","Votação dividida! "]):pct>=80?R(["Quase unânime! ","O chat está confiante! "]):"";
+  say(close+"O chat escolheu a alternativa "+L1+", com "+pct+" por cento dos votos. "+R(["Será que acertou?","Vamos ver se está certo...","E a resposta é..."]),()=>{
+    if(my!==askId)return;
+    setTimeout(()=>{
+      if(my!==askId)return;
+      drawOpts(true,win);
+      if(ok){
+        if(i===Q.length-1){
+          $("msg").textContent="🏆 UM MILHÃO! O chat ganhou "+fmt(L[i])+"!";phase="idle";$("start").textContent="Jogar de novo";
+          say(R(["É isso mesmo! Parabéns, pessoal! Vocês ganharam um milhão de reais! Que partida!","Acertaram! Um milhão de reais! O chat é fera!"]),()=>{if(my===askId)ended();},3500);return;
+        }
+        $("msg").textContent="✅ Certa resposta! Próxima...";
+        const mile=i===4?"Primeira garantia! Cinco mil reais no bolso! ":i===9?"Segunda garantia! Cinquenta mil reais no bolso! ":"";
+        say(R(["Acertou!","Isso aí!","Mandaram bem!","Resposta certa!"])+" "+mile+"Vocês já têm "+spk(L[i])+". "+R(["Bora pra próxima!","Vamos continuar!","Será que vai até o milhão?"]),()=>{if(my===askId){i++;ask();}},3500);
+      }else{
+        let safe=0;SAFE.forEach(k=>{if(i>k)safe=L[k];});
+        $("msg").textContent="❌ Errou! O chat leva "+fmt(safe);
+        phase="idle";$("start").textContent="Jogar de novo";
+        say(R(["Ahh, não foi dessa vez!","Ihh, errou!","Que pena, resposta errada!"])+" A correta era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". "+(safe?"O chat leva "+spk(safe)+". ":"O chat não leva nada desta vez. ")+R(["Nova rodada já já! Fiquem ligados!","Mas calma, já vai começar outra rodada!"]),()=>{if(my===askId)ended();},3500);
+      }
+    },1200);
+  },1500);
+}
+function handle(e){
+  if(phase!=="vote")return;
+  if(e.type==="chat"){
+    const m=String(e.comment||"").trim().toUpperCase().replace(/^!/,"");
+    if(/^[A-D]$/.test(m)){votes[e.user]="ABCD".indexOf(m);drawOpts();}
+  }else if(e.type==="gift"){t+=10;$("timer").textContent=t;$("msg").textContent="🎁 "+(e.user||"alguém")+" deu +10s!";if(Date.now()-lastGift>10000){lastGift=Date.now();say(R(["Obrigado pelo presente! Mais dez segundos!","Presentão! Valeu! Mais dez segundos!"]));}}
+}
+window.handleTikTokEvent=handle;
+$("start").onclick=()=>{askId++;try{speechSynthesis.cancel();}catch(_){}build();i=0;$("start").textContent="Reiniciar";ask();};
+$("sim").onclick=()=>{
+  if(phase==="idle")return;
+  for(let n=0;n<25;n++){
+    const right=Math.random()<.6;
+    handle({type:"chat",user:"fake"+Math.floor(Math.random()*1e5),comment:"ABCD"[right?Q[i].a:Math.floor(Math.random()*4)]});
+  }
+};
+$("conn").onclick=()=>{
+  try{
+    const w=new WebSocket($("ws").value);
+    w.onopen=()=>{$("msg").textContent="Backend conectado ✅";};
+    w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status"){if(phase==="idle")$("msg").textContent=m.state==="connected"?(P.get("auto")?"Live conectada ✅ Começando...":"Live conectada ✅ Clique em Iniciar"):m.state==="error"?"⚠️ Aguardando a live começar...":"Conectando à live...";if(m.state==="connected"){gotConn=true;tryAuto();}}else handle(m);}catch(_){}};
+    w.onerror=()=>{$("msg").textContent="Não consegui conectar ao backend.";};
+  }catch(_){$("msg").textContent="Endereço inválido.";}
+};
+const P=new URLSearchParams(location.search),room=P.get("room");
+if(room){
+  const proto=location.protocol==="https:"?"wss":"ws";
+  $("ws").value=proto+"://"+location.host+"/?room="+encodeURIComponent(room);
+  $("conn").click();
+}
+if(P.get("clean"))document.body.classList.add("clean");
+let unlocked=false,gotConn=false;
+const needUnlock=()=>voiceOn&&P.get("clean")&&("speechSynthesis" in window);
+function tryAuto(){if(!P.get("auto")||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(()=>$("start").click(),3000);}
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
+if(needUnlock())$("unlock").hidden=false;
+function ended(){if(P.get("auto"))setTimeout(()=>$("start").click(),10000);}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+if(!room)$("msg").textContent="Use /?room=seu_usuario ou abra pela página inicial";
+drawLadder();
+</script>
+</body>
+</html>
