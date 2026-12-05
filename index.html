@@ -96,7 +96,8 @@ nav button.on{color:var(--ora)}
   <div class="chips" id="chips">
    <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">4</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
-   <button class="chip" data-c="soon">⏳ Em breve <b id="n-soon">3</b></button>
+   <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
+   <button class="chip" data-c="soon">⏳ Em breve <b id="n-soon">2</b></button>
   </div>
 
   <h3 class="sec">🎮 Jogos <small id="count">4 jogos</small></h3>
@@ -108,9 +109,12 @@ nav button.on{color:var(--ora)}
     </button>
     <button class="test" id="cardTest">▶ Ver teste</button>
    </div>
-   <div class="card soon" data-c="soon" data-n="corrida do chat">
-    <div class="thumb t2"><span class="tag">EM BREVE</span>🏎️<em>CORRIDA DO CHAT</em></div>
-    <div class="name">Corrida do Chat <small>Em breve</small></div>
+   <div class="card" data-c="draw" data-n="adivinha o desenho desenhar palpite">
+    <button class="card" id="cardDraw">
+     <div class="thumb t2"><span class="tag">NOVO</span>✏️<em>ADIVINHA O DESENHO</em></div>
+     <div class="name">Adivinha o Desenho <small>Chat vs Desenho</small></div>
+    </button>
+    <button class="test" id="cardDrawTest">▶ Ver teste</button>
    </div>
    <div class="card soon" data-c="soon" data-n="quem sou eu adivinha">
     <div class="thumb t3"><span class="tag">EM BREVE</span>🕵️<em>QUEM SOU EU?</em></div>
@@ -221,15 +225,19 @@ $("conn").onclick=()=>{
 };
 
 /* ---------- abrir os jogos ---------- */
-function playQuiz(){
+function playGame(path){
   if(state!=="connected"){
     toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
     show("conn");return;
   }
   want=false;
-  location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";
+  location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1";
 }
+const playQuiz=()=>playGame("/jogo");
+const playDraw=()=>playGame("/desenho");
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
+$("cardDraw").onclick=playDraw;
+$("cardDrawTest").onclick=()=>{want=false;location.href="/desenho?demo=1";};
 $("heroPlay").onclick=playQuiz;
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=testQuiz;

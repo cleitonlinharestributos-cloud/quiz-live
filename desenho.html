@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adivinha o Desenho · Live</title>
+<style>
+:root{--gold:#ffc83d;--gold2:#ff9d00;--ink:#070b2b;--card:#1a2380;--card2:#2a35b8;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#070b2b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;
+ padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 60% 40% at 15% 0,rgba(120,140,255,.28),transparent 70%),
+ radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,200,61,.18),transparent 70%),
+ linear-gradient(#0c1450,#070b2b 60%)}
+.game{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:12px 12px 24px;display:flex;flex-direction:column;gap:10px;min-height:100%}
+/* topo */
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:6px 12px;text-align:center;min-width:76px}
+.chip small{display:block;font-size:10px;letter-spacing:.08em;opacity:.7}
+.chip b{font-size:15px}
+.ring{position:relative;width:78px;height:78px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:rgba(10,16,70,.9);stroke-width:7}
+.ring .bg{stroke:rgba(255,255,255,.14)}
+.ring .fg{stroke:var(--gold);stroke-linecap:round;fill:none;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:800}
+.prize{display:flex;flex-direction:column;align-items:center;margin-top:-2px}
+.prize .lv{font-size:11px;letter-spacing:.14em;opacity:.8}
+.diamond{clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300;
+ font-weight:900;font-size:clamp(24px,7vw,34px);padding:6px 40px;letter-spacing:.02em}
+.hint{text-align:center;font-weight:700;color:#ffe9a8;font-size:15px;min-height:22px}
+/* barra de tempo */
+.tbar{height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
+.tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
+/* pergunta */
+.q{background:linear-gradient(#2c3694,#1a2380);border:2px solid rgba(255,255,255,.25);border-radius:16px;padding:18px 16px;text-align:center;
+ font-size:clamp(19px,5.4vw,27px);font-weight:700;line-height:1.25;min-height:104px;display:grid;place-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+/* alternativas */
+.opts{display:flex;flex-direction:column;gap:9px}
+.o{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;min-height:58px;
+ background:linear-gradient(#27329f,#18207a);border:2px solid rgba(255,255,255,.28);
+ clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%);font-size:clamp(17px,4.8vw,23px);font-weight:700;transition:background .25s}
+.o .fill{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,200,61,.28);transition:width .5s}
+.o .L{position:relative;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3b2300;font-weight:900}
+.o .tx{position:relative;flex:1}
+.o .pc{position:relative;text-align:right;font-size:17px;line-height:1.1}
+.o .pc small{display:block;font-size:11px;opacity:.7;font-weight:600}
+.o.ok{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4}
+.o.bad{background:linear-gradient(#f0504d,#a92522);border-color:#ffb3b0}
+.o.dim{opacity:.55}
+.msg{text-align:center;font-weight:800;font-size:clamp(16px,4.6vw,21px);min-height:28px;color:var(--gold)}
+.votes{text-align:center;font-weight:800;letter-spacing:.06em;opacity:.9;font-size:14px}
+/* ranking */
+.rank{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:10px 12px}
+.rank h3{margin:0 0 8px;font-size:13px;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:22px;text-align:center;font-weight:900;color:var(--gold)}
+.av{width:36px;height:36px;border-radius:50%;background:#33409e;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.av{position:relative}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.pt{font-weight:900;color:var(--gold)}
+.empty{opacity:.65;font-size:14px;padding:6px 0}
+/* boas-vindas */
+#welcome{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0) + 8px);z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:6px 14px 6px 6px;font-weight:800;display:flex;align-items:center;gap:8px;
+ animation:wl 4s forwards;max-width:100%}
+.wl .av{width:28px;height:28px}
+@keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
+#unlock[hidden]{display:none}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tools button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px}
+body.clean .tools{display:none}
+#back{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:6px 12px;font-size:13px;text-decoration:none}
+#back[hidden]{display:none}
+
+.board{background:radial-gradient(circle at 50% 30%,#1f2a8f,#0d1450);border:2px solid rgba(255,255,255,.25);border-radius:18px;aspect-ratio:1/1;width:100%;max-width:min(100%,52vh);margin:0 auto;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px}
+.board svg{width:100%;height:100%;display:block}
+.stroke{fill:none;stroke:#ffd34d;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.board.done .stroke{stroke:#7dffb0}
+.pattern{text-align:center;font-weight:900;font-size:clamp(26px,8vw,38px);letter-spacing:.18em;color:#fff;min-height:54px;word-break:break-word}
+.pattern small{display:block;font-size:12px;letter-spacing:.1em;opacity:.7;font-weight:700}
+.feed{display:flex;flex-direction:column;gap:4px;min-height:92px}
+.fd{background:rgba(255,255,255,.08);border-radius:10px;padding:5px 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd b{color:var(--gold)}
+.fd.ok{background:rgba(34,197,94,.28)}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
+<div id="welcome"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="hud">
+  <div class="chip"><small>RODADA</small><b id="num">–</b></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><span id="timer">–</span></div>
+  <div class="chip"><small>ACERTOS</small><b id="hits">0</b></div>
+ </div>
+ <div class="hint" id="hint">✏️ Que desenho é esse?</div>
+ <div class="tbar" id="tbar"><i id="tfill"></i></div>
+ <div class="board" id="board"><svg id="svg" viewBox="0 0 200 200"></svg></div>
+ <div class="pattern" id="pattern"></div>
+ <div class="msg" id="msg">DIGITE NO CHAT O QUE É O DESENHO!</div>
+ <div class="feed" id="feed"></div>
+ <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const C=(x,y,r)=>`M${x-r} ${y} A${r} ${r} 0 1 0 ${x+r} ${y} A${r} ${r} 0 1 0 ${x-r} ${y}`;
+const DR=[
+{w:"casa",g:"f",alt:["casinha"],s:["M40 100 L40 170 L160 170 L160 100","M30 105 L100 45 L170 105","M88 170 L88 130 L112 130 L112 170","M124 115 L146 115 L146 137 L124 137 Z","M135 70 L135 50 L152 50 L152 83"]},
+{w:"sol",g:"m",alt:[],s:[C(100,100,30),"M100 40 L100 22","M100 160 L100 178","M40 100 L22 100","M160 100 L178 100","M58 58 L45 45","M142 142 L155 155","M142 58 L155 45","M58 142 L45 155"]},
+{w:"gato",g:"m",alt:["gatinho"],s:["M50 120 Q50 70 100 70 Q150 70 150 120 Q150 165 100 165 Q50 165 50 120 Z","M55 90 L55 45 L90 72","M145 90 L145 45 L110 72","M80 112 L80 117","M120 112 L120 117","M95 132 L105 132 L100 138 Z","M100 138 Q92 148 85 143","M100 138 Q108 148 115 143","M70 135 L35 128","M70 142 L35 145","M130 135 L165 128","M130 142 L165 145"]},
+{w:"peixe",g:"m",alt:["peixinho"],s:["M40 100 Q90 50 140 100 Q90 150 40 100 Z","M140 100 L175 70 L175 130 Z","M65 92 L65 95","M95 75 Q100 55 115 70","M52 100 Q58 104 52 108"]},
+{w:"árvore",g:"f",alt:[],s:["M88 175 L88 125 L112 125 L112 175","M100 40 Q135 35 140 70 Q165 80 150 108 Q140 130 100 125 Q60 130 50 108 Q35 80 60 70 Q65 35 100 40 Z","M85 80 L85 83","M115 95 L115 98","M95 108 L95 111"]},
+{w:"carro",g:"m",alt:["automovel","carrinho"],s:["M25 130 L25 105 L60 100 L80 70 L135 70 L160 100 L180 105 L180 130 Z","M70 98 L85 76 L100 76 L100 98 Z","M108 98 L108 76 L130 76 L150 98 Z",C(60,132,18),C(145,132,18)]},
+{w:"bola",g:"f",alt:["bola de futebol","bolinha"],s:[C(100,100,70),"M100 78 L121 93 L113 118 L87 118 L79 93 Z","M100 78 L100 32","M121 93 L165 78","M113 118 L140 155","M87 118 L60 155","M79 93 L35 78"]},
+{w:"coração",g:"m",alt:["coracao"],s:["M100 165 C20 110 40 45 100 85 C160 45 180 110 100 165 Z"]},
+{w:"estrela",g:"f",alt:[],s:["M100 30 L120 80 L172 83 L131 115 L146 168 L100 138 L54 168 L69 115 L28 83 L80 80 Z"]},
+{w:"lua",g:"f",alt:[],s:["M120 35 A65 65 0 1 0 165 130 A52 52 0 0 1 120 35 Z","M40 55 L50 55","M45 50 L45 60","M160 50 L166 50","M163 47 L163 53"]},
+{w:"flor",g:"f",alt:["florzinha"],s:["M100 178 L100 105",C(100,90,12),"M100 78 Q85 60 100 42 Q115 60 100 78 Z","M112 90 Q135 72 155 90 Q135 108 112 90 Z","M88 90 Q65 72 45 90 Q65 108 88 90 Z","M100 102 Q85 120 100 138 Q115 120 100 102 Z","M100 155 Q70 140 65 155 Q80 170 100 155 Z"]},
+{w:"guarda-chuva",g:"m",alt:["guarda chuva","guardachuva","sombrinha"],s:["M30 100 A70 70 0 0 1 170 100 Z","M30 100 Q50 115 66 100 Q83 115 100 100 Q117 115 134 100 Q150 115 170 100","M100 100 L100 160 Q100 178 82 172"]},
+{w:"bicicleta",g:"f",alt:["bike","bici"],s:[C(55,135,30),C(145,135,30),"M55 135 L90 100 L130 100 L145 135","M90 100 L105 135 L55 135","M130 100 L125 80 L140 78","M82 92 L100 92"]},
+{w:"sorvete",g:"m",alt:["sorvetinho"],s:["M70 100 L100 175 L130 100 Z","M70 100 A32 32 0 1 1 130 100 Z","M80 120 L112 150","M120 120 L88 150",C(108,50,7)]},
+{w:"foguete",g:"m",alt:["nave"],s:["M100 25 Q135 70 130 140 L70 140 Q65 70 100 25 Z",C(100,85,14),"M70 120 L45 155 L70 140","M130 120 L155 155 L130 140","M85 140 Q100 185 115 140"]},
+{w:"relógio",g:"m",alt:["relogio"],s:[C(100,100,70),"M100 38 L100 48","M100 162 L100 152","M38 100 L48 100","M162 100 L152 100","M100 100 L100 58","M100 100 L132 116"]},
+{w:"maçã",g:"f",alt:["maca"],s:["M100 65 Q60 45 45 85 Q35 140 80 165 Q100 175 120 165 Q165 140 155 85 Q140 45 100 65 Z","M100 65 Q98 45 110 35","M105 48 Q125 30 140 45 Q120 58 105 48 Z"]},
+{w:"avião",g:"m",alt:["aviao"],s:["M100 25 L112 80 L175 120 L175 135 L112 115 L108 160 L128 175 L128 185 L100 178 L72 185 L72 175 L92 160 L88 115 L25 135 L25 120 L88 80 Z"]},
+{w:"celular",g:"m",alt:["telefone","smartphone","iphone"],s:["M72 28 H128 Q138 28 138 38 V162 Q138 172 128 172 H72 Q62 172 62 162 V38 Q62 28 72 28 Z","M72 50 H128 V142 H72 Z","M100 158 L100 160","M92 38 L108 38"]},
+{w:"óculos",g:"m",a:"um par de",alt:["oculos","óculos de sol","oculos de sol"],s:[C(65,100,28),C(135,100,28),"M93 100 Q100 90 107 100","M40 95 L20 85","M160 95 L180 85"]}
+];
+
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const P=new URLSearchParams(location.search),room=P.get("room");
+const TT=P.get("demo")?20:45,ROUNDS=10;
+let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+const players={};
+try{Object.assign(players,JSON.parse(localStorage.getItem("rkd_"+room)||"{}"));}catch(_){}
+DR.forEach(d=>{d.ans=[d.w].concat(d.alt).map(norm);});
+function match(text,d){const c=" "+norm(text)+" ";return d.ans.some(a=>c.includes(" "+a+" ")||c.includes(" "+a+"s "));}
+
+/* ---------- jogadores e ranking ---------- */
+function clean(n){return String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);}
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
+}
+function av(p){
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  return '<span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span>';
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
+  try{if(room)localStorage.setItem("rkd_"+room,JSON.stringify(players));}catch(_){}
+}
+function leader(){
+  const top=sorted()[0];
+  return top?" O líder do ranking é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+}
+
+/* ---------- tela ---------- */
+function setT(){
+  $("timer").textContent=t;
+  $("tfill").style.width=Math.max(0,t/TT*100)+"%";
+  $("arc").style.strokeDashoffset=276.46*(1-Math.min(1,Math.max(0,t)/TT));
+  const low=t<=10&&phase==="play";
+  $("tbar").classList.toggle("low",low);
+  $("arc").style.stroke=low?"#ff4d4d":"";
+}
+function toastChip(p,txt){
+  const d=document.createElement("div");d.className="wl";
+  d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
+  $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
+}
+function feed(p,text,ok){
+  feedList.unshift('<div class="fd'+(ok?" ok":"")+'"><b>'+esc(clean(p.nick)||"?")+':</b> '+(ok?esc(text):esc(String(text).slice(0,24)))+'</div>');
+  if(feedList.length>4)feedList.pop();
+  $("feed").innerHTML=feedList.join("");
+}
+const feedList=[];
+function pattern(d){
+  const chars=[...d.w.toUpperCase()];
+  const out=chars.map((c,k)=>(c===" "||c==="-")?c:(shown.has(k)?c:"_")).join(" ");
+  const n=chars.filter(c=>/\p{L}/u.test(c)).length;
+  $("pattern").innerHTML=esc(out)+"<small>"+n+" LETRAS</small>";
+}
+function clearBoard(){$("svg").innerHTML="";$("board").classList.remove("done");}
+function drawStrokes(d){
+  const svg=$("svg"),w=d.s.map(p=>p.length+20),tot=w.reduce((a,b)=>a+b,0),D=TT*0.7;let acc=0;
+  svg.innerHTML=d.s.map((p,k)=>{
+    const dur=D*w[k]/tot;
+    const h='<path class="stroke" pathLength="1" d="'+p+'" style="transition:stroke-dashoffset '+dur.toFixed(2)+'s linear '+acc.toFixed(2)+'s"></path>';
+    acc+=dur;return h;
+  }).join("");
+  void svg.getBoundingClientRect();
+  svg.querySelectorAll(".stroke").forEach(p=>{p.style.strokeDashoffset=0;});
+}
+function showAll(){
+  $("svg").querySelectorAll(".stroke").forEach(p=>{p.style.transition="none";p.style.strokeDashoffset=0;});
+  $("board").classList.add("done");
+}
+
+/* ---------- voz ---------- */
+function say(text,cb,silentMs){
+  let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
+  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR";u.rate=1.08;u.pitch=1.1;
+    const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+    if(v)u.voice=v;
+    u.onend=fin;u.onerror=fin;
+    speechSynthesis.speak(u);
+  }catch(_){}
+}
+
+/* ---------- jogo ---------- */
+function start(){
+  askId++;try{speechSynthesis.cancel();}catch(_){}
+  seq=DR.slice().sort(()=>Math.random()-.5).slice(0,ROUNDS);r=0;round();
+}
+function nletters(d){return [...d.w].filter(c=>/\p{L}/u.test(c)).length;}
+function round(){
+  const my=++askId,d=seq[r];
+  solved={};order=0;hits=0;first=null;shown=new Set();phase="reading";t=TT;
+  $("num").textContent=(r+1)+"/"+ROUNDS;$("hits").textContent=0;
+  $("hint").textContent="🎙️ Prepare-se...";$("msg").textContent="";
+  feedList.length=0;$("feed").innerHTML="";
+  clearBoard();pattern(d);setT();clearInterval(timer);
+  const intro=r===0?R(["Olá, pessoal! Vamos jogar Adivinha o Desenho! Eu vou desenhando e vocês digitam no chat o que acham que é! ","Chegou a hora de Adivinha o Desenho! Quem digitar a resposta certa primeiro ganha mais pontos! "]):R(["Próximo desenho! ","Vamos lá! ","Olha só esse! "]);
+  say(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar!",()=>{
+    if(my!==askId)return;
+    phase="play";$("hint").textContent="✏️ Que desenho é esse?";$("msg").textContent="DIGITE NO CHAT O QUE É O DESENHO!";
+    drawStrokes(d);setT();
+    timer=setInterval(()=>tick(my),1000);
+  },300);
+}
+function revealHint(n){
+  const d=seq[r],idx=[...d.w].map((c,k)=>/\p{L}/u.test(c)?k:-1).filter(k=>k>=0);
+  let k;
+  if(n===1)k=idx[0];else{const rest=idx.filter(x=>!shown.has(x));if(!rest.length)return;k=R(rest);}
+  shown.add(k);pattern(d);
+  say(n===1?"Dica! A palavra começa com a letra "+[...d.w.toUpperCase()][k]+"!":R(["Mais uma dica! Olha as letras na tela!","Outra dica na tela! Quem sabe?"]));
+}
+function tick(my){
+  if(my!==askId)return;
+  t--;setT();
+  if(t===Math.round(TT*0.6))revealHint(1);
+  else if(t===Math.round(TT*0.3))revealHint(2);
+  else if(t===10)say(R(["Faltam dez segundos! Corre, chat!","Tá acabando o tempo! Digitem!"]));
+  if(t<=0)endRound();
+}
+function artigo(d){return d.a||(d.g==="f"?"uma":"um");}
+function endRound(){
+  clearInterval(timer);
+  const my=askId,d=seq[r],n=Object.keys(solved).length;
+  phase="reveal";showAll();
+  $("hint").textContent="É "+d.w.toUpperCase()+"!";$("msg").textContent=n?n+(n===1?" PESSOA ACERTOU!":" PESSOAS ACERTARAM!"):"NINGUÉM ACERTOU!";
+  $("pattern").innerHTML=esc(d.w.toUpperCase())+"<small>"+nletters(d)+" LETRAS</small>";
+  const nm=first?clean(first.nick)||"um jogador":"";
+  const txt=(n?R(["Era ","Isso mesmo! Era ","A resposta era "]):R(["Ninguém acertou! Era ","Essa foi difícil! Era "]))+artigo(d)+" "+d.w.replace("-"," ")+"! "
+    +(n?(n===1?"Uma pessoa acertou! ":n+" pessoas acertaram! ")+"O mais rápido foi "+nm+"!":"Vamos para o próximo!")
+    +(r%3===2?leader():"");
+  say(txt,()=>{
+    if(my!==askId)return;
+    if(r<ROUNDS-1){r++;round();}else finish();
+  },3500);
+}
+function finish(){
+  const my=askId;phase="idle";
+  const top=sorted()[0];
+  $("hint").textContent="🏁 FIM DE JOGO!";$("msg").textContent=top?"LÍDER: "+(clean(top.nick)||"?").toUpperCase()+" · "+top.pts+" PTS":"";
+  say("Fim de jogo!"+(top?" O campeão da live é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos! Parabéns!":"")+" Nova rodada já já!",()=>{if(my===askId)ended();},3500);
+}
+
+/* ---------- eventos da live ---------- */
+const greetQ=[];let lastGreet=0;
+function handle(e){
+  if(e.type==="join"){info(e);greetQ.push(e.user);if(greetQ.length>20)greetQ.shift();return;}
+  if(phase!=="play")return;
+  if(e.type==="gift"){
+    t+=10;setT();$("msg").textContent="🎁 +10 SEGUNDOS!";
+    if(Date.now()-lastGift>10000){lastGift=Date.now();say(R(["Obrigado pelo presente! Mais dez segundos!","Presentão! Valeu! Mais dez segundos!"]));}
+    return;
+  }
+  if(e.type!=="chat")return;
+  const text=String(e.comment||"").trim();
+  if(!text||solved[e.user])return;
+  const p=info(e),d=seq[r];
+  if(match(text,d)){
+    solved[e.user]=true;const pos=order++;
+    const gain=10+Math.round(40*t/TT)+([20,10,5][pos]||0);
+    p.pts+=gain;hits++;$("hits").textContent=hits;
+    feed(p,"✅ acertou! +"+gain,true);toastChip(p,(clean(p.nick)||"Alguém")+" acertou! +"+gain);drawRank();
+    if(pos===0){first=p;say((clean(p.nick)||"Alguém")+" acertou! Será que mais alguém sabe?");if(t>10){t=10;setT();}}
+  }else feed(p,text,false);
+}
+window.handleTikTokEvent=handle;
+setInterval(()=>{
+  if(!greetQ.length||!(phase==="play"||phase==="idle")||Date.now()-lastGreet<9000)return;
+  const ids=[...new Set(greetQ.splice(0,3))];lastGreet=Date.now();
+  const names=ids.map(u=>clean(players[u]&&players[u].nick)||clean(u)||"amigo");
+  ids.forEach(u=>players[u]&&toastChip(players[u],"Bem-vindo, "+players[u].nick+"!"));
+  const nm=names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0];
+  say("Olá, "+nm+"! "+(ids.length>1?"Sejam bem-vindos! Digitem":"Seja bem-vindo! Digite")+" no chat o que você acha que é o desenho!");
+},2000);
+
+/* ---------- conexão com o servidor ---------- */
+let unlocked=false,gotConn=false;
+const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+function status(m){
+  if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
+  if(m.state==="connected"){gotConn=true;tryAuto();}
+}
+function connect(){
+  if(!room)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
+  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
+}
+function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,12000);}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+
+/* ---------- botões e início ---------- */
+const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+const ERRADOS=["cachorro","pizza","livro","kkk","é uma casa?","bolo","chapéu","cadeira","mesa","pássaro","computador"];
+function fake(correct){
+  const j=Math.floor(Math.random()*12);
+  handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:correct?"é um "+seq[r].w:R(ERRADOS)});
+}
+$("sim").onclick=()=>{
+  const j=Math.floor(Math.random()*12);
+  handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
+  if(phase!=="play")return;
+  for(let n=0;n<3;n++)fake(false);
+  fake(Math.random()<.7);
+};
+$("rst").onclick=start;
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+if(needUnlock())$("unlock").hidden=false;
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+$("rst").textContent="▶ Iniciar / Reiniciar";
+$("pattern").innerHTML="";
+if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
+else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo")){
+  gotConn=true;$("back").hidden=false;
+  setInterval(()=>{
+    if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
+    if(phase!=="play")return;
+    if(Math.random()<.5)fake(false);
+    if(t<TT*0.85&&Math.random()<.12)fake(true);
+  },1000);
+  tryAuto();
+}
+drawRank();connect();
+</script>
+</body>
+</html>

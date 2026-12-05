@@ -15,7 +15,7 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (pages[p]) {
@@ -43,6 +43,7 @@ wss.on("connection", (ws, req) => {
 
   const room = rooms.get(name) || createRoom(name);
   clearTimeout(room.idleTimer);
+  if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
   send(ws, { type: "status", state: room.status });
 
@@ -117,15 +118,19 @@ function who(d) {
 
 function onChat(room, d) {
   const w = who(d);
-  const text = String(d.comment || "").trim().toUpperCase().replace(/^!/, "");
-  if (!w.id || !/^[A-D]$/.test(text)) return;   // só repassa votos válidos
+  const raw = String(d.comment || "").trim();
+  if (!w.id || !raw) return;
+  const vote = raw.toUpperCase().replace(/^!/, "");
+  const isVote = /^[A-D]$/.test(vote);
+  // texto livre só é repassado para jogos de palpite (Adivinha o Desenho)
+  if (!isVote && !(room.wantsText && raw.length <= 40)) return;
 
   const now = Date.now();
   if (now - (room.lastVote.get(w.id) || 0) < MIN_GAP_MS) return;
   room.lastVote.set(w.id, now);
   if (room.lastVote.size > 5000) room.lastVote.clear();
 
-  broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, comment: text });
+  broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, comment: isVote ? vote : raw });
 }
 
 function onJoin(room, d) {
