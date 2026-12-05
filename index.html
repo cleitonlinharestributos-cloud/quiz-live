@@ -3,50 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quiz do Milhão · Live</title>
+<title>Jogos para Live · Quiz do Milhão</title>
 <style>
-:root{--gold:#ffc83d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#0b0d14;--card:#151826;--line:rgba(255,255,255,.1);--txt:#fff;--mut:#9aa1b8;--gold:#ffc83d;--ora:#ff8a1f;--ok:#22c55e;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1d2d9a,#070b2b);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:480px;margin:0 auto;padding:24px 18px}
-h1{color:var(--gold);font-size:28px;margin:8px 0}
-p{opacity:.9;line-height:1.45}
-label{display:block;margin:20px 0 6px;font-weight:700}
-input{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:10px;border:0;color:#111}
-button{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:700;padding:15px;border:0;border-radius:10px;background:var(--gold);color:#111}
-button:disabled{opacity:.4}
-button.play{background:#1fb85a;color:#fff}
-button.alt{background:#2a3aa8;color:#fff;font-size:16px}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ padding:env(safe-area-inset-top,0px) 0 calc(78px + env(safe-area-inset-bottom,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(11,13,20,.95);border-bottom:1px solid var(--line);
+ display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+.sess{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px;min-width:0}
+.sess span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}
+.dot.w{background:var(--gold)}.dot.g{background:var(--ok)}
+.chipbtn{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:16px}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;
+ background:radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)}
+.hero .big{position:absolute;right:14px;top:6px;font-size:96px;opacity:.9;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.badge{align-self:flex-start;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.12em}
+.hero h2{margin:0;font-size:28px;line-height:1.1}
+.hero p{margin:0;color:#dfe3ff;font-size:15px;line-height:1.4;max-width:80%}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.play{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(#ff9d3d,var(--ora));color:#fff;border:0;border-radius:99px;padding:8px 22px 8px 8px;font:inherit;font-size:17px;font-weight:800}
+.play i{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ora);display:grid;place-items:center;font-style:normal;font-size:16px}
+.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:99px;padding:0 20px;font:inherit;font-size:16px;font-weight:700;min-height:54px}
+.search{margin:18px 0 12px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:0 18px}
+.search input{flex:1;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:16px;padding:16px 0}
+.chips{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid transparent;color:var(--mut);border-radius:99px;padding:12px 18px;font:inherit;font-size:15px;font-weight:700}
+.chip b{font-weight:600;opacity:.7;font-size:13px}
+.chip.on{border-color:var(--ora);color:#fff}
+h3.sec{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font-size:20px}
+h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.card[hidden]{display:none}
+.thumb{position:relative;aspect-ratio:3/2;border-radius:18px;overflow:hidden;display:grid;place-items:center;font-size:64px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.thumb em{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-style:normal;font-size:15px;font-weight:900;letter-spacing:.06em;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.t1{background:radial-gradient(circle at 70% 25%,rgba(255,200,61,.6),transparent 50%),linear-gradient(135deg,#2231b8,#0c1450)}
+.t2{background:linear-gradient(135deg,#1c7a4a,#0b3b26)}
+.t3{background:linear-gradient(135deg,#8a2a9a,#3a0f4a)}
+.t4{background:linear-gradient(135deg,#b4531a,#4a1d08)}
+.soon .thumb{filter:grayscale(.55) brightness(.75)}
+.tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
+.name{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;font-weight:700;font-size:16px}
+.name small{color:var(--mut);font-weight:500;font-size:13px}
+.test{margin-top:2px;color:var(--gold);font-size:14px;font-weight:700;background:none;border:0;padding:0;font-family:inherit}
+.empty{color:var(--mut);padding:24px 0;text-align:center}
+/* conexão */
+.panel h2{margin:6px 0 4px;font-size:26px;color:var(--gold)}
+.panel p{color:var(--mut);line-height:1.45}
+label{display:block;margin:18px 0 6px;font-weight:700}
+.in{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff}
+.go{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:800;padding:15px;border:0;border-radius:12px;background:var(--gold);color:#111}
 .st{margin-top:14px;font-weight:700;min-height:26px}
 .err{color:#ff8a80}
-ol{line-height:1.6;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 14px 14px 36px;margin-top:24px}
-.note{font-size:13px;opacity:.75;margin-top:16px}
+ol{line-height:1.7;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 36px;margin-top:22px;color:#dfe3ff}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+/* barra de baixo */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(15,17,27,.97);border-top:1px solid var(--line);display:flex;
+ padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+nav button span{font-size:24px}
+nav button.on{color:var(--ora)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9;background:#222;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<div class="top">
+ <div class="sess"><i class="dot" id="dot"></i><span id="sess">Nenhuma sessão ativa</span></div>
+ <button class="chipbtn" id="linkbtn">🔗 Conectar</button>
+</div>
+
 <main>
- <h1>💰 Quiz do Milhão</h1>
- <p>Seus espectadores jogam pelo chat da live do TikTok.</p>
- <label for="u">Seu @ do TikTok</label>
- <input id="u" placeholder="@seuusuario" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
- <button id="conn">Conectar</button>
- <div class="st" id="st"></div>
- <button class="play" id="play" disabled>Jogar agora</button>
- <button class="alt" id="test">🎮 Ver como funciona (modo teste)</button>
- <p class="note">Sem live? O modo teste roda o jogo sozinho, com chat de mentira, pra você e seus amigos verem como fica.</p>
- <ol>
-  <li>Digite seu @ e toque em <b>Conectar</b>.</li>
-  <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
-  <li>Volte aqui. Quando aparecer <b>Live conectada</b>, toque em <b>Jogar agora</b>.</li>
-  <li>Toque na tela uma vez para ligar a voz do apresentador.</li>
- </ol>
- <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
+ <section id="tab-games">
+  <div class="hero">
+   <div class="big">💰</div>
+   <div class="badge">NOVO JOGO</div>
+   <h2>Quiz do Milhão</h2>
+   <p>Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.</p>
+   <div class="btns">
+    <button class="play" id="heroPlay"><i>▶</i>Jogar agora</button>
+    <button class="ghost" id="heroTest">Testar</button>
+   </div>
+  </div>
+
+  <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
+  <div class="chips" id="chips">
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">4</b></button>
+   <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
+   <button class="chip" data-c="soon">⏳ Em breve <b id="n-soon">3</b></button>
+  </div>
+
+  <h3 class="sec">🎮 Jogos <small id="count">4 jogos</small></h3>
+  <div class="grid" id="grid">
+   <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
+    <button class="card" id="cardQuiz">
+     <div class="thumb t1"><span class="tag">QUIZ</span>💰<em>QUIZ DO MILHÃO</em></div>
+     <div class="name">Quiz do Milhão <small>Chat vs Quiz</small></div>
+    </button>
+    <button class="test" id="cardTest">▶ Ver teste</button>
+   </div>
+   <div class="card soon" data-c="soon" data-n="corrida do chat">
+    <div class="thumb t2"><span class="tag">EM BREVE</span>🏎️<em>CORRIDA DO CHAT</em></div>
+    <div class="name">Corrida do Chat <small>Em breve</small></div>
+   </div>
+   <div class="card soon" data-c="soon" data-n="quem sou eu adivinha">
+    <div class="thumb t3"><span class="tag">EM BREVE</span>🕵️<em>QUEM SOU EU?</em></div>
+    <div class="name">Quem Sou Eu? <small>Em breve</small></div>
+   </div>
+   <div class="card soon" data-c="soon" data-n="forca palavras">
+    <div class="thumb t4"><span class="tag">EM BREVE</span>🔤<em>JOGO DA FORCA</em></div>
+    <div class="name">Jogo da Forca <small>Em breve</small></div>
+   </div>
+  </div>
+  <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
+ </section>
+
+ <section id="tab-conn" class="panel" hidden>
+  <h2>Conectar com a live</h2>
+  <p>Digite seu @ do TikTok. Depois entre ao vivo e volte aqui.</p>
+  <label for="u">Seu @ do TikTok</label>
+  <input class="in" id="u" placeholder="@seuusuario" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+  <button class="go" id="conn">Conectar</button>
+  <div class="st" id="st"></div>
+  <ol>
+   <li>Digite seu @ e toque em <b>Conectar</b>.</li>
+   <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
+   <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
+   <li>Toque na tela uma vez para ligar a voz do apresentador.</li>
+  </ol>
+  <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
+ </section>
 </main>
+
+<nav>
+ <button id="nav-games" class="on"><span>🎮</span>Jogos</button>
+ <button id="nav-conn"><span>🔗</span>Conexão</button>
+</nav>
+<div id="toast"></div>
+
 <script>
 const $=id=>document.getElementById(id);
-let ws=null,name="",want=false,retry=null;
-try{$("u").value=localStorage.getItem("quiz_user")||"";}catch(_){}
-function st(t,err){$("st").textContent=t;$("st").className="st"+(err?" err":"");}
+let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
+try{const sv=localStorage.getItem("quiz_user");if(sv)$("u").value="@"+sv;}catch(_){}
+
+/* ---------- abas ---------- */
+function show(tab){
+  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";
+  $("nav-games").classList.toggle("on",tab==="games");$("nav-conn").classList.toggle("on",tab==="conn");
+  window.scrollTo(0,0);
+}
+$("nav-games").onclick=()=>show("games");
+$("nav-conn").onclick=()=>show("conn");
+$("linkbtn").onclick=()=>show("conn");
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
+
+/* ---------- filtro e pesquisa ---------- */
+function filter(){
+  const q=$("q").value.trim().toLowerCase();let n=0;
+  document.querySelectorAll("#grid > .card").forEach(c=>{
+    const ok=(cat==="all"||c.dataset.c===cat)&&(!q||c.dataset.n.includes(q));
+    c.hidden=!ok;if(ok)n++;
+  });
+  $("count").textContent=n+(n===1?" jogo":" jogos");
+  $("none").hidden=n>0;
+}
+document.querySelectorAll("#chips .chip").forEach(b=>b.onclick=()=>{
+  cat=b.dataset.c;
+  document.querySelectorAll("#chips .chip").forEach(x=>x.classList.toggle("on",x===b));
+  filter();
+});
+$("q").oninput=filter;
+
+/* ---------- sessão do TikTok ---------- */
+function setState(s){
+  state=s;
+  const dot=$("dot"),tx=$("sess"),st=$("st");
+  dot.className="dot"+(s==="connected"?" g":s==="idle"?"":" w");
+  st.className="st";
+  if(s==="idle"){tx.textContent="Nenhuma sessão ativa";st.textContent="";}
+  else if(s==="connecting"){tx.textContent="Conectando @"+name+"...";st.textContent="Conectando...";}
+  else if(s==="waiting"){tx.textContent="@"+name+" · aguardando a live ⏳";st.textContent="⏳ Aguardando você entrar ao vivo no TikTok...";}
+  else if(s==="connected"){tx.textContent="@"+name+" · ao vivo ✅";st.textContent="✅ Live conectada! Vá em Jogos e toque em Jogar agora.";}
+}
 function cleanName(){
   const n=$("u").value.trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"").replace(/\.com(\.br)?$/,"");
   $("u").value=n?"@"+n:"";return n;
@@ -57,25 +201,40 @@ function openWs(){
   const proto=location.protocol==="https:"?"wss":"ws";
   ws=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(name));
   ws.onmessage=ev=>{
-    try{const m=JSON.parse(ev.data);if(m.type!=="status")return;
-      if(m.state==="connected"){st("✅ Live conectada! Toque em Jogar agora.");$("play").disabled=false;}
-      else if(m.state==="error"){st("⏳ Aguardando você entrar ao vivo no TikTok...");$("play").disabled=true;}
-      else st("Conectando...");}catch(_){}
+    try{
+      const m=JSON.parse(ev.data);if(m.type!=="status")return;
+      const was=state;
+      setState(m.state==="connected"?"connected":m.state==="error"?"waiting":"connecting");
+      if(m.state==="connected"&&was!=="connected")toast("Live conectada! Escolha um jogo.");
+    }catch(_){}
   };
   ws.onclose=ev=>{
-    $("play").disabled=true;
-    if(ev.code===1008){want=false;st("Esse @ não parece válido. Confira e tente de novo.",1);return;}
-    if(want){st("Reconectando...");retry=setTimeout(openWs,3000);}
+    if(ev.code===1008){want=false;setState("idle");$("st").textContent="Esse @ não parece válido. Confira e tente de novo.";$("st").className="st err";return;}
+    if(want){setState("connecting");retry=setTimeout(openWs,3000);}
   };
 }
 $("conn").onclick=()=>{
   name=cleanName();
-  if(!/^[a-z0-9_.]{2,24}$/.test(name)){st("Digite um @ válido, sem espaços.",1);return;}
+  if(!/^[a-z0-9_.]{2,24}$/.test(name)){$("st").textContent="Digite um @ válido, sem espaços.";$("st").className="st err";return;}
   try{localStorage.setItem("quiz_user",name);}catch(_){}
-  want=true;$("play").disabled=true;st("Conectando...");openWs();
+  want=true;setState("connecting");openWs();
 };
-$("play").onclick=()=>{want=false;location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";};
-$("test").onclick=()=>{want=false;location.href="/jogo?demo=1";};
+
+/* ---------- abrir os jogos ---------- */
+function playQuiz(){
+  if(state!=="connected"){
+    toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
+    show("conn");return;
+  }
+  want=false;
+  location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";
+}
+function testQuiz(){want=false;location.href="/jogo?demo=1";}
+$("heroPlay").onclick=playQuiz;
+$("cardQuiz").onclick=playQuiz;
+$("heroTest").onclick=testQuiz;
+$("cardTest").onclick=testQuiz;
+filter();
 </script>
 </body>
 </html>
