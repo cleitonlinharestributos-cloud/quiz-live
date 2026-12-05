@@ -58,7 +58,7 @@ wss.on("connection", (ws, req) => {
 // ---------- salas ----------
 function createRoom(name) {
   const room = {
-    name, conn: null, clients: new Set(), lastVote: new Map(),
+    name, conn: null, clients: new Set(), lastVote: new Map(), greeted: new Set(),
     status: "connecting", retries: 0, retryTimer: null, idleTimer: null, closed: false,
   };
   rooms.set(name, room);
@@ -73,6 +73,7 @@ function connectRoom(room) {
 
   conn.on(WebcastEvent.CHAT, (d) => onChat(room, d));
   conn.on(WebcastEvent.GIFT, (d) => onGift(room, d));
+  conn.on(WebcastEvent.MEMBER, (d) => onJoin(room, d));
   conn.on(ControlEvent.DISCONNECTED, () => scheduleRetry(room));
 
   setStatus(room, "connecting");
@@ -100,24 +101,46 @@ function destroyRoom(room) {
 }
 
 // ---------- eventos do TikTok ----------
+function who(d) {
+  const u = d.user || d;
+  const id = u.uniqueId || d.uniqueId;
+  const nick = u.nickname || d.nickname || id;
+  let pic = "";
+  const pu = u.profilePicture && u.profilePicture.url;   // v2: lista de endereços
+  if (Array.isArray(pu)) pic = pu[0] || "";
+  else if (typeof pu === "string") pic = pu;
+  else if (typeof u.profilePictureUrl === "string") pic = u.profilePictureUrl;
+  if (pic && !/^https:\/\//.test(pic)) pic = "";
+  return { id, nick: String(nick || "").slice(0, 30), pic };
+}
+
 function onChat(room, d) {
-  const user = (d.user && d.user.uniqueId) || d.uniqueId;
+  const w = who(d);
   const text = String(d.comment || "").trim().toUpperCase().replace(/^!/, "");
-  if (!user || !/^[A-D]$/.test(text)) return;   // só repassa votos válidos
+  if (!w.id || !/^[A-D]$/.test(text)) return;   // só repassa votos válidos
 
   const now = Date.now();
-  if (now - (room.lastVote.get(user) || 0) < MIN_GAP_MS) return;
-  room.lastVote.set(user, now);
+  if (now - (room.lastVote.get(w.id) || 0) < MIN_GAP_MS) return;
+  room.lastVote.set(w.id, now);
   if (room.lastVote.size > 5000) room.lastVote.clear();
 
-  broadcast(room, { type: "chat", user, comment: text });
+  broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, comment: text });
+}
+
+function onJoin(room, d) {
+  const w = who(d);
+  if (!w.id) return;
+  if (room.greeted.has(w.id)) return;           // cumprimenta cada pessoa uma vez só
+  room.greeted.add(w.id);
+  if (room.greeted.size > 5000) room.greeted.clear();
+  broadcast(room, { type: "join", user: w.id, nick: w.nick, pic: w.pic });
 }
 
 function onGift(room, d) {
   // presentes em sequência: só conta quando a sequência termina
   if (d.giftType === 1 && !d.repeatEnd) return;
-  const user = (d.user && d.user.uniqueId) || d.uniqueId;
-  broadcast(room, { type: "gift", user });
+  const w = who(d);
+  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic });
 }
 
 // ---------- utilidades ----------
