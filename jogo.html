@@ -76,12 +76,15 @@ body{background:#070b2b;color:#fff;font-family:system-ui,-apple-system,"Segoe UI
 .tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .tools button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 12px;font:inherit;font-size:13px}
 body.clean .tools{display:none}
+#back{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:6px 12px;font-size:13px;text-decoration:none}
+#back[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="stage"></div>
 <div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
 <div id="welcome"></div>
+<a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
  <div class="hud">
   <div class="chip"><small>PERGUNTA</small><b id="num">–</b></div>
@@ -163,13 +166,14 @@ function build(){
 }
 
 const L=[50,100,200,300,500,1000,2000,3000,5000,10000,50000,100000,250000,500000,1000000];
-const SAFE=[4,9],TMAX=60;
+const SAFE=[4,9];
 const $=id=>document.getElementById(id);
 const fmt=n=>"R$ "+n.toLocaleString("pt-BR");
 const spk=n=>n>=1e6?"um milhão de reais":n<1000?n+" reais":n===1000?"mil reais":(n/1000)+" mil reais";
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P=new URLSearchParams(location.search),room=P.get("room");
+const TMAX=P.get("demo")?20:60;
 let i=0,votes={},vt={},phase="idle",t=0,tmax=TMAX,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_"+room)||"{}"));}catch(_){}
@@ -331,8 +335,8 @@ setInterval(()=>{
 
 /* ---------- conexão com o servidor ---------- */
 let unlocked=false,gotConn=false;
-const needUnlock=()=>voiceOn&&P.get("clean")&&("speechSynthesis" in window);
-function tryAuto(){if(!P.get("auto")||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
 function status(m){
   if(!window.__s)$("q").textContent=m.state==="connected"?"Live conectada ✅ Começando...":m.state==="error"?"Aguardando a live começar...":"Conectando à live...";
   if(m.state==="connected"){gotConn=true;tryAuto();}
@@ -344,7 +348,7 @@ function connect(){
   w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
   w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
 }
-function ended(){if(P.get("auto"))setTimeout(start,10000);}
+function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,10000);}
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
 
 /* ---------- botões e início ---------- */
@@ -360,11 +364,22 @@ $("sim").onclick=()=>{
 $("rst").onclick=start;
 $("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
 $("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
-if(P.get("clean"))document.body.classList.add("clean");
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 $("rst").textContent="▶ Iniciar / Reiniciar";
-if(!room)$("q").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo"))$("q").textContent="Toque na tela para começar o teste!";
+else if(!room)$("q").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo")){
+  gotConn=true;$("back").hidden=false;
+  setInterval(()=>{
+    if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
+    if(phase!=="vote")return;
+    const k=1+Math.floor(Math.random()*3);
+    for(let n=0;n<k;n++){const j=Math.floor(Math.random()*12);handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"ABCD"[Math.random()<.55?Q[i].a:Math.floor(Math.random()*4)]});}
+  },1000);
+  tryAuto();
+}
 build();drawRank();connect();
 </script>
 </body>

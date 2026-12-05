@@ -16,6 +16,7 @@ input{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:10px;bor
 button{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:700;padding:15px;border:0;border-radius:10px;background:var(--gold);color:#111}
 button:disabled{opacity:.4}
 button.play{background:#1fb85a;color:#fff}
+button.alt{background:#2a3aa8;color:#fff;font-size:16px}
 .st{margin-top:14px;font-weight:700;min-height:26px}
 .err{color:#ff8a80}
 ol{line-height:1.6;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 14px 14px 36px;margin-top:24px}
@@ -31,6 +32,8 @@ ol{line-height:1.6;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 14
  <button id="conn">Conectar</button>
  <div class="st" id="st"></div>
  <button class="play" id="play" disabled>Jogar agora</button>
+ <button class="alt" id="test">🎮 Ver como funciona (modo teste)</button>
+ <p class="note">Sem live? O modo teste roda o jogo sozinho, com chat de mentira, pra você e seus amigos verem como fica.</p>
  <ol>
   <li>Digite seu @ e toque em <b>Conectar</b>.</li>
   <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
@@ -41,15 +44,16 @@ ol{line-height:1.6;background:rgba(0,0,0,.25);border-radius:12px;padding:14px 14
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let ws=null,name="";
+let ws=null,name="",want=false,retry=null;
 try{$("u").value=localStorage.getItem("quiz_user")||"";}catch(_){}
 function st(t,err){$("st").textContent=t;$("st").className="st"+(err?" err":"");}
-$("conn").onclick=()=>{
-  name=$("u").value.trim().replace(/^@/,"").toLowerCase();
-  if(!/^[a-z0-9_.]{2,24}$/.test(name)){st("Digite um @ válido, sem espaços.",1);return;}
-  try{localStorage.setItem("quiz_user",name);}catch(_){}
+function cleanName(){
+  const n=$("u").value.trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"").replace(/\.com(\.br)?$/,"");
+  $("u").value=n?"@"+n:"";return n;
+}
+function openWs(){
+  clearTimeout(retry);
   if(ws){ws.onclose=null;ws.close();}
-  $("play").disabled=true;st("Conectando...");
   const proto=location.protocol==="https:"?"wss":"ws";
   ws=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(name));
   ws.onmessage=ev=>{
@@ -58,9 +62,20 @@ $("conn").onclick=()=>{
       else if(m.state==="error"){st("⏳ Aguardando você entrar ao vivo no TikTok...");$("play").disabled=true;}
       else st("Conectando...");}catch(_){}
   };
-  ws.onclose=()=>st("Conexão perdida. Toque em Conectar de novo.",1);
+  ws.onclose=ev=>{
+    $("play").disabled=true;
+    if(ev.code===1008){want=false;st("Esse @ não parece válido. Confira e tente de novo.",1);return;}
+    if(want){st("Reconectando...");retry=setTimeout(openWs,3000);}
+  };
+}
+$("conn").onclick=()=>{
+  name=cleanName();
+  if(!/^[a-z0-9_.]{2,24}$/.test(name)){st("Digite um @ válido, sem espaços.",1);return;}
+  try{localStorage.setItem("quiz_user",name);}catch(_){}
+  want=true;$("play").disabled=true;st("Conectando...");openWs();
 };
-$("play").onclick=()=>{location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";};
+$("play").onclick=()=>{want=false;location.href="/jogo?room="+encodeURIComponent(name)+"&auto=1&clean=1";};
+$("test").onclick=()=>{want=false;location.href="/jogo?demo=1";};
 </script>
 </body>
 </html>

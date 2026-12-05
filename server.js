@@ -75,6 +75,7 @@ function connectRoom(room) {
   conn.on(WebcastEvent.GIFT, (d) => onGift(room, d));
   conn.on(WebcastEvent.MEMBER, (d) => onJoin(room, d));
   conn.on(ControlEvent.DISCONNECTED, () => scheduleRetry(room));
+  if (ControlEvent.ERROR) conn.on(ControlEvent.ERROR, (e) => console.error(`[${room.name}] aviso:`, e && (e.message || e.info || e)));
 
   setStatus(room, "connecting");
   conn.connect()
@@ -156,5 +157,8 @@ function broadcast(room, obj) {
   for (const ws of room.clients) if (ws.readyState === 1) ws.send(data);
 }
 
+// nunca derrubar o servidor por causa de um erro de uma live
+process.on("uncaughtException", (e) => console.error("erro não tratado:", e && e.message));
+process.on("unhandledRejection", (e) => console.error("promessa rejeitada:", e && e.message));
 process.on("SIGINT", () => { for (const r of rooms.values()) destroyRoom(r); process.exit(0); });
 server.listen(PORT, () => console.log(`Quiz rodando em http://localhost:${PORT}/`));
