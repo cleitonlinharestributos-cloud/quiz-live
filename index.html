@@ -63,6 +63,15 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 label{display:block;margin:18px 0 6px;font-weight:700}
 .in{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff}
 .go{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:800;padding:15px;border:0;border-radius:12px;background:var(--gold);color:#111}
+/* 3 botões da aba Conexão: Conectar / Jogar / Abrir TikTok, lado a lado, menores */
+.conn-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.conn-actions button{flex:1 1 0;min-width:92px;min-height:44px;padding:10px 6px;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn-actions .go{width:auto;margin-top:0}
+.btn-play{background:#4CAF7A;color:#fff}
+.btn-tiktok{background:#22263a;color:#fff;border:1px solid var(--line)}
+.linked{margin:18px 0 6px;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff}
+.linked b{color:var(--gold)}
+.swap{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:700;padding:8px 0;cursor:pointer;text-decoration:underline}
 .st{margin-top:14px;font-weight:700;min-height:26px}
 .err{color:#ff8a80}
 ol{line-height:1.7;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 36px;margin-top:22px;color:#dfe3ff}
@@ -154,13 +163,23 @@ nav button.on{color:var(--ora)}
 
  <section id="tab-conn" class="panel" hidden>
   <h2>Conectar com a live</h2>
-  <p>Digite seu @ do TikTok. Depois entre ao vivo e volte aqui.</p>
-  <label for="u">Seu @ do TikTok</label>
-  <input class="in" id="u" placeholder="@seuusuario" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
-  <button class="go" id="conn">Conectar</button>
+  <p>Digite seu @ do TikTok na primeira vez. Depois ele fica vinculado e você não precisa digitar de novo.</p>
+  <div id="connForm">
+   <label for="u">Seu @ do TikTok</label>
+   <input class="in" id="u" placeholder="@seuusuario" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+  </div>
+  <div id="connLinked" hidden>
+   <div class="linked">Conta vinculada: <b id="linkedName"></b></div>
+   <button class="swap" id="swap" type="button">Trocar conta</button>
+  </div>
+  <div class="conn-actions">
+   <button class="go" id="conn">Conectar</button>
+   <button class="btn-play" id="playBtn" type="button">▶ Jogar</button>
+   <button class="btn-tiktok" id="openTikTok" type="button">♪ Abrir TikTok</button>
+  </div>
   <div class="st" id="st"></div>
   <ol>
-   <li>Digite seu @ e toque em <b>Conectar</b>.</li>
+   <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
    <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
    <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
    <li>Toque na tela uma vez para ligar a voz do apresentador.</li>
@@ -177,8 +196,30 @@ nav button.on{color:var(--ora)}
 
 <script>
 const $=id=>document.getElementById(id);
+/* Conexão genérica: qualquer streamer digita o @ dele na primeira vez — é
+   isso que permite vender o sistema para outros jogadores. NENHUM @ é
+   fixado no código.
+   Modelo "conta vinculada" (como no print que o usuário mostrou): o @
+   digitado na primeira vez é salvo no localStorage (chave "quiz_user") e,
+   nas próximas vezes, aparece como "Conta vinculada: @..." e conecta
+   direto, sem digitar. Isso NÃO é login oficial do TikTok (OAuth / Login
+   Kit): o @ automático de verdade, sem digitar nem na primeira vez, só é
+   possível com login oficial, que exige conta de desenvolvedor TikTok,
+   Client Key/Secret e aprovação do TikTok — não dá para ligar só com o
+   código atual, sem essas credenciais. Quando houver essas credenciais,
+   troque este fluxo por um botão "Entrar com TikTok" que preencha `name`
+   com o @ da conta logada. */
 let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
-try{const sv=localStorage.getItem("quiz_user");if(sv)$("u").value="@"+sv;}catch(_){}
+function savedUser(){try{return localStorage.getItem("quiz_user")||"";}catch(_){return "";}}
+function showConnMode(){
+  const sv=savedUser();
+  const linked=!!sv&&/^[a-z0-9_.]{2,24}$/.test(sv);
+  $("connForm").hidden=linked;$("connLinked").hidden=!linked;
+  if(linked){$("linkedName").textContent="@"+sv;name=sv;$("u").value="@"+sv;}
+  else{name="";}
+  return linked;
+}
+try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 
 /* ---------- abas ---------- */
 function show(tab){
@@ -220,7 +261,9 @@ function setState(s){
   else if(s==="connected"){tx.textContent="@"+name+" · ao vivo ✅";st.textContent="✅ Live conectada! Vá em Jogos e toque em Jogar agora.";}
 }
 function cleanName(){
-  const n=$("u").value.trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"").replace(/\.com(\.br)?$/,"");
+  // NÃO corta o .com: ele pode fazer parte do @ (ex: usuario.com).
+  // Só tira espaços, o @ inicial e deixa em minúsculo.
+  const n=$("u").value.trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"");
   $("u").value=n?"@"+n:"";return n;
 }
 function openWs(){
@@ -242,10 +285,34 @@ function openWs(){
   };
 }
 $("conn").onclick=()=>{
+  // Se há conta vinculada, conecta direto nela, sem digitar.
+  // Senão, usa o @ digitado e salva como conta vinculada.
+  if(!$("connLinked").hidden){
+    const sv=savedUser();
+    if(/^[a-z0-9_.]{2,24}$/.test(sv)){name=sv;want=true;setState("connecting");openWs();return;}
+  }
   name=cleanName();
   if(!/^[a-z0-9_.]{2,24}$/.test(name)){$("st").textContent="Digite um @ válido, sem espaços.";$("st").className="st err";return;}
   try{localStorage.setItem("quiz_user",name);}catch(_){}
+  showConnMode();
   want=true;setState("connecting");openWs();
+};
+$("swap").onclick=()=>{
+  try{localStorage.removeItem("quiz_user");}catch(_){}
+  want=false;clearTimeout(retry);
+  if(ws){ws.onclose=null;try{ws.close();}catch(_){}}
+  name="";$("u").value="";setState("idle");showConnMode();$("u").focus();
+};
+$("playBtn").onclick=()=>{
+  if(state==="connected"){HERO[heroIdx].play();return;}
+  show("games");
+  toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
+};
+$("openTikTok").onclick=()=>{
+  const typed=($("u")&&$("u").value||"").trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"");
+  const u=(name||savedUser()||typed||"").replace(/^@/,"");
+  const url=u?"https://www.tiktok.com/@"+encodeURIComponent(u):"https://www.tiktok.com";
+  window.open(url,"_blank","noopener");
 };
 
 /* ---------- abrir os jogos ---------- */
@@ -299,6 +366,13 @@ $("heroTest").onclick=()=>HERO[heroIdx].test();
 $("cardTest").onclick=testQuiz;
 heroStart();
 filter();
+/* Conta vinculada: se já há um @ salvo, mostra "Conta vinculada" e tenta
+   conectar automaticamente ao carregar, sem precisar tocar em Conectar. */
+if(showConnMode()){
+  name=savedUser();
+  want=true;setState("connecting");
+  setTimeout(openWs,500);
+}
 </script>
 </body>
 </html>
