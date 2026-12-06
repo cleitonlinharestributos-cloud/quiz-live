@@ -250,15 +250,37 @@ document.querySelectorAll("#chips .chip").forEach(b=>b.onclick=()=>{
 $("q").oninput=filter;
 
 /* ---------- sessão do TikTok ---------- */
-function setState(s){
+let retryCountdown=null;
+function stopRetryCountdown(){clearInterval(retryCountdown);retryCountdown=null;}
+function startRetryCountdown(sec, baseMsg){
+  stopRetryCountdown();
+  let left=sec;
+  const show=()=>{ if(state!=="error")return; $("st").textContent=baseMsg+" Tentando de novo em "+left+"s."; };
+  show();
+  retryCountdown=setInterval(()=>{
+    left--;
+    if(left<=0){ stopRetryCountdown(); if(state==="error")$("st").textContent=baseMsg+" Tentando de novo agora..."; }
+    else show();
+  },1000);
+}
+function setState(s, message, retryIn){
   state=s;
   const dot=$("dot"),tx=$("sess"),st=$("st");
   dot.className="dot"+(s==="connected"?" g":s==="idle"?"":" w");
   st.className="st";
-  if(s==="idle"){tx.textContent="Nenhuma sessão ativa";st.textContent="";}
-  else if(s==="connecting"){tx.textContent="Conectando @"+name+"...";st.textContent="Conectando...";}
-  else if(s==="waiting"){tx.textContent="@"+name+" · aguardando a live ⏳";st.textContent="⏳ Aguardando você entrar ao vivo no TikTok...";}
-  else if(s==="connected"){tx.textContent="@"+name+" · ao vivo ✅";st.textContent="✅ Live conectada! Vá em Jogos e toque em Jogar agora.";}
+  if(s==="idle"){stopRetryCountdown();tx.textContent="Nenhuma sessão ativa";st.textContent="";}
+  else if(s==="connecting"){stopRetryCountdown();tx.textContent="Conectando @"+name+"...";st.textContent="Conectando...";}
+  else if(s==="waiting"){stopRetryCountdown();tx.textContent="@"+name+" · aguardando a live ⏳";st.textContent=message||"⏳ Aguardando você entrar ao vivo no TikTok...";}
+  else if(s==="error"){
+    // Mostra a mensagem exata que o servidor mandou, no topo e no #st,
+    // em vez de só "aguardando a live" — é o diagnóstico do que falhou.
+    const msg=message||"Erro ao conectar com o TikTok.";
+    tx.textContent=msg;
+    st.textContent=msg;
+    st.className="st err";
+    if(retryIn&&retryIn>0) startRetryCountdown(retryIn, msg);
+  }
+  else if(s==="connected"){stopRetryCountdown();tx.textContent="@"+name+" · ao vivo ✅";st.textContent="✅ Live conectada! Vá em Jogos e toque em Jogar agora.";}
 }
 function cleanName(){
   // NÃO corta o .com: ele pode fazer parte do @ (ex: usuario.com).
@@ -275,13 +297,16 @@ function openWs(){
     try{
       const m=JSON.parse(ev.data);if(m.type!=="status")return;
       const was=state;
-      setState(m.state==="connected"?"connected":m.state==="error"?"waiting":"connecting");
+      if(m.state==="connected") setState("connected");
+      else if(m.state==="error") setState("error", m.message, m.retryIn);
+      else if(m.state==="waiting") setState("waiting", m.message);
+      else setState("connecting");
       if(m.state==="connected"&&was!=="connected")toast("Live conectada! Escolha um jogo.");
     }catch(_){}
   };
   ws.onclose=ev=>{
     if(ev.code===1008){want=false;setState("idle");$("st").textContent="Esse @ não parece válido. Confira e tente de novo.";$("st").className="st err";return;}
-    if(want){setState("connecting");retry=setTimeout(openWs,3000);}
+    if(want){setState("connecting");$("st").textContent="Conexão com o servidor caiu. Tentando de novo em 3s...";}
   };
 }
 $("conn").onclick=()=>{

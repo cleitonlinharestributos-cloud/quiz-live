@@ -10,6 +10,7 @@ const PORT = process.env.PORT || 8080;
 const MAX_ROOMS = 50;          // limite de lives simultâneas
 const IDLE_MS = 30_000;        // fecha a sala 30s depois da última tela sair
 const MIN_GAP_MS = 500;        // 1 voto a cada 0,5s por usuário
+const CONNECT_TIMEOUT_MS = 15_000; // se o TikTok não responder em 15s, desiste e avisa o motivo
 const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 
 const rooms = new Map();
@@ -45,7 +46,7 @@ wss.on("connection", (ws, req) => {
   clearTimeout(room.idleTimer);
   if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
-  send(ws, { type: "status", state: room.status });
+  send(ws, { type: "status", state: room.status, message: room.statusMessage || undefined, retryIn: room.retryInSec || undefined });
 
   ws.on("close", () => {
     room.clients.delete(ws);
@@ -60,11 +61,28 @@ wss.on("connection", (ws, req) => {
 function createRoom(name) {
   const room = {
     name, conn: null, clients: new Set(), lastVote: new Map(), greeted: new Set(),
-    status: "connecting", retries: 0, retryTimer: null, idleTimer: null, closed: false,
+    status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false,
   };
   rooms.set(name, room);
   connectRoom(room);
   return room;
+}
+
+// ---------- diagnóstico da conexão ----------
+function errText(err) {
+  if (!err) return "erro desconhecido";
+  if (typeof err === "string") return err;
+  const parts = [];
+  if (err.message) parts.push(String(err.message));
+  if (err.info && err.info !== err.message) parts.push(typeof err.info === "string" ? err.info : JSON.stringify(err.info));
+  if (err.code && String(err.code) !== String(err.message)) parts.push("code=" + err.code);
+  return parts.join(" | ") || String(err);
+}
+function classifyError(err) {
+  const t = errText(err).toLowerCase();
+  if (t.includes("timeout") || t.includes("15s") || t.includes("timed out") || t.includes("etimedout")) return "TikTok não respondeu em 15s — possível bloqueio do Render";
+  if (t.includes("sign") || t.includes("blocked") || t.includes("bloque") || t.includes("403") || t.includes("429") || t.includes("forbidden") || t.includes("rate limit")) return "TikTok bloqueou a conexão do servidor (Render)";
+  return "Live não encontrada ou offline";
 }
 
 function connectRoom(room) {
@@ -76,14 +94,34 @@ function connectRoom(room) {
   conn.on(WebcastEvent.GIFT, (d) => onGift(room, d));
   conn.on(WebcastEvent.MEMBER, (d) => onJoin(room, d));
   conn.on(ControlEvent.DISCONNECTED, () => scheduleRetry(room));
-  if (ControlEvent.ERROR) conn.on(ControlEvent.ERROR, (e) => console.error(`[${room.name}] aviso:`, e && (e.message || e.info || e)));
+  if (ControlEvent.ERROR) conn.on(ControlEvent.ERROR, (e) => console.error(`[${room.name}] aviso:`, errText(e)));
 
   setStatus(room, "connecting");
+  // O conn.connect() pode travar para sempre sem resolver nem rejeitar
+  // quando o TikTok bloqueia o IP do Render. Sem timeout a sala ficava
+  // presa em "connecting" e o usuário só via "Conectando..." na tela.
+  let settled = false;
+  room.connectTimer = setTimeout(() => {
+    if (settled || room.closed) return;
+    settled = true;
+    const msg = "TikTok não respondeu em 15s — possível bloqueio do Render";
+    console.error(`[${room.name}] erro:`, "timeout 15s aguardando o TikTok responder", "| info:", msg);
+    try { conn.disconnect(); } catch (_) {}
+    setStatus(room, "error", msg);
+    scheduleRetry(room);
+  }, CONNECT_TIMEOUT_MS);
   conn.connect()
-    .then(() => { room.retries = 0; setStatus(room, "connected"); })
+    .then(() => {
+      if (settled) return;
+      settled = true; clearTimeout(room.connectTimer); room.connectTimer = null;
+      room.retries = 0; room.retryInSec = 0; setStatus(room, "connected");
+    })
     .catch((err) => {
-      console.error(`[${room.name}] erro:`, err && err.message);
-      setStatus(room, "error", "Live não encontrada ou offline");
+      if (settled) return;
+      settled = true; clearTimeout(room.connectTimer); room.connectTimer = null;
+      // Log completo (message + info) para aparecer nos Logs do Render.
+      console.error(`[${room.name}] erro:`, errText(err));
+      setStatus(room, "error", classifyError(err));
       scheduleRetry(room);
     });
 }
@@ -91,12 +129,18 @@ function connectRoom(room) {
 function scheduleRetry(room) {
   if (room.closed || room.retryTimer || room.clients.size === 0) return;
   const wait = Math.min(30_000, 2000 * 2 ** room.retries++);
-  room.retryTimer = setTimeout(() => { room.retryTimer = null; connectRoom(room); }, wait);
+  room.retryInSec = Math.ceil(wait / 1000);
+  room.retryTimer = setTimeout(() => { room.retryTimer = null; room.retryInSec = 0; connectRoom(room); }, wait);
+  // Avisa o cliente quanto tempo falta, sem mudar a mensagem base do erro.
+  if (room.status === "error" && room.statusMessage) {
+    broadcast(room, { type: "status", state: "error", message: room.statusMessage, retryIn: room.retryInSec });
+  }
 }
 
 function destroyRoom(room) {
   room.closed = true;
   clearTimeout(room.retryTimer);
+  clearTimeout(room.connectTimer);
   try { room.conn && room.conn.disconnect(); } catch (_) {}
   rooms.delete(room.name);
   console.log(`[${room.name}] sala encerrada`);
@@ -152,7 +196,9 @@ function onGift(room, d) {
 // ---------- utilidades ----------
 function setStatus(room, state, message) {
   room.status = state;
-  broadcast(room, { type: "status", state, message });
+  room.statusMessage = message || "";
+  if (state !== "error") room.retryInSec = 0;
+  broadcast(room, { type: "status", state, message: message || undefined, retryIn: room.retryInSec || undefined });
 }
 function send(ws, obj) {
   if (ws.readyState === 1) ws.send(JSON.stringify(obj));
