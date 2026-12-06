@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo da Live · Live</title>
+<style>:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 60% 40% at 15% 0,rgba(120,140,255,.28),transparent 70%),
+ radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,200,61,.18),transparent 70%),
+ linear-gradient(#0c1450,#070b2b 60%)}
+/* tela fixa em 9:16: tudo cabe sem rolar */
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.65vh;padding:6px 10px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+.hud{display:flex;align-items:center;justify-content:space-between;height:10.5cqh}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:1.6cqh;padding:.7cqh 2.4cqw;text-align:center;min-width:18cqw}
+.chip small{display:block;font-size:1.25cqh;letter-spacing:.08em;opacity:.7}
+.chip b{font-size:2.3cqh}
+.ring{position:relative;width:10.3cqh;height:10.3cqh;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:rgba(10,16,70,.9);stroke-width:7}
+.ring .bg{stroke:rgba(255,255,255,.14)}
+.ring .fg{stroke:var(--gold);stroke-linecap:round;fill:none;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:4.2cqh;font-weight:800}
+.hint{text-align:center;font-weight:700;color:#ffe9a8;font-size:2cqh;line-height:1.2;min-height:2.4cqh}
+.tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
+.tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
+.msg{text-align:center;font-weight:800;font-size:2.3cqh;line-height:1.2;min-height:2.8cqh;color:var(--gold)}
+.rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2.1cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.8cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2.1cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2.1cqh}
+.empty{opacity:.65;font-size:1.8cqh;padding:.4cqh 0}
+/* avisos e botões fora da tela 9:16 */
+#welcome{position:fixed;left:12px;right:12px;top:8px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
+.wl .av{width:26px;height:26px;font-size:13px}
+@keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
+#unlock[hidden]{display:none}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+/* bingo */
+.ballrow{display:flex;align-items:center;gap:3cqw;height:14.5cqh}
+.ball{flex:none;width:14.5cqh;height:14.5cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc83d 45%,#ff9d00);color:#3b2300;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.4);line-height:1}
+.ball .bl{font-size:2.2cqh;font-weight:900;letter-spacing:.1em}
+.ball .bn{font-size:6.2cqh;font-weight:900}
+.ball.waiting{background:radial-gradient(circle at 35% 30%,#3a4ab8,#18207a);color:#fff}
+.ball.waiting .bn{font-size:4cqh}
+.last{flex:1;min-width:0}
+.last small{display:block;font-size:1.2cqh;letter-spacing:.12em;opacity:.7;font-weight:700;margin-bottom:.4cqh}
+.last .lbs{display:flex;flex-wrap:wrap;gap:.5cqw}
+.lb{width:4.6cqw;height:4.6cqw;min-width:20px;min-height:20px;border-radius:50%;background:rgba(255,200,61,.18);border:1px solid rgba(255,200,61,.6);display:grid;place-items:center;font-size:1.7cqh;font-weight:800}
+.lb.new{background:var(--gold);color:#3b2300}
+.glabel{font-size:1.3cqh;letter-spacing:.12em;opacity:.75;font-weight:700;text-align:center}
+.grid75{display:grid;grid-template-columns:repeat(15,1fr);gap:.35cqw}
+.cell{height:2.7cqh;display:grid;place-items:center;background:rgba(255,255,255,.07);border-radius:.6cqh;font-size:1.55cqh;font-weight:700;color:#cfd4ff}
+.cell.hit{background:var(--gold);color:#3b2300;font-weight:900}
+.card5{display:grid;grid-template-columns:repeat(5,1fr);gap:.5cqw}
+.ccell{height:3.6cqh;display:grid;place-items:center;background:linear-gradient(#27329f,#18207a);border:1px solid rgba(255,255,255,.25);border-radius:.8cqh;font-size:2.2cqh;font-weight:800}
+.ccell.hd{background:var(--gold);color:#3b2300;font-size:2.4cqh}
+.ccell.hit{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4}
+.ccell.free{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4;font-size:2cqh}
+.feed{height:7.5cqh;display:flex;flex-direction:column;gap:.5cqh;overflow:hidden}
+.fd{background:rgba(255,255,255,.08);border-radius:1.2cqh;padding:.3cqh 2.4cqw;font-size:1.8cqh;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd b{color:var(--gold)}
+.fd.ok{background:rgba(34,197,94,.28)}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
+<div id="welcome"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="hud">
+  <div class="chip"><small>PARTIDA</small><b id="num">–</b></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><span id="timer">–</span></div>
+  <div class="chip"><small>BOLAS</small><b id="bcount">0/75</b></div>
+ </div>
+ <div class="ballrow">
+  <div class="ball waiting" id="ball"><span class="bl">🎱</span><span class="bn" id="ballnum">?</span></div>
+  <div class="last"><small>ÚLTIMAS BOLAS</small><div class="lbs" id="last"></div></div>
+ </div>
+ <div class="hint" id="hint">🎱 Bingo da Live!</div>
+ <div class="tbar" id="tbar"><i id="tfill"></i></div>
+ <div class="glabel">BOLAS SORTEADAS · 1 A 75</div>
+ <div class="grid75" id="grid75"></div>
+ <div class="glabel">CARTELA DA LIVE · COMPLETE UMA LINHA E GRITE BINGO!</div>
+ <div class="card5" id="card5"></div>
+ <div class="msg" id="msg">DIGITE BINGO NO CHAT QUANDO COMPLETAR!</div>
+ <div class="feed" id="feed"></div>
+ <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem gritar BINGO ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo"),GAP=DEMO?5:10;
+const LETTERS=["B","I","N","G","O"];
+function letterFor(n){return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";}
+let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+const players={};
+try{Object.assign(players,JSON.parse(localStorage.getItem("rkb_"+room)||"{}"));}catch(_){}
+
+/* ---------- jogadores e ranking ---------- */
+function clean(n){return String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);}
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
+}
+function av(p){
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  return '<span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span>';
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,3).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem gritar BINGO ganha pontos aqui!</div>';
+  try{if(room)localStorage.setItem("rkb_"+room,JSON.stringify(players));}catch(_){}
+}
+function leader(){
+  const top=sorted()[0];
+  return top?" O líder do ranking é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+}
+
+/* ---------- tela ---------- */
+function setT(){
+  $("timer").textContent=t;
+  $("tfill").style.width=Math.max(0,t/GAP*100)+"%";
+  $("arc").style.strokeDashoffset=276.46*(1-Math.max(0,t)/GAP);
+  const low=t<=3&&phase==="play";
+  $("tbar").classList.toggle("low",low);
+  $("arc").style.stroke=low?"#ff4d4d":"";
+}
+function toastChip(p,txt){
+  const d=document.createElement("div");d.className="wl";
+  d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
+  $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
+}
+const feedList=[];
+function feed(p,text,ok){
+  feedList.unshift('<div class="fd'+(ok?" ok":"")+'"><b>'+esc(clean(p.nick)||"?")+':</b> '+esc(String(text).slice(0,28))+'</div>');
+  if(feedList.length>2)feedList.pop();
+  $("feed").innerHTML=feedList.join("");
+}
+function drawGrid(){
+  let h="";
+  for(let n=1;n<=75;n++)h+='<div class="cell'+(drawn.has(n)?" hit":"")+'">'+n+'</div>';
+  $("grid75").innerHTML=h;
+  $("bcount").textContent=drawn.size+"/75";
+}
+function newCard(){
+  card=[];
+  for(let c=0;c<5;c++){
+    const lo=c*15+1,pool=[];
+    for(let n=lo;n<lo+15;n++)pool.push(n);
+    pool.sort(()=>Math.random()-.5);
+    const col=pool.slice(0,5).sort((a,b)=>a-b);
+    for(let r=0;r<5;r++){if(!card[r])card[r]=[];card[r][c]=col[r];}
+  }
+  card[2][2]=0; /* centro livre */
+}
+function isMarked(r,c){
+  if(r===2&&c===2)return true;
+  return drawn.has(card[r][c]);
+}
+function drawCard(){
+  let h=LETTERS.map(l=>'<div class="ccell hd">'+l+'</div>').join("");
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+    if(r===2&&c===2)h+='<div class="ccell free">★</div>';
+    else h+='<div class="ccell'+(isMarked(r,c)?" hit":"")+'">'+card[r][c]+'</div>';
+  }
+  $("card5").innerHTML=h;
+}
+function drawBall(n){
+  const b=$("ball");
+  b.classList.remove("waiting");
+  b.querySelector(".bl").textContent=letterFor(n);
+  $("ballnum").textContent=n;
+  $("last").innerHTML=drawOrder.slice(-8).map((x,k,arr)=>'<span class="lb'+(k===arr.length-1?" new":"")+'">'+x+'</span>').join("");
+  drawGrid();drawCard();
+}
+const LINES=[
+ {name:"a linha 1",cells:[[0,0],[0,1],[0,2],[0,3],[0,4]]},
+ {name:"a linha 2",cells:[[1,0],[1,1],[1,2],[1,3],[1,4]]},
+ {name:"a linha 3",cells:[[2,0],[2,1],[2,2],[2,3],[2,4]]},
+ {name:"a linha 4",cells:[[3,0],[3,1],[3,2],[3,3],[3,4]]},
+ {name:"a linha 5",cells:[[4,0],[4,1],[4,2],[4,3],[4,4]]},
+ {name:"a coluna B",cells:[[0,0],[1,0],[2,0],[3,0],[4,0]]},
+ {name:"a coluna I",cells:[[0,1],[1,1],[2,1],[3,1],[4,1]]},
+ {name:"a coluna N",cells:[[0,2],[1,2],[2,2],[3,2],[4,2]]},
+ {name:"a coluna G",cells:[[0,3],[1,3],[2,3],[3,3],[4,3]]},
+ {name:"a coluna O",cells:[[0,4],[1,4],[2,4],[3,4],[4,4]]},
+ {name:"a diagonal",cells:[[0,0],[1,1],[2,2],[3,3],[4,4]]},
+ {name:"a diagonal",cells:[[0,4],[1,3],[2,2],[3,1],[4,0]]}
+];
+function checkLines(){
+  LINES.forEach((ln,k)=>{
+    if(linesDone.has(k))return;
+    if(ln.cells.every(([r,c])=>isMarked(r,c))){
+      linesDone.add(k);lineCompleted=true;
+      $("msg").textContent="🎉 LINHA COMPLETA NA CARTELA DA LIVE!";
+      say("Atenção! A cartela da live completou "+ln.name+"! Quem completou a sua cartela, grite bingo no chat!");
+      if(DEMO&&bingoAt===null)bingoAt=drawn.size+2;
+    }
+  });
+}
+
+/* ---------- voz ---------- */
+function say(text,cb,silentMs){
+  let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
+  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR";u.rate=1.08;u.pitch=1.1;
+    const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+    if(v)u.voice=v;
+    u.onend=fin;u.onerror=fin;
+    speechSynthesis.speak(u);
+  }catch(_){}
+}
+
+/* ---------- jogo ---------- */
+function start(){
+  const my=++askId;try{speechSynthesis.cancel();}catch(_){}
+  round++;drawn=new Set();drawOrder=[];remaining=[];
+  for(let n=1;n<=75;n++)remaining.push(n);
+  remaining.sort(()=>Math.random()-.5);
+  newCard();linesDone=new Set();lineCompleted=false;bingoAt=null;winner=null;
+  phase="reading";t=GAP;
+  $("num").textContent=round;$("bcount").textContent="0/75";
+  $("ball").classList.add("waiting");$("ball").querySelector(".bl").textContent="🎱";$("ballnum").textContent="?";
+  $("last").innerHTML="";feedList.length=0;$("feed").innerHTML="";
+  $("hint").textContent="🎙️ Prepare a sua cartela...";
+  $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
+  drawGrid();drawCard();setT();clearInterval(timer);
+  const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
+  say(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"cinco": "dez")+" segundos. Boa sorte a todos!",()=>{
+    if(my!==askId)return;
+    phase="play";$("hint").textContent="🎱 Bingo da Live!";setT();
+    timer=setInterval(()=>tick(),1000);
+  },300);
+}
+function tick(){
+  if(phase!=="play")return;
+  t--;setT();
+  if(t===3)say(R(["Próxima bola em três segundos!","Segura! Vem bola nova aí!"]));
+  if(t<=0)drawNext();
+}
+function drawNext(){
+  if(phase!=="play")return;
+  if(!remaining.length){endNoBingo();return;}
+  const n=remaining.shift();
+  drawn.add(n);drawOrder.push(n);t=GAP;setT();
+  drawBall(n);checkLines();
+  if(n===75||!remaining.length){/* última bola: deixa o chat gritar, o fim vem no próximo tick */}
+  if(DEMO&&lineCompleted&&!winner&&bingoAt!==null&&drawn.size>=bingoAt){
+    const j=Math.floor(Math.random()*12);
+    setTimeout(()=>handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"BINGO!!!"}),1500);
+  }
+  if(!remaining.length){
+    /* sem mais bolas: dá 10s para gritarem e encerra */
+    setTimeout(()=>{if(phase==="play"&&!winner)endNoBingo();},10000);
+  }
+}
+function endBingo(p){
+  clearInterval(timer);
+  const my=askId;phase="reveal";winner=p;
+  p.pts+=100;drawRank();
+  $("hint").textContent="🎉 BINGO!";
+  $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" GRITOU BINGO! +100 PTS";
+  toastChip(p,(clean(p.nick)||"Alguém")+" gritou BINGO! +100");
+  say("Bingo! "+(clean(p.nick)||"Alguém")+" gritou bingo primeiro e ganhou cem pontos! Parabéns!"+leader()+" Nova partida já já!",()=>{
+    if(my!==askId)return;
+    ended();
+  },3500);
+}
+function endNoBingo(){
+  clearInterval(timer);
+  const my=askId;phase="idle";
+  $("hint").textContent="🏁 FIM DE PARTIDA!";
+  $("msg").textContent=drawn.size>=75?"SORTIAMOS AS 75 BOLAS E NINGUÉM GRITOU BINGO!":"FIM DE PARTIDA!";
+  say("Fim de partida! Ninguém gritou bingo desta vez."+leader()+" Nova partida já já!",()=>{
+    if(my===askId)ended();
+  },3500);
+}
+
+/* ---------- eventos da live ---------- */
+const greetQ=[];let lastGreet=0;
+function isBingo(text){
+  const n=" "+norm(text)+" ";
+  return n.includes(" bingo ");
+}
+function handle(e){
+  if(e.type==="join"){info(e);greetQ.push(e.user);if(greetQ.length>20)greetQ.shift();return;}
+  if(e.type==="gift"){
+    if(phase==="play"){
+      $("msg").textContent="🎁 BOLA EXTRA!";
+      drawNext();
+      if(Date.now()-lastGift>10000){lastGift=Date.now();say(R(["Obrigado pelo presente! Bola extra na hora!","Presentão! Valeu! Bola extra!"]));}
+    }
+    return;
+  }
+  if(e.type!=="chat")return;
+  if(phase!=="play")return;
+  const text=String(e.comment||"").trim();
+  if(!text)return;
+  const p=info(e);
+  if(isBingo(text)){
+    if(drawn.size<5){feed(p,"BINGO cedo demais! Espere sair 5 bolas.",false);return;}
+    if(winner)return;
+    feed(p,"🎉 BINGO! +100",true);
+    endBingo(p);
+  }else{
+    feed(p,text,false);
+  }
+}
+window.handleTikTokEvent=handle;
+setInterval(()=>{
+  if(!greetQ.length||!(phase==="play"||phase==="idle")||Date.now()-lastGreet<9000)return;
+  const ids=[...new Set(greetQ.splice(0,3))];lastGreet=Date.now();
+  const names=ids.map(u=>clean(players[u]&&players[u].nick)||clean(u)||"amigo");
+  ids.forEach(u=>players[u]&&toastChip(players[u],"Bem-vindo, "+players[u].nick+"!"));
+  const nm=names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0];
+  say("Olá, "+nm+"! "+(ids.length>1?"Sejam bem-vindos! Peguem":"Seja bem-vindo! Pegue")+" a cartela e grite bingo no chat quando completar!");
+},2000);
+
+/* ---------- conexão com o servidor ---------- */
+let unlocked=false,gotConn=false;
+const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+function status(m){
+  if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
+  if(m.state==="connected"){gotConn=true;tryAuto();}
+}
+function connect(){
+  if(!room)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
+  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
+}
+function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,10000);}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+
+/* ---------- botões e início ---------- */
+const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+const FALAS=["falta 1!","quase lá!","tô com 4 na linha","essa bola é minha","vamos!","falta o 23","minha cartela tá boa","bingo??"];
+function fakeBingo(){
+  const j=Math.floor(Math.random()*12);
+  handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"BINGO!!!"});
+}
+$("sim").onclick=()=>{
+  const j=Math.floor(Math.random()*12);
+  handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
+  if(phase!=="play")return;
+  for(let n=0;n<3;n++){
+    const k=Math.floor(Math.random()*12);
+    handle({type:"chat",user:"fa"+k,nick:NOMES[k],pic:"",comment:R(FALAS)});
+  }
+  if(lineCompleted&&Math.random()<.7)fakeBingo();
+};
+$("rst").onclick=start;
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+if(needUnlock())$("unlock").hidden=false;
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+$("rst").textContent="▶ Iniciar / Reiniciar";
+if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
+else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo")){
+  gotConn=true;$("back").hidden=false;
+  setInterval(()=>{
+    if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
+    if(phase!=="play")return;
+    if(Math.random()<.5){
+      const j=Math.floor(Math.random()*12);
+      handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:R(FALAS)});
+    }
+    if(lineCompleted&&!winner&&drawn.size>=18)fakeBingo();
+  },1000);
+  tryAuto();
+}
+drawGrid();newCard();drawCard();drawRank();connect();
+</script>
+</body>
+</html>
