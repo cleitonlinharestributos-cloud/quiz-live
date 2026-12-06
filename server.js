@@ -42,7 +42,16 @@ wss.on("connection", (ws, req) => {
     return ws.close(1013);
   }
 
-  const room = rooms.get(name) || createRoom(name);
+  // Se criar a sala falhar (ex: erro no construtor do conector do TikTok),
+  // o cliente nunca pode ficar sem resposta: avisa o erro e fecha.
+  let room;
+  try {
+    room = rooms.get(name) || createRoom(name);
+  } catch (err) {
+    console.error(`[${name}] erro ao criar sala:`, errText(err));
+    send(ws, { type: "status", state: "error", message: "Erro ao conectar com o TikTok — tente de novo" });
+    return ws.close(1011, "erro ao criar sala");
+  }
   clearTimeout(room.idleTimer);
   if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
@@ -64,7 +73,14 @@ function createRoom(name) {
     status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false,
   };
   rooms.set(name, room);
-  connectRoom(room);
+  try {
+    connectRoom(room);
+  } catch (err) {
+    // Não deixa uma sala quebrada no mapa: remove e repassa o erro
+    // para o handler do WebSocket avisar o cliente.
+    rooms.delete(name);
+    throw err;
+  }
   return room;
 }
 
@@ -87,7 +103,13 @@ function classifyError(err) {
 
 function connectRoom(room) {
   if (room.closed) return;
-  const conn = new TikTokLiveConnection(room.name);
+  // tiktok-live-connector 2.5.0: o construtor faz `options.processInitialData ?? true`
+  // sem checar se options existe, então chamar sem options quebra com
+  // TypeError e a sala ficava presa em "connecting". Passar o objeto (mesmo
+  // com signApiKey undefined) evita o crash. A chave de assinatura Euler
+  // vai em process.env.SIGN_API_KEY no Render — sem ela o serviço de
+  // assinatura retorna 401 para acesso anônimo.
+  const conn = new TikTokLiveConnection(room.name, { signApiKey: process.env.SIGN_API_KEY });
   room.conn = conn;
 
   conn.on(WebcastEvent.CHAT, (d) => onChat(room, d));
