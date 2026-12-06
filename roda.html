@@ -105,13 +105,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo"),TMAX=15;
-/* 8 segmentos: valores em dinheiro, PERDEU A VEZ e FALIU */
+/* 7 segmentos, cada valor só uma vez: R$ 50, 100, 200, 250 e 300, PERDEU A VEZ e FALIU */
 const SEG=[
- {label:"R$ 100",value:100},{label:"R$ 300",value:300},{label:"PERDEU A VEZ",value:"skip"},
- {label:"R$ 500",value:500},{label:"R$ 200",value:200},{label:"FALIU",value:"bankrupt"},
- {label:"R$ 1000",value:1000},{label:"R$ 100",value:100}
+ {label:"R$ 50",value:50},{label:"R$ 300",value:300},{label:"PERDEU A VEZ",value:"skip"},
+ {label:"R$ 200",value:200},{label:"R$ 100",value:100},{label:"FALIU",value:"bankrupt"},
+ {label:"R$ 250",value:250}
 ];
-const COLORS=["#ffc83d","#27329f","#e53935","#1fb85a","#ff8a1f","#8a2a9a","#0f766e","#2231b8"];
+const COLORS=["#ffc83d","#27329f","#e53935","#1fb85a","#ff8a1f","#8a2a9a","#0f766e"];
 /* 24 frases brasileiras, com categoria */
 const PH=[
  {c:"FILME",t:"O REI LEAO"},{c:"FILME",t:"TITANIC"},{c:"FILME",t:"TOY STORY"},
@@ -187,16 +187,32 @@ function drawBoard(){
 function solvedCount(){return [...phrase].filter(ch=>ch!==" "&&revealed.has(norm(ch))).length;}
 function totalLetters(){return [...phrase].filter(ch=>ch!==" ").length;}
 function isSolved(){return solvedCount()===totalLetters();}
-/* ---------- roda (SVG, 8 fatias) ---------- */
+/* ---------- roda (SVG, 7 fatias) ----------
+   Valores em dinheiro: dígitos empilhados na vertical, um por um,
+   seguindo o raio do segmento (ex: 100 vira 1 em cima, 0 no meio, 0 embaixo).
+   O "R$" fica pequeno acima dos dígitos, na ponta de fora. */
 function buildWheel(){
+  const SA=360/SEG.length;
   let h="";
-  for(let i=0;i<8;i++){
-    const a0=(i*45-90)*Math.PI/180,a1=((i+1)*45-90)*Math.PI/180;
+  for(let i=0;i<SEG.length;i++){
+    const a0=(i*SA-90)*Math.PI/180,a1=((i+1)*SA-90)*Math.PI/180;
     const x0=100+95*Math.cos(a0),y0=100+95*Math.sin(a0),x1=100+95*Math.cos(a1),y1=100+95*Math.sin(a1);
-    const mid=((i*45+22.5)-90)*Math.PI/180,tx=100+62*Math.cos(mid),ty=100+62*Math.sin(mid);
-    const rot=(i*45+22.5);
+    const mid=((i*SA+SA/2)-90)*Math.PI/180,tx=100+62*Math.cos(mid),ty=100+62*Math.sin(mid);
+    const rot=(i*SA+SA/2);
+    const fill=COLORS[i]==="#ffc83d"?"#3b2300":"#fff";
     h+='<path d="M100 100 L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A95 95 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+COLORS[i]+'" stroke="#070b2b" stroke-width="2"/>';
-    h+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="'+(COLORS[i]==="#ffc83d"?"#3b2300":"#fff")+'" font-size="'+(SEG[i].label.length>10?9:11)+'" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+esc(SEG[i].label)+'</text>';
+    if(typeof SEG[i].value==="number"){
+      const digits=String(SEG[i].value),n=digits.length;
+      const at=(r)=>[100+r*Math.cos(mid),100+r*Math.sin(mid)];
+      const rs=at(62+(n-1)*7+14),rf=fill;
+      h+='<text x="'+rs[0].toFixed(1)+'" y="'+rs[1].toFixed(1)+'" fill="'+rf+'" font-size="8" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+rs[0].toFixed(1)+' '+rs[1].toFixed(1)+')">R$</text>';
+      for(let k=0;k<n;k++){
+        const d=at(62+(n-1)*7-k*14);
+        h+='<text x="'+d[0].toFixed(1)+'" y="'+d[1].toFixed(1)+'" fill="'+fill+'" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+d[0].toFixed(1)+' '+d[1].toFixed(1)+')">'+digits[k]+'</text>';
+      }
+    }else{
+      h+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="'+fill+'" font-size="'+(SEG[i].label.length>10?9:11)+'" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+esc(SEG[i].label)+'</text>';
+    }
   }
   $("wheel").innerHTML=h;
 }
@@ -271,7 +287,7 @@ function spin(by){
   const p=info(by);spinBy=by;
   phase="spinning";
   const idx=Math.floor(Math.random()*SEG.length),seg=SEG[idx];
-  const center=idx*45+22.5;
+  const SA=360/SEG.length,center=idx*SA+SA/2;
   const delta=1800+(((270-center-totalRot)%360)+360)%360;
   totalRot+=delta;
   $("wheel").style.transform="rotate("+totalRot+"deg)";
@@ -354,7 +370,7 @@ function endRound(p,how){
 /* ---------- eventos da live ---------- */
 const greetQ=[];let lastGreet=0;
 function handle(e){
-  if(e.type==="join"){info(e);greetQ.push(e.user);if(greetQ.length>20)greetQ.shift();return;}
+  if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo, o resto é descartado */
   if(e.type==="gift"){
     const p=info(e);
     if(phase==="waitSpin"){spin(e);return;}
@@ -384,13 +400,16 @@ function handle(e){
   feed(p,text,false);
 }
 window.handleTikTokEvent=handle;
+/* Saudação: 1 pessoa por vez, no máximo 1 vez a cada 30 s, sem acumular fila.
+   Voz SÓ quando o jogo está parado esperando GIRA (waitSpin/idle).
+   Durante giro, adivinhação ou anúncio, só o toast visual silencioso. */
 setInterval(()=>{
-  if(!greetQ.length||!(phase==="waitSpin"||phase==="waitLetter"||phase==="idle")||Date.now()-lastGreet<9000)return;
-  const ids=[...new Set(greetQ.splice(0,3))];lastGreet=Date.now();
-  const names=ids.map(u=>clean(players[u]&&players[u].nick)||clean(u)||"amigo");
-  ids.forEach(u=>players[u]&&toastChip(players[u],"Bem-vindo, "+players[u].nick+"!"));
-  const nm=names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0];
-  say("Olá, "+nm+"! "+(ids.length>1?"Sejam bem-vindos! Digitem":"Seja bem-vindo! Digite")+" gira no chat para girar a roda!");
+  if(!greetQ.length)return;
+  if(Date.now()-lastGreet<30000){greetQ.length=0;return;} /* descarta quem entrou no intervalo */
+  const u=greetQ.shift();greetQ.length=0;lastGreet=Date.now();
+  const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
+  if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"!");
+  if(phase==="waitSpin"||phase==="idle")say("Olá, "+nm+"! Seja bem-vindo! Digite gira no chat para girar a roda!");
 },2000);
 
 /* ---------- conexão com o servidor ---------- */
