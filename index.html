@@ -47,6 +47,7 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .t3{background:linear-gradient(135deg,#8a2a9a,#3a0f4a)}
 .t4{background:linear-gradient(135deg,#b4531a,#4a1d08)}
 .t5{background:linear-gradient(135deg,#0f766e,#042f2e)}
+.t6{background:linear-gradient(135deg,#b45309,#451a03)}
 .soon .thumb{filter:grayscale(.55) brightness(.75)}
 .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .name{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;font-weight:700;font-size:16px}
@@ -95,14 +96,15 @@ nav button.on{color:var(--ora)}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">5</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">6</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎱 Bingo <b id="n-bingo">1</b></button>
+   <button class="chip" data-c="roda">🎡 Roda <b id="n-roda">1</b></button>
    <button class="chip" data-c="soon">⏳ Em breve <b id="n-soon">2</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">5 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">6 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
     <button class="card" id="cardQuiz">
@@ -124,6 +126,13 @@ nav button.on{color:var(--ora)}
      <div class="name">Bingo da Live <small>Chat vs Bingo</small></div>
     </button>
     <button class="test" id="cardBingoTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="roda" data-n="roda a roda silvio santos girar letra frase">
+    <button class="card" id="cardRoda">
+     <div class="thumb t6"><span class="tag">NOVO</span>🎡<em>RODA A RODA</em></div>
+     <div class="name">Roda a Roda <small>Chat vs Roda</small></div>
+    </button>
+    <button class="test" id="cardRodaTest">▶ Ver teste</button>
    </div>
    <div class="card soon" data-c="soon" data-n="quem sou eu adivinha">
     <div class="thumb t3"><span class="tag">EM BREVE</span>🕵️<em>QUEM SOU EU?</em></div>
@@ -245,11 +254,14 @@ function playGame(path){
 const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
+const playRoda=()=>playGame("/roda");
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 $("cardDraw").onclick=playDraw;
 $("cardDrawTest").onclick=()=>{want=false;location.href="/desenho?demo=1";};
 $("cardBingo").onclick=playBingo;
 $("cardBingoTest").onclick=()=>{want=false;location.href="/bingo?demo=1";};
+$("cardRoda").onclick=playRoda;
+$("cardRodaTest").onclick=()=>{want=false;location.href="/roda?demo=1";};
 $("heroPlay").onclick=playQuiz;
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=testQuiz;

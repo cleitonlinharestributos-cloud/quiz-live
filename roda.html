@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roda a Roda · Live</title>
+<style>:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 60% 40% at 15% 0,rgba(120,140,255,.28),transparent 70%),
+ radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,200,61,.18),transparent 70%),
+ linear-gradient(#0c1450,#070b2b 60%)}
+/* tela fixa em 9:16: tudo cabe sem rolar */
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.65vh;padding:6px 10px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+.hud{display:flex;align-items:center;justify-content:space-between;height:10.5cqh}
+.chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:1.6cqh;padding:.7cqh 2.4cqw;text-align:center;min-width:18cqw}
+.chip small{display:block;font-size:1.25cqh;letter-spacing:.08em;opacity:.7}
+.chip b{font-size:2.3cqh}
+.ring{position:relative;width:10.3cqh;height:10.3cqh;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:rgba(10,16,70,.9);stroke-width:7}
+.ring .bg{stroke:rgba(255,255,255,.14)}
+.ring .fg{stroke:var(--gold);stroke-linecap:round;fill:none;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:4.2cqh;font-weight:800}
+.hint{text-align:center;font-weight:700;color:#ffe9a8;font-size:2cqh;line-height:1.2;min-height:2.4cqh}
+.tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
+.tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
+.msg{text-align:center;font-weight:800;font-size:2.3cqh;line-height:1.2;min-height:2.8cqh;color:var(--gold)}
+.rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2.1cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.8cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2.1cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2.1cqh}
+.empty{opacity:.65;font-size:1.8cqh;padding:.4cqh 0}
+/* avisos e botões fora da tela 9:16 */
+#welcome{position:fixed;left:12px;right:12px;top:8px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
+.wl .av{width:26px;height:26px;font-size:13px}
+@keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
+#unlock[hidden]{display:none}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+/* roda */
+.wheelwrap{position:relative;align-self:center;width:38cqh;height:38cqh;flex:none}
+.wheelwrap svg{width:100%;height:100%;display:block}
+#wheel{transition:transform 4s cubic-bezier(.12,.75,.22,1);transform-origin:50% 50%}
+.pointer{position:absolute;left:50%;top:-1.2cqh;transform:translateX(-50%);font-size:4cqh;line-height:1;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.wheelval{text-align:center;font-weight:900;font-size:2.6cqh;color:var(--gold);min-height:3cqh}
+.cat{text-align:center;font-weight:800;font-size:1.7cqh;letter-spacing:.14em;color:#ffe9a8}
+.board{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.18);border-radius:1.8cqh;padding:1cqh 2cqw;min-height:9cqh}
+.tile{width:4.6cqw;height:4.6cqw;min-width:20px;min-height:20px;display:grid;place-items:center;background:linear-gradient(#27329f,#18207a);border:1px solid rgba(255,255,255,.35);border-radius:.7cqh;font-size:2.4cqh;font-weight:900;color:#fff}
+.tile.hit{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4}
+.tile.space{background:transparent;border-color:transparent}
+.feed{height:7.5cqh;display:flex;flex-direction:column;gap:.5cqh;overflow:hidden}
+.fd{background:rgba(255,255,255,.08);border-radius:1.2cqh;padding:.3cqh 2.4cqw;font-size:1.8cqh;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd b{color:var(--gold)}
+.fd.ok{background:rgba(34,197,94,.28)}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
+<div id="welcome"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="hud">
+  <div class="chip"><small>RODADA</small><b id="num">–</b></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><span id="timer">–</span></div>
+  <div class="chip"><small>VALOR</small><b id="wval">–</b></div>
+ </div>
+ <div class="hint" id="hint">🎡 Roda a Roda!</div>
+ <div class="tbar" id="tbar"><i id="tfill"></i></div>
+ <div class="wheelwrap">
+  <div class="pointer">🔻</div>
+  <svg viewBox="0 0 200 200"><g id="wheel"></g><circle cx="100" cy="100" r="14" fill="#ffc83d" stroke="#3b2300" stroke-width="3"/></svg>
+ </div>
+ <div class="wheelval" id="wheelval">DIGITE GIRA NO CHAT!</div>
+ <div class="cat" id="cat">CATEGORIA</div>
+ <div class="board" id="board"></div>
+ <div class="msg" id="msg">DIGITE GIRA NO CHAT PARA GIRAR A RODA!</div>
+ <div class="feed" id="feed"></div>
+ <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem adivinhar ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo"),TMAX=15;
+/* 8 segmentos: valores em dinheiro, PERDEU A VEZ e FALIU */
+const SEG=[
+ {label:"R$ 100",value:100},{label:"R$ 300",value:300},{label:"PERDEU A VEZ",value:"skip"},
+ {label:"R$ 500",value:500},{label:"R$ 200",value:200},{label:"FALIU",value:"bankrupt"},
+ {label:"R$ 1000",value:1000},{label:"R$ 100",value:100}
+];
+const COLORS=["#ffc83d","#27329f","#e53935","#1fb85a","#ff8a1f","#8a2a9a","#0f766e","#2231b8"];
+/* 24 frases brasileiras, com categoria */
+const PH=[
+ {c:"FILME",t:"O REI LEAO"},{c:"FILME",t:"TITANIC"},{c:"FILME",t:"TOY STORY"},
+ {c:"FILME",t:"OS VINGADORES"},{c:"FILME",t:"PROCURANDO NEMO"},{c:"FILME",t:"HARRY POTTER"},
+ {c:"COMIDA",t:"FEIJOADA COMPLETA"},{c:"COMIDA",t:"PAO DE QUEIJO"},{c:"COMIDA",t:"BRIGADEIRO DE COLHER"},
+ {c:"COMIDA",t:"ARROZ E FEIJAO"},{c:"COMIDA",t:"BOLO DE CENOURA"},
+ {c:"MUSICA",t:"AI SE EU TE PEGO"},{c:"MUSICA",t:"GAROTA DE IPANEMA"},{c:"MUSICA",t:"ASA BRANCA"},{c:"MUSICA",t:"EVIDENCIAS"},
+ {c:"LUGAR",t:"PRAIA DE COPACABANA"},{c:"LUGAR",t:"CRISTO REDENTOR"},{c:"LUGAR",t:"PARQUE IBIRAPUERA"},{c:"LUGAR",t:"CATARATAS DO IGUACU"},
+ {c:"DITADO",t:"AGUA MOLE EM PEDRA DURA"},{c:"DITADO",t:"QUEM CANTA SEUS MALES ESPANTA"},
+ {c:"DITADO",t:"DEVAGAR SE VAI AO LONGE"},{c:"DITADO",t:"CASA DE FERREIRO ESPETO DE PAU"},
+ {c:"ANIMAL",t:"ONCA PINTADA"}
+];
+let round=0,queue=[],phrase=null,cat="",revealed=new Set(),used=new Set(),
+    curVal=null,spinBy=null,phase="idle",t=TMAX,timer=null,totalRot=0,
+    voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+const players={},roundPts={};
+try{Object.assign(players,JSON.parse(localStorage.getItem("rkr_"+room)||"{}"));}catch(_){}
+
+/* ---------- jogadores e ranking ---------- */
+function clean(n){return String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);}
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
+}
+function av(p){
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  return '<span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span>';
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,3).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem adivinhar ganha pontos aqui!</div>';
+  try{if(room)localStorage.setItem("rkr_"+room,JSON.stringify(players));}catch(_){}
+}
+function leader(){
+  const top=sorted()[0];
+  return top?" O líder do ranking é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+}
+
+/* ---------- tela ---------- */
+function setT(){
+  $("timer").textContent=phase==="waitLetter"?t:"–";
+  $("tfill").style.width=phase==="waitLetter"?Math.max(0,t/TMAX*100)+"%":"100%";
+  $("arc").style.strokeDashoffset=phase==="waitLetter"?276.46*(1-Math.max(0,t)/TMAX):0;
+  const low=t<=5&&phase==="waitLetter";
+  $("tbar").classList.toggle("low",low);
+  $("arc").style.stroke=low?"#ff4d4d":"";
+}
+function toastChip(p,txt){
+  const d=document.createElement("div");d.className="wl";
+  d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
+  $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
+}
+const feedList=[];
+function feed(p,text,ok){
+  feedList.unshift('<div class="fd'+(ok?" ok":"")+'"><b>'+esc(clean(p.nick)||"?")+':</b> '+esc(String(text).slice(0,28))+'</div>');
+  if(feedList.length>2)feedList.pop();
+  $("feed").innerHTML=feedList.join("");
+}
+function drawBoard(){
+  let h="";
+  for(const ch of phrase){
+    if(ch===" ")h+='<div class="tile space"></div>';
+    else{
+      const n=norm(ch);
+      h+='<div class="tile'+(revealed.has(n)?" hit":"")+'">'+(revealed.has(n)?ch:"")+'</div>';
+    }
+  }
+  $("board").innerHTML=h;
+  $("cat").textContent="CATEGORIA: "+cat;
+}
+function solvedCount(){return [...phrase].filter(ch=>ch!==" "&&revealed.has(norm(ch))).length;}
+function totalLetters(){return [...phrase].filter(ch=>ch!==" ").length;}
+function isSolved(){return solvedCount()===totalLetters();}
+/* ---------- roda (SVG, 8 fatias) ---------- */
+function buildWheel(){
+  let h="";
+  for(let i=0;i<8;i++){
+    const a0=(i*45-90)*Math.PI/180,a1=((i+1)*45-90)*Math.PI/180;
+    const x0=100+95*Math.cos(a0),y0=100+95*Math.sin(a0),x1=100+95*Math.cos(a1),y1=100+95*Math.sin(a1);
+    const mid=((i*45+22.5)-90)*Math.PI/180,tx=100+62*Math.cos(mid),ty=100+62*Math.sin(mid);
+    const rot=(i*45+22.5);
+    h+='<path d="M100 100 L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A95 95 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+COLORS[i]+'" stroke="#070b2b" stroke-width="2"/>';
+    h+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" fill="'+(COLORS[i]==="#ffc83d"?"#3b2300":"#fff")+'" font-size="'+(SEG[i].label.length>10?9:11)+'" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+esc(SEG[i].label)+'</text>';
+  }
+  $("wheel").innerHTML=h;
+}
+
+/* ---------- voz (mesmo padrão do bingo: pt-BR, rate 0.9, pitch 1.0) ---------- */
+let cachedVoice=null;
+function pickVoice(){
+  if(!("speechSynthesis" in window))return null;
+  const all=speechSynthesis.getVoices().filter(x=>/pt[-_]BR/i.test(x.lang||""));
+  if(!all.length)return null;
+  const byName=re=>all.find(v=>re.test(v.name||""));
+  return byName(/google/i)
+    || byName(/maria|francisca/i)
+    || byName(/luciana|helena/i)
+    || byName(/camila|beatriz|alice|vit[oó]ria|isabel|larissa|fernanda|raquel|m[oô]nica|renata|patr[ií]cia|daniela|carolina|ana|clara|sofia|laura|helo[ií]sa/i)
+    || all[0];
+}
+function refreshVoice(){try{cachedVoice=pickVoice();}catch(_){}}
+try{
+  refreshVoice();
+  if("speechSynthesis" in window){
+    speechSynthesis.onvoiceschanged=refreshVoice;
+    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
+  }
+}catch(_){}
+function say(text,cb,silentMs){
+  let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
+  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;
+    const v=cachedVoice||pickVoice();
+    if(v)u.voice=v;
+    u.onend=fin;u.onerror=fin;
+    speechSynthesis.speak(u);
+  }catch(_){}
+}
+
+/* ---------- jogo ---------- */
+function nextPhrase(){
+  if(!queue.length)queue=PH.slice().sort(()=>Math.random()-.5);
+  const p=queue.shift();phrase=p.t;cat=p.c;
+  revealed=new Set();used=new Set();curVal=null;spinBy=null;
+  for(const k in roundPts)delete roundPts[k];
+}
+function start(){
+  const my=++askId;try{speechSynthesis.cancel();}catch(_){}
+  round++;nextPhrase();
+  phase="reading";t=TMAX;
+  $("num").textContent=round;$("wval").textContent="–";$("wheelval").textContent="DIGITE GIRA NO CHAT!";
+  feedList.length=0;$("feed").innerHTML="";
+  drawBoard();setT();clearInterval(timer);
+  $("hint").textContent="🎙️ Nova frase na tela...";
+  $("msg").textContent="CATEGORIA: "+cat+" · DIGITE GIRA NO CHAT!";
+  const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Roda a Roda! Quem quer dinheiro? ","Chegou a hora! Roda a Roda, valendo pontos! Quem quer girar a roda? "]):R(["Próxima frase! ","Vamos lá, nova rodada! ","Olha só essa! "]);
+  say(intro+"A categoria é "+cat+". A frase tem "+totalLetters()+" letras. Digitem gira no chat para girar a roda!",()=>{
+    if(my!==askId)return;
+    phase="waitSpin";$("hint").textContent="🎡 Quem quer girar a roda?";setT();
+  },300);
+}
+function waitSpin(){
+  phase="waitSpin";curVal=null;spinBy=null;
+  $("wval").textContent="–";$("wheelval").textContent="DIGITE GIRA NO CHAT!";
+  $("hint").textContent="🎡 Quem quer girar a roda?";
+  $("msg").textContent="DIGITE GIRA NO CHAT PARA GIRAR A RODA!";
+  setT();
+}
+function spin(by){
+  if(phase!=="waitSpin")return;
+  const p=info(by);spinBy=by;
+  phase="spinning";
+  const idx=Math.floor(Math.random()*SEG.length),seg=SEG[idx];
+  const center=idx*45+22.5;
+  const delta=1800+(((270-center-totalRot)%360)+360)%360;
+  totalRot+=delta;
+  $("wheel").style.transform="rotate("+totalRot+"deg)";
+  $("hint").textContent="🎡 Girando a roda...";
+  $("msg").textContent="A RODA ESTÁ GIRANDO...";
+  $("wheelval").textContent="GIRANDO...";
+  say(R(["Vamos girar a roda! ","Girando! ","Roda, roda, roda! "])+"Valendo! Quem quer dinheiro?");
+  setTimeout(()=>onSpinEnd(seg,p),4200);
+}
+function onSpinEnd(seg,p){
+  const my=askId;
+  if(seg.value==="skip"){
+    phase="reveal";
+    $("wval").textContent="PERDEU A VEZ";$("wheelval").textContent="PERDEU A VEZ!";
+    $("hint").textContent="😅 Perdeu a vez!";
+    $("msg").textContent="A RODA CAIU EM PERDEU A VEZ!";
+    say("Ah, não! Perdeu a vez! Vamos girar de novo, quem quer dinheiro?",()=>{if(my===askId)waitSpin();},2500);
+    return;
+  }
+  if(seg.value==="bankrupt"){
+    phase="reveal";
+    const lost=spinBy?(roundPts[spinBy.user]||0):0;
+    if(spinBy&&lost>0){players[spinBy.user].pts=Math.max(0,players[spinBy.user].pts-lost);roundPts[spinBy.user]=0;drawRank();}
+    $("wval").textContent="FALIU";$("wheelval").textContent="FALIU!";
+    $("hint").textContent="💥 Faliu!";
+    $("msg").textContent=lost>0?("FALIU! "+(clean(p.nick)||"ALGUÉM").toUpperCase()+" PERDEU "+lost+" PONTOS DA RODADA!"):"FALIU! NINGUÉM PERDEU NADA DESTA VEZ!";
+    say("Faliu! Que pena! "+(lost>0?"Perdeu os pontos da rodada. ":"")+"Vamos girar de novo!",()=>{if(my===askId)waitSpin();},2500);
+    return;
+  }
+  curVal=seg.value;t=TMAX;phase="waitLetter";
+  $("wval").textContent="R$ "+seg.value;$("wheelval").textContent="VALENDO R$ "+seg.value+" POR LETRA!";
+  $("hint").textContent="💰 Valendo R$ "+seg.value+" por letra!";
+  $("msg").textContent="DIGITE UMA LETRA NO CHAT! VALENDO R$ "+seg.value+"!";
+  setT();clearInterval(timer);
+  timer=setInterval(()=>{t--;setT();if(t<=0){clearInterval(timer);say("Tempo esgotado! Vamos girar de novo!");waitSpin();}},1000);
+  say("Caiu em "+seg.value+" reais! Digitem uma letra no chat! Cada letra certa vale "+seg.value+" reais!");
+}
+function guessLetter(e,letter){
+  const p=info(e);
+  if(used.has(letter)){feed(p,"A letra "+letter+" já foi usada.",false);return;}
+  used.add(letter);
+  const count=[...phrase].filter(ch=>norm(ch)===letter).length;
+  clearInterval(timer);
+  if(count>0){
+    for(const ch of phrase)if(norm(ch)===letter)revealed.add(letter);
+    const gain=curVal*count;
+    p.pts+=gain;roundPts[e.user]=(roundPts[e.user]||0)+gain;drawRank();
+    feed(p,"✅ Letra "+letter+"! +"+gain,true);
+    toastChip(p,(clean(p.nick)||"Alguém")+" achou "+count+"x a letra "+letter+"! +"+gain);
+    drawBoard();
+    if(isSolved()){endRound(p,"letter");return;}
+    $("hint").textContent="✅ Tem a letra "+letter+"! "+count+" vez"+(count>1?"es":"")+"!";
+    say("Tem a letra "+letter+"! "+count+(count===1?" vez! ":" vezes! ")+(clean(p.nick)||"Alguém")+" ganhou "+gain+" pontos! "+(totalLetters()-solvedCount()>0?"Faltam "+(totalLetters()-solvedCount())+" letras. Vamos girar de novo!":""),()=>{waitSpin();},3000);
+  }else{
+    feed(p,"❌ Não tem a letra "+letter,false);
+    $("hint").textContent="❌ Não tem a letra "+letter+"!";
+    say("Não tem a letra "+letter+"! Que pena! Vamos girar de novo, quem quer dinheiro?",()=>{waitSpin();},2500);
+  }
+}
+function solvePhrase(e,text){
+  const p=info(e);
+  revealed=new Set([...phrase].filter(ch=>ch!==" ").map(ch=>norm(ch)));
+  drawBoard();
+  p.pts+=1000;drawRank();
+  feed(p,"🏆 RESOLVEU! +1000",true);
+  endRound(p,"solve");
+}
+function endRound(p,how){
+  clearInterval(timer);
+  const my=askId;phase="reveal";
+  $("hint").textContent="🏆 "+phrase+"!";
+  $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" RESOLVEU A FRASE! +1000 PTS";
+  toastChip(p,(clean(p.nick)||"Alguém")+" resolveu! +1000");
+  const txt=how==="solve"
+    ?"Acertou a frase inteira! "+phrase+"! "+(clean(p.nick)||"Alguém")+" ganhou mil pontos de bônus! Parabéns!"
+    :"A frase é "+phrase+"! "+(clean(p.nick)||"Alguém")+" completou a última letra e venceu a rodada!";
+  say(txt+leader()+" Próxima frase já já!",()=>{if(my===askId)ended();},4000);
+}
+
+/* ---------- eventos da live ---------- */
+const greetQ=[];let lastGreet=0;
+function handle(e){
+  if(e.type==="join"){info(e);greetQ.push(e.user);if(greetQ.length>20)greetQ.shift();return;}
+  if(e.type==="gift"){
+    const p=info(e);
+    if(phase==="waitSpin"){spin(e);return;}
+    p.pts+=50;drawRank();
+    $("msg").textContent="🎁 +50 PONTOS PARA "+(clean(p.nick)||"ALGUÉM").toUpperCase()+"!";
+    if(Date.now()-lastGift>10000){lastGift=Date.now();say("Obrigado pelo presente! Mais cinquenta pontos!");}
+    return;
+  }
+  if(e.type!=="chat")return;
+  const text=String(e.comment||"").trim();
+  if(!text)return;
+  const n=norm(text),p=info(e);
+  /* resolver a frase: texto longo igual à frase (sem acento) — vale em qualquer fase ativa */
+  if((phase==="waitSpin"||phase==="waitLetter")&&n.length>=4&&n===norm(phrase)){
+    solvePhrase(e,text);return;
+  }
+  if(phase==="waitSpin"){
+    if(n==="gira"||n==="girar"||n==="roda"){feed(p,"🎡 GIRA!",true);spin(e);}
+    else feed(p,text,false);
+    return;
+  }
+  if(phase==="waitLetter"){
+    if(/^[a-z]$/.test(n)&&n.length===1){guessLetter(e,n.toUpperCase());}
+    else feed(p,text,false);
+    return;
+  }
+  feed(p,text,false);
+}
+window.handleTikTokEvent=handle;
+setInterval(()=>{
+  if(!greetQ.length||!(phase==="waitSpin"||phase==="waitLetter"||phase==="idle")||Date.now()-lastGreet<9000)return;
+  const ids=[...new Set(greetQ.splice(0,3))];lastGreet=Date.now();
+  const names=ids.map(u=>clean(players[u]&&players[u].nick)||clean(u)||"amigo");
+  ids.forEach(u=>players[u]&&toastChip(players[u],"Bem-vindo, "+players[u].nick+"!"));
+  const nm=names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0];
+  say("Olá, "+nm+"! "+(ids.length>1?"Sejam bem-vindos! Digitem":"Seja bem-vindo! Digite")+" gira no chat para girar a roda!");
+},2000);
+
+/* ---------- conexão com o servidor ---------- */
+let unlocked=false,gotConn=false;
+const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+function status(m){
+  if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
+  if(m.state==="connected"){gotConn=true;tryAuto();}
+}
+function connect(){
+  if(!room)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
+  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
+}
+function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,10000);}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+
+/* ---------- botões e início ---------- */
+const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+function unrevealedLetters(){return [...new Set([...phrase].filter(ch=>ch!==" ").map(ch=>norm(ch)))].filter(l=>!revealed.has(l));}
+function fakeLetter(){
+  const j=Math.floor(Math.random()*12);
+  const un=unrevealedLetters();
+  let letter;
+  if(un.length&&Math.random()<.6)letter=un[Math.floor(Math.random()*un.length)];
+  else letter="ABCDEFGHIJKLMNOPQRSTUVWXYZ"[Math.floor(Math.random()*26)];
+  handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:letter});
+}
+$("sim").onclick=()=>{
+  const j=Math.floor(Math.random()*12);
+  handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
+  if(phase==="waitSpin")handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"GIRA"});
+  else if(phase==="waitLetter")fakeLetter();
+};
+$("rst").onclick=start;
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;const v=cachedVoice||pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+if(needUnlock())$("unlock").hidden=false;
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+$("rst").textContent="▶ Iniciar / Reiniciar";
+if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
+else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo")){
+  gotConn=true;$("back").hidden=false;
+  setInterval(()=>{
+    if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
+    if(phase==="waitSpin"&&Math.random()<.6){
+      const j=Math.floor(Math.random()*12);
+      handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"GIRA"});
+    }else if(phase==="waitLetter"&&Math.random()<.5){
+      /* depois de 6 letras reveladas, às vezes tenta resolver a frase */
+      if(solvedCount()>=6&&Math.random()<.25){
+        const j=Math.floor(Math.random()*12);
+        handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:phrase});
+      }else fakeLetter();
+    }
+  },1000);
+  tryAuto();
+}
+buildWheel();drawRank();connect();
+</script>
+</body>
+</html>
