@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casamento das Baratas · Festa das Baratas</title>
+<style>:root{--gold:#ffc83d;--gold2:#ff9d00;--pink:#ff6fa5;--ok:#1fb85a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Fundo de FESTA JUNINA: céu noturno de São João, com estrelas, lua e
+   bandeirinhas — nada de cortina vermelha com listras */
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(circle at 18% 12%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 78% 8%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 52% 20%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 8% 30%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 92% 28%,rgba(255,255,255,.8) 0 2px,transparent 3px),
+ radial-gradient(circle at 36% 6%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 64% 16%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ linear-gradient(#1b2a6b 0%,#2a1a5e 30%,#7a2a3a 62%,#c96a1e 82%,#3a1c0a 100%)}
+.stage::after{content:"🌙";position:absolute;top:4%;right:8%;font-size:34px;opacity:.9;filter:drop-shadow(0 0 12px rgba(255,240,180,.9))}
+/* Bandeirinhas coloridas de festa junina penduradas no topo da tela */
+.bunting{position:absolute;left:0;right:0;top:0;z-index:1;display:flex;justify-content:space-evenly;padding-top:0;pointer-events:none}
+.bunting i{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #e11;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+.bunting i:nth-child(6n+1){border-top-color:#e11}
+.bunting i:nth-child(6n+2){border-top-color:#ffc83d}
+.bunting i:nth-child(6n+3){border-top-color:#1fb85a}
+.bunting i:nth-child(6n+4){border-top-color:#1e88e5}
+.bunting i:nth-child(6n+5){border-top-color:#ff6fa5}
+.bunting i:nth-child(6n+6){border-top-color:#ff9d00}
+.bunting::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:rgba(0,0,0,.5)}
+/* Faixa xadrez vermelha e branca no rodapé, como toalha de festa junina */
+.xadrez{position:absolute;left:0;right:0;bottom:0;height:14px;z-index:1;
+ background:repeating-conic-gradient(#c2183f 0% 25%,#fff 0% 50%) 0 0/28px 14px;opacity:.9;pointer-events:none}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.5vh;padding:6px 10px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+/* Banner da festa junina */
+.party-banner{background:linear-gradient(90deg,#0f7a3a,#1fb85a,#0f7a3a);border:2px solid var(--gold);border-radius:1.6cqh;
+ text-align:center;font-weight:900;font-size:2.3cqh;letter-spacing:.06em;padding:.6cqh 1cqw;color:#fff;
+ box-shadow:0 0 18px rgba(255,200,61,.45);text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.party-banner small{display:block;font-size:1.4cqh;letter-spacing:.28em;color:var(--gold)}
+#brideBanner{display:none;background:linear-gradient(90deg,#7a2a9a,#c2188a,#7a2a9a);border:2px solid #fff;border-radius:1.6cqh;
+ text-align:center;font-weight:900;font-size:2.2cqh;padding:.5cqh;color:#fff}
+#brideBanner.on{display:block}
+.hud{display:flex;align-items:center;justify-content:space-between;height:9cqh}
+.chip{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.22);border-radius:1.6cqh;padding:.6cqh 2.4cqw;text-align:center;min-width:18cqw}
+.chip small{display:block;font-size:1.2cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2.2cqh}
+.ring{position:relative;width:9cqh;height:9cqh;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:rgba(10,16,70,.9);stroke-width:7}
+.ring .bg{stroke:rgba(255,255,255,.14)}
+.ring .fg{stroke:var(--pink);stroke-linecap:round;fill:none;transition:stroke-dashoffset .5s linear}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:3.2cqh;font-weight:800}
+.hint{text-align:center;font-weight:700;color:#ffe9a8;font-size:1.9cqh;line-height:1.2;min-height:2.3cqh}
+.tbar{height:1.3cqh;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.tbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:99px;transition:width .5s}
+.wedlabel{display:flex;justify-content:space-between;font-size:1.6cqh;font-weight:800;color:#ffd7e6}
+.msg{text-align:center;font-weight:800;font-size:2.1cqh;line-height:1.2;min-height:2.6cqh;color:var(--gold)}
+/* Pista: palco redondo BEM MAIOR no centro + multidão de baratas em volta.
+   Chão de festa junina: tábuas de madeira / terra do arraial, com
+   bandeirinhas no topo da pista, balão junino e fogueira no canto. */
+.floor{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;background:linear-gradient(#2a1a4d 0%,#4a2a1a 34%,#6b3d1e 60%,#3d2412 100%);border:1px solid rgba(255,255,255,.16);border-radius:1.8cqh}
+.floor .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;text-align:center}
+.floor::before{content:"";position:absolute;left:50%;bottom:2%;transform:translateX(-50%);width:96%;height:44%;border-radius:50%;
+ background:radial-gradient(ellipse at center,#fdfdfd 0%,#e8e0c8 45%,#c9b98a 78%,#8a7a4a 100%);opacity:.96;z-index:0;
+ border:5px solid #c2183f;outline:4px dashed #ffc83d;outline-offset:-12px;
+ box-shadow:0 0 0 4px rgba(255,200,61,.55),0 0 30px rgba(255,200,61,.4)}
+/* PALANQUE DOS NOIVOS: desde o início, a noiva (vestido branco com véu) e o
+   noivo (terno preto com cartola) ficam juntos no centro da pista, em cima de
+   um palco elevado de madeira com tapete vermelho, bem visíveis. As outras
+   baratas dançam em roda em volta deles, no chão, por baixo do palanque. */
+#palanque{position:absolute;left:50%;top:42%;transform:translateX(-50%);width:64%;z-index:5;text-align:center;pointer-events:none}
+#palanque::before{content:"";position:absolute;left:50%;top:6%;transform:translateX(-50%);width:120%;height:80%;z-index:-1;
+ background:radial-gradient(ellipse at center,rgba(255,200,61,.4) 0%,rgba(255,200,61,.12) 55%,transparent 75%)}
+.pal-banner{display:inline-block;background:linear-gradient(90deg,#7a2a9a,#c2188a,#7a2a9a);border:2px solid var(--gold);border-radius:99px;
+ padding:.35cqh 3cqw;font-weight:900;font-size:1.8cqh;color:#fff;box-shadow:0 0 14px rgba(255,200,61,.6);margin-bottom:.4cqh}
+.pal-couple{display:flex;justify-content:center;align-items:flex-end;gap:3%}
+.pal-person{width:30%;display:flex;flex-direction:column;align-items:center}
+.pal-cock{width:100%;aspect-ratio:200/260;transform-origin:50% 88%;animation:stepDance .9s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,200,61,.7))}
+.pal-cock svg{width:100%;height:100%;display:block}
+.pal-tag{margin-top:-8%;background:#c2188a;color:#fff;border-radius:99px;padding:.2cqh 1.8cqw;font-size:1.4cqh;font-weight:900;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pal-tag.groom{background:#111;color:var(--gold);border:1px solid var(--gold)}
+/* Palco elevado de madeira com tapete vermelho e degraus, como um palanque */
+.pal-stage{position:relative;height:2cqh;margin-top:.2cqh;border:2px solid var(--gold);border-radius:.9cqh;
+ background:linear-gradient(#a06a35 0%,#6b4423 70%,#4a2a12 100%);
+ box-shadow:0 5px 0 #3a2410,0 10px 18px rgba(0,0,0,.65)}
+.pal-stage::before{content:"";position:absolute;left:6%;right:6%;top:0;height:32%;background:#c2183f;border-radius:.6cqh .6cqh 0 0;opacity:.9}
+.pal-steps{margin-top:5px}
+.pal-steps i{display:block;height:.9cqh;margin:2px auto 0;background:linear-gradient(#8a5a2a,#5d3a1a);border:1px solid rgba(255,200,61,.6);border-radius:.5cqh}
+.pal-steps i:nth-child(1){width:72%}
+.pal-steps i:nth-child(2){width:52%}
+/* (sem aliança no meio do palco — removida a pedido do usuário) */
+/* Bandeirinhas dentro da pista, balão junino flutuando e fogueira no canto */
+.floor .bunting2{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;justify-content:space-evenly;pointer-events:none}
+.floor .bunting2 i{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid #e11}
+.floor .bunting2 i:nth-child(6n+1){border-top-color:#e11}
+.floor .bunting2 i:nth-child(6n+2){border-top-color:#ffc83d}
+.floor .bunting2 i:nth-child(6n+3){border-top-color:#1fb85a}
+.floor .bunting2 i:nth-child(6n+4){border-top-color:#1e88e5}
+.floor .bunting2 i:nth-child(6n+5){border-top-color:#ff6fa5}
+.floor .bunting2 i:nth-child(6n+6){border-top-color:#ff9d00}
+.floor .balao{position:absolute;right:4%;top:9%;z-index:2;font-size:3.2cqh;animation:balaoFlutua 4s ease-in-out infinite;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+@keyframes balaoFlutua{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8%) rotate(4deg)}}
+.floor .fogueira{position:absolute;left:3%;bottom:3%;z-index:2;font-size:3.4cqh;pointer-events:none;filter:drop-shadow(0 0 14px rgba(255,120,0,.9));animation:fogoPisca 1.1s ease-in-out infinite}
+@keyframes fogoPisca{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.floor .chapeu{position:absolute;right:3%;bottom:3%;z-index:2;font-size:3.2cqh;pointer-events:none}
+.floor .milho{position:absolute;left:3%;top:9%;z-index:2;font-size:2.8cqh;pointer-events:none}
+.tile{position:absolute;left:50%;top:60%;transform:translate(-50%,-88%);z-index:1;width:24cqw;display:flex;flex-direction:column;align-items:center;transition:filter .4s}
+.tile.backside{filter:brightness(.72) saturate(.85)}
+.tile.backside .cock{scale:-1 1}
+.tile.dv1 .cock{animation-duration:.7s}
+.tile.dv2 .cock{animation-duration:1.15s}
+.tile.dv3 .cock{animation-duration:1.3s}
+/* Balão de fala branco acima da barata, com o que a pessoa digitou no chat */
+.bubble{position:absolute;top:-2%;left:50%;transform:translateX(-50%);z-index:5;max-width:120%;background:#fff;color:#111;
+ border-radius:1.2cqh;padding:.35cqh 1.6cqw;font-size:1.55cqh;font-weight:700;line-height:1.15;text-align:center;
+ box-shadow:0 2px 8px rgba(0,0,0,.45);white-space:normal;word-break:break-word}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble[hidden]{display:none}
+/* Círculo dourado com a foto, flutuando acima da cabeça, na ponta da antena */
+.badge{position:relative;z-index:3;width:34%;aspect-ratio:1;border-radius:50%;border:3px solid var(--gold);
+ background:#33409e;display:grid;place-items:center;font-weight:900;font-size:2cqh;color:#fff;overflow:hidden;
+ box-shadow:0 0 12px rgba(255,200,61,.85);margin-bottom:-6%}
+.badge img{width:100%;height:100%;object-fit:cover}
+.cock{position:relative;width:100%;aspect-ratio:200/260;transform-origin:50% 88%;animation:stepDance .9s ease-in-out infinite}
+.cock svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.face-label{font-size:1.55cqh;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile .pts{font-size:1.45cqh;font-weight:900;color:var(--gold)}
+.tile.bride .cock,.tile.groom .cock{filter:drop-shadow(0 0 12px rgba(255,200,61,.9))}
+.tile.bride::after{content:"👰 NOIVA";position:absolute;top:38%;left:50%;transform:translateX(-50%);z-index:4;background:#c2188a;color:#fff;border-radius:99px;padding:.2cqh 1.6cqw;font-size:1.4cqh;font-weight:900;white-space:nowrap}
+.tile.groom::after{content:"🤵 NOIVO";position:absolute;top:38%;left:50%;transform:translateX(-50%);z-index:4;background:#111;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:.2cqh 1.6cqw;font-size:1.4cqh;font-weight:900;white-space:nowrap}
+@keyframes stepDance{0%{transform:translateY(0) rotate(-5deg) scale(1,1)}25%{transform:translateY(-7%) rotate(4deg) scale(.98,1.04)}50%{transform:translateY(0) rotate(-4deg) scale(1.02,.97)}75%{transform:translateY(-7%) rotate(5deg) scale(.98,1.04)}100%{transform:translateY(0) rotate(-5deg) scale(1,1)}}
+@keyframes swayDance{0%,100%{transform:translateX(-3%)}50%{transform:translateX(3%)}}
+.cock.m-danca{animation:danca 1s ease-in-out infinite}
+@keyframes danca{0%,100%{transform:rotate(-9deg) translateY(0)}25%{transform:rotate(7deg) translateY(-4%)}50%{transform:rotate(-7deg) translateY(0)}75%{transform:rotate(9deg) translateY(-4%)}}
+.cock.m-pula{animation:pula .55s ease-in-out 2}
+@keyframes pula{0%,100%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-22%) scale(.96,1.06)}60%{transform:translateY(0) scale(1.06,.92)}}
+.cock.m-gira{animation:gira 1s ease-in-out 1}
+/* GIRA agora é um giro em pé (rotação no eixo vertical), cabeça sempre para cima — sem virar de cabeça para baixo */
+@keyframes gira{0%{transform:rotateY(0) translateY(0)}50%{transform:rotateY(180deg) translateY(-6%)}100%{transform:rotateY(360deg) translateY(0)}}
+.cock.m-rebola{animation:rebola .7s ease-in-out 2}
+@keyframes rebola{0%,100%{transform:skewX(0) translateX(0)}25%{transform:skewX(-12deg) translateX(-4%)}75%{transform:skewX(12deg) translateX(4%)}}
+.cock.m-samba{animation:samba .45s ease-in-out infinite}
+@keyframes samba{0%,100%{transform:translateX(-6%) rotate(-6deg)}50%{transform:translateX(6%) rotate(6deg)}}
+.cock.m-funk{animation:funk .4s ease-in-out infinite}
+@keyframes funk{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10%) rotate(5deg)}}
+.cock.m-esquerda{animation:ladoE .8s ease-in-out 1}
+@keyframes ladoE{0%,100%{transform:translateX(0)}50%{transform:translateX(-22%) rotate(-10deg)}}
+.cock.m-direita{animation:ladoD .8s ease-in-out 1}
+@keyframes ladoD{0%,100%{transform:translateX(0)}50%{transform:translateX(22%) rotate(10deg)}}
+.cock.m-agacha{animation:agacha .8s ease-in-out 1}
+@keyframes agacha{0%,100%{transform:scale(1,1)}50%{transform:scale(1.12,.72) translateY(6%)}}
+.cock.m-maluca{animation:maluca 1s ease-in-out 2}
+/* DANÇA MALUCA sem virar de cabeça para baixo: chacoalha, pula e balança, cabeça sempre para cima */
+@keyframes maluca{0%{transform:translateX(0) translateY(0) rotate(-8deg) scale(1)}25%{transform:translateX(5%) translateY(-14%) rotate(8deg) scale(1.06)}50%{transform:translateX(-5%) translateY(0) rotate(-8deg) scale(1)}75%{transform:translateX(5%) translateY(-14%) rotate(8deg) scale(1.06)}100%{transform:translateX(0) translateY(0) rotate(-8deg) scale(1)}}
+/* Truques novos: cambalhota (giro de cabeça para baixo), mortal, rodopio e pulo alto */
+.cock.m-cambalhota{animation:cambalhota 1.1s ease-in-out 1}
+@keyframes cambalhota{0%{transform:rotate(0) translateY(0) scale(1)}30%{transform:rotate(120deg) translateY(-18%) scale(1.05)}55%{transform:rotate(210deg) translateY(-8%) scale(1.05)}80%{transform:rotate(320deg) translateY(-14%) scale(1.05)}100%{transform:rotate(360deg) translateY(0) scale(1)}}
+.cock.m-mortal{animation:mortal 1s ease-in-out 1}
+@keyframes mortal{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(-140deg) translateY(-26%) scale(1.08)}55%{transform:rotate(-260deg) translateY(-10%) scale(1.08)}100%{transform:rotate(-360deg) translateY(0) scale(1)}}
+.cock.m-rodopio{animation:rodopio .8s linear 2}
+@keyframes rodopio{from{transform:rotate(0) translateY(-4%)}to{transform:rotate(720deg) translateY(-4%)}}
+.cock.m-puloalto{animation:puloalto .7s ease-in-out 2}
+@keyframes puloalto{0%,100%{transform:translateY(0) scale(1,1)}40%{transform:translateY(-38%) scale(.94,1.08) rotate(-6deg)}60%{transform:translateY(0) scale(1.08,.9)}}
+.cock.m-girovivo{animation:girovivo .6s ease-in-out 2}
+@keyframes girovivo{0%{transform:rotate(-20deg) translateY(0)}50%{transform:rotate(200deg) translateY(-14%) scale(1.08)}100%{transform:rotate(360deg) translateY(0)}}
+.cock.m-voltinha{animation:voltinha 1.2s ease-in-out 1}
+@keyframes voltinha{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-16%)}50%{transform:rotate(180deg) translateY(0) scale(.95)}75%{transform:rotate(270deg) translateY(-16%)}100%{transform:rotate(360deg) translateY(0)}}
+/* Danças novas, simples e animadas, sem virar de cabeça para baixo: passinho,
+   dois-passos de forró, balanço de quadril, braços para cima, conga e ginga.
+   Cabeça sempre para cima — no máximo um giro em pé (rotateY) ou balanço. */
+.cock.m-passinho{animation:passinho .4s ease-in-out infinite}
+@keyframes passinho{0%,100%{transform:translateX(-7%) translateY(0) rotate(-5deg) scale(1,1)}25%{transform:translateX(0) translateY(-6%) rotate(0) scale(.97,1.05)}50%{transform:translateX(7%) translateY(0) rotate(5deg) scale(1,1)}75%{transform:translateX(0) translateY(-6%) rotate(0) scale(.97,1.05)}}
+.cock.m-forro{animation:forro .55s ease-in-out infinite}
+@keyframes forro{0%,100%{transform:translateX(-9%) rotate(-6deg)}25%{transform:translateX(-2%) translateY(-4%) rotate(-2deg)}50%{transform:translateX(9%) rotate(6deg)}75%{transform:translateX(2%) translateY(-4%) rotate(2deg)}}
+.cock.m-balanco{animation:balanco .6s ease-in-out infinite}
+@keyframes balanco{0%,100%{transform:skewX(0) translateX(-3%)}25%{transform:skewX(-10deg) translateX(-6%) rotate(-4deg)}75%{transform:skewX(10deg) translateX(6%) rotate(4deg)}}
+.cock.m-bracos{animation:bracos .7s ease-in-out infinite}
+@keyframes bracos{0%,100%{transform:translateY(0) scale(1,1) rotate(-4deg)}50%{transform:translateY(-14%) scale(1.04,.96) rotate(4deg)}}
+.cock.m-conga{animation:conga .6s ease-in-out infinite}
+@keyframes conga{0%,100%{transform:translateX(-8%) translateY(0) rotate(-7deg)}33%{transform:translateX(0) translateY(-8%) rotate(0)}66%{transform:translateX(8%) translateY(0) rotate(7deg)}}
+.cock.m-ginga{animation:ginga .6s ease-in-out infinite}
+@keyframes ginga{0%,100%{transform:translateX(-8%) scale(1.05,.92) rotate(-5deg)}50%{transform:translateX(8%) scale(.95,1.05) rotate(5deg)}}
+/* Spotlight / foco no rosto de uma barata só */
+#spotlight{position:absolute;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none;
+ background:radial-gradient(circle at 50% 42%,rgba(255,200,61,.38) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.72) 100%)}
+#spotlight[hidden]{display:none}
+.spot-card{text-align:center;animation:spotIn .35s ease-out 1;pointer-events:auto;cursor:pointer;max-width:86%}
+@keyframes spotIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.spot-tag{display:inline-block;background:linear-gradient(90deg,#c2183f,#ff9d00);border:2px solid var(--gold);border-radius:99px;
+ padding:.4cqh 3cqw;font-weight:900;font-size:2cqh;color:#fff;box-shadow:0 0 18px rgba(255,200,61,.8)}
+.spot-badge{width:16cqw;max-width:110px;aspect-ratio:1;margin:1cqh auto .5cqh;border-radius:50%;border:4px solid var(--gold);
+ background:#33409e;display:grid;place-items:center;font-weight:900;font-size:4.5cqh;color:#fff;overflow:hidden;
+ box-shadow:0 0 0 5px rgba(255,200,61,.35),0 0 30px rgba(255,200,61,.9);animation:spotGlow 1.2s ease-in-out infinite}
+.spot-badge img{width:100%;height:100%;object-fit:cover}
+@keyframes spotGlow{0%,100%{box-shadow:0 0 0 5px rgba(255,200,61,.35),0 0 22px rgba(255,200,61,.7)}50%{box-shadow:0 0 0 9px rgba(255,200,61,.55),0 0 38px rgba(255,200,61,1)}}
+.spot-cock{width:30cqw;max-width:170px;margin:0 auto;animation:stepDance .8s ease-in-out infinite;filter:drop-shadow(0 0 16px rgba(255,200,61,.8))}
+.spot-cock svg{width:100%;height:auto;display:block}
+.spot-name{font-weight:900;font-size:3cqh;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8);margin-top:.5cqh}
+.spot-msg{background:#fff;color:#111;border-radius:1.4cqh;padding:.7cqh 3cqw;font-weight:800;font-size:2.1cqh;line-height:1.25;
+ display:inline-block;margin-top:.6cqh;max-width:100%;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+/* Vaqueiro com violão quando pedem FORRÓ, como no print "coloca forró" */
+#musician{position:absolute;left:50%;top:2%;transform:translateX(-50%);z-index:6;display:none;text-align:center;background:rgba(0,0,0,.55);
+ border:1px solid var(--gold);border-radius:1.4cqh;padding:.4cqh 2cqw;font-weight:900;font-size:1.8cqh;color:var(--gold)}
+#musician.on{display:block}
+#confetti{position:fixed;inset:0;pointer-events:none;font-size:32px;text-align:center;opacity:0;z-index:8}
+#confetti.on{opacity:1;animation:conf 2s ease-out 1}
+@keyframes conf{0%{transform:translateY(20%) scale(.6);opacity:0}25%{opacity:1}100%{transform:translateY(-20%) scale(1.15);opacity:0}}
+.cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
+.cmds span{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.rank{flex:0 0 auto!important;max-height:20cqh;overflow:hidden;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+#welcome{position:fixed;left:12px;right:12px;top:8px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
+.wl .av{width:26px;height:26px;font-size:13px}
+@keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
+#unlock[hidden]{display:none}
+#wedding{position:fixed;inset:0;z-index:7;background:rgba(20,4,18,.92);display:none;place-items:center;text-align:center;padding:24px}
+#wedding.on{display:grid}
+#wedding .box{font-size:22px;font-weight:800;line-height:1.5;color:#fff}
+#wedding .couple{display:flex;justify-content:center;gap:18px;margin:8px 0}
+#wedding .couple svg{width:110px;height:143px;filter:drop-shadow(0 0 14px rgba(255,200,61,.7))}
+#wedding .names{color:var(--gold);font-size:24px}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"><div class="bunting" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="xadrez" aria-hidden="true"></div></div>
+<div id="confetti">🎉💍❤️🎊💐❤️🎉</div>
+<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
+<div id="welcome"></div>
+<div id="wedding"><div class="box"><div>💍 CASAMENTO DAS BARATAS! 💍</div><div class="couple" id="wedCouple"></div><div class="names" id="wedNames"></div><div id="wedMsg">Viva os noivos!</div></div></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="party-banner">🎉 FESTA DAS BARATAS 🎉<small>• FESTA JUNINA • O CHAT MANDA •</small></div>
+ <div id="brideBanner">💍 E VIROU A NOIVA! 💍</div>
+ <div class="hud">
+  <div class="chip"><small>BARATAS</small><b id="num">0</b></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg><span id="timer">💍</span></div>
+  <div class="chip"><small>DANÇAS</small><b id="combo">0</b></div>
+ </div>
+ <div class="hint" id="hint">🪳 Os noivos estão no palanque! A roda dança em volta deles até o casamento!</div>
+ <div class="wedlabel"><span>💍 RUMO AO CASAMENTO</span><span id="wedPct">0%</span></div>
+ <div class="tbar"><i id="tfill"></i></div>
+ <div class="wedlabel"><span id="wedCount">0 / 1000 pontos</span><span>🎁 presente = +50</span></div>
+ <div class="floor" id="floor">
+  <div class="bunting2" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="balao" aria-hidden="true">🎈</div>
+  <div class="milho" aria-hidden="true">🌽</div>
+  <div class="fogueira" aria-hidden="true">🔥🪵</div>
+  <div class="chapeu" aria-hidden="true">👒🌻</div>
+  <div id="palanque" aria-label="Noivos no palanque">
+   <div class="pal-banner">💍 NOIVOS 💍</div>
+   <div class="pal-couple">
+    <div class="pal-person"><div class="pal-cock" id="palBride"></div><span class="pal-tag">👰 NOIVA</span></div>
+    <div class="pal-person"><div class="pal-cock" id="palGroom"></div><span class="pal-tag groom">🤵 NOIVO</span></div>
+   </div>
+   <div class="pal-stage"></div>
+   <div class="pal-steps"><i></i><i></i></div>
+  </div>
+  <div id="musician">🎵 🤠 VAQUEIRO TOCANDO FORRÓ! 🎵</div>
+  <div id="spotlight" hidden><div class="spot-card" id="spotCard" title="Toque para voltar à roda">
+    <div class="spot-tag" id="spotTag">💬 COMENTOU!</div>
+    <div class="spot-badge" id="spotBadge">?</div>
+    <div class="spot-cock" id="spotCock"></div>
+    <div class="spot-name" id="spotName"></div>
+    <div class="spot-msg" id="spotMsg"></div>
+  </div></div>
+  <div class="empty" id="floorEmpty" style="opacity:.65;font-size:2cqh;padding:2cqh;position:relative;z-index:1">Entrem na live! Cada pessoa que entrar ganha uma baratinha com a foto dela, dançando aqui! 💃🪳</div>
+ </div>
+ <div class="msg" id="msg">O CHAT MANDA, AS BARATAS DANÇAM!</div>
+ <div class="cmds"><span>DANÇA</span><span>PULA</span><span>SAMBA</span><span>FORRÓ</span><span>REBOLA</span><span>FUNK</span><span>PASSINHO</span><span>BALANÇO</span><span>CONGA</span><span>BRAÇOS</span></div>
+ <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem mandar a barata dançar ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+const GOAL=1000;
+/* Barata em pé, parecendo pessoa, com roupa — desenhada aqui em SVG, inspirada nos prints
+   (não é o 3D do TikTok, é a versão 2D mais próxima possível):
+   cabeça grande com olhos, antenas longas até o círculo dourado, braços com luvas brancas,
+   pernas e sapatos. A roupa muda conforme o papel / comando. */
+function cockSVG(outfit){
+  outfit=outfit||"festa";
+  const skin="#c97b2e", dark="#7a3d12";
+  const eyes = outfit==="bride"
+    ? '<ellipse cx="88" cy="66" rx="11" ry="13" fill="#fff"/><ellipse cx="112" cy="66" rx="11" ry="13" fill="#fff"/><circle cx="89" cy="68" r="6" fill="#7a2a9a"/><circle cx="113" cy="68" r="6" fill="#7a2a9a"/><circle cx="90" cy="69" r="2.5" fill="#1a0d02"/><circle cx="114" cy="69" r="2.5" fill="#1a0d02"/><path d="M76 52 l6 -5 M124 52 l-6 -5" stroke="#1a0d02" stroke-width="2.5" stroke-linecap="round"/>'
+    : '<ellipse cx="88" cy="66" rx="11" ry="13" fill="#fff"/><ellipse cx="112" cy="66" rx="11" ry="13" fill="#fff"/><circle cx="89" cy="68" r="6" fill="#2a7a1e"/><circle cx="113" cy="68" r="6" fill="#2a7a1e"/><circle cx="90" cy="69" r="2.5" fill="#1a0d02"/><circle cx="114" cy="69" r="2.5" fill="#1a0d02"/>';
+  const mustache = outfit==="azul" ? '<path d="M88 88 Q100 96 112 88 Q106 84 100 88 Q94 84 88 88" fill="#3a2410"/>' : '';
+  const smile='<path d="M88 88 Q100 98 112 88" fill="none" stroke="#5a2a08" stroke-width="3.5" stroke-linecap="round"/><circle cx="76" cy="82" r="5" fill="#ff9d9d" opacity=".8"/><circle cx="124" cy="82" r="5" fill="#ff9d9d" opacity=".8"/>';
+  let hat="", body="", legs="", arms="";
+  // braços com luvas brancas (como nos prints)
+  // braços estendidos para os lados, de mãos dadas com a barata do lado (roda de mãos dadas)
+  arms='<path d="M66 118 Q38 112 18 122" fill="none" stroke="'+skin+'" stroke-width="9" stroke-linecap="round"/>'
+      +'<path d="M134 118 Q162 112 182 122" fill="none" stroke="'+skin+'" stroke-width="9" stroke-linecap="round"/>'
+      +'<circle cx="16" cy="123" r="9" fill="#fff"/><circle cx="184" cy="123" r="9" fill="#fff"/>';
+  legs='<path d="M88 218 L84 248" stroke="'+dark+'" stroke-width="10" stroke-linecap="round"/>'
+      +'<path d="M112 218 L116 248" stroke="'+dark+'" stroke-width="10" stroke-linecap="round"/>'
+      +'<ellipse cx="80" cy="252" rx="12" ry="6" fill="#111"/><ellipse cx="120" cy="252" rx="12" ry="6" fill="#111"/>';
+  if(outfit==="groom"){
+    hat='<rect x="78" y="8" width="44" height="26" rx="3" fill="#111"/><rect x="68" y="32" width="64" height="7" rx="3" fill="#111"/><rect x="78" y="28" width="44" height="6" fill="#ffc83d"/>';
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#111"/>'
+      +'<path d="M92 108 L100 150 L108 108 Z" fill="#fff"/><path d="M100 150 L100 216" stroke="#fff" stroke-width="3"/>'
+      +'<path d="M88 116 Q100 124 112 116 L108 126 Q100 130 92 126 Z" fill="#111"/>'
+      +'<circle cx="122" cy="128" r="6" fill="#e11"/><path d="M122 134 q4 10 -2 16" stroke="#2a7a1e" stroke-width="3" fill="none"/>';
+    legs='<path d="M88 216 L84 248" stroke="#111" stroke-width="11" stroke-linecap="round"/><path d="M112 216 L116 248" stroke="#111" stroke-width="11" stroke-linecap="round"/><ellipse cx="80" cy="252" rx="12" ry="6" fill="#000"/><ellipse cx="120" cy="252" rx="12" ry="6" fill="#000"/>';
+  } else if(outfit==="bride"){
+    hat='<path d="M62 44 Q100 8 138 44 Q100 28 62 44" fill="rgba(255,255,255,.85)"/><path d="M62 44 Q56 110 66 150 L72 110 Q70 70 78 48 Z" fill="rgba(255,255,255,.65)"/><path d="M138 44 Q144 110 134 150 L128 110 Q130 70 122 48 Z" fill="rgba(255,255,255,.65)"/>';
+    body='<path d="M70 108 Q100 100 130 108 L150 230 Q100 244 50 230 Z" fill="#fff"/>'
+      +'<path d="M70 108 Q100 100 130 108 L136 140 Q100 150 64 140 Z" fill="#f4f4f4"/>'
+      +'<path d="M86 122 Q100 128 114 122" stroke="#e11" stroke-width="5" fill="none"/>'
+      +'<circle cx="118" cy="176" r="7" fill="#2a7a1e"/><circle cx="128" cy="168" r="6" fill="#ff6fa5"/><circle cx="110" cy="186" r="6" fill="#fff" stroke="#2a7a1e" stroke-width="2"/>';
+    legs='<path d="M90 232 L88 248" stroke="#e8a06a" stroke-width="8" stroke-linecap="round"/><path d="M110 232 L112 248" stroke="#e8a06a" stroke-width="8" stroke-linecap="round"/><ellipse cx="86" cy="252" rx="10" ry="5" fill="#fff"/><ellipse cx="114" cy="252" rx="10" ry="5" fill="#fff"/>';
+  } else if(outfit==="vaqueiro"){
+    hat='<ellipse cx="100" cy="36" rx="38" ry="9" fill="#7a4d22"/><path d="M74 36 Q74 8 100 8 Q126 8 126 36 Z" fill="#8a5a2a"/><rect x="74" y="30" width="52" height="6" fill="#3a2410"/>';
+    body='<path d="M66 108 L134 108 L142 190 L58 190 Z" fill="#b03030"/>'
+      +'<path d="M66 108 L134 108 L132 130 L68 130 Z" fill="#8a2020"/>'
+      +'<circle cx="100" cy="146" r="5" fill="#ffc83d"/>'
+      +'<ellipse cx="128" cy="168" rx="26" ry="20" fill="#8a5a2a" stroke="#5d3a1a" stroke-width="3" transform="rotate(-18 128 168)"/><circle cx="128" cy="168" r="8" fill="#2a1a0c"/><rect x="146" y="150" width="34" height="7" rx="3" fill="#5d3a1a" transform="rotate(-18 146 150)"/>';
+    legs='<path d="M88 190 L84 248" stroke="#2a4a8a" stroke-width="11" stroke-linecap="round"/><path d="M112 190 L116 248" stroke="#2a4a8a" stroke-width="11" stroke-linecap="round"/><ellipse cx="80" cy="252" rx="12" ry="6" fill="#5d3a1a"/><ellipse cx="120" cy="252" rx="12" ry="6" fill="#5d3a1a"/>';
+  } else if(outfit==="azul"){
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#1e2a7a"/>'
+      +'<path d="M92 108 L100 150 L108 108 Z" fill="#fff"/><path d="M88 116 Q100 124 112 116 L108 126 Q100 130 92 126 Z" fill="#1e2a7a"/>';
+  } else if(outfit==="sheik"){
+    hat='<path d="M64 58 Q64 22 100 22 Q136 22 136 58 Q136 44 118 42 Q100 38 82 42 Q64 44 64 58" fill="#fff"/><path d="M64 58 Q60 96 70 118 L80 92 Q76 70 78 52 Z" fill="#e11"/><path d="M136 58 Q140 96 130 118 L120 92 Q124 70 122 52 Z" fill="#e11"/>';
+    body='<path d="M66 108 L134 108 L148 236 L52 236 Z" fill="#f4f4f4"/><path d="M100 108 L100 236" stroke="#d9b45a" stroke-width="4"/>';
+    legs='<path d="M90 236 L88 248" stroke="#e8a06a" stroke-width="8" stroke-linecap="round"/><path d="M110 236 L112 248" stroke="#e8a06a" stroke-width="8" stroke-linecap="round"/><ellipse cx="86" cy="252" rx="10" ry="5" fill="#8a5a2a"/><ellipse cx="114" cy="252" rx="10" ry="5" fill="#8a5a2a"/>';
+  } else if(outfit==="tutu"){
+    body='<path d="M68 108 L132 108 L138 168 L62 168 Z" fill="#7a2a9a"/>'
+      +'<ellipse cx="100" cy="176" rx="46" ry="14" fill="#ffc83d"/><ellipse cx="100" cy="180" rx="38" ry="10" fill="#ff9d00"/>';
+  } else if(outfit==="verde"){
+    /* vestido verde com bolinhas brancas e laço dourado */
+    body='<path d="M68 108 L132 108 L138 170 L62 170 Z" fill="#1c7a4a"/>'
+      +'<path d="M60 170 L140 170 L152 216 L48 216 Z" fill="#1c7a4a"/>'
+      +'<circle cx="82" cy="132" r="5" fill="#fff"/><circle cx="112" cy="142" r="5" fill="#fff"/><circle cx="96" cy="190" r="5" fill="#fff"/><circle cx="124" cy="196" r="5" fill="#fff"/>'
+      +'<path d="M88 116 Q100 122 112 116 L108 126 Q100 130 92 126 Z" fill="#ffc83d"/>';
+  } else if(outfit==="vermelho"){
+    /* vestido vermelho com bolinhas brancas e faixa branca na saia */
+    body='<path d="M68 108 L132 108 L138 170 L62 170 Z" fill="#c2183f"/>'
+      +'<path d="M60 170 L140 170 L152 216 L48 216 Z" fill="#c2183f"/>'
+      +'<circle cx="82" cy="132" r="5" fill="#fff"/><circle cx="112" cy="142" r="5" fill="#fff"/><circle cx="96" cy="190" r="5" fill="#fff"/><circle cx="124" cy="196" r="5" fill="#fff"/>'
+      +'<path d="M58 196 L142 196 L144 206 L56 206 Z" fill="#fff"/>';
+  } else if(outfit==="amarelo"){
+    /* camisa amarela com suspensórios laranja e chapéu de palha */
+    hat='<ellipse cx="100" cy="36" rx="38" ry="9" fill="#d9b45a"/><path d="M74 36 Q74 10 100 10 Q126 10 126 36 Z" fill="#e8c96a"/><rect x="74" y="30" width="52" height="6" fill="#b45309"/>';
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#ffc83d"/>'
+      +'<path d="M78 108 L86 216" stroke="#ff7a00" stroke-width="8"/><path d="M122 108 L114 216" stroke="#ff7a00" stroke-width="8"/>'
+      +'<circle cx="100" cy="150" r="5" fill="#c2183f"/>';
+  } else if(outfit==="rosa"){
+    /* vestido rosa com avental branco */
+    body='<path d="M68 108 L132 108 L138 170 L62 170 Z" fill="#ff6fa5"/>'
+      +'<path d="M60 170 L140 170 L152 216 L48 216 Z" fill="#ff6fa5"/>'
+      +'<path d="M76 140 L124 140 L128 210 L72 210 Z" fill="#fff" opacity=".85"/>'
+      +'<path d="M88 116 Q100 122 112 116 L108 126 Q100 130 92 126 Z" fill="#fff"/>';
+  } else if(outfit==="laranja"){
+    /* camisa xadrez laranja com chapéu marrom */
+    hat='<ellipse cx="100" cy="38" rx="34" ry="8" fill="#5d3a1a"/><path d="M76 38 Q76 14 100 14 Q124 14 124 38 Z" fill="#6b4423"/>';
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#ff7a1a"/>'
+      +'<path d="M62 140 L146 140" stroke="#7a3d12" stroke-width="5"/><path d="M62 172 L146 172" stroke="#7a3d12" stroke-width="5"/><path d="M84 108 L84 216" stroke="#7a3d12" stroke-width="5"/><path d="M116 108 L116 216" stroke="#7a3d12" stroke-width="5"/>';
+  } else if(outfit==="turquesa"){
+    /* vestido turquesa com cinto dourado */
+    body='<path d="M68 108 L132 108 L138 170 L62 170 Z" fill="#0f766e"/>'
+      +'<path d="M60 170 L140 170 L152 216 L48 216 Z" fill="#0f766e"/>'
+      +'<path d="M60 168 L140 168 L142 180 L58 180 Z" fill="#ffc83d"/>'
+      +'<ellipse cx="100" cy="122" rx="28" ry="9" fill="rgba(255,255,255,.3)"/>';
+  } else if(outfit==="caipira"){
+    /* camisa xadrez marrom/vermelha com chapéu de palha grande e calça jeans
+       (diferente do vaqueiro do FORRÓ, que é camisa vermelha lisa + violão) */
+    hat='<ellipse cx="100" cy="36" rx="42" ry="10" fill="#d9b45a"/><path d="M72 36 Q72 6 100 6 Q128 6 128 36 Z" fill="#e8c96a"/><rect x="72" y="30" width="56" height="6" fill="#c2183f"/>';
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#8a5a2a"/>'
+      +'<path d="M62 140 L146 140" stroke="#c2183f" stroke-width="5"/><path d="M62 172 L146 172" stroke="#c2183f" stroke-width="5"/><path d="M84 108 L84 216" stroke="#c2183f" stroke-width="5"/><path d="M116 108 L116 216" stroke="#c2183f" stroke-width="5"/>';
+    legs='<path d="M88 216 L84 248" stroke="#2a4a8a" stroke-width="11" stroke-linecap="round"/><path d="M112 216 L116 248" stroke="#2a4a8a" stroke-width="11" stroke-linecap="round"/><ellipse cx="80" cy="252" rx="12" ry="6" fill="#5d3a1a"/><ellipse cx="120" cy="252" rx="12" ry="6" fill="#5d3a1a"/>';
+  } else if(outfit==="preto"){
+    /* vestido preto com bolinhas douradas (sem cartola: a cartola é só do noivo) */
+    body='<path d="M68 108 L132 108 L138 170 L62 170 Z" fill="#222"/>'
+      +'<path d="M60 170 L140 170 L152 216 L48 216 Z" fill="#222"/>'
+      +'<circle cx="82" cy="132" r="4" fill="#ffc83d"/><circle cx="112" cy="142" r="4" fill="#ffc83d"/><circle cx="96" cy="190" r="4" fill="#ffc83d"/><circle cx="124" cy="196" r="4" fill="#ffc83d"/>'
+      +'<path d="M88 116 Q100 122 112 116 L108 126 Q100 130 92 126 Z" fill="#ffc83d"/>';
+  } else if(outfit==="branco"){
+    /* camisa branca com suspensórios azuis e gravata borboleta vermelha
+       (sem véu e sem vestido longo: o véu é só da noiva) */
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#f4f4f4"/>'
+      +'<path d="M78 108 L86 216" stroke="#1e88e5" stroke-width="8"/><path d="M122 108 L114 216" stroke="#1e88e5" stroke-width="8"/>'
+      +'<path d="M88 116 Q100 124 112 116 L108 126 Q100 130 92 126 Z" fill="#c2183f"/>';
+  } else { /* festa (reserva): camisa verde-água FIXA — sem sorteio, para a
+     barata nunca mudar de cor e nunca repetir a cor de outra */
+    body='<path d="M62 108 L138 108 L146 216 L54 216 Z" fill="#0f766e"/>'
+      +'<ellipse cx="100" cy="120" rx="30" ry="10" fill="rgba(255,255,255,.25)"/>';
+  }
+  return '<svg viewBox="0 0 200 260" aria-label="Barata dançante de roupa">'
+   +'<ellipse cx="100" cy="254" rx="52" ry="7" fill="rgba(0,0,0,.35)"/>'
+   +'<path d="M90 44 Q66 10 44 6" fill="none" stroke="#7a4d22" stroke-width="5" stroke-linecap="round"/>'
+   +'<path d="M110 44 Q134 10 156 6" fill="none" stroke="#7a4d22" stroke-width="5" stroke-linecap="round"/>'
+   +'<circle cx="44" cy="6" r="4" fill="#ffc83d"/><circle cx="156" cy="6" r="4" fill="#ffc83d"/>'
+   +hat
+   +'<circle cx="100" cy="70" r="36" fill="'+skin+'" stroke="'+dark+'" stroke-width="3"/>'
+   +eyes+mustache+smile
+   +'<ellipse cx="58" cy="128" rx="10" ry="22" fill="#5d3a1a" opacity=".55" transform="rotate(18 58 128)"/>'
+   +'<ellipse cx="142" cy="128" rx="10" ry="22" fill="#5d3a1a" opacity=".55" transform="rotate(-18 142 128)"/>'
+   +body+arms+legs
+   +'</svg>';
+}
+/* Noivos no palanque: o casal (noiva de véu + noivo de cartola) fica no centro,
+   em cima do palco elevado, desde o início da festa — as outras baratas
+   dançam em roda em volta deles, no chão. O casal do palanque é fixo e não
+   muda com o ranking; no casamento, os 2 primeiros do ranking é que viram
+   noiva/noivo na pista, como antes. */
+$("palBride").innerHTML=cockSVG("bride");
+$("palGroom").innerHTML=cockSVG("groom");
+const MOVES={
+ danca:{cls:"m-danca",label:"DANÇANDO!",pts:10,dur:2000,say:"dançando"},
+ dancar:{cls:"m-danca",label:"DANÇANDO!",pts:10,dur:2000,say:"dançando"},
+ dance:{cls:"m-danca",label:"DANÇANDO!",pts:10,dur:2000,say:"dançando"},
+ pula:{cls:"m-pula",label:"PULANDO!",pts:10,dur:1200,say:"pulando"},
+ pular:{cls:"m-pula",label:"PULANDO!",pts:10,dur:1200,say:"pulando"},
+ pulo:{cls:"m-pula",label:"PULANDO!",pts:10,dur:1200,say:"pulando"},
+ jump:{cls:"m-pula",label:"PULANDO!",pts:10,dur:1200,say:"pulando"},
+ gira:{cls:"m-gira",label:"GIRANDO!",pts:15,dur:1100,say:"girando"},
+ girar:{cls:"m-gira",label:"GIRANDO!",pts:15,dur:1100,say:"girando"},
+ spin:{cls:"m-gira",label:"GIRANDO!",pts:15,dur:1100,say:"girando"},
+ rebola:{cls:"m-rebola",label:"REBOLANDO!",pts:15,dur:1500,say:"rebolando"},
+ rebolar:{cls:"m-rebola",label:"REBOLANDO!",pts:15,dur:1500,say:"rebolando"},
+ samba:{cls:"m-samba",label:"SAMBA!",pts:15,dur:2000,say:"sambando"},
+ funk:{cls:"m-funk",label:"FUNK!",pts:15,dur:2000,say:"no funk"},
+ forro:{cls:"m-forro",label:"FORRÓ!",pts:15,dur:2000,say:"no forró, no dois-passos"},
+ passinho:{cls:"m-passinho",label:"PASSINHO!",pts:15,dur:2000,say:"no passinho"},
+ doispassos:{cls:"m-forro",label:"DOIS-PASSOS!",pts:15,dur:2000,say:"no dois-passos do forró"},
+ balanco:{cls:"m-balanco",label:"BALANÇO!",pts:15,dur:2000,say:"no balanço do quadril"},
+ quadril:{cls:"m-balanco",label:"BALANÇO!",pts:15,dur:2000,say:"no balanço do quadril"},
+ bracos:{cls:"m-bracos",label:"BRAÇOS PARA CIMA!",pts:15,dur:2000,say:"de braços para cima"},
+ conga:{cls:"m-conga",label:"CONGA!",pts:15,dur:2000,say:"na conga, de mãos dadas"},
+ ginga:{cls:"m-ginga",label:"GINGA!",pts:15,dur:2000,say:"na ginga"},
+ xote:{cls:"m-forro",label:"XOTE!",pts:15,dur:2000,say:"no xote"},
+ esquerda:{cls:"m-esquerda",label:"PARA A ESQUERDA!",pts:10,dur:900,say:"para a esquerda"},
+ direita:{cls:"m-direita",label:"PARA A DIREITA!",pts:10,dur:900,say:"para a direita"},
+ agacha:{cls:"m-agacha",label:"AGACHANDO!",pts:10,dur:900,say:"agachando"},
+ agachar:{cls:"m-agacha",label:"AGACHANDO!",pts:10,dur:900,say:"agachando"},
+ barata:{cls:"m-danca",label:"DANÇANDO!",pts:10,dur:2000,say:"dançando"},
+ maluca:{cls:"m-maluca",label:"DANÇA MALUCA!",pts:25,dur:2100,say:"na dança maluca"},
+ cambalhota:{cls:"m-cambalhota",label:"CAMBALHOTA!",pts:20,dur:1200,say:"de cambalhota, de cabeça para baixo"},
+ mortal:{cls:"m-mortal",label:"MORTAL!",pts:20,dur:1100,say:"de mortal"},
+ rodopio:{cls:"m-rodopio",label:"RODOPIO!",pts:20,dur:1700,say:"no rodopio"},
+ voltinha:{cls:"m-voltinha",label:"VOLTINHA!",pts:15,dur:1300,say:"na voltinha"},
+ puloalto:{cls:"m-puloalto",label:"PULO ALTO!",pts:15,dur:1500,say:"no pulo alto"},
+ girovivo:{cls:"m-girovivo",label:"GIRO VIVO!",pts:15,dur:1300,say:"no giro vivo"},
+ "1":{cls:"m-danca",label:"DANÇANDO!",pts:10,dur:2000,say:"dançando"},
+ "2":{cls:"m-pula",label:"PULANDO!",pts:10,dur:1200,say:"pulando"},
+ "3":{cls:"m-gira",label:"GIRANDO!",pts:15,dur:1100,say:"girando"},
+ "4":{cls:"m-rebola",label:"REBOLANDO!",pts:15,dur:1500,say:"rebolando"},
+ "5":{cls:"m-samba",label:"SAMBA!",pts:15,dur:2000,say:"sambando"},
+ "6":{cls:"m-funk",label:"FUNK!",pts:15,dur:2000,say:"no funk"}
+};
+/* Cada barata tem um estilo de giro próprio — de vez em quando ela faz o truque dela */
+const TRICKS=["m-cambalhota","m-mortal","m-rodopio","m-voltinha","m-puloalto","m-girovivo"];
+const TRICK_LABEL={"m-cambalhota":"CAMBALHOTA!","m-mortal":"MORTAL!","m-rodopio":"RODOPIO!","m-voltinha":"VOLTINHA!","m-puloalto":"PULO ALTO!","m-girovivo":"GIRO VIVO!"};
+const TRICK_SAY={"m-cambalhota":"de cambalhota, de cabeça para baixo","m-mortal":"de mortal","m-rodopio":"no rodopio","m-voltinha":"na voltinha","m-puloalto":"no pulo alto","m-girovivo":"no giro vivo"};
+/* ROUPAS ÚNICAS: 12 looks diferentes, um para cada barata da pista (máx. 12).
+   Antes eram só 6 na lista ("festa" repetido, e "verde" nem existia no desenho),
+   e o "festa" ainda sorteava a cor da camisa a cada render — por isso Julia e
+   Carla apareciam com o mesmo vestido roxo no print. Agora cada jogador ganha
+   o primeiro look livre da lista, na ordem em que entra, e fica com ele a
+   live inteira (baseOutfit). Noiva, noivo e vaqueiro são temporários e nunca
+   entram nesta lista, então nunca confundem com um look normal. */
+const OUTFITS=["tutu","azul","sheik","verde","vermelho","amarelo","rosa","laranja","turquesa","caipira","preto","branco"];
+const SPECIAL_OUTFITS=["bride","groom","vaqueiro"];
+let dances=0,wedPts=0,wedding=false,lastMoveAt=0,
+    voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+const players={};
+try{Object.assign(players,JSON.parse(localStorage.getItem("rkb_"+room)||"{}"));}catch(_){}
+/* Normaliza os jogadores salvos: quem tinha roupa antiga ("festa", "verde" sem
+   desenho) ou repetida ganha um look livre da lista, sem mudar os que já
+   estavam certos. A roupa temporária (noiva/noivo/vaqueiro) é preservada. */
+function normalizeAllOutfits(){
+  const used=new Set();
+  Object.values(players).forEach(p=>{
+    let cur=p.baseOutfit||p.outfit;
+    if(!cur||!OUTFITS.includes(cur)||used.has(cur)){
+      cur=OUTFITS.find(o=>!used.has(o))||OUTFITS[used.size%OUTFITS.length];
+    }
+    used.add(cur);
+    p.baseOutfit=cur;
+    if(!SPECIAL_OUTFITS.includes(p.outfit))p.outfit=cur;
+  });
+}
+normalizeAllOutfits();
+/* jogadores salvos não têm elemento na pista: recriam na primeira vez que aparecem. */
+function clean(n){return String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);}
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0,trick:R(TRICKS)});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;
+  normalizeAllOutfits();
+  if(!p.outfit)p.outfit=p.baseOutfit||"festa";
+  if(!p.trick)p.trick=R(TRICKS);return p;
+}
+function av(p){
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  return '<span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span>';
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem mandar a barata dançar ganha pontos aqui!</div>';
+  try{if(room)localStorage.setItem("rkb_"+room,JSON.stringify(players));}catch(_){}
+}
+function leader(){
+  const top=sorted()[0];
+  return top?" O líder do ranking é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+}
+function toastChip(p,txt){
+  const d=document.createElement("div");d.className="wl";
+  d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
+  $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
+}
+/* ---------- pista: uma barata por espectador, com o círculo dourado acima ---------- */
+/* ---------- roda de mãos dadas: as baratas giram em círculo em volta do palco,
+   pisando no chão, sem ficar paradas de frente para a câmera ---------- */
+let orbitAngle=0, orbitTimer=null;
+function layoutOrbit(){
+  const floor=$("floor"); if(!floor) return;
+  const tiles=[...floor.querySelectorAll(".tile")];
+  if(!tiles.length) return;
+  const w=floor.clientWidth, h=floor.clientHeight;
+  if(!w||!h) return;
+  const cx=w/2, cy=h*0.74, rx=w*0.40, ry=h*0.16;
+  tiles.forEach((tile,i)=>{
+    const ang=(orbitAngle + i*360/tiles.length)*Math.PI/180;
+    const s=Math.sin(ang), x=cx+rx*Math.cos(ang), y=cy+ry*s;
+    tile.style.left=x+"px"; tile.style.top=y+"px";
+    const depth=(s+1)/2; // 0 = atrás (de costas, menor), 1 = na frente (maior)
+    tile.style.zIndex=String(1+Math.round(depth*10));
+    tile.style.scale=String(0.72+depth*0.34);
+    tile.classList.toggle("backside", s < -0.25);
+  });
+}
+function startOrbit(){
+  if(orbitTimer) return;
+  orbitTimer=setInterval(()=>{ orbitAngle=(orbitAngle+0.9)%360; layoutOrbit(); },90);
+  window.addEventListener("resize", layoutOrbit);
+}
+/* Movimento ambiente: mesmo sem comando, a roda dança sozinha — mas só com
+   danças simples, sem pirueta: passinho, samba, forró, rebola, balanço, conga,
+   ginga, funk com pulinho e pulinho. NADA de cambalhota, mortal ou rodopio
+   sozinho: esses só acontecem se alguém digitar no chat, uma vez, na barata
+   daquela pessoa. */
+const AMBIENT=["m-pula","m-samba","m-rebola","m-funk","m-forro","m-passinho","m-balanco","m-conga","m-ginga","m-bracos","m-danca"];
+setInterval(()=>{
+  if(wedding) return;
+  const live=Object.values(players).filter(x=>x.el&&x.cock);
+  if(!live.length) return;
+  const p=R(live), cls=R(AMBIENT);
+  animateCock(p, cls, 900+Math.random()*900);
+},2000);
+const MAX_FLOOR=12;
+function renderCock(p){
+  if(!p.cock)return;
+  p.cock.innerHTML=cockSVG(p.outfit);
+}
+function addCockroach(e){
+  const p=info(e);
+  if(p.el)return p;
+  const empty=$("floorEmpty");if(empty)empty.remove();
+  const tile=document.createElement("div");tile.className="tile "+R(["dv1","dv2","dv3"]);
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  const badge=p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini;
+  tile.innerHTML='<div class="bubble" hidden></div><div class="badge">'+badge+'</div>'
+    +'<div class="cock">'+cockSVG(p.outfit)+'</div>'
+    +'<div class="face-label">'+esc(p.nick)+'</div><div class="pts">0 pts</div>';
+  p.el=tile;p.cock=tile.querySelector(".cock");p.ptsEl=tile.querySelector(".pts");
+  p.bubble=tile.querySelector(".bubble");p.badge=tile.querySelector(".badge");
+  const floor=$("floor");
+  floor.appendChild(tile);
+  startOrbit(); layoutOrbit();
+  while(floor.querySelectorAll(".tile").length>MAX_FLOOR){
+    const top3=new Set(sorted().slice(0,3).map(x=>x.user));
+    const victim=Object.values(players).find(x=>x.el&&!top3.has(x.user)&&x!==p);
+    if(!victim)break;
+    victim.el.remove();victim.el=null;victim.cock=null;victim.ptsEl=null;victim.bubble=null;victim.badge=null;
+  }
+  layoutOrbit();
+  $("num").textContent=Object.values(players).filter(x=>x.el).length;
+  return p;
+}
+/* Spotlight: quando alguém comenta ou manda presente, a tela foca só naquela
+   barata — grande, com o rosto, a foto no círculo dourado, o nome e a mensagem
+   ou o presente em destaque. Depois de ~4,5 s volta para a roda geral.
+   A dança das outras não para: a órbita continua por baixo. */
+let spotTimer=null;
+function focusPlayer(p,kind,text){
+  const spot=$("spotlight");if(!spot||!p)return;
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  $("spotTag").textContent=kind==="gift"?"🎁 MANDOU UM PRESENTE!":"💬 COMENTOU NA LIVE!";
+  $("spotBadge").innerHTML=p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini;
+  $("spotCock").innerHTML=cockSVG(p.outfit);
+  $("spotName").textContent=p.nick||"Baratinha";
+  $("spotMsg").textContent=kind==="gift"?("🎁 "+(clean(p.nick)||"Alguém")+" mandou um presente! +50 pontos!"):String(text||"").slice(0,60);
+  spot.hidden=false;
+  clearTimeout(spotTimer);
+  spotTimer=setTimeout(()=>{spot.hidden=true;},4500);
+}
+function hideSpotlight(){const s=$("spotlight");if(s)s.hidden=true;clearTimeout(spotTimer);}
+/* Balão de fala branco com a última mensagem daquela pessoa, por alguns segundos */
+function showBubble(p,text){
+  if(!p.bubble||!text)return;
+  p.bubble.textContent=String(text).slice(0,40);
+  p.bubble.hidden=false;
+  clearTimeout(p.bubbleTimer);
+  p.bubbleTimer=setTimeout(()=>{if(p.bubble)p.bubble.hidden=true;},4200);
+}
+function animateCock(p,cls,dur){
+  if(!p.cock)return;
+  const el=p.cock;
+  el.classList.remove("m-danca","m-pula","m-gira","m-rebola","m-samba","m-funk","m-esquerda","m-direita","m-agacha","m-maluca","m-cambalhota","m-mortal","m-rodopio","m-voltinha","m-puloalto","m-girovivo","m-passinho","m-forro","m-balanco","m-bracos","m-conga","m-ginga");
+  void el.offsetWidth;
+  el.classList.add(cls);
+  clearTimeout(p.moveTimer);
+  p.moveTimer=setTimeout(()=>{if(p.cock)p.cock.classList.remove(cls);},dur);
+}
+function addWedPts(n){
+  if(wedding)return;
+  wedPts+=n;
+  const pct=Math.min(100,Math.round(wedPts/GOAL*100));
+  $("tfill").style.width=pct+"%";
+  $("wedPct").textContent=pct+"%";
+  $("wedCount").textContent=Math.min(wedPts,GOAL)+" / "+GOAL+" pontos";
+  $("arc").style.strokeDashoffset=276.46*(1-pct/100);
+  if(wedPts>=GOAL)doWedding();
+}
+function doWedding(){
+  wedding=true;
+  const top=sorted().slice(0,2);
+  const bride=top[0],groom=top[1]||top[0];
+  const bName=bride?clean(bride.nick):"Barata";
+  const gName=groom?clean(groom.nick):"Baratinha";
+  Object.values(players).forEach(p=>{if(p.el)p.el.classList.remove("bride","groom");});
+  if(bride){bride.outfit="bride";renderCock(bride);if(bride.el)bride.el.classList.add("bride");}
+  if(groom&&groom!==bride){groom.outfit="groom";renderCock(groom);if(groom.el)groom.el.classList.add("groom");}
+  if(bride)animateCock(bride,"m-danca",8000);
+  if(groom&&groom!==bride)animateCock(groom,"m-danca",8000);
+  $("wedCouple").innerHTML=cockSVG("bride")+cockSVG("groom");
+  $("wedNames").textContent=bName+" 💍 "+gName;
+  $("wedMsg").textContent="A festa continua! A meta recomeça para o próximo casamento!";
+  $("brideBanner").classList.add("on");
+  $("wedding").classList.add("on");
+  $("confetti").classList.remove("on");void $("confetti").offsetWidth;$("confetti").classList.add("on");
+  $("msg").textContent="💍 CASAMENTO! "+bName.toUpperCase()+" E "+gName.toUpperCase()+" SE CASARAM!";
+  sayGame("Chegou a hora do casamento! "+bName+" e "+gName+" se casaram! Ela virou a noiva! Viva os noivos! A festa continua e a meta recomeça para o próximo casamento!");
+  setTimeout(()=>{
+    $("wedding").classList.remove("on");
+    $("brideBanner").classList.remove("on");
+    Object.values(players).forEach(p=>{if(p.el)p.el.classList.remove("bride","groom");if(p.outfit==="bride"||p.outfit==="groom"){p.outfit=p.baseOutfit||"festa";renderCock(p);}});
+    wedPts=0;wedding=false;
+    $("tfill").style.width="0%";$("wedPct").textContent="0%";
+    $("wedCount").textContent="0 / "+GOAL+" pontos";
+    $("arc").style.strokeDashoffset=276.46;
+    $("msg").textContent="NOVA FESTA! RUMO AO PRÓXIMO CASAMENTO! 💍";
+  },9000);
+}
+/* ---------- voz (mesmo padrão dos outros jogos: pt-BR, rate 0.9, pitch 1.0) ---------- */
+let cachedVoice=null;
+function pickVoice(){
+  if(!("speechSynthesis" in window))return null;
+  const all=speechSynthesis.getVoices().filter(x=>/pt[-_]BR/i.test(x.lang||""));
+  if(!all.length)return null;
+  const byName=re=>all.find(v=>re.test(v.name||""));
+  return byName(/google/i)
+    || byName(/maria|francisca/i)
+    || byName(/luciana|helena/i)
+    || byName(/camila|beatriz|alice|vit[oó]ria|isabel|larissa|fernanda|raquel|m[oô]nica|renata|patr[ií]cia|daniela|carolina|ana|clara|sofia|laura|helo[ií]sa/i)
+    || all[0];
+}
+function refreshVoice(){try{cachedVoice=pickVoice();}catch(_){}}
+try{
+  refreshVoice();
+  if("speechSynthesis" in window){
+    speechSynthesis.onvoiceschanged=refreshVoice;
+    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
+  }
+}catch(_){}
+let voiceKind=null,voiceActive=null,lastGameSayAt=0,lastGreetVoice=0;
+let voicePending=[];
+function voiceKillActive(){
+  const a=voiceActive;if(!a)return;
+  a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voiceStopAll(){
+  voicePending.length=0;
+  if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voicePump(){
+  if(voiceActive||!voicePending.length)return;
+  const n=voicePending.shift();
+  voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
+}
+function voiceSpeakNow(text,kind,cb,silentMs){
+  const a={kind:kind,done:false,fb:0};
+  const fin=function(){
+    if(a.done)return;a.done=true;clearTimeout(a.fb);
+    if(voiceActive===a){voiceActive=null;voiceKind=null;}
+    const c=cb;cb=null;voicePump();if(c)c();
+  };
+  a.fin=fin;
+  a.fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
+  try{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;
+    const v=cachedVoice||pickVoice();
+    if(v)u.voice=v;
+    u.onend=fin;u.onerror=fin;
+    a.ut=u;voiceActive=a;voiceKind=kind;
+    if(kind==="game")lastGameSayAt=Date.now();
+    speechSynthesis.speak(u);
+  }catch(_){fin();}
+}
+function sayGame(text,cb,silentMs){
+  if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
+  if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  voiceSpeakNow(text,"game",cb,silentMs);
+}
+function voiceIdlePhase(){return Date.now()-lastMoveAt>10000;}
+function sayGreet(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(voiceActive||voicePending.length)return;
+  if(!voiceIdlePhase())return;
+  if(Date.now()-lastGameSayAt<30000)return;
+  if(Date.now()-lastGreetVoice<30000)return;
+  lastGreetVoice=Date.now();
+  voiceSpeakNow(text,"greet",null,0);
+}
+const say=sayGame;
+/* ---------- jogo ---------- */
+function doMove(e,moveKey,bonus){
+  const mv=MOVES[moveKey];if(!mv)return;
+  const p=addCockroach(e);
+  dances++;
+  const pts=mv.pts+(bonus||0);
+  p.pts+=pts;if(p.ptsEl)p.ptsEl.textContent=p.pts+" pts";
+  drawRank();
+  lastMoveAt=Date.now();
+  /* O comando vale exatamente como digitado: sem trocar por cambalhota,
+     mortal ou rodopio. Esses truques só acontecem se a pessoa digitar
+     CAMBALHOTA, MORTAL ou RODOPIO no chat — uma vez, só na barata dela. */
+  let cls=mv.cls, label=mv.label, sayTxt=mv.say, dur=mv.dur;
+  animateCock(p,cls,dur);
+  $("combo").textContent=dances;
+  $("hint").textContent="🪳 "+(clean(p.nick)||"Alguém")+" mandou a barata "+sayTxt+"!";
+  $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" +"+pts+" PTS · "+label;
+  toastChip(p,(clean(p.nick)||"Alguém")+" mandou "+sayTxt+"! +"+pts);
+  addWedPts(pts);
+  /* FORRÓ: aparece o vaqueiro com violão tocando, como no print "coloca forró" */
+  if(moveKey==="forro"){
+    p.outfit="vaqueiro";renderCock(p);
+    $("musician").classList.add("on");
+    clearTimeout(p.cowboyTimer);
+    p.cowboyTimer=setTimeout(()=>{$("musician").classList.remove("on");p.outfit=p.baseOutfit||"festa";renderCock(p);},8000);
+    sayGame("Coloca forró! O vaqueiro chegou com o violão!");
+  } else if(!voiceActive&&voicePending.length<2){
+    sayGame((clean(p.nick)||"Alguém")+" mandou a barata "+sayTxt+"!");
+  }
+}
+function specialDance(e){
+  const p=addCockroach(e);
+  dances++;
+  p.pts+=50;if(p.ptsEl)p.ptsEl.textContent=p.pts+" pts";
+  drawRank();
+  lastMoveAt=Date.now();
+  animateCock(p,"m-maluca",2100);
+  $("confetti").classList.remove("on");void $("confetti").offsetWidth;$("confetti").classList.add("on");
+  $("combo").textContent=dances;
+  $("hint").textContent="🎁 Presente! Dança maluca!";
+  $("msg").textContent="🎁 "+(clean(p.nick)||"ALGUÉM").toUpperCase()+" MANDOU UM PRESENTE! +50 PTS";
+  toastChip(p,(clean(p.nick)||"Alguém")+" mandou um presente! +50");
+  focusPlayer(p,"gift");
+  addWedPts(50);
+  sayGame("Obrigado pelo presente! Dança maluca! "+(clean(p.nick)||"Alguém")+" ganhou cinquenta pontos!");
+}
+function start(){
+  const my=++askId;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
+  dances=0;lastMoveAt=Date.now();
+  $("combo").textContent="0";
+  sayGame("Olá, pessoal! Bem-vindos à Festa das Baratas! Cada pessoa que entra ganha uma baratinha com o rosto dela e entra na roda, de mãos dadas, dançando em volta do palco! Digitem dança, pula, gira, rebola, samba ou funk no chat, mandem presentes e vamos juntando mil pontos até o casamento!",null,300);
+}
+/* ---------- eventos da live ---------- */
+const greetQ=[];let lastGreet=0;
+function handle(e){
+  if(e.type==="join"){addCockroach(e);if(!greetQ.length)greetQ.push(e.user);return;}
+  if(e.type==="gift"){specialDance(e);return;}
+  if(e.type!=="chat")return;
+  const text=String(e.comment||"").trim();
+  if(!text)return;
+  const n=norm(text),p=info(e);
+  /* Qualquer mensagem aparece no balão de fala da barata daquela pessoa,
+     como nos prints ("cadê eu", "todas querem eu", "coloca forró"). */
+  addCockroach(e);
+  showBubble(p,text);
+  /* Foco automático: quem comentou vira a estrela da vez, em destaque na tela */
+  focusPlayer(p,"chat",text);
+  const words=n.split(" ").filter(Boolean);
+  let key=null;
+  if(MOVES[n])key=n;
+  else for(const w of words){if(MOVES[w]){key=w;break;}}
+  if(key){doMove(e,key);return;}
+  if(words.includes("casamento")||words.includes("casar")){addWedPts(5);$("hint").textContent="💍 O chat quer o casamento! +5 na meta!";}
+}
+window.handleTikTokEvent=handle;
+setInterval(()=>{
+  if(!greetQ.length)return;
+  if(Date.now()-lastGreet<30000){greetQ.length=0;return;}
+  const u=greetQ.shift();greetQ.length=0;lastGreet=Date.now();
+  const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
+  if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"! Sua baratinha já está dançando!");
+  if(voiceIdlePhase())sayGreet("Olá, "+nm+"! Seja bem-vindo! Sua baratinha já está na pista! Digite dança, pula ou gira no chat!");
+},2000);
+/* ---------- conexão com o servidor ---------- */
+let unlocked=false,gotConn=false;
+const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+function status(m){
+  if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
+  if(m.state==="connected"){gotConn=true;tryAuto();}
+}
+function connect(){
+  if(!room)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
+  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
+}
+function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,10000);}
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+/* ---------- botões e início ---------- */
+const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+const CMDS=["danca","pula","samba","forro","rebola","funk","passinho","balanco","conga","bracos","ginga","gira"];
+const CHAT_LINES=["cadê eu","todas querem eu","coloca forró","único show que eu posso ver de graça","dança barata!","eu quero casar!"];
+$("sim").onclick=()=>{
+  const j=Math.floor(Math.random()*12);
+  handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
+  handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:R(CMDS).toUpperCase()});
+};
+$("simGift").onclick=()=>{
+  const j=Math.floor(Math.random()*12);
+  handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
+  handle({type:"gift",user:"fa"+j,nick:NOMES[j],pic:""});
+};
+$("spotCard").onclick=()=>hideSpotlight();
+$("rst").onclick=start;
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)voiceStopAll();};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;sayGame("Voz ativada");keepAwake();tryAuto();};
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+if(needUnlock())$("unlock").hidden=false;
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+$("rst").textContent="▶ Iniciar / Reiniciar";
+if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
+else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(P.get("demo")){
+  gotConn=true;$("back").hidden=false;
+  setInterval(()=>{
+    if(Math.random()<.25){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
+    if(Math.random()<.7){
+      const j=Math.floor(Math.random()*12);
+      const c=Math.random()<.3?R(CHAT_LINES):R(CMDS).toUpperCase();
+      handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:c});
+    }
+    if(Math.random()<.08){
+      const j=Math.floor(Math.random()*12);
+      handle({type:"gift",user:"fa"+j,nick:NOMES[j],pic:""});
+    }
+  },1000);
+  tryAuto();
+}
+drawRank();connect();
+</script>
+</body>
+</html>

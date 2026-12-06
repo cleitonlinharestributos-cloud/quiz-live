@@ -320,7 +320,13 @@ function spin(by){
   phase="spinning";
   const idx=Math.floor(Math.random()*SEG.length),seg=SEG[idx];
   const SA=360/SEG.length,center=idx*SA+SA/2;
-  const delta=1800+(((270-center-totalRot)%360)+360)%360;
+  /* O ponteiro está no TOPO da roda (-90°). O centro do segmento i, no
+     sistema do SVG, é (i*SA+SA/2-90)°. Para o centro cair exatamente sob
+     o ponteiro, a rotação final tem que ser ≡ -(i*SA+SA/2) (mod 360):
+     (centro-90) + totalRot ≡ -90. Antes o alvo era 270-center, o que
+     deixava o centro do segmento premiado a 90° do ponteiro (lado
+     esquerdo) — a roda parava num segmento e premiava outro. */
+  const delta=1800+(((0-center-totalRot)%360)+360)%360;
   totalRot+=delta;
   $("wheel").style.transform="rotate("+totalRot+"deg)";
   $("hint").textContent="🎡 Girando a roda...";
@@ -357,12 +363,22 @@ function onSpinEnd(seg,p){
   $("hint").textContent="💰 Valendo R$ "+seg.value+" por letra!";
   $("msg").textContent="DIGITE UMA LETRA NO CHAT! VALENDO R$ "+seg.value+"!";
   setT();clearInterval(timer);
-  timer=setInterval(()=>{t--;setT();if(t<=0){clearInterval(timer);sayGame("Tempo esgotado! Vamos girar de novo!");waitSpin();}},1000);
+  timer=setInterval(()=>{t--;setT();if(t<=0){clearInterval(timer);sayGame("Tempo esgotado! Vamos girar de novo!");if(phase==="waitLetter")waitSpin();}},1000);
   sayGame("Caiu em "+seg.value+" reais! Digitem uma letra no chat! Cada letra certa vale "+seg.value+" reais!");
 }
 function guessLetter(e,letter){
+  /* norm() devolve minúscula; a letra tem que chegar aqui em minúscula
+     também, senão norm(ch)===letter nunca é verdade, nenhuma letra
+     conta, nada é revelado e a frase nunca se resolve por letras. */
+  letter=norm(letter);
   const p=info(e);
-  if(used.has(letter)){feed(p,"A letra "+letter+" já foi usada.",false);return;}
+  if(used.has(letter)){
+    /* Antes caía no feed(), que é vazio — o jogador não via nada e
+       parecia que o jogo não tinha reconhecido a letra. */
+    toastChip(p,"A letra "+letter.toUpperCase()+" já foi usada!");
+    $("hint").textContent="⚠️ A letra "+letter.toUpperCase()+" já foi usada!";
+    return;
+  }
   used.add(letter);
   const count=[...phrase].filter(ch=>norm(ch)===letter).length;
   clearInterval(timer);
@@ -373,13 +389,18 @@ function guessLetter(e,letter){
     feed(p,"✅ Letra "+letter+"! +"+gain,true);
     toastChip(p,(clean(p.nick)||"Alguém")+" achou "+count+"x a letra "+letter+"! +"+gain);
     drawBoard();
-    if(isSolved()){endRound(p,"letter");return;}
+    if(isSolved()){
+      /* Resolver por letras também vale o bônus de +1000, igual a
+         resolver a frase inteira: a mensagem da vitória anuncia +1000. */
+      p.pts+=1000;roundPts[e.user]=(roundPts[e.user]||0)+1000;drawRank();
+      endRound(p,"letter");return;
+    }
     $("hint").textContent="✅ Tem a letra "+letter+"! "+count+" vez"+(count>1?"es":"")+"!";
-    sayGame("Tem a letra "+letter+"! "+count+(count===1?" vez! ":" vezes! ")+(clean(p.nick)||"Alguém")+" ganhou "+gain+" pontos! "+(totalLetters()-solvedCount()>0?"Faltam "+(totalLetters()-solvedCount())+" letras. Vamos girar de novo!":""),()=>{waitSpin();},3000);
+    sayGame("Tem a letra "+letter+"! "+count+(count===1?" vez! ":" vezes! ")+(clean(p.nick)||"Alguém")+" ganhou "+gain+" pontos! "+(totalLetters()-solvedCount()>0?"Faltam "+(totalLetters()-solvedCount())+" letras. Vamos girar de novo!":""),()=>{if(phase==="waitLetter")waitSpin();},3000);
   }else{
     feed(p,"❌ Não tem a letra "+letter,false);
     $("hint").textContent="❌ Não tem a letra "+letter+"!";
-    sayGame("Não tem a letra "+letter+"! Que pena! Vamos girar de novo, quem quer dinheiro?",()=>{waitSpin();},2500);
+    sayGame("Não tem a letra "+letter+"! Que pena! Vamos girar de novo, quem quer dinheiro?",()=>{if(phase==="waitLetter")waitSpin();},2500);
   }
 }
 function solvePhrase(e,text){
@@ -432,7 +453,7 @@ function handle(e){
     let letter=null;
     if(/^[a-z]$/.test(n))letter=n;
     else{const lm=n.match(/^letra ([a-z])$/);if(lm)letter=lm[1];}
-    if(letter){guessLetter(e,letter.toUpperCase());}
+    if(letter){guessLetter(e,letter);}
     else feed(p,text,false);
     return;
   }

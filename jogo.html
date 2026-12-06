@@ -170,7 +170,7 @@ const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P=new URLSearchParams(location.search),room=P.get("room");
 const TMAX=P.get("demo")?20:60;
-let i=0,votes={},vt={},phase="idle",t=0,tmax=TMAX,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+let i=0,votes={},vt={},phase="idle",t=0,tmax=TMAX,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0,noVoteExtended=false;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_"+room)||"{}"));}catch(_){}
 
@@ -297,28 +297,35 @@ const say=sayGame;
 function start(){askId++;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();build();i=0;ask();}
 function ask(){
   const my=++askId,cq=Q[i];
-  votes={};vt={};phase="reading";t=TMAX;tmax=TMAX;
+  /* A votação já abre junto com a pergunta: o voto conta desde o
+     primeiro segundo, enquanto a voz narra em paralelo. Antes o
+     cronômetro só começava depois da narração (~15-20s) e quem votava
+     durante a leitura tinha o voto descartado. */
+  votes={};vt={};noVoteExtended=false;phase="vote";t=TMAX;tmax=TMAX;
   $("q").textContent=cq.q;$("num").textContent=(i+1)+"/"+Q.length;
   $("prize").textContent=fmt(L[i]);$("lv").textContent=i===Q.length-1?"PERGUNTA DO MILHÃO":"VALENDO";
-  $("hint").textContent="🎙️ Ouçam a pergunta...";$("msg").textContent="";
+  $("hint").textContent="Vote comentando A, B, C ou D!";$("msg").textContent="DIGITE A, B, C OU D NO CHAT!";
   drawOpts();setT();clearInterval(timer);
+  timer=setInterval(()=>{if(my!==askId)return;t--;setT();if(t===10&&phase==="vote")sayGame(R(["Faltam dez segundos! Corre, chat!","Tá acabando o tempo! Votem!","Dez segundos! Última chance!"]));if(t<=0)reveal();},1000);
   const intro=i===0?R(["Olá, pessoal! Bem-vindos ao Quiz do Milhão! Hoje o chat inteiro joga junto! ","Chegou a hora! Quiz do Milhão, valendo um milhão de reais! Vocês estão prontos? "]):"";
   const hook=i===Q.length-1?"Atenção, atenção! Esta é a pergunta do milhão! Respirem fundo! ":i>=10?R(["Agora a coisa ficou séria! ","Essa é das difíceis! ","Segura o coração! "]):i>=5?R(["Subiu o nível! ","Vamos lá, valendo mais! ","Hora de esquentar! "]):i>0?R(["Vamos lá! ","Próxima! ","Bora! "]):"";
   const cta=R(["Podem votar!","Mandem a letra no chat!","Valendo! Votem agora!"]);
   const txt=intro+hook+"Pergunta "+(i+1)+", valendo "+spk(L[i])+". "+cq.q+" "+cq.o.map((o,k)=>"Alternativa "+"ABCD"[k]+": "+o+".").join(" ")+" "+cta;
-  sayGame(txt,()=>{
-    if(my!==askId)return;
-    phase="vote";$("hint").textContent="Vote comentando A, B, C ou D!";$("msg").textContent="DIGITE A, B, C OU D NO CHAT!";setT();
-    timer=setInterval(()=>{t--;setT();if(t===10&&phase==="vote")sayGame(R(["Faltam dez segundos! Corre, chat!","Tá acabando o tempo! Votem!","Dez segundos! Última chance!"]));if(t<=0)reveal();},1000);
-  },300);
+  sayGame(txt,null,300); /* narração em paralelo: não trava o voto nem o cronômetro */
 }
 function reveal(){
   clearInterval(timer);
   const c=counts(),max=Math.max(...c),tot=c.reduce((a,b)=>a+b,0);
   if(max===0){
-    t=15;tmax=15;setT();$("msg").textContent="NINGUÉM VOTOU! +15s";
-    sayGame(R(["Ninguém votou? Acorda, chat! Mais quinze segundos!","Cadê vocês? Mais quinze segundos! Votem!"]));
-    timer=setInterval(()=>{t--;setT();if(t<=0)reveal();},1000);return;
+    if(!noVoteExtended){
+      noVoteExtended=true;
+      t=15;tmax=15;setT();$("msg").textContent="NINGUÉM VOTOU! +15s";
+      sayGame(R(["Ninguém votou? Acorda, chat! Mais quinze segundos!","Cadê vocês? Mais quinze segundos! Votem!"]));
+      timer=setInterval(()=>{t--;setT();if(t<=0)reveal();},1000);return;
+    }
+    /* Nem na prorrogação ninguém votou: mostra a certa e passa para a
+       próxima pergunta, em vez de travar o jogo para sempre aqui. */
+    skipNoVotes();return;
   }
   const tops=c.map((v,k)=>v===max?k:-1).filter(k=>k>=0);
   const win=tops[Math.floor(Math.random()*tops.length)];
@@ -350,20 +357,60 @@ function reveal(){
   },1500);
 }
 
+/* Sem voto nem na prorrogação: mostra a certa e passa para a próxima
+   pergunta, em vez de travar o jogo para sempre na mesma pergunta. */
+function skipNoVotes(){
+  clearInterval(timer);
+  const cq=Q[i],my=askId;
+  phase="reveal";setT();drawOpts(true,-1);
+  $("hint").textContent="❌ Ninguém votou!";
+  $("msg").textContent="A RESPOSTA CERTA ERA "+("ABCD"[cq.a]);
+  sayGame("Ninguém votou nessa pergunta. A resposta certa era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". Vamos para a próxima!",()=>{if(my!==askId)return;if(i===Q.length-1){phase="idle";ended();}else{i++;ask();}},3500);
+}
+
 /* ---------- eventos da live ---------- */
+/* ---------- voto A/B/C/D ----------
+   Reconhece a letra do chat em qualquer formato que o pessoal usa:
+   "A", "a", "A!", "(B)", "letra C", "resposta B", "opção A",
+   "alternativa D", "quero a letra c", "voto B", "vou de D".
+   Rejeita: "E", "AB", "oi", "letra" sozinha, "a b", "resposta errada".
+   A regra é estrita de propósito: nada de adivinhar a letra a partir
+   de letras soltas no meio da frase. O parser antigo fazia isso — ele
+   juntava todas as letras A-D da mensagem, então "letra" sozinha
+   virava voto em A (o A final da palavra "LETRA") e "resposta B"
+   não contava (a mensagem tem A e B juntos e era descartada). */
+function parseVote(comment){
+  const s=String(comment||"").trim().toUpperCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  if(!s)return null;
+  const bare=s.replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g,"");
+  if(/^[A-D]$/.test(bare))return bare;
+  // palavra-chave + letra, com só espaços/pontuação entre elas, e nada
+  // de letra ou número depois (senão "letra a b" viraria voto em A).
+  const kw=s.match(/\b(?:LETRA|RESPOSTA|OPCAO|ALTERNATIVA|VOTO|VOU DE)[\s:.\-]+([A-D])(?![A-Z0-9])/);
+  if(kw){
+    const after=s.slice(s.indexOf(kw[0])+kw[0].length);
+    if(!/[A-Z0-9]/.test(after))return kw[1];
+  }
+  return null;
+}
 const greetQ=[];let lastGreet=0;
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
-  if(phase!=="vote")return;
+  /* Voto (e presente) valem na votação e também durante a leitura:
+     quem vota enquanto a voz narra a pergunta não perde o voto. */
+  if(phase!=="vote"&&phase!=="reading")return;
   if(e.type==="chat"){
-    const m=String(e.comment||"").trim().toUpperCase().replace(/^!/,"");
-    if(/^[A-D]$/.test(m)){info(e);votes[e.user]="ABCD".indexOf(m);vt[e.user]=t;drawOpts();}
+    const v=parseVote(e.comment);
+    if(v){info(e);votes[e.user]="ABCD".indexOf(v);vt[e.user]=t;drawOpts();}
   }else if(e.type==="gift"){
     t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS!";
     if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Mais dez segundos!","Presentão! Valeu! Mais dez segundos!"]));}
   }
 }
 window.handleTikTokEvent=handle;
+window.parseVote=parseVote;
+window.__quizState=()=>({i,phase,t,votes:{...votes},correct:"ABCD"[Q[i].a],total:Object.keys(votes).length});
 /* Saudação: 1 pessoa por vez, no máximo 1 vez a cada 30 s, sem acumular fila.
    Voz SÓ quando o jogo está ocioso; durante a votação, só o aviso visual. */
 setInterval(()=>{
@@ -386,7 +433,7 @@ function status(m){
 function connect(){
   if(!room)return;
   const proto=location.protocol==="https:"?"wss":"ws";
-  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room));}catch(_){return;}
+  let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;} // text=1: o servidor repassa também "A!", "letra A" etc.
   w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
   w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
 }
@@ -398,7 +445,7 @@ const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor",
 $("sim").onclick=()=>{
   const j=Math.floor(Math.random()*12);
   handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
-  if(phase!=="vote")return;
+  if(phase!=="vote"&&phase!=="reading")return;
   for(let n=0;n<20;n++){
     handle({type:"chat",user:"fa"+(n%12),nick:NOMES[n%12],pic:"",comment:"ABCD"[Math.random()<.6?Q[i].a:Math.floor(Math.random()*4)]});
   }
@@ -416,7 +463,7 @@ if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{
     if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
-    if(phase!=="vote")return;
+    if(phase!=="vote"&&phase!=="reading")return;
     const k=1+Math.floor(Math.random()*3);
     for(let n=0;n<k;n++){const j=Math.floor(Math.random()*12);handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"ABCD"[Math.random()<.55?Q[i].a:Math.floor(Math.random()*4)]});}
   },1000);

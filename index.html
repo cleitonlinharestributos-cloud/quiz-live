@@ -51,6 +51,7 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .t4{background:linear-gradient(135deg,#b4531a,#4a1d08)}
 .t5{background:linear-gradient(135deg,#0f766e,#042f2e)}
 .t6{background:linear-gradient(135deg,#b45309,#451a03)}
+.t7{background:linear-gradient(135deg,#4a2c14,#1a0d02)}
 .soon .thumb{filter:grayscale(.55) brightness(.75)}
 .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .name{display:flex;align-items:center;justify-content:center;height:22px;margin-top:8px;font-weight:700;font-size:14px;text-align:center}
@@ -109,15 +110,16 @@ nav button.on{color:var(--ora)}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">6</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">7</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎱 Bingo <b id="n-bingo">1</b></button>
    <button class="chip" data-c="roda">🎡 Roda <b id="n-roda">1</b></button>
+   <button class="chip" data-c="barata">🪳 Barata <b id="n-barata">1</b></button>
    <button class="chip" data-c="soon">⏳ Em breve <b id="n-soon">2</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">6 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">7 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
     <button class="card" id="cardQuiz">
@@ -146,6 +148,13 @@ nav button.on{color:var(--ora)}
      <div class="name"><small>Chat vs Roda</small></div>
     </button>
     <button class="test" id="cardRodaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="barata" data-n="barata casamento dancante danca pula gira rebola samba funk">
+    <button class="card" id="cardBarata">
+     <div class="thumb t7"><span class="tag">NOVO</span>🪳<em>CASAMENTO DAS BARATAS</em></div>
+     <div class="name"><small>Chat vs Baratas</small></div>
+    </button>
+    <button class="test" id="cardBarataTest">▶ Ver teste</button>
    </div>
    <div class="card soon" data-c="soon" data-n="quem sou eu adivinha">
     <div class="thumb t3"><span class="tag">EM BREVE</span>🕵️<em>QUEM SOU EU?</em></div>
@@ -353,16 +362,19 @@ const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
 const playRoda=()=>playGame("/roda");
+const playBarata=()=>playGame("/barata");
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 function testDraw(){want=false;location.href="/desenho?demo=1";}
 function testBingo(){want=false;location.href="/bingo?demo=1";}
 function testRoda(){want=false;location.href="/roda?demo=1";}
-/* ---------- herói rotativo: troca a cada 4s entre os 4 jogos jogáveis ---------- */
+function testBarata(){want=false;location.href="/barata?demo=1";}
+/* ---------- herói rotativo: troca a cada 4s entre os 5 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O desenho vai aparecendo na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#1c7a4a,#0b3b26)",play:playDraw,test:testDraw},
  {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#0f766e,#042f2e)",play:playBingo,test:testBingo},
- {emoji:"🎡",badge:"NOVO",title:"Roda a Roda",desc:"Gire a roda, adivinhe a letra e complete a frase. Valendo R$ 50 a R$ 300 por letra!",bg:"linear-gradient(135deg,#b45309,#451a03)",play:playRoda,test:testRoda}
+ {emoji:"🎡",badge:"NOVO",title:"Roda a Roda",desc:"Gire a roda, adivinhe a letra e complete a frase. Valendo R$ 50 a R$ 300 por letra!",bg:"linear-gradient(135deg,#b45309,#451a03)",play:playRoda,test:testRoda},
+ {emoji:"🪳",badge:"NOVO",title:"Casamento das Baratas",desc:"Cada pessoa que entra ganha uma baratinha com o rosto dela! O chat manda dançar e os presentes juntam pontos até o casamento!",bg:"linear-gradient(135deg,#4a2c14,#1a0d02)",play:playBarata,test:testBarata}
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
@@ -385,6 +397,8 @@ $("cardBingo").onclick=playBingo;
 $("cardBingoTest").onclick=testBingo;
 $("cardRoda").onclick=playRoda;
 $("cardRodaTest").onclick=testRoda;
+$("cardBarata").onclick=playBarata;
+$("cardBarataTest").onclick=testBarata;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();
