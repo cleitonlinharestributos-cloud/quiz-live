@@ -115,7 +115,7 @@ const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
-const DEMO=!!P.get("demo"),GAP=DEMO?5:10;
+const DEMO=!!P.get("demo"),GAP=DEMO?10:20;
 const LETTERS=["B","I","N","G","O"];
 function letterFor(n){return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";}
 let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
@@ -228,6 +228,31 @@ function checkLines(){
 }
 
 /* ---------- voz ---------- */
+/* Voz pt-BR mais natural, só com speechSynthesis do navegador (grátis, sem API paga).
+   Ordem de preferência: 1) Google pt-BR, 2) Microsoft Maria / Francisca,
+   3) Luciana / Helena, 4) outras vozes femininas pt-BR, 5) primeira pt-BR genérica.
+   As vozes do navegador podem carregar depois da página, por isso a escolha
+   é refeita quando o evento voiceschanged dispara. */
+let cachedVoice=null;
+function pickVoice(){
+  if(!("speechSynthesis" in window))return null;
+  const all=speechSynthesis.getVoices().filter(x=>/pt[-_]BR/i.test(x.lang||""));
+  if(!all.length)return null;
+  const byName=re=>all.find(v=>re.test(v.name||""));
+  return byName(/google/i)
+    || byName(/maria|francisca/i)
+    || byName(/luciana|helena/i)
+    || byName(/camila|beatriz|alice|vit[oó]ria|isabel|larissa|fernanda|raquel|m[oô]nica|renata|patr[ií]cia|daniela|carolina|ana|clara|sofia|laura|helo[ií]sa/i)
+    || all[0];
+}
+function refreshVoice(){try{cachedVoice=pickVoice();}catch(_){}}
+try{
+  refreshVoice();
+  if("speechSynthesis" in window){
+    speechSynthesis.onvoiceschanged=refreshVoice;
+    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
+  }
+}catch(_){}
 function say(text,cb,silentMs){
   let done=false;
   const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
@@ -235,12 +260,18 @@ function say(text,cb,silentMs){
   if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
   try{
     const u=new SpeechSynthesisUtterance(text);
-    u.lang="pt-BR";u.rate=1.08;u.pitch=1.1;
-    const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+    u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;
+    const v=cachedVoice||pickVoice();
     if(v)u.voice=v;
     u.onend=fin;u.onerror=fin;
     speechSynthesis.speak(u);
   }catch(_){}
+}
+function sayBall(n){
+  /* Anúncio curto e claro da bola, no formato que o pt-BR entende bem.
+     Ex: "Letra B, número 16" / "Letra G, número 55".
+     Não tem callback e não mexe no cronômetro: o sorteio continua por setInterval. */
+  say("Letra "+letterFor(n)+", número "+n);
 }
 
 /* ---------- jogo ---------- */
@@ -258,7 +289,7 @@ function start(){
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
-  say(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"cinco": "dez")+" segundos. Boa sorte a todos!",()=>{
+  say(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",()=>{
     if(my!==askId)return;
     phase="play";$("hint").textContent="🎱 Bingo da Live!";setT();
     timer=setInterval(()=>tick(),1000);
@@ -275,7 +306,7 @@ function drawNext(){
   if(!remaining.length){endNoBingo();return;}
   const n=remaining.shift();
   drawn.add(n);drawOrder.push(n);t=GAP;setT();
-  drawBall(n);checkLines();
+  drawBall(n);sayBall(n);checkLines();
   if(n===75||!remaining.length){/* última bola: deixa o chat gritar, o fim vem no próximo tick */}
   if(DEMO&&lineCompleted&&!winner&&bingoAt!==null&&drawn.size>=bingoAt){
     const j=Math.floor(Math.random()*12);
@@ -385,7 +416,7 @@ $("sim").onclick=()=>{
 };
 $("rst").onclick=start;
 $("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
-$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;const v=cachedVoice||pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
