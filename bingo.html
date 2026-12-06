@@ -221,7 +221,7 @@ function checkLines(){
     if(ln.cells.every(([r,c])=>isMarked(r,c))){
       linesDone.add(k);lineCompleted=true;
       $("msg").textContent="🎉 LINHA COMPLETA NA CARTELA DA LIVE!";
-      say("Atenção! A cartela da live completou "+ln.name+"! Quem completou a sua cartela, grite bingo no chat!");
+      sayGame("Atenção! A cartela da live completou "+ln.name+"! Quem completou a sua cartela, grite bingo no chat!");
       if(DEMO&&bingoAt===null)bingoAt=drawn.size+2;
     }
   });
@@ -253,30 +253,75 @@ try{
     if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
   }
 }catch(_){}
-function say(text,cb,silentMs){
-  let done=false;
-  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
-  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
-  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+/* ---------- voz: prioridade do jogo ----------
+   A narracao do jogo tem prioridade total: nunca eh interrompida,
+   atrasada ou cancelada por uma saudacao. O speechSynthesis tem
+   uma fila unica, entao so uma fala por vez entra no sintetizador.
+   sayGame = jogo, prioridade ALTA. sayGreet = quem entra, BAIXA. */
+let voiceKind=null,voiceActive=null,lastGameSayAt=0,lastGreetVoice=0;
+let voicePending=[];
+function voiceKillActive(){
+  const a=voiceActive;if(!a)return;
+  a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voiceStopAll(){
+  voicePending.length=0;
+  if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voicePump(){
+  if(voiceActive||!voicePending.length)return;
+  const n=voicePending.shift();
+  voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
+}
+function voiceSpeakNow(text,kind,cb,silentMs){
+  const a={kind:kind,done:false,fb:0};
+  const fin=function(){
+    if(a.done)return;a.done=true;clearTimeout(a.fb);
+    if(voiceActive===a){voiceActive=null;voiceKind=null;}
+    const c=cb;cb=null;voicePump();if(c)c();
+  };
+  a.fin=fin;
+  a.fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
   try{
     const u=new SpeechSynthesisUtterance(text);
     u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;
     const v=cachedVoice||pickVoice();
     if(v)u.voice=v;
     u.onend=fin;u.onerror=fin;
+    a.ut=u;voiceActive=a;voiceKind=kind;
+    if(kind==="game")lastGameSayAt=Date.now();
     speechSynthesis.speak(u);
-  }catch(_){}
+  }catch(_){fin();}
 }
+function sayGame(text,cb,silentMs){
+  if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
+  if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  voiceSpeakNow(text,"game",cb,silentMs);
+}
+function voiceIdlePhase(){return phase==="idle";}
+function sayGreet(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(voiceActive||voicePending.length)return;
+  if(!voiceIdlePhase())return;
+  if(Date.now()-lastGameSayAt<30000)return;
+  if(Date.now()-lastGreetVoice<30000)return;
+  lastGreetVoice=Date.now();
+  voiceSpeakNow(text,"greet",null,0);
+}
+const say=sayGame;
 function sayBall(n){
   /* Anúncio curto e claro da bola, no formato que o pt-BR entende bem.
      Ex: "Letra B, número 16" / "Letra G, número 55".
      Não tem callback e não mexe no cronômetro: o sorteio continua por setInterval. */
-  say("Letra "+letterFor(n)+", número "+n);
+  sayGame("Letra "+letterFor(n)+", número "+n);
 }
 
 /* ---------- jogo ---------- */
 function start(){
-  const my=++askId;try{speechSynthesis.cancel();}catch(_){}
+  const my=++askId;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
   round++;drawn=new Set();drawOrder=[];remaining=[];
   for(let n=1;n<=75;n++)remaining.push(n);
   remaining.sort(()=>Math.random()-.5);
@@ -289,7 +334,7 @@ function start(){
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
-  say(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",()=>{
+  sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",()=>{
     if(my!==askId)return;
     phase="play";$("hint").textContent="🎱 Bingo da Live!";setT();
     timer=setInterval(()=>tick(),1000);
@@ -298,7 +343,7 @@ function start(){
 function tick(){
   if(phase!=="play")return;
   t--;setT();
-  if(t===3)say(R(["Próxima bola em três segundos!","Segura! Vem bola nova aí!"]));
+  if(t===3)sayGame(R(["Próxima bola em três segundos!","Segura! Vem bola nova aí!"]));
   if(t<=0)drawNext();
 }
 function drawNext(){
@@ -324,7 +369,7 @@ function endBingo(p){
   $("hint").textContent="🎉 BINGO!";
   $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" GRITOU BINGO! +100 PTS";
   toastChip(p,(clean(p.nick)||"Alguém")+" gritou BINGO! +100");
-  say("Bingo! "+(clean(p.nick)||"Alguém")+" gritou bingo primeiro e ganhou cem pontos! Parabéns!"+leader()+" Nova partida já já!",()=>{
+  sayGame("Bingo! "+(clean(p.nick)||"Alguém")+" gritou bingo primeiro e ganhou cem pontos! Parabéns!"+leader()+" Nova partida já já!",()=>{
     if(my!==askId)return;
     ended();
   },3500);
@@ -334,7 +379,7 @@ function endNoBingo(){
   const my=askId;phase="idle";
   $("hint").textContent="🏁 FIM DE PARTIDA!";
   $("msg").textContent=drawn.size>=75?"SORTIAMOS AS 75 BOLAS E NINGUÉM GRITOU BINGO!":"FIM DE PARTIDA!";
-  say("Fim de partida! Ninguém gritou bingo desta vez."+leader()+" Nova partida já já!",()=>{
+  sayGame("Fim de partida! Ninguém gritou bingo desta vez."+leader()+" Nova partida já já!",()=>{
     if(my===askId)ended();
   },3500);
 }
@@ -346,12 +391,12 @@ function isBingo(text){
   return n.includes(" bingo ");
 }
 function handle(e){
-  if(e.type==="join"){info(e);greetQ.push(e.user);if(greetQ.length>20)greetQ.shift();return;}
+  if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
   if(e.type==="gift"){
     if(phase==="play"){
       $("msg").textContent="🎁 BOLA EXTRA!";
       drawNext();
-      if(Date.now()-lastGift>10000){lastGift=Date.now();say(R(["Obrigado pelo presente! Bola extra na hora!","Presentão! Valeu! Bola extra!"]));}
+      if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Bola extra na hora!","Presentão! Valeu! Bola extra!"]));}
     }
     return;
   }
@@ -370,13 +415,15 @@ function handle(e){
   }
 }
 window.handleTikTokEvent=handle;
+/* Saudação: 1 pessoa por vez, no máximo 1 vez a cada 30 s, sem acumular fila.
+   Voz SÓ quando o jogo está ocioso; durante o sorteio, só o toast visual. */
 setInterval(()=>{
-  if(!greetQ.length||!(phase==="play"||phase==="idle")||Date.now()-lastGreet<9000)return;
-  const ids=[...new Set(greetQ.splice(0,3))];lastGreet=Date.now();
-  const names=ids.map(u=>clean(players[u]&&players[u].nick)||clean(u)||"amigo");
-  ids.forEach(u=>players[u]&&toastChip(players[u],"Bem-vindo, "+players[u].nick+"!"));
-  const nm=names.length>1?names.slice(0,-1).join(", ")+" e "+names[names.length-1]:names[0];
-  say("Olá, "+nm+"! "+(ids.length>1?"Sejam bem-vindos! Peguem":"Seja bem-vindo! Pegue")+" a cartela e grite bingo no chat quando completar!");
+  if(!greetQ.length)return;
+  if(Date.now()-lastGreet<30000){greetQ.length=0;return;}
+  const u=greetQ.shift();greetQ.length=0;lastGreet=Date.now();
+  const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
+  if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"!");
+  if(phase==="idle")sayGreet("Olá, "+nm+"! Seja bem-vindo! Pegue a cartela e grite bingo no chat quando completar!");
 },2000);
 
 /* ---------- conexão com o servidor ---------- */
@@ -415,8 +462,8 @@ $("sim").onclick=()=>{
   if(lineCompleted&&Math.random()<.7)fakeBingo();
 };
 $("rst").onclick=start;
-$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
-$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;const v=cachedVoice||pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)voiceStopAll();};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;sayGame("Voz ativada");keepAwake();tryAuto();};
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});

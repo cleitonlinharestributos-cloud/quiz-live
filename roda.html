@@ -238,20 +238,65 @@ try{
     if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
   }
 }catch(_){}
-function say(text,cb,silentMs){
-  let done=false;
-  const fin=()=>{if(done)return;done=true;clearTimeout(fb);cb&&cb();};
-  const fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
-  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(fb);setTimeout(fin,silentMs||0);return;}
+/* ---------- voz: prioridade do jogo ----------
+   A narracao do jogo tem prioridade total: nunca eh interrompida,
+   atrasada ou cancelada por uma saudacao. O speechSynthesis tem
+   uma fila unica, entao so uma fala por vez entra no sintetizador.
+   sayGame = jogo, prioridade ALTA. sayGreet = quem entra, BAIXA. */
+let voiceKind=null,voiceActive=null,lastGameSayAt=0,lastGreetVoice=0;
+let voicePending=[];
+function voiceKillActive(){
+  const a=voiceActive;if(!a)return;
+  a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voiceStopAll(){
+  voicePending.length=0;
+  if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
+  try{speechSynthesis.cancel();}catch(_){}
+}
+function voicePump(){
+  if(voiceActive||!voicePending.length)return;
+  const n=voicePending.shift();
+  voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
+}
+function voiceSpeakNow(text,kind,cb,silentMs){
+  const a={kind:kind,done:false,fb:0};
+  const fin=function(){
+    if(a.done)return;a.done=true;clearTimeout(a.fb);
+    if(voiceActive===a){voiceActive=null;voiceKind=null;}
+    const c=cb;cb=null;voicePump();if(c)c();
+  };
+  a.fin=fin;
+  a.fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
+  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
   try{
     const u=new SpeechSynthesisUtterance(text);
     u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;
     const v=cachedVoice||pickVoice();
     if(v)u.voice=v;
     u.onend=fin;u.onerror=fin;
+    a.ut=u;voiceActive=a;voiceKind=kind;
+    if(kind==="game")lastGameSayAt=Date.now();
     speechSynthesis.speak(u);
-  }catch(_){}
+  }catch(_){fin();}
 }
+function sayGame(text,cb,silentMs){
+  if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
+  if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  voiceSpeakNow(text,"game",cb,silentMs);
+}
+function voiceIdlePhase(){return phase==="waitSpin"||phase==="idle";}
+function sayGreet(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(voiceActive||voicePending.length)return;
+  if(!voiceIdlePhase())return;
+  if(Date.now()-lastGameSayAt<30000)return;
+  if(Date.now()-lastGreetVoice<30000)return;
+  lastGreetVoice=Date.now();
+  voiceSpeakNow(text,"greet",null,0);
+}
+const say=sayGame;
 
 /* ---------- jogo ---------- */
 function nextPhrase(){
@@ -261,7 +306,7 @@ function nextPhrase(){
   for(const k in roundPts)delete roundPts[k];
 }
 function start(){
-  const my=++askId;try{speechSynthesis.cancel();}catch(_){}
+  const my=++askId;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
   round++;nextPhrase();
   phase="reading";t=TMAX;
   $("num").textContent=round;$("wval").textContent="–";$("wheelval").textContent="DIGITE GIRA NO CHAT!";
@@ -270,7 +315,7 @@ function start(){
   $("hint").textContent="🎙️ Nova frase na tela...";
   $("msg").textContent="CATEGORIA: "+cat+" · DIGITE GIRA NO CHAT!";
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Roda a Roda! Quem quer dinheiro? ","Chegou a hora! Roda a Roda, valendo pontos! Quem quer girar a roda? "]):R(["Próxima frase! ","Vamos lá, nova rodada! ","Olha só essa! "]);
-  say(intro+"A categoria é "+cat+". A frase tem "+totalLetters()+" letras. Digitem gira no chat para girar a roda!",()=>{
+  sayGame(intro+"A categoria é "+cat+". A frase tem "+totalLetters()+" letras. Digitem gira no chat para girar a roda!",()=>{
     if(my!==askId)return;
     phase="waitSpin";$("hint").textContent="🎡 Quem quer girar a roda?";setT();
   },300);
@@ -294,7 +339,7 @@ function spin(by){
   $("hint").textContent="🎡 Girando a roda...";
   $("msg").textContent="A RODA ESTÁ GIRANDO...";
   $("wheelval").textContent="GIRANDO...";
-  say(R(["Vamos girar a roda! ","Girando! ","Roda, roda, roda! "])+"Valendo! Quem quer dinheiro?");
+  sayGame(R(["Vamos girar a roda! ","Girando! ","Roda, roda, roda! "])+"Valendo! Quem quer dinheiro?");
   setTimeout(()=>onSpinEnd(seg,p),4200);
 }
 function onSpinEnd(seg,p){
@@ -304,7 +349,7 @@ function onSpinEnd(seg,p){
     $("wval").textContent="PERDEU A VEZ";$("wheelval").textContent="PERDEU A VEZ!";
     $("hint").textContent="😅 Perdeu a vez!";
     $("msg").textContent="A RODA CAIU EM PERDEU A VEZ!";
-    say("Ah, não! Perdeu a vez! Vamos girar de novo, quem quer dinheiro?",()=>{if(my===askId)waitSpin();},2500);
+    sayGame("Ah, não! Perdeu a vez! Vamos girar de novo, quem quer dinheiro?",()=>{if(my===askId)waitSpin();},2500);
     return;
   }
   if(seg.value==="bankrupt"){
@@ -314,7 +359,7 @@ function onSpinEnd(seg,p){
     $("wval").textContent="FALIU";$("wheelval").textContent="FALIU!";
     $("hint").textContent="💥 Faliu!";
     $("msg").textContent=lost>0?("FALIU! "+(clean(p.nick)||"ALGUÉM").toUpperCase()+" PERDEU "+lost+" PONTOS DA RODADA!"):"FALIU! NINGUÉM PERDEU NADA DESTA VEZ!";
-    say("Faliu! Que pena! "+(lost>0?"Perdeu os pontos da rodada. ":"")+"Vamos girar de novo!",()=>{if(my===askId)waitSpin();},2500);
+    sayGame("Faliu! Que pena! "+(lost>0?"Perdeu os pontos da rodada. ":"")+"Vamos girar de novo!",()=>{if(my===askId)waitSpin();},2500);
     return;
   }
   curVal=seg.value;t=TMAX;phase="waitLetter";
@@ -322,8 +367,8 @@ function onSpinEnd(seg,p){
   $("hint").textContent="💰 Valendo R$ "+seg.value+" por letra!";
   $("msg").textContent="DIGITE UMA LETRA NO CHAT! VALENDO R$ "+seg.value+"!";
   setT();clearInterval(timer);
-  timer=setInterval(()=>{t--;setT();if(t<=0){clearInterval(timer);say("Tempo esgotado! Vamos girar de novo!");waitSpin();}},1000);
-  say("Caiu em "+seg.value+" reais! Digitem uma letra no chat! Cada letra certa vale "+seg.value+" reais!");
+  timer=setInterval(()=>{t--;setT();if(t<=0){clearInterval(timer);sayGame("Tempo esgotado! Vamos girar de novo!");waitSpin();}},1000);
+  sayGame("Caiu em "+seg.value+" reais! Digitem uma letra no chat! Cada letra certa vale "+seg.value+" reais!");
 }
 function guessLetter(e,letter){
   const p=info(e);
@@ -340,11 +385,11 @@ function guessLetter(e,letter){
     drawBoard();
     if(isSolved()){endRound(p,"letter");return;}
     $("hint").textContent="✅ Tem a letra "+letter+"! "+count+" vez"+(count>1?"es":"")+"!";
-    say("Tem a letra "+letter+"! "+count+(count===1?" vez! ":" vezes! ")+(clean(p.nick)||"Alguém")+" ganhou "+gain+" pontos! "+(totalLetters()-solvedCount()>0?"Faltam "+(totalLetters()-solvedCount())+" letras. Vamos girar de novo!":""),()=>{waitSpin();},3000);
+    sayGame("Tem a letra "+letter+"! "+count+(count===1?" vez! ":" vezes! ")+(clean(p.nick)||"Alguém")+" ganhou "+gain+" pontos! "+(totalLetters()-solvedCount()>0?"Faltam "+(totalLetters()-solvedCount())+" letras. Vamos girar de novo!":""),()=>{waitSpin();},3000);
   }else{
     feed(p,"❌ Não tem a letra "+letter,false);
     $("hint").textContent="❌ Não tem a letra "+letter+"!";
-    say("Não tem a letra "+letter+"! Que pena! Vamos girar de novo, quem quer dinheiro?",()=>{waitSpin();},2500);
+    sayGame("Não tem a letra "+letter+"! Que pena! Vamos girar de novo, quem quer dinheiro?",()=>{waitSpin();},2500);
   }
 }
 function solvePhrase(e,text){
@@ -364,7 +409,7 @@ function endRound(p,how){
   const txt=how==="solve"
     ?"Acertou a frase inteira! "+phrase+"! "+(clean(p.nick)||"Alguém")+" ganhou mil pontos de bônus! Parabéns!"
     :"A frase é "+phrase+"! "+(clean(p.nick)||"Alguém")+" completou a última letra e venceu a rodada!";
-  say(txt+leader()+" Próxima frase já já!",()=>{if(my===askId)ended();},4000);
+  sayGame(txt+leader()+" Próxima frase já já!",()=>{if(my===askId)ended();},4000);
 }
 
 /* ---------- eventos da live ---------- */
@@ -376,7 +421,7 @@ function handle(e){
     if(phase==="waitSpin"){spin(e);return;}
     p.pts+=50;drawRank();
     $("msg").textContent="🎁 +50 PONTOS PARA "+(clean(p.nick)||"ALGUÉM").toUpperCase()+"!";
-    if(Date.now()-lastGift>10000){lastGift=Date.now();say("Obrigado pelo presente! Mais cinquenta pontos!");}
+    if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame("Obrigado pelo presente! Mais cinquenta pontos!");}
     return;
   }
   if(e.type!=="chat")return;
@@ -409,7 +454,7 @@ setInterval(()=>{
   const u=greetQ.shift();greetQ.length=0;lastGreet=Date.now();
   const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
   if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"!");
-  if(phase==="waitSpin"||phase==="idle")say("Olá, "+nm+"! Seja bem-vindo! Digite gira no chat para girar a roda!");
+  if(phase==="waitSpin"||phase==="idle")sayGreet("Olá, "+nm+"! Seja bem-vindo! Digite gira no chat para girar a roda!");
 },2000);
 
 /* ---------- conexão com o servidor ---------- */
@@ -448,8 +493,8 @@ $("sim").onclick=()=>{
   else if(phase==="waitLetter")fakeLetter();
 };
 $("rst").onclick=start;
-$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)try{speechSynthesis.cancel();}catch(_){}};
-$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;try{const u=new SpeechSynthesisUtterance("Voz ativada");u.lang="pt-BR";u.rate=0.9;u.pitch=1.0;const v=cachedVoice||pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(_){}keepAwake();tryAuto();};
+$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)voiceStopAll();};
+$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;sayGame("Voz ativada");keepAwake();tryAuto();};
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
