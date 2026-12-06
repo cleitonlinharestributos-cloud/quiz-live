@@ -188,7 +188,7 @@ function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b
 function drawRank(){
   const arr=sorted();
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,3).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
   try{if(room)localStorage.setItem("rk_"+room,JSON.stringify(players));}catch(_){}
 }
 function award(){

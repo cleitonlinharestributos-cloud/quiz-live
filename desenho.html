@@ -80,10 +80,6 @@ body.clean .tools{display:none}
 .board.done .stroke{stroke:#7dffb0}
 .pattern{height:8cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:#fff;white-space:nowrap;line-height:1.1;letter-spacing:.08em}
 .pattern small{font-size:1.25cqh;letter-spacing:.1em;opacity:.7;font-weight:700}
-.feed{height:11cqh;display:flex;flex-direction:column;gap:.5cqh;overflow:hidden}
-.fd{background:rgba(255,255,255,.08);border-radius:1.2cqh;padding:.3cqh 2.4cqw;font-size:1.8cqh;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fd b{color:var(--gold)}
-.fd.ok{background:rgba(34,197,94,.28)}
 </style>
 </head>
 <body>
@@ -102,7 +98,6 @@ body.clean .tools{display:none}
  <div class="board" id="board"><svg id="svg" viewBox="0 0 200 200"></svg></div>
  <div class="pattern" id="pattern"></div>
  <div class="msg" id="msg">DIGITE NO CHAT O QUE É O DESENHO!</div>
- <div class="feed" id="feed"></div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -157,7 +152,7 @@ function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b
 function drawRank(){
   const arr=sorted();
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,3).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
   try{if(room)localStorage.setItem("rkd_"+room,JSON.stringify(players));}catch(_){}
 }
 function leader(){
@@ -179,13 +174,7 @@ function toastChip(p,txt){
   d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
   $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
 }
-function feed(p,text,ok){
-  feedList.unshift('<div class="fd'+(ok?" ok":"")+'"><b>'+esc(clean(p.nick)||"?")+':</b> '+(ok?esc(text):esc(String(text).slice(0,24)))+'</div>');
-  if(feedList.length>3)feedList.pop();
-  $("feed").innerHTML=feedList.join("");
-}
-const feedList=[];
-function pattern(d){
+function feed(){/* feed removido: o chat da live já aparece no TikTok */}function pattern(d){
   const chars=[...d.w.toUpperCase()];
   const out=chars.map((c,k)=>(c===" "||c==="-")?c:(shown.has(k)?c:"_")).join(" ");
   const n=chars.filter(c=>/\p{L}/u.test(c)).length;
@@ -283,7 +272,6 @@ function round(){
   solved={};order=0;hits=0;first=null;shown=new Set();phase="reading";t=TT;
   $("num").textContent=(r+1)+"/"+ROUNDS;$("hits").textContent=0;
   $("hint").textContent="🎙️ Prepare-se...";$("msg").textContent="";
-  feedList.length=0;$("feed").innerHTML="";
   clearBoard();pattern(d);setT();clearInterval(timer);
   const intro=r===0?R(["Olá, pessoal! Vamos jogar Adivinha o Desenho! Eu vou desenhando e vocês digitam no chat o que acham que é! ","Chegou a hora de Adivinha o Desenho! Quem digitar a resposta certa primeiro ganha mais pontos! "]):R(["Próximo desenho! ","Vamos lá! ","Olha só esse! "]);
   sayGame(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar!",()=>{
