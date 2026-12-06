@@ -315,28 +315,27 @@ function start(){
   for(let n=1;n<=75;n++)remaining.push(n);
   remaining.sort(()=>Math.random()-.5);
   newCard();linesDone=new Set();lineCompleted=false;bingoAt=null;winner=null;
-  phase="reading";t=GAP;
+  /* O sorteio já começa junto com a narração: a primeira bola sai sem
+     esperar a voz terminar, e o BINGO vale desde o início da partida. */
+  phase="play";t=GAP;
   $("num").textContent=round;$("bcount").textContent="0/75";
   $("ball").classList.add("waiting");$("ball").querySelector(".bl").textContent="🎱";$("ballnum").textContent="?";
   $("last").innerHTML="";
-  $("hint").textContent="🎙️ Prepare a sua cartela...";
+  $("hint").textContent="🎱 Bingo da Live!";
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
+  timer=setInterval(()=>tick(),1000);
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
-  sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",()=>{
-    if(my!==askId)return;
-    phase="play";$("hint").textContent="🎱 Bingo da Live!";setT();
-    timer=setInterval(()=>tick(),1000);
-  },300);
+  sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",null,300);
 }
 function tick(){
-  if(phase!=="play")return;
+  if(phase!=="play"&&phase!=="reading")return;
   t--;setT();
   if(t===3)sayGame(R(["Próxima bola em três segundos!","Segura! Vem bola nova aí!"]));
   if(t<=0)drawNext();
 }
 function drawNext(){
-  if(phase!=="play")return;
+  if(phase!=="play"&&phase!=="reading")return;
   if(!remaining.length){endNoBingo();return;}
   const n=remaining.shift();
   drawn.add(n);drawOrder.push(n);t=GAP;setT();
@@ -382,7 +381,7 @@ function isBingo(text){
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
   if(e.type==="gift"){
-    if(phase==="play"){
+    if(phase==="play"||phase==="reading"){
       $("msg").textContent="🎁 BOLA EXTRA!";
       drawNext();
       if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Bola extra na hora!","Presentão! Valeu! Bola extra!"]));}
@@ -390,7 +389,8 @@ function handle(e){
     return;
   }
   if(e.type!=="chat")return;
-  if(phase!=="play")return;
+  /* BINGO vale desde o início da partida, inclusive na leitura. */
+  if(phase!=="play"&&phase!=="reading")return;
   const text=String(e.comment||"").trim();
   if(!text)return;
   const p=info(e);
@@ -443,7 +443,7 @@ function fakeBingo(){
 $("sim").onclick=()=>{
   const j=Math.floor(Math.random()*12);
   handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
-  if(phase!=="play")return;
+  if(phase!=="play"&&phase!=="reading")return;
   for(let n=0;n<3;n++){
     const k=Math.floor(Math.random()*12);
     handle({type:"chat",user:"fa"+k,nick:NOMES[k],pic:"",comment:R(FALAS)});
@@ -463,7 +463,7 @@ if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{
     if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
-    if(phase!=="play")return;
+    if(phase!=="play"&&phase!=="reading")return;
     if(Math.random()<.5){
       const j=Math.floor(Math.random()*12);
       handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:R(FALAS)});

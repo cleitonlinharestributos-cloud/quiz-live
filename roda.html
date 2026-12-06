@@ -297,16 +297,15 @@ function nextPhrase(){
 function start(){
   const my=++askId;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
   round++;nextPhrase();
-  phase="reading";t=TMAX;
-  $("num").textContent=round;$("wval").textContent="–";$("wheelval").textContent="DIGITE GIRA NO CHAT!";
+  /* O GIRA já vale desde que a frase aparece na tela: a narração roda em
+     paralelo. Antes o GIRA só valia depois da narração e quem digitava
+     durante a leitura tinha a mensagem ignorada. */
+  phase="waitSpin";t=TMAX;
+  $("num").textContent=round;
   drawBoard();setT();clearInterval(timer);
-  $("hint").textContent="🎙️ Nova frase na tela...";
-  $("msg").textContent="CATEGORIA: "+cat+" · DIGITE GIRA NO CHAT!";
+  waitSpin();
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Roda a Roda! Quem quer dinheiro? ","Chegou a hora! Roda a Roda, valendo pontos! Quem quer girar a roda? "]):R(["Próxima frase! ","Vamos lá, nova rodada! ","Olha só essa! "]);
-  sayGame(intro+"A categoria é "+cat+". A frase tem "+totalLetters()+" letras. Digitem gira no chat para girar a roda!",()=>{
-    if(my!==askId)return;
-    phase="waitSpin";$("hint").textContent="🎡 Quem quer girar a roda?";setT();
-  },300);
+  sayGame(intro+"A categoria é "+cat+". A frase tem "+totalLetters()+" letras. Digitem gira no chat para girar a roda!",null,300);
 }
 function waitSpin(){
   phase="waitSpin";curVal=null;spinBy=null;
@@ -316,7 +315,7 @@ function waitSpin(){
   setT();
 }
 function spin(by){
-  if(phase!=="waitSpin")return;
+  if(phase!=="waitSpin"&&phase!=="reading")return;
   const p=info(by);spinBy=by;
   phase="spinning";
   const idx=Math.floor(Math.random()*SEG.length),seg=SEG[idx];
@@ -331,6 +330,9 @@ function spin(by){
   setTimeout(()=>onSpinEnd(seg,p),4200);
 }
 function onSpinEnd(seg,p){
+  /* Se a frase foi resolvida durante o giro, a rodada já acabou:
+     este timeout atrasado não pode ressuscitar a rodada. */
+  if(phase!=="spinning")return;
   const my=askId;
   if(seg.value==="skip"){
     phase="reveal";
@@ -406,7 +408,7 @@ function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo, o resto é descartado */
   if(e.type==="gift"){
     const p=info(e);
-    if(phase==="waitSpin"){spin(e);return;}
+    if(phase==="waitSpin"||phase==="reading"){spin(e);return;}
     p.pts+=50;drawRank();
     $("msg").textContent="🎁 +50 PONTOS PARA "+(clean(p.nick)||"ALGUÉM").toUpperCase()+"!";
     if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame("Obrigado pelo presente! Mais cinquenta pontos!");}
@@ -416,17 +418,21 @@ function handle(e){
   const text=String(e.comment||"").trim();
   if(!text)return;
   const n=norm(text),p=info(e);
-  /* resolver a frase: texto longo igual à frase (sem acento) — vale em qualquer fase ativa */
-  if((phase==="waitSpin"||phase==="waitLetter")&&n.length>=4&&n===norm(phrase)){
+  /* resolver a frase: texto longo igual à frase (sem acento) — vale em qualquer fase ativa, inclusive na leitura e durante o giro */
+  if((phase==="waitSpin"||phase==="waitLetter"||phase==="reading"||phase==="spinning")&&n.length>=4&&n===norm(phrase)){
     solvePhrase(e,text);return;
   }
-  if(phase==="waitSpin"){
+  if(phase==="waitSpin"||phase==="reading"){
     if(n==="gira"||n==="girar"||n==="roda"){feed(p,"🎡 GIRA!",true);spin(e);}
     else feed(p,text,false);
     return;
   }
   if(phase==="waitLetter"){
-    if(/^[a-z]$/.test(n)&&n.length===1){guessLetter(e,n.toUpperCase());}
+    // Aceita "A", "a" e também "letra A".
+    let letter=null;
+    if(/^[a-z]$/.test(n))letter=n;
+    else{const lm=n.match(/^letra ([a-z])$/);if(lm)letter=lm[1];}
+    if(letter){guessLetter(e,letter.toUpperCase());}
     else feed(p,text,false);
     return;
   }
@@ -477,7 +483,7 @@ function fakeLetter(){
 $("sim").onclick=()=>{
   const j=Math.floor(Math.random()*12);
   handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
-  if(phase==="waitSpin")handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"GIRA"});
+  if(phase==="waitSpin"||phase==="reading")handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"GIRA"});
   else if(phase==="waitLetter")fakeLetter();
 };
 $("rst").onclick=start;
@@ -493,7 +499,7 @@ if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{
     if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
-    if(phase==="waitSpin"&&Math.random()<.6){
+    if((phase==="waitSpin"||phase==="reading")&&Math.random()<.6){
       const j=Math.floor(Math.random()*12);
       handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"GIRA"});
     }else if(phase==="waitLetter"&&Math.random()<.5){

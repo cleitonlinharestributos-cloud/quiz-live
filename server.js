@@ -9,7 +9,7 @@ const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require("tiktok-liv
 const PORT = process.env.PORT || 8080;
 const MAX_ROOMS = 50;          // limite de lives simultâneas
 const IDLE_MS = 30_000;        // fecha a sala 30s depois da última tela sair
-const MIN_GAP_MS = 500;        // 1 voto a cada 0,5s por usuário
+const MIN_GAP_MS = 200;        // 1 comando a cada 0,2s por usuário (anti-spam; a janela de voto é 60s)
 const CONNECT_TIMEOUT_MS = 15_000; // se o TikTok não responder em 15s, desiste e avisa o motivo
 const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 
@@ -186,7 +186,7 @@ function onChat(room, d) {
   const w = who(d);
   const raw = String(d.comment || "").trim();
   if (!w.id || !raw) return;
-  const vote = raw.toUpperCase().replace(/^!/, "");
+  const vote = raw.toUpperCase().replace(/^!/, "").replace(/^[^A-Z0-9]+|[^A-Z0-9]+$/g, ""); // "A!", "(B)" também valem como voto
   const isVote = /^[A-D]$/.test(vote);
   // texto livre só é repassado para jogos de palpite (Adivinha o Desenho)
   if (!isVote && !(room.wantsText && raw.length <= 40)) return;

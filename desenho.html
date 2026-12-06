@@ -269,17 +269,17 @@ function start(){
 function nletters(d){return [...d.w].filter(c=>/\p{L}/u.test(c)).length;}
 function round(){
   const my=++askId,d=seq[r];
-  solved={};order=0;hits=0;first=null;shown=new Set();phase="reading";t=TT;
+  /* O desenho já começa a aparecer e o cronômetro já corre junto com a
+     narração: o palpite conta desde o primeiro segundo. Antes o palpite
+     só valia depois da narração, e o desenho nem tinha começado. */
+  solved={};order=0;hits=0;first=null;shown=new Set();phase="play";t=TT;
   $("num").textContent=(r+1)+"/"+ROUNDS;$("hits").textContent=0;
-  $("hint").textContent="🎙️ Prepare-se...";$("msg").textContent="";
+  $("hint").textContent="✏️ Que desenho é esse?";$("msg").textContent="DIGITE NO CHAT O QUE É O DESENHO!";
   clearBoard();pattern(d);setT();clearInterval(timer);
+  drawStrokes(d);
+  timer=setInterval(()=>tick(my),1000);
   const intro=r===0?R(["Olá, pessoal! Vamos jogar Adivinha o Desenho! Eu vou desenhando e vocês digitam no chat o que acham que é! ","Chegou a hora de Adivinha o Desenho! Quem digitar a resposta certa primeiro ganha mais pontos! "]):R(["Próximo desenho! ","Vamos lá! ","Olha só esse! "]);
-  sayGame(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar!",()=>{
-    if(my!==askId)return;
-    phase="play";$("hint").textContent="✏️ Que desenho é esse?";$("msg").textContent="DIGITE NO CHAT O QUE É O DESENHO!";
-    drawStrokes(d);setT();
-    timer=setInterval(()=>tick(my),1000);
-  },300);
+  sayGame(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar!",null,300);
 }
 function revealHint(n){
   const d=seq[r],idx=[...d.w].map((c,k)=>/\p{L}/u.test(c)?k:-1).filter(k=>k>=0);
@@ -323,7 +323,9 @@ function finish(){
 const greetQ=[];let lastGreet=0;
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
-  if(phase!=="play")return;
+  /* Palpite vale no jogo e também durante a leitura: quem digita enquanto
+     a voz apresenta a rodada não perde o palpite. */
+  if(phase!=="play"&&phase!=="reading")return;
   if(e.type==="gift"){
     t+=10;setT();$("msg").textContent="🎁 +10 SEGUNDOS!";
     if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Mais dez segundos!","Presentão! Valeu! Mais dez segundos!"]));}
@@ -381,7 +383,7 @@ function fake(correct){
 $("sim").onclick=()=>{
   const j=Math.floor(Math.random()*12);
   handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});
-  if(phase!=="play")return;
+  if(phase!=="play"&&phase!=="reading")return;
   for(let n=0;n<3;n++)fake(false);
   fake(Math.random()<.7);
 };
@@ -399,7 +401,7 @@ if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{
     if(Math.random()<.15){const j=Math.floor(Math.random()*12);handle({type:"join",user:"fa"+j,nick:NOMES[j],pic:""});}
-    if(phase!=="play")return;
+    if(phase!=="play"&&phase!=="reading")return;
     if(Math.random()<.5)fake(false);
     if(t<TT*0.85&&Math.random()<.12)fake(true);
   },1000);
