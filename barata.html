@@ -213,6 +213,14 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
 .cmds span{background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
 .rank{flex:0 0 auto!important;max-height:20cqh;overflow:hidden;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.16);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.feed{flex:0 0 auto;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.7cqh 3cqw;margin-bottom:.9cqh}
+.feed h3{margin:0 0 .3cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold)}
+.feed .flines{overflow:hidden}
+.fline{display:flex;gap:1.6cqw;padding:.2cqh 0;font-size:1.7cqh;line-height:1.25;white-space:nowrap;overflow:hidden}
+.fline .fn{flex:none;font-weight:800;color:var(--gold);max-width:36%;overflow:hidden;text-overflow:ellipsis}
+.fline .ft{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fline.good .ft{color:#7dff9e;font-weight:700}
+.fempty{opacity:.65;font-size:1.7cqh;padding:.2cqh 0}
 .rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
 .row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
@@ -289,6 +297,7 @@ body.clean .tools{display:none}
  </div>
  <div class="msg" id="msg">O CHAT MANDA, AS BARATAS DANÇAM!</div>
  <div class="cmds"><span>DANÇA</span><span>PULA</span><span>SAMBA</span><span>FORRÓ</span><span>REBOLA</span><span>FUNK</span><span>PASSINHO</span><span>BALANÇO</span><span>CONGA</span><span>BRAÇOS</span></div>
+ <div class="feed"><h3>💬 CHAT DA LIVE</h3><div class="flines" id="feed"><div class="fempty">Os comentários da live aparecem aqui!</div></div></div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem mandar a barata dançar ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -807,6 +816,15 @@ function start(){
   $("combo").textContent="0";
   sayGame("Olá, pessoal! Bem-vindos à Festa das Baratas! Cada pessoa que entra ganha uma baratinha com o rosto dela e entra na roda, de mãos dadas, dançando em volta do palco! Digitem dança, pula, gira, rebola, samba ou funk no chat, mandem presentes e vamos juntando mil pontos até o casamento!",null,300);
 }
+/* ---------- feed de comentários (acima do ranking) ---------- */
+function feed(p,text,good){
+  const box=$("feed");if(!box)return;
+  const em=box.querySelector(".fempty");if(em)em.remove();
+  const d=document.createElement("div");d.className="fline"+(good?" good":"");
+  d.innerHTML='<span class="fn">'+esc(clean(p&&p.nick)||"Alguém")+'</span><span class="ft">'+esc(text)+'</span>';
+  box.appendChild(d);
+  while(box.children.length>6)box.removeChild(box.firstChild);
+}
 /* ---------- eventos da live ---------- */
 const greetQ=[];let lastGreet=0;
 function handle(e){
@@ -816,6 +834,7 @@ function handle(e){
   const text=String(e.comment||"").trim();
   if(!text)return;
   const n=norm(text),p=info(e);
+  feed(p,text,false);
   /* Qualquer mensagem aparece no balão de fala da barata daquela pessoa,
      como nos prints ("cadê eu", "todas querem eu", "coloca forró"). */
   addCockroach(e);
