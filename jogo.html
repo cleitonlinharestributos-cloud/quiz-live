@@ -440,7 +440,12 @@ let unlocked=false,gotConn=false;
 const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
 function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
 function status(m){
-  diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):"conectando…";updDiag();
+  // Mostra a mensagem do servidor quando há uma (ex.: "Conexão com o TikTok
+  // caiu — reconectando…"): antes, qualquer estado que não fosse "connected"
+  // ou "error" virava só "conectando…", então a tela mentia "ao vivo ✅"
+  // mesmo com o websocket morto — o status só mudava quando o servidor
+  // mandava "error", o que nunca acontecia na desconexão silenciosa.
+  diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):(m.message||"conectando…");updDiag();
   if(!window.__s)$("q").textContent=m.state==="connected"?"Live conectada ✅ Começando...":m.state==="error"?"Aguardando a live começar...":"Conectando à live...";
   if(m.state==="connected"){gotConn=true;tryAuto();}
 }

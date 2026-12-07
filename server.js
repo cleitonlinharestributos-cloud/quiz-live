@@ -14,6 +14,27 @@ const CONNECT_TIMEOUT_MS = 60_000; // teto de segurança: o connect() com a chav
 const ISLIVE_TIMEOUT_MS = 12_000; // checagem rápida "está ao vivo?" antes de assinar o websocket
 const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 
+// Proxy opcional para o tráfego do TikTok (Render -> TikTok):
+// se TIKTOK_PROXY estiver definida no Render (ex.: http://usuario:senha@host:8080),
+// TODA a ligação com o TikTok (HTML, assinatura Euler e o websocket do chat)
+// passa por esse proxy, com outro IP de saída. Sem a variável, liga direto.
+// O pacote https-proxy-agent já vem instalado como dependência transitória;
+// se ele sumir, o servidor avisa no log e segue ligando direto.
+const PROXY_URL = String(process.env.TIKTOK_PROXY || "").trim();
+let proxyAgents = null;
+if (PROXY_URL) {
+  try {
+    const { HttpsProxyAgent } = require("https-proxy-agent");
+    proxyAgents = {
+      webClientOptions: { agent: { http: new HttpsProxyAgent(PROXY_URL), https: new HttpsProxyAgent(PROXY_URL) } },
+      wsClientOptions: { agent: new HttpsProxyAgent(PROXY_URL) },
+    };
+    console.log("Proxy do TikTok ativado (TIKTOK_PROXY configurada)");
+  } catch (e) {
+    console.error("AVISO: TIKTOK_PROXY definida, mas https-proxy-agent não está instalado — ligando direto:", e && e.message);
+  }
+}
+
 // Versão real da biblioteca do TikTok instalada (a que o diagnóstico mostra).
 // O package.json fixa "2.5.0" (a mais recente em dez/2026); versões antigas
 // da biblioteca falham nas conexões que o TikTok mudou em setembro/2026,
@@ -36,9 +57,14 @@ const server = http.createServer((req, res) => {
     res.writeHead(200).end("ok");
   } else if (p === "/diag") {
     // Diagnóstico sem segredos: estado de cada sala (para conferir sem abrir os Logs do Render).
-    const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0 }));
+    // Os contadores provam onde o chat se perde:
+    //  - decodedTotal/wsFrames = 0 com status "connected" -> o TikTok aceitou a
+    //    ligação mas nunca mandou nenhum evento (push mudo/bloqueado).
+    //  - decodedTotal > 0 e chat = 0 -> eventos chegam, mas nenhum é de chat.
+    //  - chat > 0 e a tela mostra 0 -> o problema está entre o servidor e o navegador.
+    const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0, stats: r.stats }));
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, node: process.version, rooms: out }));
+    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, node: process.version, rooms: out }));
   } else if (p === "/test") {
     // "Testar conexão" da página inicial: testa a ligação com a live de
     // verdade e devolve a versão da biblioteca + o erro real, sem abrir
@@ -105,6 +131,15 @@ function createRoom(name) {
   const room = {
     name, conn: null, clients: new Set(), lastVote: new Map(), greeted: new Set(),
     status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false,
+    // Contadores do que REALMENTE chegou do TikTok (para o /diag e os Logs):
+    // decodedTotal conta TODOS os eventos decodificados (chat, entrada,
+    // presente, contagem de espectadores, controle...). Se ele fica em 0
+    // com status "connected", o push do TikTok está mudo — a ligação abriu,
+    // mas nenhum evento flui. É exatamente o que aconteceu na live de
+    // 2026-12-06 22:05: "ao vivo ✅ conectado · chat: 0 msgs" por 2 minutos
+    // com gente digitando "B" no chat do TikTok.
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, member: 0, gift: 0, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
+    watchdogTimer: null,
   };
   rooms.set(name, room);
   try {
@@ -175,14 +210,52 @@ function connectRoom(room) {
   // nenhum evento do chat chegava e os votos ficavam em 0 a live inteira.
   // Correção: desligar o fetchRoomInfo (não é preciso para receber o chat)
   // e checar "está ao vivo?" com fetchIsLive(), que é rápido (~3s).
-  const conn = new TikTokLiveConnection(room.name, { signApiKey: process.env.SIGN_API_KEY, fetchRoomInfoOnConnect: false });
+  const conn = new TikTokLiveConnection(room.name, { signApiKey: process.env.SIGN_API_KEY, fetchRoomInfoOnConnect: false, ...(proxyAgents || {}) });
   room.conn = conn;
+
+  // --- Observabilidade do conector (a parte que faltava) ---
+  // O connect() do conector só prova que o websocket ABRIU — não prova que
+  // o TikTok está mandando eventos. Estes ouvintes contam tudo que chega:
+  conn.on("decodedData", (method) => {
+    const s = room.stats;
+    s.decodedTotal++;
+    s.decodedByType[method] = (s.decodedByType[method] || 0) + 1;
+    s.lastEventAt = new Date().toISOString();
+    s.lastEventType = method;
+    if (s.noEventsWarning) { s.noEventsWarning = false; console.log(`[${room.name}] eventos do TikTok voltaram a chegar (${method})`); }
+    clearTimeout(room.watchdogTimer); room.watchdogTimer = null;
+  });
+  conn.on("websocketData", () => {
+    room.stats.wsFrames++;
+    room.stats.lastWsFrameAt = new Date().toISOString();
+  });
+  conn.on("websocketConnected", () => console.log(`[${room.name}] websocket do TikTok aberto (push server)`));
+  conn.on("enterRoom", () => {
+    room.stats.enterRoomAt = new Date().toISOString();
+    console.log(`[${room.name}] entrada na sala confirmada pelo TikTok ✅ (im_enter_room)`);
+  });
+  // (Obs.: "messageDecodingFailed" é emitido pelo websocket interno e o
+  // conector o converte em evento "error" — por isso o contador de erros
+  // de decodificação vive no handler de ERROR abaixo, não aqui.)
 
   conn.on(WebcastEvent.CHAT, (d) => onChat(room, d));
   conn.on(WebcastEvent.GIFT, (d) => onGift(room, d));
   conn.on(WebcastEvent.MEMBER, (d) => onJoin(room, d));
-  conn.on(ControlEvent.DISCONNECTED, () => scheduleRetry(room));
-  if (ControlEvent.ERROR) conn.on(ControlEvent.ERROR, (e) => console.error(`[${room.name}] aviso:`, errText(e)));
+  // ANTES: na desconexão só agendava o retry e o status ficava em
+  // "connected" para sempre — a tela mentia "ao vivo ✅ conectado" com o
+  // websocket morto. AGORA: avisa na tela e no log, com o motivo.
+  conn.on(ControlEvent.DISCONNECTED, (info) => {
+    room.stats.disconnects++;
+    room.stats.lastDisconnect = { at: new Date().toISOString(), code: info && info.code, reason: info && info.reason != null ? String(info.reason) : "" };
+    console.error(`[${room.name}] websocket do TikTok desconectou: code=${room.stats.lastDisconnect.code} reason=${room.stats.lastDisconnect.reason || "(vazio)"}`);
+    setStatus(room, "connecting", "Conexão com o TikTok caiu — reconectando…");
+    scheduleRetry(room);
+  });
+  if (ControlEvent.ERROR) conn.on(ControlEvent.ERROR, (e) => {
+    const t = errText(e && e.exception || e);
+    if (/decod/i.test(t)) room.stats.decodeErrors++;
+    console.error(`[${room.name}] aviso:`, t);
+  });
 
   setStatus(room, "connecting");
   connectRoomAsync(room, conn);
@@ -226,8 +299,29 @@ async function connectRoomAsync(room, conn) {
     .then(() => {
       if (settled) return;
       settled = true; clearTimeout(room.connectTimer); room.connectTimer = null;
-      room.retries = 0; room.retryInSec = 0; setStatus(room, "connected");
-      console.log(`[${room.name}] ao vivo ✅ conectado — chat liberado`);
+      room.retries = 0; room.retryInSec = 0;
+      room.stats.connects++;
+      room.stats.connectedAt = new Date().toISOString();
+      setStatus(room, "connected");
+      console.log(`[${room.name}] ao vivo ✅ conectado — chat liberado (sala ${conn.roomId || "?"})`);
+      // CÃO DE GUARDA: "connected" só diz que o websocket abriu. Se em 30s
+      // nenhum evento decodificado chegar (nem chat, nem entrada, nem
+      // contagem de espectadores), o push está mudo — avisa no log e no
+      // /diag em vez de deixar a tela mentindo "chat: 0 msgs" para sempre.
+      // 30s é seguro: numa live com gente, o TikTok manda eventos de
+      // espectador/controle bem antes disso. Não reconecta sozinho: cada
+      // reconexão gasta a cota da chave Euler (429) e o diagnóstico é o
+      // que o Cleiton precisa ver primeiro.
+      const decodedAtConnect = room.stats.decodedTotal;
+      clearTimeout(room.watchdogTimer);
+      room.watchdogTimer = setTimeout(() => {
+        room.watchdogTimer = null;
+        if (room.closed || room.conn !== conn) return;
+        if (room.stats.decodedTotal === decodedAtConnect) {
+          room.stats.noEventsWarning = true;
+          console.error(`[${room.name}] AVISO: conectado há 30s e o TikTok não mandou NENHUM evento (frames WS: ${room.stats.wsFrames}, decodificados: ${room.stats.decodedTotal}) — o push do TikTok está mudo/bloqueado para este servidor. Veja o /diag e considere TIKTOK_PROXY.`);
+        }
+      }, 30_000);
     })
     .catch((err) => {
       if (settled) return;
@@ -254,6 +348,7 @@ function destroyRoom(room) {
   room.closed = true;
   clearTimeout(room.retryTimer);
   clearTimeout(room.connectTimer);
+  clearTimeout(room.watchdogTimer);
   try { room.conn && room.conn.disconnect(); } catch (_) {}
   rooms.delete(room.name);
   console.log(`[${room.name}] sala encerrada`);
@@ -274,6 +369,7 @@ function who(d) {
 }
 
 function onChat(room, d) {
+  room.stats.chat++;
   const w = who(d);
   const raw = String(d.comment || "").trim();
   if (!w.id || !raw) return;
@@ -299,6 +395,7 @@ function onChat(room, d) {
 }
 
 function onJoin(room, d) {
+  room.stats.member++;
   const w = who(d);
   if (!w.id) return;
   if (room.greeted.has(w.id)) return;           // cumprimenta cada pessoa uma vez só
@@ -308,6 +405,7 @@ function onJoin(room, d) {
 }
 
 function onGift(room, d) {
+  room.stats.gift++;
   // presentes em sequência: só conta quando a sequência termina
   if (d.giftType === 1 && !d.repeatEnd) return;
   const w = who(d);

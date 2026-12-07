@@ -3,9 +3,14 @@
   "version": "1.0.0",
   "description": "Quiz do Milhão para lives do TikTok",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
+    "https-proxy-agent": "^5.0.1",
     "tiktok-live-connector": "2.5.0",
     "ws": "8.23.1"
   }
