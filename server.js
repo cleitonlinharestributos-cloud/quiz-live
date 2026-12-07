@@ -61,7 +61,10 @@ const server = http.createServer((req, res) => {
     //  - decodedTotal/wsFrames = 0 com status "connected" -> o TikTok aceitou a
     //    ligação mas nunca mandou nenhum evento (push mudo/bloqueado).
     //  - decodedTotal > 0 e chat = 0 -> eventos chegam, mas nenhum é de chat.
-    //  - chat > 0 e a tela mostra 0 -> o problema está entre o servidor e o navegador.
+    //  - chat = nº de mensagens de chat RECEBIDAS do TikTok; chatBroadcast =
+    //    nº REPASSADO às telas do jogo; chatDropped = recebidas e descartadas
+    //    (sem usuário ou sem texto). Se chat > 0 e chatBroadcast = 0, o
+    //    problema está no servidor, não no TikTok nem no navegador.
     const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0, stats: r.stats }));
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, node: process.version, rooms: out }));
@@ -135,10 +138,12 @@ function createRoom(name) {
     // decodedTotal conta TODOS os eventos decodificados (chat, entrada,
     // presente, contagem de espectadores, controle...). Se ele fica em 0
     // com status "connected", o push do TikTok está mudo — a ligação abriu,
-    // mas nenhum evento flui. É exatamente o que aconteceu na live de
-    // 2026-12-06 22:05: "ao vivo ✅ conectado · chat: 0 msgs" por 2 minutos
-    // com gente digitando "B" no chat do TikTok.
-    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, member: 0, gift: 0, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
+    // mas nenhum evento flui. Na live de 2026-12-06 22:59 os eventos
+    // CHEGARAM (26 frames, 7 decodificados, 1 chat) e mesmo assim a tela
+    // mostrou 0: o "B" morreu dentro do onChat, que lia d.comment e
+    // d.user.uniqueId — campos que não existem no proto cru (é
+    // d.content e d.user.displayId). Ver who()/onChat() abaixo.
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
     watchdogTimer: null,
   };
   rooms.set(name, room);
@@ -216,12 +221,16 @@ function connectRoom(room) {
   // --- Observabilidade do conector (a parte que faltava) ---
   // O connect() do conector só prova que o websocket ABRIU — não prova que
   // o TikTok está mandando eventos. Estes ouvintes contam tudo que chega:
-  conn.on("decodedData", (method) => {
+  conn.on("decodedData", (method, decoded) => {
     const s = room.stats;
     s.decodedTotal++;
     s.decodedByType[method] = (s.decodedByType[method] || 0) + 1;
     s.lastEventAt = new Date().toISOString();
     s.lastEventType = method;
+    // A ação da mensagem de controle diz se a live acabou (action 3/4 =
+    // stream encerrado/suspenso -> o próprio conector desconecta): gravar
+    // separa "a live acabou" de "o websocket morreu sozinho".
+    if (method === "WebcastControlMessage" && decoded && decoded.data) s.lastControlAction = decoded.data.action ?? null;
     if (s.noEventsWarning) { s.noEventsWarning = false; console.log(`[${room.name}] eventos do TikTok voltaram a chegar (${method})`); }
     clearTimeout(room.watchdogTimer); room.watchdogTimer = null;
   });
@@ -355,24 +364,44 @@ function destroyRoom(room) {
 }
 
 // ---------- eventos do TikTok ----------
+// ATENÇÃO — formato REAL que o TikTokLiveConnection 2.5.0 entrega (classe
+// nova, SEM simplificação): o objeto do evento é o proto cru.
+//   - WebcastChatMessage: { content: "B", user: { displayId, nickname,
+//     id, avatarLarge: { urlList: [...] } } } — NÃO tem "comment" nem
+//     "uniqueId" nem "profilePictureUrl" (esses nomes só existiam na
+//     classe legada, que achatava o usuário).
+// O código antigo lia d.comment (undefined -> texto vazio) e
+// d.user.uniqueId (undefined -> sem id) e descartava TODA mensagem real
+// no `if (!w.id || !raw) return;` — mas o contador chat++ já tinha
+// rodado antes, então o /diag mostrava chat:1 e a tela 0. Foi exatamente
+// o que aconteceu na live de 2026-12-06 22:59: 1 WebcastChatMessage
+// chegou (o "B" do CORTES MILIONÁRIO) e morreu aqui dentro. Por isso
+// os testes locais passavam: o chat simulado usava o formato antigo
+// ({comment, user:{uniqueId}}) e nunca o formato real do proto.
 function who(d) {
-  const u = d.user || d;
-  const id = u.uniqueId || d.uniqueId;
+  const u = (d && d.user) || d || {};
+  const id = u.displayId || u.idStr || u.secUid || u.id || d.uniqueId || u.uniqueId || "";
   const nick = u.nickname || d.nickname || id;
   let pic = "";
-  const pu = u.profilePicture && u.profilePicture.url;   // v2: lista de endereços
-  if (Array.isArray(pu)) pic = pu[0] || "";
-  else if (typeof pu === "string") pic = pu;
+  const av = u.avatarLarge || u.avatarMedium;
+  if (av && Array.isArray(av.urlList)) pic = av.urlList[0] || "";
+  else if (av && typeof av.url === "string") pic = av.url;
   else if (typeof u.profilePictureUrl === "string") pic = u.profilePictureUrl;
+  else if (u.profilePicture && typeof u.profilePicture.url === "string") pic = u.profilePicture.url;
+  else if (u.profilePicture && Array.isArray(u.profilePicture.url)) pic = u.profilePicture.url[0] || "";
   if (pic && !/^https:\/\//.test(pic)) pic = "";
-  return { id, nick: String(nick || "").slice(0, 30), pic };
+  return { id: String(id || ""), nick: String(nick || "").slice(0, 30), pic };
 }
 
 function onChat(room, d) {
-  room.stats.chat++;
+  room.stats.chat++; // mensagem de chat RECEBIDA do TikTok (ainda não repassada)
   const w = who(d);
-  const raw = String(d.comment || "").trim();
-  if (!w.id || !raw) return;
+  const raw = String(d.content ?? d.comment ?? "").trim(); // proto cru: "content"
+  if (!w.id || !raw) {
+    room.stats.chatDropped++;
+    console.log(`[${room.name}] chat descartado (sem ${!w.id ? "usuário" : "texto"}): chaves=${Object.keys(d || {}).join(",")}`);
+    return;
+  }
   // Normaliza o voto: "A", "a", "!a", "A!", "(b)", "c)", "B 🔥" viram
   // a letra sozinha. Formatos com palavra ("letra C", "alternativa d")
   // seguem como texto cru e o jogo reconhece com o parseVote dele.
@@ -391,6 +420,10 @@ function onChat(room, d) {
   room.lastVote.set(w.id, now);
   if (room.lastVote.size > 5000) room.lastVote.clear();
 
+  room.stats.chatBroadcast++;
+  // Prova no log de que a mensagem saiu do servidor para as telas (só
+  // apelido + 1ª letra, sem gravar o conteúdo inteiro).
+  console.log(`[${room.name}] chat ${w.nick}: ${isVote ? vote : raw.slice(0, 1)}`);
   broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, comment: isVote ? vote : raw });
 }
 
@@ -406,9 +439,14 @@ function onJoin(room, d) {
 
 function onGift(room, d) {
   room.stats.gift++;
+  // Proto cru: o tipo do presente está em d.gift.type (ou
+  // d.giftDetails.giftType no formato antigo); repeatEnd é número 0/1.
+  const giftType = Number(d.giftType ?? d.giftDetails?.giftType ?? d.gift?.type ?? NaN);
+  const repeatEnd = !!(d.repeatEnd ?? d.gift?.repeatEnd);
   // presentes em sequência: só conta quando a sequência termina
-  if (d.giftType === 1 && !d.repeatEnd) return;
+  if (giftType === 1 && !repeatEnd) return;
   const w = who(d);
+  if (!w.id) return;
   broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic });
 }
 
