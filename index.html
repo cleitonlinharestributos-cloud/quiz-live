@@ -74,6 +74,8 @@ label{display:block;margin:18px 0 6px;font-weight:700}
 .linked b{color:var(--gold)}
 .swap{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:700;padding:8px 0;cursor:pointer;text-decoration:underline}
 .st{margin-top:14px;font-weight:700;min-height:26px}
+.diagout{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;white-space:pre-line}
+.diagout b{color:var(--gold)}
 .err{color:#ff8a80}
 ol{line-height:1.7;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 36px;margin-top:22px;color:#dfe3ff}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
@@ -186,7 +188,9 @@ nav button.on{color:var(--ora)}
    <button class="btn-play" id="playBtn" type="button">▶ Jogar</button>
    <button class="btn-tiktok" id="openTikTok" type="button">♪ Abrir TikTok</button>
   </div>
+  <button class="go" id="diagBtn" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔍 Testar conexão</button>
   <div class="st" id="st"></div>
+  <div class="diagout" id="diagOut" hidden></div>
   <ol>
    <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
    <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
@@ -336,6 +340,29 @@ $("swap").onclick=()=>{
   want=false;clearTimeout(retry);
   if(ws){ws.onclose=null;try{ws.close();}catch(_){}}
   name="";$("u").value="";setState("idle");showConnMode();$("u").focus();
+};
+/* ---------- Testar conexão (diagnóstico) ----------
+   Testa a ligação com a live de verdade e mostra a versão da biblioteca
+   do TikTok + o erro real, sem abrir jogo nenhum. É esse texto que o
+   Cleiton manda se a conexão ainda falhar na live. */
+$("diagBtn").onclick=async()=>{
+  const out=$("diagOut");
+  const u=(!$("connLinked").hidden&&savedUser())||cleanName();
+  if(!/^[a-z0-9_.]{2,24}$/.test(u)){out.hidden=false;out.textContent="Digite um @ válido, sem espaços, para testar a conexão.";return;}
+  out.hidden=false;out.textContent="Testando conexão com @"+u+"…";
+  try{
+    const r=await fetch("/test?room="+encodeURIComponent(u));
+    const d=await r.json();
+    const live=d.isLive===true?"no ar ✅":d.isLive===false?"offline (não está ao vivo agora)":"não deu para checar";
+    out.innerHTML=
+      "Biblioteca TikTok: <b>"+(d.connectorVersion||"?")+"</b> (package.json: "+(d.declaredVersion||"?")+")\n"+
+      "Chave Euler: <b>"+(d.signApiKeySet?"configurada":"NÃO configurada")+"</b>\n"+
+      "Live: <b>"+live+"</b>\n"+
+      "Motivo: <b>"+(d.message||d.error||"sem erro")+"</b>"+
+      (d.error&&d.error!==d.message?"\nErro real: "+d.error:"");
+  }catch(_){
+    out.textContent="Não consegui falar com o servidor. Confira se o site está no ar e tente de novo.";
+  }
 };
 $("playBtn").onclick=()=>{
   if(state==="connected"){HERO[heroIdx].play();return;}

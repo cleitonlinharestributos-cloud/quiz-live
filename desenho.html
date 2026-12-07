@@ -50,6 +50,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .o.bad{background:linear-gradient(#f0504d,#a92522);border-color:#ffb3b0}
 .o.dim{opacity:.55}
 .msg{text-align:center;font-weight:800;font-size:2.3cqh;line-height:1.2;min-height:2.8cqh;color:var(--gold)}
+.diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffe9a8;opacity:.95;min-height:1.9cqh;line-height:1.2}
 .votes{text-align:center;font-weight:800;letter-spacing:.06em;opacity:.9;font-size:1.6cqh}
 .rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
 .rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
@@ -98,6 +99,7 @@ body.clean .tools{display:none}
  <div class="board" id="board"><svg id="svg" viewBox="0 0 200 200"></svg></div>
  <div class="pattern" id="pattern"></div>
  <div class="msg" id="msg">DIGITE NO CHAT O QUE É O DESENHO!</div>
+ <div class="diag" id="diag">● conectando… · chat: 0 msgs · último: —</div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -323,6 +325,11 @@ function finish(){
 const greetQ=[];let lastGreet=0;
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
+  /* Diagnóstico visível na tela: conta TODA mensagem de chat recebida do
+     servidor (mesmo fora da rodada), para saber na live se o chat está
+     chegando ou não. Se o status for "ao vivo ✅" mas o contador ficar
+     em 0, o problema é a ligação com o TikTok, não o jogo. */
+  if(e.type==="chat"){diagChat++;diagLast=new Date().toLocaleTimeString("pt-BR");updDiag();}
   /* Palpite vale no jogo e também durante a leitura: quem digita enquanto
      a voz apresenta a rodada não perde o palpite. */
   if(phase!=="play"&&phase!=="reading")return;
@@ -344,6 +351,7 @@ function handle(e){
   }else feed(p,text,false);
 }
 window.handleTikTokEvent=handle;
+window.__desenhoState=()=>({word:seq[r]?seq[r].w:null,phase,hits,round:r+1,chatMsgs:diagChat});
 /* Saudação: 1 pessoa por vez, no máximo 1 vez a cada 30 s, sem acumular fila.
    Voz SÓ quando o jogo está ocioso; durante o desenho, só o toast visual. */
 setInterval(()=>{
@@ -355,20 +363,27 @@ setInterval(()=>{
   if(phase==="idle")sayGreet("Olá, "+nm+"! Seja bem-vindo! Digite no chat o que você acha que é o desenho!");
 },2000);
 
+/* ---------- diagnóstico visível na tela ---------- */
+let diagChat=0,diagLast="—",diagStatus=P.get("demo")?"modo teste (demo)":"conectando…";
+function updDiag(){
+  const el=$("diag");if(!el)return;
+  el.textContent="● "+diagStatus+" · chat: "+diagChat+" msgs · último: "+diagLast;
+}
 /* ---------- conexão com o servidor ---------- */
 let unlocked=false,gotConn=false;
 const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
 function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
 function status(m){
+  diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):"conectando…";updDiag();
   if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
   if(m.state==="connected"){gotConn=true;tryAuto();}
 }
 function connect(){
-  if(!room)return;
+  if(!room){diagStatus="sem conta (abra pelo menu Jogos)";updDiag();return;}
   const proto=location.protocol==="https:"?"wss":"ws";
   let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
   w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
-  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
+  w.onclose=()=>{gotConn=false;if(!P.get("demo")){diagStatus="servidor desconectado — reconectando…";updDiag();}setTimeout(connect,3000);};
 }
 function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,12000);}
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
@@ -407,7 +422,7 @@ if(P.get("demo")){
   },1000);
   tryAuto();
 }
-drawRank();connect();
+drawRank();updDiag();connect();
 </script>
 </body>
 </html>
