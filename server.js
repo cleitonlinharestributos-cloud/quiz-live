@@ -47,7 +47,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (pages[p]) {

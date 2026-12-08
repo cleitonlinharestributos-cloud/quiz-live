@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arena da Treta · Quem comenta entra na treta!</title>
+<style>
+:root{--gold:#ffc83d;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#05010f}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Céu espacial neon: nebulosa roxa/rosa/azul + estrelas */
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(circle at 15% 10%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 80% 6%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 55% 22%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 5% 42%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 92% 38%,rgba(255,255,255,.8) 0 2px,transparent 3px),
+ radial-gradient(circle at 30% 70%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 70% 78%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ radial-gradient(ellipse at 20% 0%,rgba(168,85,247,.55) 0%,transparent 55%),
+ radial-gradient(ellipse at 85% 30%,rgba(255,45,149,.45) 0%,transparent 55%),
+ radial-gradient(ellipse at 50% 100%,rgba(34,211,238,.35) 0%,transparent 55%),
+ linear-gradient(#12002e 0%,#1b0047 45%,#2a005e 75%,#0a0118 100%)}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+/* Banner do topo, igual ao print: COMENTE para entrar na treta! */
+.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2.4cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65);animation:topGlow 1.6s ease-in-out infinite}
+@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(255,45,149,.5)}50%{box-shadow:0 0 30px rgba(255,200,61,.85)}}
+.furybar{background:linear-gradient(90deg,#7c3aed,#a855f7,#ec4899);border:2px solid #ffc83d;border-radius:99px;
+ text-align:center;font-weight:900;font-size:1.9cqh;padding:.5cqh 1cqw;color:#ffe9a8;position:relative;overflow:hidden}
+.furybar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,200,61,.55),rgba(255,45,149,.55));width:0%;transition:width .3s}
+.furybar span{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.furybar.fury{animation:furyFlash .5s ease-in-out infinite}
+@keyframes furyFlash{0%,100%{background:linear-gradient(90deg,#ff2d95,#ff7a18)}50%{background:linear-gradient(90deg,#ffc83d,#ff2d95)}}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
+.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2cqh;color:var(--gold)}
+.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
+.status b{color:var(--ok)}
+/* A ARENA: grade neon sobre o espaço, borda brilhante */
+.floor{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(168,85,247,.9);border-radius:1.8cqh;
+ background:
+  linear-gradient(rgba(168,85,247,.28) 1px,transparent 1px) 0 0/34px 34px,
+  linear-gradient(90deg,rgba(168,85,247,.28) 1px,transparent 1px) 0 0/34px 34px,
+  radial-gradient(circle at 20% 15%,rgba(255,45,149,.35) 0%,transparent 45%),
+  radial-gradient(circle at 85% 80%,rgba(34,211,238,.3) 0%,transparent 45%),
+  linear-gradient(#0d0124,#1a0040 55%,#12002e);
+ box-shadow:inset 0 0 40px rgba(168,85,247,.45),0 0 24px rgba(255,45,149,.35)}
+.floor.fury{animation:arenaShake .35s ease-in-out infinite;border-color:var(--gold)}
+@keyframes arenaShake{0%,100%{transform:translate(0,0)}25%{transform:translate(1px,-1px)}75%{transform:translate(-1px,1px)}}
+.floor .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.8;font-size:2cqh;font-weight:700;padding:2cqh}
+/* Avisos de entrada, como no print: "Abraham entrou na treta" */
+#toasts{position:absolute;left:6px;top:6px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:75%}
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+ padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
+.toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
+.toast .tav img{width:100%;height:100%;object-fit:cover}
+.toast b{color:#22d3ee}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
+/* Lutador: número em cima, círculo com a foto, nome embaixo — como no print */
+.fighter{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:transform;pointer-events:none}
+.fpts{font-weight:900;font-size:2.5cqh;line-height:1;color:#fff;text-shadow:0 0 8px rgba(255,200,61,.9),0 2px 4px rgba(0,0,0,.8)}
+.fpts.crit{color:#ffe14d}
+.fcrown{position:absolute;left:50%;top:-1.6cqh;transform:translateX(-50%);font-size:2.6cqh;z-index:2;filter:drop-shadow(0 0 6px rgba(255,200,61,.9));animation:crownBob 1s ease-in-out infinite}
+@keyframes crownBob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
+.fav{position:relative;margin:2px auto 1px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:900;color:#fff;
+ background:#33409e;border:3px solid var(--pink);box-shadow:0 0 14px rgba(255,45,149,.8)}
+.fav img{width:100%;height:100%;object-fit:cover}
+.fav.leader{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.5),0 0 24px rgba(255,200,61,.95)}
+.fav.shield{box-shadow:0 0 0 3px rgba(34,211,238,.9),0 0 20px rgba(34,211,238,.9)}
+.fav .fsh{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4cqh;background:rgba(34,211,238,.35)}
+.fname{display:inline-block;background:rgba(0,0,0,.75);border-radius:99px;padding:1px 8px;font-size:1.5cqh;font-weight:800;white-space:nowrap;max-width:22cqw;overflow:hidden;text-overflow:ellipsis}
+.fighter.ko{animation:koOut .5s ease-in forwards}
+@keyframes koOut{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(20deg)}}
+/* Dano flutuando: -4, -5, CRIT -11 */
+.floater{position:absolute;z-index:5;font-weight:900;font-size:2.4cqh;color:#ff5b5b;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 3px #000;pointer-events:none;animation:floatUp .9s ease-out forwards}
+.floater.crit{color:#ffe14d;font-size:3cqh}
+.floater.gain{color:#22ff88}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1.25)}}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
+.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(168,85,247,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+#unlock{position:fixed;inset:0;z-index:9;background:rgba(5,1,15,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
+#unlock[hidden]{display:none}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<div id="unlock" hidden><div>⚔️<br>Toque na tela para ligar o som da arena</div></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="topbar">⚔️ COMENTE para entrar na treta! ⚔️</div>
+ <div class="furybar" id="furybar"><i id="furyfill"></i><span id="furytxt">0/100 COMENTÁRIOS = FÚRIA DA ARENA</span></div>
+ <div class="hud">
+  <div class="chip"><small>NA TRETA</small><b id="num">0</b></div>
+  <div class="chip"><small>COMENTÁRIOS</small><b id="cnum">0</b></div>
+  <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
+ </div>
+ <div class="status" id="status">Arena pronta — comente para entrar!</div>
+ <div class="floor" id="floor">
+  <div id="toasts"></div>
+  <div class="empty" id="floorEmpty">💬 Comente na live e entre na treta!<br>Sua foto aparece aqui, com seus pontos.<br>Esbarre nos outros e tire os pontos deles!</div>
+ </div>
+ <div class="msg" id="msg">⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️</div>
+ <div class="cmds"><span>TRETA</span><span>ATACA</span><span>ESCUDO</span><span>🎁 presente = +50 e soco CRIT</span></div>
+ <div class="rank"><h3>🏆 RANKING DA TRETA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- REGRAS DA ARENA (ver relatório no fim do arquivo) ---------- */
+const START_PTS=100;      // vida/pontos de quem entra
+const FURY_EVERY=100;     // a cada 100 comentários: FÚRIA DA ARENA
+const FURY_MS=10000;      // fúria dura 10s, dano x2 e velocidade +30%
+const CRIT_CHANCE=0.15;   // 15% de acerto crítico
+const MAX_FIGHTERS=14;    // teto de bolinhas na arena
+const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#ec4899","#3b82f6","#f97316","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8"];
+const DEMO_NAMES=["Abraham","kauanZinho_01","Liz","AMADOU","fellpeplays","Wladimy Paz","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel","marcosLC","Adrieln"];
+let voiceOn=P.get("voice")!=="0",comments=0,furyUntil=0,leaderId="",lastLeaderSay=0;
+const fighters=new Map();   // user -> {user,nick,pic,pts,x,y,vx,vy,r,color,el,ptsEl,favEl,shieldUntil,attackUntil,attackTarget}
+const pairHit=new Map();    // "a|b" -> último instante do dano entre o par
+function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
+function floorW(){return $("floor").clientWidth||320;}
+function floorH(){return $("floor").clientHeight||400;}
+function radius(p){return Math.min(floorW()*0.17,Math.max(floorW()*0.085,26+Math.sqrt(Math.max(0,p.pts))*1.4))+(p.user===leaderId?6:0);}
+function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts);}
+/* ---------- voz (só fúria, nocaute e troca de líder — sem spam) ---------- */
+let speaking=false;
+function speak(t){
+  if(!voiceOn||!t)return;
+  try{
+    if(speaking)return;
+    speaking=true;
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
+    u.onend=u.onerror=()=>{speaking=false;};
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){speaking=false;}
+}
+/* ---------- lutador: foto num círculo, pontos em cima, nome embaixo ---------- */
+function addFighter(e){
+  let p=fighters.get(e.user);
+  if(p&&p.el)return p;
+  if(fighters.size>=MAX_FIGHTERS){
+    // Arena cheia: tira o mais fraco (que não seja o líder) para o novo entrar.
+    const weak=sorted().filter(x=>x.user!==leaderId).pop();
+    if(weak&&weak!==p)removeFighter(weak,"saiu da arena");
+    if(fighters.size>=MAX_FIGHTERS)return null;
+  }
+  const idx=fighters.size;
+  p=p||{user:e.user,nick:e.nick||e.user,pic:"",pts:START_PTS};
+  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.pts=START_PTS;
+  p.color=PALETTE[idx%PALETTE.length];
+  p.x=40+Math.random()*Math.max(40,floorW()-80);
+  p.y=40+Math.random()*Math.max(40,floorH()-80);
+  const ang=Math.random()*Math.PI*2,sp=45+Math.random()*30;
+  p.vx=Math.cos(ang)*sp;p.vy=Math.sin(ang)*sp;
+  p.shieldUntil=0;p.attackUntil=0;p.attackTarget=null;
+  const el=document.createElement("div");el.className="fighter";
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  el.innerHTML='<div class="fpts">'+fmt(p.pts)+'</div><div class="fav" style="border-color:'+p.color+'">'
+    +(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)
+    +'</div><div class="fname">'+esc(p.nick)+'</div>';
+  $("floor").appendChild(el);
+  p.el=el;p.ptsEl=el.querySelector(".fpts");p.favEl=el.querySelector(".fav");
+  fighters.set(p.user,p);
+  const empty=$("floorEmpty");if(empty)empty.remove();
+  toastEnter(p);
+  updateHud();
+  return p;
+}
+function removeFighter(p,why){
+  if(!p)return;
+  if(p.el){p.el.classList.add("ko");const el=p.el;setTimeout(()=>el.remove(),480);}
+  fighters.delete(p.user);
+  if(p.user===leaderId)leaderId="";
+  updateHud();
+}
+function toastEnter(p){
+  const box=$("toasts");
+  const d=document.createElement("div");d.className="toast";
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  d.innerHTML='<span class="tav">'+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)+'</span><span><b>'+esc(p.nick)+'</b> entrou na treta</span>';
+  box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),4100);
+}
+function floater(x,y,txt,cls){
+  const f=document.createElement("div");f.className="floater"+(cls?" "+cls:"");f.textContent=txt;
+  f.style.left=x+"px";f.style.top=y+"px";
+  $("floor").appendChild(f);setTimeout(()=>f.remove(),950);
+}
+/* ---------- dano: esbarrou, bateu, tirou pontos ---------- */
+function dealDamage(att,def,base,opts){
+  opts=opts||{};
+  if(!def||!def.el||def.pts<=0)return 0;
+  if(Date.now()<def.shieldUntil){floater(def.x,def.y-8,"🛡️", "gain");return 0;}
+  let dmg=base;
+  const crit=Math.random()<CRIT_CHANCE||opts.crit;
+  if(crit)dmg=8+Math.floor(Math.random()*5);           // CRIT: 8 a 12
+  else dmg=3+Math.floor(Math.random()*4);              // normal: 3 a 6
+  if(att&&att.pts>def.pts)dmg+=2;                      // quem tá maior bate mais forte
+  if(Date.now()<furyUntil)dmg*=2;                      // fúria dobra o dano
+  if(opts.bonus)dmg+=opts.bonus;
+  dmg=Math.round(dmg);
+  def.pts-=dmg;
+  if(att&&att!==def){att.pts+=2;}                      // rouba 2 pontos por golpe
+  floater(def.x,def.y-(def.r||30)-6,(crit?"CRIT -":"-")+dmg,crit?"crit":"");
+  if(def.pts<=0){
+    def.pts=0;
+    const name=clean(def.nick)||"um lutador";
+    $("msg").textContent="💥 "+name+" FOI NOCAUTEADO!";
+    speak(name+" foi nocauteado!");
+    removeFighter(def,"ko");
+  }
+  updateHud();
+  return dmg;
+}
+function nearest(p){
+  let best=null,bd=1e12;
+  for(const q of fighters.values()){
+    if(q===p||!q.el)continue;
+    const d=(q.x-p.x)**2+(q.y-p.y)**2;
+    if(d<bd){bd=d;best=q;}
+  }
+  return best;
+}
+/* ---------- comandos do chat ---------- */
+function doAttack(p){
+  const t=nearest(p);
+  if(!t)return;
+  p.attackUntil=Date.now()+700;p.attackTarget=t.user;
+  const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;
+  p.vx=dx/d*260;p.vy=dy/d*260;
+  $("msg").textContent="⚔️ "+clean(p.nick)+" ATACOU "+clean(t.nick)+"!";
+}
+function doShield(p){
+  p.shieldUntil=Date.now()+5000;
+  $("msg").textContent="🛡️ "+clean(p.nick)+" levantou o ESCUDO por 5s!";
+}
+function onComment(e){
+  comments++;
+  const p=addFighter(e);
+  if(p){
+    const t=norm(e.comment||"");
+    if(/(^| )(treta|ataca|ataque|luta|briga|soco)( |$)/.test(t))doAttack(p);
+    else if(/(^| )(escudo|defesa|protege)( |$)/.test(t))doShield(p);
+    else if(p.pts>0){p.pts+=3;floater(p.x,p.y-(p.r||30)-6,"+3","gain");}
+  }
+  // FÚRIA DA ARENA a cada 100 comentários
+  if(comments%FURY_EVERY===0){
+    furyUntil=Date.now()+FURY_MS;
+    $("furybar").classList.add("fury");$("floor").classList.add("fury");
+    $("furytxt").textContent="🔥 FÚRIA DA ARENA! DANO EM DOBRO! 🔥";
+    $("msg").textContent="🔥 FÚRIA DA ARENA! TODO MUNDO BATENDO EM DOBRO POR 10 SEGUNDOS!";
+    speak("Fúria da arena! Dano em dobro!");
+    setTimeout(()=>{$("furybar").classList.remove("fury");$("floor").classList.remove("fury");},FURY_MS);
+  }
+  updateHud();
+}
+function onGift(e){
+  const p=addFighter(e);
+  if(!p)return;
+  p.pts+=50;
+  floater(p.x,p.y-(p.r||30)-6,"+50 🎁","gain");
+  const t=nearest(p);
+  if(t)dealDamage(p,t,0,{crit:true,bonus:8});   // presente = soco CRIT de 20 no mais próximo
+  $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente e deu um soco CRIT!";
+  updateHud();
+}
+/* ---------- ranking / HUD / líder (coroa) ---------- */
+function updateHud(){
+  $("num").textContent=fighters.size;
+  $("cnum").textContent=comments;
+  const n=comments%FURY_EVERY;
+  if(Date.now()>=furyUntil){
+    $("furytxt").textContent=n+"/"+FURY_EVERY+" COMENTÁRIOS = FÚRIA DA ARENA";
+    $("furyfill").style.width=(n/FURY_EVERY*100)+"%";
+  }
+  const top=sorted()[0];
+  const newLeader=top?top.user:"";
+  if(newLeader!==leaderId){
+    leaderId=newLeader;
+    if(leaderId&&Date.now()-lastLeaderSay>15000){
+      lastLeaderSay=Date.now();
+      speak(clean(top.nick)+" é o líder da treta, com "+Math.round(top.pts)+" pontos!");
+    }
+  }
+  $("leader").textContent=top?clean(top.nick).slice(0,12):"—";
+  for(const p of fighters.values()){
+    if(!p.el)continue;
+    p.r=radius(p);
+    const d=Math.round(p.r*2);
+    p.favEl.style.width=d+"px";p.favEl.style.height=d+"px";p.favEl.style.fontSize=Math.round(d*0.42)+"px";
+    p.ptsEl.textContent=fmt(p.pts);
+    p.ptsEl.classList.toggle("crit",p.user===leaderId);
+    p.favEl.classList.toggle("leader",p.user===leaderId);
+    p.favEl.classList.toggle("shield",Date.now()<p.shieldUntil);
+    let crown=p.el.querySelector(".fcrown");
+    if(p.user===leaderId&&!crown){crown=document.createElement("div");crown.className="fcrown";crown.textContent="👑";p.el.prepend(crown);}
+    if(p.user!==leaderId&&crown)crown.remove();
+    let sh=p.favEl.querySelector(".fsh");
+    if(Date.now()<p.shieldUntil&&!sh){sh=document.createElement("span");sh.className="fsh";sh.textContent="🛡️";p.favEl.appendChild(sh);}
+    if(Date.now()>=p.shieldUntil&&sh)sh.remove();
+  }
+  const arr=sorted();
+  $("rcount").textContent=arr.length?arr.length+" lutadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((q,k)=>{
+    const ini=(clean(q.nick)||"?")[0].toUpperCase();
+    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
+  }).join(""):'<div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div>';
+}
+/* ---------- física: bolinhas se movem, esbarram e tiram pontos ---------- */
+let lastTs=0;
+function tick(ts){
+  const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
+  const W=floorW(),H=floorH(),fury=Date.now()<furyUntil,spMul=fury?1.3:1;
+  const list=[...fighters.values()].filter(p=>p.el);
+  for(const p of list){
+    if(p.attackUntil&&Date.now()>p.attackUntil){p.attackUntil=0;p.attackTarget=null;}
+    p.x+=p.vx*spMul*dt;p.y+=p.vy*spMul*dt;
+    const r=p.r||30;
+    if(p.x<r){p.x=r;p.vx=Math.abs(p.vx);}
+    if(p.x>W-r){p.x=W-r;p.vx=-Math.abs(p.vx);}
+    if(p.y<r+6){p.y=r+6;p.vy=Math.abs(p.vy);}
+    if(p.y>H-r){p.y=H-r;p.vy=-Math.abs(p.vy);}
+    // sem comando, a bolinha muda de direção de vez em quando, sozinha
+    if(Math.random()<dt*0.25){const a=Math.random()*Math.PI*2,s=45+Math.random()*30;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s;}
+    p.el.style.transform="translate("+(p.x-r)+"px,"+(p.y-r-14)+"px)";
+  }
+  // colisão: dois lutadores se tocam -> empurra e troca dano (com pausa de 800ms por par)
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+    const a=list[i],b=list[j];
+    const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,rr=(a.r||30)+(b.r||30);
+    if(d>=rr)continue;
+    const nx=dx/d,ny=dy/d,ov=(rr-d)/2;
+    a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;
+    const tvx=a.vx,tvy=a.vy;a.vx=b.vx;a.vy=b.vy;b.vx=tvx;b.vy=tvy;
+    const key=a.user<b.user?a.user+"|"+b.user:b.user+"|"+a.user;
+    const now=Date.now();
+    if(now-(pairHit.get(key)||0)<800)continue;
+    pairHit.set(key,now);
+    const bonusA=a.attackTarget===b.user?6:0,bonusB=b.attackTarget===a.user?6:0;
+    dealDamage(a,b,0,{bonus:bonusA});
+    if(fighters.has(b.user))dealDamage(b,a,0,{bonus:bonusB});
+    if(a.attackTarget===b.user){a.attackTarget=null;a.attackUntil=0;}
+    if(b.attackTarget===a.user){b.attackTarget=null;b.attackUntil=0;}
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
+setInterval(updateHud,300);
+/* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
+function status(m){
+  const s=$("status");
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente para entrar na treta!</b>";}
+  else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
+  else{s.textContent="Conectando com a live...";}
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="join"){addFighter(m);return;}
+  if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="chat"){onComment(m);return;}
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{setTimeout(connect,3000);};
+}
+$("back").hidden=!P.get("clean");
+if(!DEMO&&room){$("unlock").hidden=false;connect();}
+else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
+/* ---------- demo: espectadores simulados entram, batem e perdem pontos ---------- */
+let demoN=0;
+function demoChat(){
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const cmd=Math.random();
+  const comment=cmd<0.18?"TRETA":cmd<0.28?"ESCUDO":cmd<0.34?"ATACA":"bora pra treta!";
+  handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment});
+  if(Math.random()<0.12)handle({type:"gift",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:""});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados entrando na treta";
+  $("unlock").hidden=true;
+  for(let i=0;i<6;i++)setTimeout(()=>demoChat(),400+i*500);
+  setInterval(demoChat,1400);
+  setInterval(()=>{if(fighters.size<MAX_FIGHTERS&&Math.random()<0.6)demoChat();},3000);
+}
+/* ---------- botões ---------- */
+$("sim").onclick=()=>{for(let i=0;i<3;i++)setTimeout(demoChat,i*250);};
+$("simGift").onclick=()=>{
+  const arr=[...fighters.values()];
+  if(!arr.length){demoChat();return;}
+  const p=R(arr);onGift({user:p.user,nick:p.nick,pic:p.pic});
+};
+$("vz").onclick=e=>{voiceOn=!voiceOn;e.target.textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn){try{speechSynthesis.cancel();}catch(_){}}};
+$("rst").onclick=()=>{
+  for(const p of [...fighters.values()])removeFighter(p,"reset");
+  comments=0;furyUntil=0;leaderId="";pairHit.clear();
+  $("msg").textContent="⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️";
+  updateHud();
+};
+document.addEventListener("click",()=>{const u=$("unlock");if(!u.hidden){u.hidden=true;}}, {once:false});
+window.addEventListener("resize",()=>{for(const p of fighters.values()){p.x=Math.min(Math.max(p.r||30,p.x),floorW()-(p.r||30));p.y=Math.min(Math.max((p.r||30)+6,p.y),floorH()-(p.r||30));}});
+/* Gancho de teste local (não afeta o jogo): */
+window.__arenaTest={fighters,addFighter,handle,onComment,onGift,dealDamage,updateHud,fmt,START_PTS,FURY_EVERY};
+</script>
+</body>
+</html>
+<!--
+REGRAS DA ARENA DA TRETA (implementadas neste arquivo):
+- ENTRAR: qualquer comentário na live entra na treta (primeiro comentário da pessoa).
+  A foto de perfil do TikTok aparece no círculo (quando o servidor manda pic);
+  no demo, aparece a inicial do nome num círculo colorido. Máx. 14 lutadores;
+  se a arena lotar, o mais fraco sai para o novo entrar.
+- VIDA/PONTOS INICIAL: 100. O número em cima da bolinha é a vida (ex.: 107, 557, 973, 1.8K).
+- MOVIMENTO: as bolinhas andam sozinhas pela arena e quicam nas paredes.
+  Quem tem mais pontos fica MAIOR; o líder ganha coroa 👑, anel dourado e brilho.
+- DANO AO ESBARRAR: quando duas bolinhas se tocam, trocam dano (pausa de 800ms
+  por par, para não derreter na hora). Dano normal: 3 a 6 ("-4", "-5").
+  Quem está com mais pontos bate +2. Quem acerta rouba +2 pontos do outro.
+- CRIT: 15% de chance — dano de 8 a 12, mostrado como "CRIT -11" em dourado.
+- COMANDOS DO CHAT: TRETA / ATACA / LUTA = a bolinha dispara contra o mais
+  próximo (+6 de dano nesse golpe). ESCUDO / DEFESA = imune a dano por 5s (🛡️).
+  Comentar sem comando: +3 pontos para a própria bolinha.
+- PRESENTE: +50 pontos para quem mandou + um soco CRIT de 20 no lutador mais próximo.
+- FÚRIA DA ARENA: a cada 100 comentários a fúria dispara por 10s — dano em DOBRO,
+  velocidade +30%, arena tremendo e borda dourada. Barra no topo mostra N/100.
+- NOCAUTE: pontos chegam a 0 -> a bolinha explode em "💥 K.O." e sai da arena.
+  A pessoa volta a entrar comentando de novo, com 100 pontos.
+- RANKING: top 5 por pontos, com coroa no 1º lugar. Voz narra fúria, nocaute e
+  troca de líder (só se a voz estiver ligada e a tela tiver sido tocada 1x).
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O servidor
+  (server.js) já repassa chat/join/gift sem precisar de mudança — e a rota
+  genérica de .html já serve /arena e /arena.html. Para entrar no menu, basta
+  adicionar um card em index.html apontando para /arena (não feito aqui, a pedido).
+-->

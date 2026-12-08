@@ -59,6 +59,7 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .t5{background:linear-gradient(135deg,#0f766e,#042f2e)}
 .t6{background:linear-gradient(135deg,#b45309,#451a03)}
 .t7{background:linear-gradient(135deg,#4a2c14,#1a0d02)}
+.t8{background:linear-gradient(135deg,#ff2d95,#7c3aed 50%,#22d3ee)}
 .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .name{display:flex;align-items:center;justify-content:center;height:22px;margin-top:8px;font-weight:700;font-size:14px;text-align:center}
 .name small{color:var(--mut);font-weight:700;font-size:14px;white-space:nowrap}
@@ -118,13 +119,14 @@ nav button.on{color:var(--ora)}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">3</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">4</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎱 Bingo <b id="n-bingo">1</b></button>
+   <button class="chip" data-c="arena">⚔️ Arena <b id="n-arena">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">3 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">4 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
     <button class="card" id="cardQuiz">
@@ -146,6 +148,13 @@ nav button.on{color:var(--ora)}
      <div class="name"><small>Chat vs Bingo</small></div>
     </button>
     <button class="test" id="cardBingoTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="arena" data-n="arena da treta lutadores comentarios">
+    <button class="card" id="cardArena">
+     <div class="thumb t8"><span class="tag">NOVO</span>⚔️<em>ARENA DA TRETA</em></div>
+     <div class="name"><small>Chat vs Arena</small></div>
+    </button>
+    <button class="test" id="cardArenaTest">▶ Ver teste</button>
    </div>
   </div>
   <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
@@ -367,14 +376,17 @@ function playGame(path){
 const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
+const playArena=()=>playGame("/arena");
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 function testDraw(){want=false;location.href="/desenho?demo=1";}
 function testBingo(){want=false;location.href="/bingo?demo=1";}
-/* ---------- herói rotativo: troca a cada 4s entre os 5 jogos jogáveis ---------- */
+function testArena(){want=false;location.href="/arena?demo=1";}
+/* ---------- herói rotativo: troca a cada 4s entre os 4 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
+ {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#ff2d95,#7c3aed 50%,#0891b2)",play:playArena,test:testArena},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
@@ -395,6 +407,8 @@ $("cardDraw").onclick=playDraw;
 $("cardDrawTest").onclick=testDraw;
 $("cardBingo").onclick=playBingo;
 $("cardBingoTest").onclick=testBingo;
+$("cardArena").onclick=playArena;
+$("cardArenaTest").onclick=testArena;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();

@@ -97,9 +97,10 @@ body.clean .tools{display:none}
 .board::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(37,99,235,.12) 1.5px,transparent 1.5px);background-size:18px 18px;pointer-events:none}
 .board svg{width:100%;height:100%;display:block}
 .stroke{fill:none;stroke:#e6397a;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
-#pencil{position:absolute;z-index:4;width:44px;height:44px;font-size:38px;line-height:1;pointer-events:none;display:none;transform:translate(-9px,-32px) rotate(28deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:pencilBob .28s ease-in-out infinite alternate}
+#pencil{position:absolute;z-index:4;width:44px;height:44px;font-size:38px;line-height:1;pointer-events:none;display:none;transform-origin:9px 37px;transform:translate(-9px,-37px) rotate(28deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35));animation:pencilBob .28s ease-in-out infinite alternate}
 #pencil.on{display:block}
-@keyframes pencilBob{from{margin-top:0}to{margin-top:3px}}
+#pencil::after{content:"";position:absolute;left:6px;top:34px;width:6px;height:6px;border-radius:50%;background:#2b2b2b}
+@keyframes pencilBob{from{transform:translate(-9px,-37px) rotate(25deg)}to{transform:translate(-9px,-37px) rotate(31deg)}}
 .board.done{box-shadow:0 0 0 4px #7dffb0,0 8px 30px rgba(0,0,0,.45),0 0 32px rgba(125,255,176,.5)}
 .board.done .stroke{filter:drop-shadow(0 0 3px rgba(5,150,105,.6))}
 .pattern{height:8cqh;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:#fff;white-space:nowrap;line-height:1.1;letter-spacing:.08em}
@@ -219,43 +220,58 @@ function putPattern(out,n){
   p.style.fontSize=Math.min(5.2,50/(out.length*0.62))+"cqh";
 }
 function clearBoard(){pencilStop();$("svg").innerHTML="";$("board").classList.remove("done");}
-/* LÁPIS DESENHANDO DE VERDADE: cada traço ganha uma cor viva e o lápis
-   (✏️) acompanha a ponta do traço que está sendo desenhado agora, usando
-   getPointAtLength do próprio caminho SVG. Quando o traço acaba, o lápis
-   some; na revelação ele também some. Não muda palpite, ponto, dica,
-   timer, ranking nem a voz — só o visual do desenho. */
+/* LÁPIS E LINHA NO MESMO RELÓGIO (um só driver): antes a linha era
+   revelada por uma transição CSS (stroke-dashoffset com delay) e o
+   lápis por outro relógio (rAF + Date.now), e a ponta do lápis ainda
+   estava deslocada da linha. Resultado: a linha aparecia antes do
+   lápis chegar nela, e o lápis aparecia num lugar diferente da linha.
+   Agora UM ÚNICO loop rAF desenha a linha E posiciona o lápis, no
+   mesmo instante: a cada quadro, cada traço ganha o tanto de linha
+   que corresponde ao tempo decorrido, e o lápis fica exatamente sobre
+   a ponta daquele traço (getPointAtLength). Nenhum traço aparece sem
+   o lápis em cima, e o lápis nunca aparece sem estar desenhando.
+   A duração de cada traço é proporcional ao comprimento geométrico
+   dele (getTotalLength), não ao tamanho do texto do caminho, para o
+   lápis andar sempre na mesma velocidade. A ponta (grafite) do lápis
+   é ancorada no ponto: o CSS gira o emoji em torno da ponta, não do
+   centro, então a ponta nunca sai da linha. Não muda palpite, ponto,
+   dica, timer, ranking nem a voz — só o visual do desenho. */
 const DRAW_COLORS=["#e6397a","#2563eb","#059669","#ea580c","#7c3aed","#0891b2","#dc2626","#65a30d","#d97706","#db2777","#0d9488","#4f46e5"];
-let pencilRAF=0,pencilStart=0,pencilStrokes=[];
-function pencilStop(){if(pencilRAF)cancelAnimationFrame(pencilRAF);pencilRAF=0;const p=$("pencil");if(p)p.classList.remove("on");}
-function pencilTick(){
+let drawRAF=0,drawStart=0,drawSegs=[];
+function pencilStop(){if(drawRAF)cancelAnimationFrame(drawRAF);drawRAF=0;const p=$("pencil");if(p)p.classList.remove("on");}
+function drawTick(now){
   const p=$("pencil"),svg=$("svg"),board=$("board");
-  if(!p||!svg||!board||phase!=="play"){pencilStop();return;}
-  const el=(Date.now()-pencilStart)/1000;let cur=null;
-  for(const s of pencilStrokes){if(el>=s.delay&&el<=s.delay+s.dur){cur={s:s,fr:(el-s.delay)/s.dur};break;}if(el<s.delay)break;}
-  if(!cur){if(pencilStrokes.length&&el>pencilStrokes[pencilStrokes.length-1].delay+pencilStrokes[pencilStrokes.length-1].dur){pencilStop();return;}pencilRAF=requestAnimationFrame(pencilTick);return;}
+  if(!p||!svg||!board||phase!=="play"||!drawSegs.length){pencilStop();return;}
+  const nowMs=(typeof now==="number"?now:performance.now());
+  const el=(nowMs-drawStart)/1000;let cur=null,allDone=true;
+  for(const s of drawSegs){
+    const fr=Math.max(0,Math.min(1,(el-s.delay)/s.dur));
+    s.el.style.strokeDashoffset=1-fr; /* sem transição CSS: a linha só anda quando este loop manda */
+    if(fr<1)allDone=false;
+    if(!cur&&fr<1)cur={s:s,fr:fr};
+  }
+  if(allDone||!cur){pencilStop();return;}
   try{
-    const path=cur.s.el,len=path.getTotalLength(),pt=path.getPointAtLength(Math.max(0,Math.min(1,cur.fr))*len);
+    const path=cur.s.el,len=cur.s.len,pt=path.getPointAtLength(Math.max(0,Math.min(1,cur.fr))*len);
     const br=board.getBoundingClientRect(),sr=svg.getBoundingClientRect();
     p.style.left=(sr.left-br.left+pt.x/200*sr.width)+"px";
     p.style.top=(sr.top-br.top+pt.y/200*sr.height)+"px";
     p.classList.add("on");
   }catch(_){}
-  pencilRAF=requestAnimationFrame(pencilTick);
+  drawRAF=requestAnimationFrame(drawTick);
 }
 function drawStrokes(d){
-  const svg=$("svg"),w=d.s.map(p=>p.length+20),tot=w.reduce((a,b)=>a+b,0),D=TT*0.7;let acc=0;
-  svg.innerHTML=d.s.map((p,k)=>{
-    const dur=D*w[k]/tot;
-    const h='<path class="stroke" pathLength="1" d="'+p+'" style="stroke:'+DRAW_COLORS[k%DRAW_COLORS.length]+';transition:stroke-dashoffset '+dur.toFixed(2)+'s linear '+acc.toFixed(2)+'s"></path>';
-    acc+=dur;return h;
-  }).join("");
+  const svg=$("svg");
+  svg.innerHTML=d.s.map((p,k)=>'<path class="stroke" pathLength="1" d="'+p+'" style="stroke:'+DRAW_COLORS[k%DRAW_COLORS.length]+'"></path>').join("");
   void svg.getBoundingClientRect();
   const paths=[...svg.querySelectorAll(".stroke")];
-  pencilStrokes=paths.map((el,k)=>({el:el,delay:paths.slice(0,k).reduce((a,_,j)=>a+D*w[j]/tot,0),dur:D*w[k]/tot}));
-  pencilStart=Date.now();
-  if(pencilRAF)cancelAnimationFrame(pencilRAF);
-  pencilRAF=requestAnimationFrame(pencilTick);
-  paths.forEach(p=>{p.style.strokeDashoffset=0;});
+  const lens=paths.map(p=>{try{return Math.max(1,p.getTotalLength());}catch(_){return 1;}});
+  const tot=lens.reduce((a,b)=>a+b,0),D=TT*0.7;let acc=0;
+  drawSegs=paths.map((el,k)=>{const dur=D*lens[k]/tot,s={el:el,len:lens[k],delay:acc,dur:dur};acc+=dur;return s;});
+  paths.forEach(p=>{p.style.strokeDashoffset=1;});
+  drawStart=performance.now();
+  if(drawRAF)cancelAnimationFrame(drawRAF);
+  drawRAF=requestAnimationFrame(drawTick);
 }
 function showAll(){
   pencilStop();

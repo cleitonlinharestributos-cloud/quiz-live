@@ -72,26 +72,43 @@ body.clean .tools{display:none}
 #back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
 #back[hidden]{display:none}
 /* bingo */
-.ballrow{display:flex;align-items:center;gap:3cqw;height:14.5cqh}
-.ball{flex:none;width:14.5cqh;height:14.5cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc83d 45%,#ff9d00);color:#3b2300;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 24px rgba(0,0,0,.4);line-height:1}
-.ball .bl{font-size:2.2cqh;font-weight:900;letter-spacing:.1em}
-.ball .bn{font-size:6.2cqh;font-weight:900}
-.ball.waiting{background:radial-gradient(circle at 35% 30%,#3a4ab8,#18207a);color:#fff}
-.ball.waiting .bn{font-size:4cqh}
+/* bola de bingo de verdade (não é sinuca): bola branca com anel
+   colorido da letra e o número dentro de um círculo colorido */
+.ballrow{display:flex;align-items:center;gap:3cqw;height:15.5cqh}
+.ball{--bc:#ffc83d;flex:none;width:15.5cqh;height:15.5cqh;border-radius:50%;
+ background:radial-gradient(circle at 35% 28%,#ffffff,#eef1ff 55%,#c9d1f2);
+ border:.9cqh solid var(--bc);color:#1e2a6b;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ box-shadow:0 6px 24px rgba(0,0,0,.45),inset 0 -6px 14px rgba(0,0,0,.12);line-height:1}
+.ball .bl{font-size:1.9cqh;font-weight:900;letter-spacing:.12em;color:var(--bc);filter:brightness(.75)}
+.ball .bn{width:8.6cqh;height:8.6cqh;border-radius:50%;background:var(--bc);color:#fff;display:grid;place-items:center;font-size:4.4cqh;font-weight:900;box-shadow:inset 0 -3px 6px rgba(0,0,0,.25)}
+.ball.waiting{--bc:#ffc83d}
+.ball.waiting .bn{font-size:3.6cqh}
 .last{flex:1;min-width:0}
 .last small{display:block;font-size:1.2cqh;letter-spacing:.12em;opacity:.7;font-weight:700;margin-bottom:.4cqh}
 .last .lbs{display:flex;flex-wrap:wrap;gap:.5cqw}
 .lb{width:4.6cqw;height:4.6cqw;min-width:20px;min-height:20px;border-radius:50%;background:rgba(255,200,61,.18);border:1px solid rgba(255,200,61,.6);display:grid;place-items:center;font-size:1.7cqh;font-weight:800}
 .lb.new{background:var(--gold);color:#3b2300}
 .glabel{font-size:1.3cqh;letter-spacing:.12em;opacity:.75;font-weight:700;text-align:center}
-.grid75{display:grid;grid-template-columns:repeat(15,1fr);gap:.35cqw}
+/* grade 1-75 escondida: a cartela 5x5 é a protagonista; as últimas
+   bolas já aparecem ao lado da bola sorteada */
+.grid75{display:none}
+#grid75label{display:none}
+/* cartela de bingo de verdade: painel claro, cabeçalho B-I-N-G-O
+   colorido, números escuros, célula marcada verde com pop */
+.card5{display:grid;grid-template-columns:repeat(5,1fr);gap:.7cqw;
+ background:linear-gradient(#fffdf4,#ffe9b0);border:2px solid var(--gold);
+ border-radius:1.8cqh;padding:1cqh;box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 18px rgba(255,200,61,.35)}
+.ccell{height:5.4cqh;display:grid;place-items:center;background:#fff;border:1px solid #d9defa;border-radius:.9cqh;font-size:2.9cqh;font-weight:800;color:#1e2a6b}
+.ccell.hd{height:5.4cqh;background:var(--gold);color:#3b2300;font-size:3cqh}
+.ccell.hit{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4;color:#fff;animation:popIn .35s ease;box-shadow:0 0 12px rgba(39,211,109,.7)}
+.ccell.free{background:linear-gradient(#ffd34d,#ff9d00);border-color:#fff3b0;font-size:2.6cqh;color:#3b2300}
 .cell{height:2.7cqh;display:grid;place-items:center;background:rgba(255,255,255,.07);border-radius:.6cqh;font-size:1.55cqh;font-weight:700;color:#cfd4ff}
 .cell.hit{background:linear-gradient(135deg,#ffd34d,#ff9d00);color:#3b2300;font-weight:900;animation:popIn .35s ease}
-.ball.bB{background:radial-gradient(circle at 35% 30%,#bae6fd,#38bdf8 45%,#0369a1)}
-.ball.bI{background:radial-gradient(circle at 35% 30%,#fbcfe8,#f472b6 45%,#be185d)}
-.ball.bN{background:radial-gradient(circle at 35% 30%,#bbf7d0,#4ade80 45%,#15803d)}
-.ball.bG{background:radial-gradient(circle at 35% 30%,#fed7aa,#fb923c 45%,#c2410c)}
-.ball.bO{background:radial-gradient(circle at 35% 30%,#ddd6fe,#a78bfa 45%,#6d28d9)}
+.ball.bB{--bc:#0284c7}
+.ball.bI{--bc:#db2777}
+.ball.bN{--bc:#16a34a}
+.ball.bG{--bc:#ea580c}
+.ball.bO{--bc:#7c3aed}
 .ball{animation:wiggle 1.6s ease-in-out infinite}
 .ccell.hd:nth-child(1){background:linear-gradient(#38bdf8,#0369a1);color:#fff}
 .ccell.hd:nth-child(2){background:linear-gradient(#f472b6,#be185d);color:#fff}
@@ -101,11 +118,7 @@ body.clean .tools{display:none}
 .ccell.hit{animation:popIn .35s ease}
 .hud .chip:nth-child(1){background:linear-gradient(135deg,rgba(255,107,157,.35),rgba(255,255,255,.08));border-color:rgba(255,107,157,.6)}
 .hud .chip:nth-child(3){background:linear-gradient(135deg,rgba(56,189,248,.35),rgba(255,255,255,.08));border-color:rgba(56,189,248,.6)}
-.card5{display:grid;grid-template-columns:repeat(5,1fr);gap:.5cqw}
-.ccell{height:3.6cqh;display:grid;place-items:center;background:linear-gradient(#27329f,#18207a);border:1px solid rgba(255,255,255,.25);border-radius:.8cqh;font-size:2.2cqh;font-weight:800}
-.ccell.hd{background:var(--gold);color:#3b2300;font-size:2.4cqh}
-.ccell.hit{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4}
-.ccell.free{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4;font-size:2cqh}
+/* (regras antigas da cartela removidas: valem as novas acima) */
 </style>
 </head>
 <body>
@@ -121,12 +134,12 @@ body.clean .tools{display:none}
   <div class="chip"><small>BOLAS</small><b id="bcount">0/75</b></div>
  </div>
  <div class="ballrow">
-  <div class="ball waiting" id="ball"><span class="bl">🎱</span><span class="bn" id="ballnum">?</span></div>
+  <div class="ball waiting" id="ball"><span class="bl">BINGO</span><span class="bn" id="ballnum">?</span></div>
   <div class="last"><small>ÚLTIMAS BOLAS</small><div class="lbs" id="last"></div></div>
  </div>
- <div class="hint" id="hint">🎱 Bingo da Live!</div>
+ <div class="hint" id="hint">Bingo da Live!</div>
  <div class="tbar" id="tbar"><i id="tfill"></i></div>
- <div class="glabel">BOLAS SORTEADAS · 1 A 75</div>
+ <div class="glabel" id="grid75label">BOLAS SORTEADAS · 1 A 75</div>
  <div class="grid75" id="grid75"></div>
  <div class="glabel">CARTELA DA LIVE · COMPLETE UMA LINHA E GRITE BINGO!</div>
  <div class="card5" id="card5"></div>
@@ -360,9 +373,9 @@ function start(){
      esperar a voz terminar, e o BINGO vale desde o início da partida. */
   phase="play";t=GAP;
   $("num").textContent=round;$("bcount").textContent="0/75";
-  $("ball").classList.add("waiting");$("ball").querySelector(".bl").textContent="🎱";$("ballnum").textContent="?";
+  $("ball").classList.add("waiting");$("ball").querySelector(".bl").textContent="BINGO";$("ballnum").textContent="?";
   $("last").innerHTML="";
-  $("hint").textContent="🎱 Bingo da Live!";
+  $("hint").textContent="Bingo da Live!";
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
   timer=setInterval(()=>tick(),1000);
