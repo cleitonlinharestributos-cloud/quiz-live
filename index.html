@@ -127,14 +127,19 @@ nav button.on{color:var(--ora)}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">4</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">9</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎱 Bingo <b id="n-bingo">1</b></button>
    <button class="chip" data-c="arena">⚔️ Arena <b id="n-arena">1</b></button>
+   <button class="chip" data-c="pipas">🪁 Pipas <b id="n-pipas">1</b></button>
+   <button class="chip" data-c="caca">🔍 Caça-Palavras <b id="n-caca">1</b></button>
+   <button class="chip" data-c="forca">🪢 Forca <b id="n-forca">1</b></button>
+   <button class="chip" data-c="stop">🛑 Stop <b id="n-stop">1</b></button>
+   <button class="chip" data-c="corrida">🏎️ Corrida <b id="n-corrida">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">4 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">9 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
     <button class="card" id="cardQuiz">
@@ -163,6 +168,41 @@ nav button.on{color:var(--ora)}
      <div class="name"><small>Chat vs Arena</small></div>
     </button>
     <button class="test" id="cardArenaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="pipas" data-n="duelo de pipas cortar subir ceu">
+    <button class="card" id="cardPipas">
+     <div class="thumb t6"><span class="tag">NOVO</span>🪁<em>DUELO DE PIPAS</em></div>
+     <div class="name"><small>Chat vs Pipas</small></div>
+    </button>
+    <button class="test" id="cardPipasTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="caca" data-n="caca palavras grade letras verbos">
+    <button class="card" id="cardCaca">
+     <div class="thumb t2"><span class="tag">NOVO</span>🔍<em>CAÇA-PALAVRAS</em></div>
+     <div class="name"><small>Chat vs Palavras</small></div>
+    </button>
+    <button class="test" id="cardCacaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="forca" data-n="forca do chat letra palavra profissoes">
+    <button class="card" id="cardForca">
+     <div class="thumb t7"><span class="tag">NOVO</span>🪢<em>FORCA DO CHAT</em></div>
+     <div class="name"><small>Chat vs Forca</small></div>
+    </button>
+    <button class="test" id="cardForcaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="stop" data-n="stop do chat letra categoria nome animal pais comida esporte">
+    <button class="card" id="cardStop">
+     <div class="thumb t3"><span class="tag">NOVO</span>🛑<em>STOP DO CHAT</em></div>
+     <div class="name"><small>Chat vs Stop</small></div>
+    </button>
+    <button class="test" id="cardStopTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="corrida" data-n="corrida do chat carro moto acelerar chegada">
+    <button class="card" id="cardCorrida">
+     <div class="thumb t4"><span class="tag">NOVO</span>🏎️<em>CORRIDA DO CHAT</em></div>
+     <div class="name"><small>Chat vs Corrida</small></div>
+    </button>
+    <button class="test" id="cardCorridaTest">▶ Ver teste</button>
    </div>
   </div>
   <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
@@ -385,16 +425,31 @@ const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
 const playArena=()=>playGame("/arena");
+const playPipas=()=>playGame("/pipas");
+const playCaca=()=>playGame("/caca");
+const playForca=()=>playGame("/forca");
+const playStop=()=>playGame("/stop");
+const playCorrida=()=>playGame("/corrida");
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 function testDraw(){want=false;location.href="/desenho?demo=1";}
 function testBingo(){want=false;location.href="/bingo?demo=1";}
 function testArena(){want=false;location.href="/arena?demo=1";}
-/* ---------- herói rotativo: troca a cada 4s entre os 4 jogos jogáveis ---------- */
+function testPipas(){want=false;location.href="/pipas?demo=1";}
+function testCaca(){want=false;location.href="/caca?demo=1";}
+function testForca(){want=false;location.href="/forca?demo=1";}
+function testStop(){want=false;location.href="/stop?demo=1";}
+function testCorrida(){want=false;location.href="/corrida?demo=1";}
+/* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
  {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#ff2d95,#7c3aed 50%,#0891b2)",play:playArena,test:testArena},
+ {emoji:"🪁",badge:"NOVO",title:"Duelo de Pipas",desc:"Comente e sua pipa sobe no céu do pôr do sol. Corte a pipa dos outros e ganhe pontos.",bg:"linear-gradient(135deg,#f59e0b,#f97316 50%,#7c3aed)",play:playPipas,test:testPipas},
+ {emoji:"🔍",badge:"NOVO",title:"Caça-Palavras do Chat",desc:"10 verbos de ação escondidos na grade. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#a855f7,#ec4899 50%,#0891b2)",play:playCaca,test:testCaca},
+ {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#78350f,#451a03 60%,#166534)",play:playForca,test:testForca},
+ {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
+ {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
@@ -417,6 +472,16 @@ $("cardBingo").onclick=playBingo;
 $("cardBingoTest").onclick=testBingo;
 $("cardArena").onclick=playArena;
 $("cardArenaTest").onclick=testArena;
+$("cardPipas").onclick=playPipas;
+$("cardPipasTest").onclick=testPipas;
+$("cardCaca").onclick=playCaca;
+$("cardCacaTest").onclick=testCaca;
+$("cardForca").onclick=playForca;
+$("cardForcaTest").onclick=testForca;
+$("cardStop").onclick=playStop;
+$("cardStopTest").onclick=testStop;
+$("cardCorrida").onclick=playCorrida;
+$("cardCorridaTest").onclick=testCorrida;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();

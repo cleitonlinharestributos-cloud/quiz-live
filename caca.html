@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caça-Palavras do Chat · Verbos de Ação</title>
+<style>
+:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0618}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Céu de letras: fundo roxo/azul com letras soltas */
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,45,149,.35),transparent 70%),
+ radial-gradient(ellipse 55% 38% at 88% 8%,rgba(34,211,238,.35),transparent 70%),
+ radial-gradient(ellipse 50% 35% at 50% 100%,rgba(168,85,247,.35),transparent 70%),
+ linear-gradient(160deg,#2b0f4a,#0c1450 45%,#0a0618 80%)}
+.stage::after{content:"A B C D E F G H I J K L M N O P Q R S T U V X Z";position:absolute;left:0;right:0;top:4%;text-align:center;font-size:20px;font-weight:900;letter-spacing:14px;opacity:.14}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+.topbar{background:linear-gradient(90deg,#ff2d95,#a855f7,#22d3ee);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2.2cqh;letter-spacing:.03em;padding:.6cqh 1cqw;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(168,85,247,.65)}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
+.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2.2cqh;color:var(--gold)}
+.chip b.time{font-variant-numeric:tabular-nums}
+.chip b.time.low{color:#ff5b5b}
+.theme{text-align:center;font-weight:800;font-size:1.9cqh;color:#ffe9a8;letter-spacing:.06em}
+.theme b{color:var(--gold)}
+.status{text-align:center;font-weight:700;font-size:1.6cqh;color:#c4b5fd;min-height:2cqh}
+.status b{color:var(--ok)}
+/* Grade 12x12: preenche o espaço livre, células esticam */
+.gridwrap{flex:1 1 0!important;min-height:0;display:flex}
+.grid{flex:1;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(12,1fr);gap:2px;
+ background:rgba(0,0,0,.35);border:2px solid rgba(168,85,247,.7);border-radius:1.4cqh;padding:4px;
+ box-shadow:inset 0 0 30px rgba(168,85,247,.3),0 0 20px rgba(34,211,238,.25)}
+.cell{display:grid;place-items:center;background:rgba(255,255,255,.07);border-radius:.5cqh;
+ font-weight:900;font-size:2.5cqh;line-height:1;color:#fff;user-select:none}
+.cell.hit{background:linear-gradient(#27d36d,#13903f);color:#fff;box-shadow:0 0 8px rgba(34,197,94,.8);animation:hitPop .4s ease}
+@keyframes hitPop{0%{transform:scale(.7)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* Lista de palavras: 2 colunas, traços enquanto não achada */
+.words{display:grid;grid-template-columns:1fr 1fr;gap:.4cqh .8cqw;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.14);border-radius:1.4cqh;padding:.6cqh 2.4cqw}
+.w{display:flex;align-items:center;gap:.6cqw;font-weight:800;font-size:1.9cqh;letter-spacing:.12em;white-space:nowrap;overflow:hidden}
+.w .n{color:var(--mut,#9aa1b8);font-size:1.5cqh;letter-spacing:0}
+.w.found{color:#4ade80;letter-spacing:.04em}
+.w.found .who{color:#ffe9a8;font-size:1.5cqh;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.gift-hint{text-align:center;font-weight:700;font-size:1.7cqh;color:#ffe9a8;background:rgba(255,45,149,.18);border:1px solid rgba(255,45,149,.5);border-radius:99px;padding:.45cqh 2cqw}
+.rank{flex:0 0 auto!important;max-height:23cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(168,85,247,.6);border-radius:1.8cqh;padding:.6cqh 3cqw}
+.rank h3{margin:0 0 .3cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.25cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+.diag{text-align:center;font-weight:700;font-size:1.4cqh;color:#ffe9a8;opacity:.9;min-height:1.8cqh}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="topbar">🔎 CAÇA-PALAVRAS DO CHAT</div>
+ <div class="theme">TEMA: <b>VERBOS DE AÇÃO</b> · ache a palavra e comente no chat!</div>
+ <div class="hud">
+  <div class="chip"><small>⏱ TEMPO</small><b class="time" id="timer">09:27</b></div>
+  <div class="chip"><small>🔎 ACHADAS</small><b id="foundCount">0/10</b></div>
+  <div class="chip"><small>💬 COMENTÁRIOS</small><b id="cnum">0</b></div>
+ </div>
+ <div class="status" id="status">Caça-palavras pronto — comente uma palavra que achou!</div>
+ <div class="gridwrap"><div class="grid" id="grid"></div></div>
+ <div class="words" id="words"></div>
+ <div class="msg" id="msg">🔎 ACHE UM VERBO NA GRADE E COMENTE NO CHAT!</div>
+ <div class="gift-hint">🎁 Presente = 1 palavra achada pra você, com o seu @</div>
+ <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
+ <div class="diag" id="diag">● conectando… · chat: 0 msgs</div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔇 Voz: desligada</button><button id="rst">Nova grade</button></div>
+</div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const norm=s=>String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Z]+/g," ").trim();
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
+const SIZE=12;                 // grade 12x12
+const ROUND_MS=9*60*1000+27*1000; // 09:27 por rodada
+const WORDS=["ATRAVESSAR","COZINHAR","DESENHAR","BRINCAR","CORRER","DORMIR","CANTAR","JOGAR","NADAR","PULAR"];
+const PTS=[10,5,3,1];          // 1º a achar: 10 · 2º: 5 · 3º: 3 · demais: 1
+const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
+const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+let grid=[],placed={},foundBy={},players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=P.get("voice")==="1";
+/* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
+function weekKey(d){
+  d=d||new Date();
+  const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  const day=(t.getUTCDay()+6)%7;                       // segunda = 0
+  t.setUTCDate(t.getUTCDate()-day+3);                   // quinta da semana
+  const first=new Date(Date.UTC(t.getUTCFullYear(),0,4));
+  const fday=(first.getUTCDay()+6)%7;
+  first.setUTCDate(first.getUTCDate()-fday+3);
+  const wk=1+Math.round((t-first)/(7*24*3600*1000));
+  return t.getUTCFullYear()+"-W"+String(wk).padStart(2,"0");
+}
+const RK_KEY="rk_caca_"+(room||"demo")+"_"+weekKey();
+try{Object.assign(players,JSON.parse(localStorage.getItem(RK_KEY)||"{}"));}catch(_){}
+/* ---------- voz: jogo narra, presente tem prioridade MÁXIMA ----------
+   speak(t,"game"): narração do jogo (palavra achada, fim da rodada).
+   Se a voz já está falando, a fala do jogo é descartada (sem fila).
+   speak(t,"gift"): agradecimento a quem deu presente — prioridade
+   MÁXIMA: interrompe qualquer fala na hora, sem esperar, sem 30s,
+   sem fila, mesmo com o jogo rolando. */
+let speaking=false;
+function speak(t,kind){
+  if(!voiceOn||!t)return;
+  kind=kind||"game";
+  try{
+    if(speaking){
+      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;}
+      else return; /* jogo não enfileira: fala descartada, sem fila */
+    }
+    speaking=true;
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
+    const v=speechSynthesis.getVoices().find(function(x){return /pt[-_]BR/i.test(x.lang);});
+    if(v)u.voice=v;
+    u.onend=u.onerror=()=>{speaking=false;};
+    speechSynthesis.speak(u);
+  }catch(_){speaking=false;}
+}
+/* ---------- grade: as palavras são colocadas de verdade ----------
+   Horizontal ou vertical, para frente ou para trás, podendo cruzar
+   em letras iguais. O resto é preenchido com letras aleatórias. */
+function buildGrid(){
+  grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
+  placed={};
+  const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
+  for(const w of WORDS){
+    let ok=false;
+    for(let tries=0;tries<300&&!ok;tries++){
+      const d=R(dirs);
+      const r0=Math.floor(Math.random()*SIZE),c0=Math.floor(Math.random()*SIZE);
+      const r1=r0+d[0]*(w.length-1),c1=c0+d[1]*(w.length-1);
+      if(r1<0||r1>=SIZE||c1<0||c1>=SIZE)continue;
+      let good=true;
+      for(let k=0;k<w.length;k++){
+        const cell=grid[r0+d[0]*k][c0+d[1]*k];
+        if(cell&&cell!==w[k]){good=false;break;}
+      }
+      if(!good)continue;
+      const cells=[];
+      for(let k=0;k<w.length;k++){
+        const r=r0+d[0]*k,c=c0+d[1]*k;
+        grid[r][c]=w[k];cells.push([r,c]);
+      }
+      placed[w]=cells;ok=true;
+    }
+    if(!ok)throw new Error("não coube a palavra "+w+" na grade");
+  }
+  const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)
+    if(!grid[r][c])grid[r][c]=letters[Math.floor(Math.random()*letters.length)];
+  return grid;
+}
+/* Confere que a palavra está na grade (usado no teste local). */
+function findWord(w){
+  const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
+  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)for(const d of dirs){
+    let ok=true;
+    for(let k=0;k<w.length;k++){
+      const rr=r+d[0]*k,cc=c+d[1]*k;
+      if(rr<0||rr>=SIZE||cc<0||cc>=SIZE||grid[rr][cc]!==w[k]){ok=false;break;}
+    }
+    if(ok)return true;
+  }
+  return false;
+}
+function drawGrid(){
+  $("grid").innerHTML=grid.map((row,r)=>row.map((ch,c)=>{
+    const hit=Object.values(placed).some(cells=>cells.some(([rr,cc])=>rr===r&&cc===c)&&isFoundAt(r,c));
+    return '<div class="cell'+(hit?" hit":"")+'">'+ch+'</div>';
+  }).join("")).join("");
+}
+function isFoundAt(r,c){
+  for(const w in foundBy)if(placed[w]&&placed[w].some(([rr,cc])=>rr===r&&cc===c))return true;
+  return false;
+}
+function drawWords(){
+  $("words").innerHTML=WORDS.map(w=>{
+    const f=foundBy[w];
+    if(f)return '<div class="w found">✓ '+w+' <span class="who">@'+esc(clean(f[0].nick))+'</span> <span class="n">('+w.length+')</span></div>';
+    return '<div class="w">'+w.split("").map(()=>" _").join("").replace(/^ /,"")+' <span class="n">('+w.length+')</span></div>';
+  }).join("");
+  $("foundCount").textContent=Object.keys(foundBy).length+"/"+WORDS.length;
+}
+/* ---------- jogadores e ranking semanal ---------- */
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
+  arr.push(...gifted0);
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>{
+    const ini=(clean(p.nick)||"?")[0].toUpperCase();
+    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>';
+  }).join(""):'<div class="empty">Quem achar palavras ganha pontos aqui!</div>';
+  try{localStorage.setItem(RK_KEY,JSON.stringify(players));}catch(_){}
+}
+function leader(){
+  const top=sorted()[0];
+  return top?" O líder da semana é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+}
+/* ---------- acerto: quem comenta a palavra ganha ponto ----------
+   A palavra vale para todo mundo, mesmo depois de revelada: o 1º a
+   comentar ganha 10, o 2º ganha 5, o 3º ganha 3 e os demais ganham 1.
+   Cada pessoa pontua uma vez por palavra. */
+function onWord(e,word){
+  const p=info(e);
+  const finders=foundBy[word]||(foundBy[word]=[]);
+  if(finders.some(f=>f.user===e.user))return; /* já pontuou nesta palavra */
+  const pts=PTS[Math.min(finders.length,PTS.length-1)];
+  finders.push({user:e.user,nick:p.nick});
+  p.pts+=pts;
+  const first=finders.length===1;
+  $("msg").textContent=(first?"🎉 ":"✅ ")+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
+  if(first)speak(clean(p.nick)+" achou a palavra "+word.split("").join(" ")+"! Mais dez pontos!");
+  else speak(clean(p.nick)+" também achou "+word+"! Mais "+pts+" pontos!");
+  drawGrid();drawWords();drawRank();
+  if(Object.keys(foundBy).length===WORDS.length)endRound(true);
+}
+function onComment(e){
+  comments++;
+  $("cnum").textContent=comments;
+  if(phase!=="play")return;
+  const tokens=norm(e.comment||"").split(" ").filter(Boolean);
+  for(const t of tokens){
+    if(WORDS.includes(t)){onWord(e,t);return;}
+  }
+}
+/* ---------- presente: 1 palavra achada pra você, com o seu @ ----------
+   Revela uma palavra ainda não achada e dá 10 pontos para quem mandou
+   o presente, com o @ dele na lista. A voz agradece na hora, com
+   prioridade máxima (interrompe tudo, sem fila, sem 30s). */
+function onGift(e){
+  const p=info(e);p.gift=true;
+  const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
+  if(missing.length){
+    const word=R(missing);
+    const finders=foundBy[word]||(foundBy[word]=[]);
+    if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});p.pts+=GIFT_PTS;}
+    $("msg").textContent="🎁 "+clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
+    speak("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou a palavra "+word+"!","gift");
+    drawGrid();drawWords();drawRank();
+    if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
+  }else{
+    p.pts+=GIFT_PTS;
+    $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
+    speak("Obrigado pelo presente, "+clean(p.nick)+"!","gift");
+    drawRank();
+  }
+}
+/* ---------- rodada: 09:27, depois nova grade ---------- */
+function fmtTime(ms){
+  const s=Math.max(0,Math.ceil(ms/1000));
+  return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function tick(){
+  const left=roundEndsAt-Date.now();
+  $("timer").textContent=fmtTime(left);
+  $("timer").classList.toggle("low",left<=60000&&phase==="play");
+  if(left<=0&&phase==="play")endRound(false);
+}
+function endRound(allFound){
+  phase="end";clearInterval(timerInt);timerInt=null;
+  const n=Object.keys(foundBy).length;
+  $("msg").textContent=allFound?"🏆 TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!":"⏰ TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS";
+  speak(allFound?"Parabéns, pessoal! Todas as dez palavras foram achadas!":"Tempo esgotado! Foram achadas "+n+" de dez palavras!"+leader());
+  setTimeout(newRound,12000);
+}
+function newRound(){
+  buildGrid();foundBy={};phase="play";
+  roundEndsAt=Date.now()+ROUND_MS;
+  $("msg").textContent="🔎 NOVA GRADE! ACHE UM VERBO E COMENTE NO CHAT!";
+  speak("Nova rodada! Tema: verbos de ação. Achem as dez palavras na grade e comentem no chat!");
+  drawGrid();drawWords();tick();
+  clearInterval(timerInt);timerInt=setInterval(tick,1000);
+}
+/* ---------- eventos da live (mesmo WebSocket dos outros jogos) ---------- */
+let diagChat=0;
+function updDiag(){
+  const el=$("diag");if(!el)return;
+  el.textContent="● "+(DEMO?"modo teste (demo)":diagStatus)+" · chat: "+diagChat+" msgs";
+}
+let diagStatus="conectando…";
+function status(m){
+  diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):(m.message||"conectando…");
+  updDiag();
+  const s=$("status");
+  if(m.state==="connected")s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente a palavra que achou!</b>";
+  else if(m.state==="error")s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline");
+  else s.textContent="Conectando com a live...";
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="chat"){diagChat++;updDiag();onComment(m);return;}
+  if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="join"){info(m);return;}
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{diagStatus="servidor desconectado — reconectando…";updDiag();setTimeout(connect,3000);};
+}
+/* ---------- demo: espectadores simulados comentam palavras ---------- */
+let demoN=0,demoWordIdx=0;
+function demoChat(){
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
+  const pool=missing.length?missing:WORDS;
+  const word=pool[Math.floor(Math.random()*pool.length)];
+  const comment=Math.random()<0.5?word:R(["achei "+word,"é "+word+"!","vi o "+word,word+"!!"]);
+  handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment});
+  if(Math.random()<0.1)handle({type:"gift",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:""});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados procurando as palavras";
+  $("back").hidden=false;
+  for(let i=0;i<3;i++)setTimeout(demoChat,800+i*900);
+  setInterval(demoChat,2500);
+}
+/* ---------- botões ---------- */
+$("sim").onclick=()=>{for(let i=0;i<3;i++)setTimeout(demoChat,i*300);};
+$("simGift").onclick=()=>{
+  const arr=Object.values(players);
+  if(!arr.length){demoChat();return;}
+  const p=R(arr);onGift({user:Object.keys(players).find(k=>players[k]===p),nick:p.nick,pic:p.pic});
+};
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;try{speechSynthesis.cancel();}catch(_){}}}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
+$("rst").onclick=newRound;
+if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
+/* Gancho de teste local (não afeta o jogo): */
+window.__cacaTest={WORDS,SIZE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime};
+newRound();drawRank();updDiag();connect();
+</script>
+</body>
+</html>
+<!--
+REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
+- GRADE 12x12 com as 10 palavras colocadas DE VERDADE: horizontal ou
+  vertical, para frente ou para trás, podendo cruzar em letras iguais;
+  o resto é preenchido com letras aleatórias. Tema: VERBOS DE AÇÃO.
+- PALAVRAS (10): ATRAVESSAR (10), COZINHAR (8), DESENHAR (8), BRINCAR (7),
+  CORRER (6), DORMIR (6), CANTAR (6), JOGAR (5), NADAR (5), PULAR (5).
+  A lista mostra traços + tamanho enquanto a palavra não foi achada.
+- TEMPO: 09:27 por rodada (contagem regressiva). Acabou o tempo ou
+  achadas as 10 palavras, a rodada termina e uma NOVA GRADE começa
+  depois de 12s. Contador "0/10" no topo.
+- ACERTO: quem comenta a palavra que achou ganha ponto — 1º a comentar
+  a palavra: 10 pts; 2º: 5; 3º: 3; demais: 1. Cada pessoa pontua uma
+  vez por palavra. A palavra achada fica revelada na lista (com o @ de
+  quem achou primeiro) e marcada em verde na grade. A voz narra o acerto.
+- PRESENTE: revela 1 palavra ainda não achada PARA QUEM MANDOU, com o
+  @ dele na lista, +10 pts. A voz agradece na hora com prioridade
+  MÁXIMA: interrompe qualquer fala, sem fila, sem 30s, mesmo com o
+  jogo rolando. Quem deu presente ganha 🎁 no ranking.
+- RANKING SEMANAL: top 5 por pontos, salvo no navegador por semana
+  (chave rk_caca_<@>_<ano>-W<semana>), com coroa no 1º lugar.
+- SEM CHAT NA TELA: só o ranking fica visível; os comentários do TikTok
+  continuam chegando e contando normalmente.
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O
+  servidor (server.js) já repassa chat/join/gift sem precisar de
+  mudança — e a rota genérica de .html já serve /caca e /caca.html.
+  Para entrar no menu, basta adicionar um card em index.html apontando
+  para /caca (não feito aqui, a pedido).
+- VOZ: começa OFF, com o botão embaixo "Voz do narrador: OFF/ON".
+- DEMO: ?demo=1 simula espectadores comentando as palavras (e às
+  vezes mandando presente), sem precisar de live.
+-->

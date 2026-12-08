@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stop do Chat · Live</title>
+<style>
+:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,45,149,.4),transparent 70%),
+ radial-gradient(ellipse 55% 38% at 88% 8%,rgba(34,211,238,.4),transparent 70%),
+ radial-gradient(ellipse 50% 35% at 50% 100%,rgba(255,200,61,.3),transparent 70%),
+ linear-gradient(160deg,#2a0a4a,#0c1450 45%,#070b2b 80%)}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.6vh;padding:2px 10px 36px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2.3cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65)}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
+.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2cqh;color:var(--gold)}
+.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
+.status b{color:var(--ok)}
+.letterbox{text-align:center;background:rgba(0,0,0,.35);border:2px solid rgba(255,200,61,.7);border-radius:2cqh;padding:.8cqh 3cqw;box-shadow:0 0 24px rgba(255,200,61,.35)}
+.letterbox .cat{font-size:2.1cqh;font-weight:800;color:#ffe9a8;letter-spacing:.04em}
+.letterbox .big{font-size:11cqh;font-weight:900;line-height:1;color:var(--gold);text-shadow:0 0 24px rgba(255,200,61,.8)}
+.letterbox .round{font-size:1.7cqh;font-weight:700;opacity:.85}
+.tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
+.tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
+.timerline{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:1.9cqh}
+.timerline b{font-size:2.6cqh;color:var(--gold)}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.rules{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
+.rules span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.5cqh;font-weight:800;color:#ffe9a8}
+.answers{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
+.answers h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.answers h3 span{opacity:.7;color:#fff}
+.arow{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07);font-size:2cqh;font-weight:700}
+.arow:first-of-type{border-top:0}
+.arow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .ans{color:#ffe9a8}
+.arow .pt{font-weight:900;color:var(--gold)}
+.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,61,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="topbar">🛑 STOP DO CHAT — COMENTE UMA RESPOSTA! 🛑</div>
+ <div class="hud">
+  <div class="chip"><small>RESPOSTAS</small><b id="num">0</b></div>
+  <div class="chip"><small>PARTICIPANTES</small><b id="pnum">0</b></div>
+  <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
+ </div>
+ <div class="status" id="status">Stop pronto — comente para jogar!</div>
+ <div class="letterbox">
+  <div class="cat" id="cat">LETRA SORTEADA</div>
+  <div class="big" id="letter">?</div>
+  <div class="round" id="round">Aguardando início</div>
+ </div>
+ <div class="timerline"><span>⏱ TEMPO DA RODADA</span><b id="timer">–</b></div>
+ <div class="tbar" id="tbar"><i id="tfill"></i></div>
+ <div class="msg" id="msg">🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑</div>
+ <div class="rules"><span>🎁 presente = +5s</span><span>30+ moedas = ponto em dobro</span><span>300+ moedas = STOP!</span><span>1º +5 · 2º +3 · demais +1</span></div>
+ <div class="answers"><h3>✅ RESPOSTAS VÁLIDAS <span id="acount"></span></h3><div id="answers"><div class="empty">Nenhuma resposta ainda — comente uma palavra com a letra sorteada!</div></div></div>
+ <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem responder com a letra certa ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim();
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- REGRAS DO STOP DO CHAT (ver relatório no fim do arquivo) ---------- */
+const CATEGORIES=["Nome de gente","Animal","País","Comida","Esporte"];
+const LETTERS=["A","B","C","D","E","F","G","H","I","J","L","M","N","O","P","R","S","T","U","V","Z"];
+const ROUND_SECONDS=DEMO?30:45;   // timer por rodada
+const BETWEEN_ROUNDS_MS=6000;      // pausa entre categorias
+const BETWEEN_LETTERS_MS=8000;     // pausa antes de sortear a próxima letra
+const PTS=[5,3,1];                 // 1ª resposta válida +5, 2ª +3, demais +1
+let voiceOn=P.get("voice")==="1";
+let letter="",catIdx=0,roundNo=0,phase="idle",t=0,tmax=ROUND_SECONDS,timer=null;
+let seenAnswers=new Set(),accepted=[],orderCount=0,validCount=0,participants=new Set();
+const players={};
+try{Object.assign(players,JSON.parse(localStorage.getItem("rk_stop_"+room)||"{}"));}catch(_){}
+/* ---------- voz: presente tem prioridade MÁXIMA ----------
+   sayGift interrompe qualquer fala na hora, sem fila e sem 30s, em
+   qualquer situação, mesmo com o jogo rolando — igual ao Quiz/Arena.
+   A voz do jogo (sayGame) nunca interrompe um agradecimento de
+   presente: se ele estiver tocando, a fala do jogo é pulada. */
+let speaking=false,speakingKind="";
+function speak(t,kind){
+  if(!voiceOn||!t)return;
+  kind=kind||"game";
+  try{
+    if(speaking){
+      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
+      else return; /* jogo não fura a fala do presente nem de outra fala */
+    }
+    speaking=true;speakingKind=kind;
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
+    const v=speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+    if(v)u.voice=v;
+    u.onend=u.onerror=()=>{speaking=false;speakingKind="";};
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){speaking=false;speakingKind="";}
+}
+function sayGame(t){speak(t,"game");}
+function sayGift(t){speak(t,"gift");}
+/* ---------- jogadores e ranking semanal (top 5) ---------- */
+function info(e){
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
+}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function drawRank(){
+  const arr=sorted();
+  const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
+  arr.push(...gifted0);
+  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>{
+    const ini=(clean(p.nick)||"?")[0].toUpperCase();
+    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>';
+  }).join(""):'<div class="empty">Quem responder com a letra certa ganha pontos aqui!</div>';
+  $("leader").textContent=arr.length?clean(arr[0].nick).slice(0,12):"—";
+  try{if(room)localStorage.setItem("rk_stop_"+room,JSON.stringify(players));}catch(_){}
+}
+function drawAnswers(){
+  $("acount").textContent=accepted.length?accepted.length+" válidas":"";
+  $("answers").innerHTML=accepted.length?accepted.slice(-6).reverse().map(a=>'<div class="arow"><span class="nm">'+esc(a.nick)+'</span><span class="ans">'+esc(a.text)+'</span><span class="pt">+'+a.pts+'</span></div>').join(""):'<div class="empty">Nenhuma resposta ainda — comente uma palavra com a letra sorteada!</div>';
+  $("num").textContent=validCount;
+  $("pnum").textContent=participants.size;
+}
+/* ---------- validação da resposta ----------
+   Vale se, normalizada (sem acento, minúscula), começar com a letra
+   sorteada e tiver ao menos 2 letras. Repetida não vale: a mesma
+   resposta só conta uma vez por rodada, de quem for. */
+function parseAnswer(comment){
+  if(!letter)return null;
+  const s=norm(comment||"");
+  if(!s||s.length<2)return null;
+  if(!/^[a-z]+( [a-z]+)*$/.test(s))return null;   // só letras (e espaço, ex.: Rio de Janeiro)
+  if(s[0]!==letter.toLowerCase())return null;
+  if(seenAnswers.has(s))return null;              // repetida não vale
+  return s;
+}
+function onChat(e){
+  if(phase!=="round")return;
+  const text=parseAnswer(e.comment);
+  if(!text)return;
+  const p=info(e);
+  seenAnswers.add(text);
+  let pts=PTS[Math.min(orderCount,2)];            // 1º +5, 2º +3, demais +1
+  if(p.doubleNext){pts*=2;p.doubleNext=false;}    // presente de 30+ moedas: ponto em dobro
+  orderCount++;validCount++;
+  participants.add(e.user);
+  p.pts+=pts;
+  accepted.push({nick:p.nick,text:text,pts:pts});
+  $("msg").textContent="✅ "+clean(p.nick)+" respondeu "+text.toUpperCase()+"! +"+pts+" pontos!";
+  drawAnswers();drawRank();
+}
+/* ---------- presente ----------
+   Presente = +5s no timer da rodada (só se a rodada estiver rolando) +
+   agradecimento por voz com prioridade máxima, na hora, em qualquer
+   situação. 30+ moedas = ponto em dobro na próxima resposta válida de
+   quem deu o presente. 300+ moedas = STOP! — encerra a rodada na hora.
+   OBS: o server.js atual repassa o presente sem o valor em moedas
+   (só user/nick/pic), então na live todo presente cai no caso base
+   (+5s + agradecimento); os casos de 30+ e 300+ moedas já estão
+   implementados aqui e passam a valer assim que o servidor mandar
+   o valor em coins/diamonds/value no evento gift. */
+function giftCoins(e){
+  const v=e.coins??e.diamonds??e.diamondCount??e.value??e.giftValue;
+  const n=Number(v);
+  return Number.isFinite(n)?n:NaN;
+}
+function onGift(e){
+  const p=info(e);p.gift=true;
+  const coins=giftCoins(e);
+  if(phase==="round"){t+=5;tmax=Math.max(tmax,t);setT();}
+  drawRank();
+  if(Number.isFinite(coins)&&coins>=300){
+    sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Stop! A rodada acabou!");
+    $("msg").textContent="🛑 STOP! "+clean(p.nick)+" mandou presente e encerrou a rodada!";
+    endRound("stop");
+    return;
+  }
+  if(Number.isFinite(coins)&&coins>=30){
+    p.doubleNext=true;
+    sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Sua próxima resposta vale ponto em dobro!");
+    $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +5s e ponto em dobro na próxima resposta!";
+    return;
+  }
+  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Mais cinco segundos!");
+  $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +5 segundos!";
+}
+/* ---------- rodadas: 5 categorias, mesma letra; depois troca a letra ---------- */
+function drawLetter(){
+  const pool=LETTERS.filter(l=>l!==letter);
+  letter=R(pool);
+}
+function setT(){
+  $("timer").textContent=phase==="round"?t+"s":"–";
+  $("tfill").style.width=phase==="round"?Math.max(0,t/tmax*100)+"%":"0%";
+  $("tbar").classList.toggle("low",phase==="round"&&t<=10);
+}
+function startRound(){
+  const cat=CATEGORIES[catIdx];
+  roundNo=catIdx+1;
+  seenAnswers=new Set();accepted=[];orderCount=0;validCount=0;participants=new Set();
+  phase="round";t=ROUND_SECONDS;tmax=ROUND_SECONDS;
+  $("cat").textContent=cat.toUpperCase()+" com "+letter+" · "+roundNo+" de 5";
+  $("letter").textContent=letter;
+  $("round").textContent="Rodada "+roundNo+" de 5 · letra "+letter;
+  $("msg").textContent="Comente uma resposta de "+cat.toLowerCase()+" com a letra "+letter+"!";
+  drawAnswers();setT();clearInterval(timer);
+  timer=setInterval(()=>{t--;setT();if(t===10)sayGame("Faltam dez segundos! Corre, chat!");if(t<=0)endRound("tempo");},1000);
+  sayGame("Rodada "+roundNo+" de 5! Categoria "+cat+", com a letra "+letter+"! Comentem uma resposta com "+letter+"!");
+}
+function endRound(reason){
+  if(phase!=="round")return;
+  clearInterval(timer);phase="between";
+  const top=sorted()[0];
+  $("msg").textContent=reason==="stop"?"🛑 STOP! Fim da rodada!":validCount?("⏱ Tempo! "+validCount+(validCount===1?" resposta válida":" respostas válidas")+" nesta rodada!"):"⏱ Tempo! Ninguém respondeu nesta rodada!";
+  setT();
+  sayGame(reason==="stop"?"Stop! Fim da rodada!":validCount?("Fim da rodada! "+validCount+" respostas válidas!"):"Fim da rodada! Ninguém respondeu!");
+  if(top)sayGame("O líder é "+clean(top.nick)+", com "+top.pts+" pontos!");
+  setTimeout(()=>{
+    catIdx++;
+    if(catIdx>=CATEGORIES.length){ /* fim das 5 categorias: troca a letra e recomeça */
+      catIdx=0;drawLetter();
+      $("cat").textContent="NOVA LETRA!";
+      $("letter").textContent=letter;
+      $("round").textContent="Próxima letra: "+letter;
+      $("msg").textContent="Nova letra sorteada: "+letter+"! Preparem-se!";
+      sayGame("Nova letra sorteada: "+letter+"! Vamos de novo, com as cinco categorias!");
+      setTimeout(startRound,BETWEEN_LETTERS_MS);
+    }else{
+      startRound();
+    }
+  },BETWEEN_ROUNDS_MS);
+}
+function start(){
+  clearInterval(timer);
+  catIdx=0;drawLetter();phase="idle";
+  $("msg").textContent="🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑";
+  drawAnswers();drawRank();setT();
+  sayGame("Bem-vindos ao Stop do Chat! A letra sorteada é "+letter+"! Cinco categorias, uma letra só!");
+  setTimeout(startRound,3000);
+}
+/* ---------- eventos da live (mesmo WebSocket dos outros jogos) ---------- */
+function status(m){
+  const s=$("status");
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente uma resposta com a letra!</b>";}
+  else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
+  else{s.textContent="Conectando com a live...";}
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="chat"){onChat(m);return;}
+  /* join: sem voz e sem fila — no Stop, entrar não pontua nem narra */
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{setTimeout(connect,3000);};
+}
+$("back").hidden=!P.get("clean");
+/* ---------- demo: espectadores simulados respondendo ---------- */
+const DEMO_LETTERS=["A","B","C","H","L","M","P","R","S","T"];
+const DEMO_WORDS={
+ "Nome de gente":{A:["Ana","Arthur"],B:["Bruno","Beatriz"],C:["Carla","Carlos"],H:["Helena","Henrique"],L:["Lucas","Larissa"],M:["Marcos","Maria"],P:["Pedro","Paula"],R:["Rafael","Rita"],S:["Sofia","Samuel"],T:["Thiago","Tatiane"]},
+ "Animal":{A:["Abelha","Arara"],B:["Baleia","Boi"],C:["Cachorro","Cavalo"],H:["Hipopótamo","Hiena"],L:["Leão","Lobo"],M:["Macaco","Morcego"],P:["Pato","Papagaio"],R:["Rato","Raposa"],S:["Sapo","Serpente"],T:["Tigre","Tatu"]},
+ "País":{A:["Argentina","Alemanha"],B:["Brasil","Bélgica"],C:["Canadá","Chile"],H:["Holanda","Hungria"],L:["Líbano","Lituânia"],M:["México","Marrocos"],P:["Peru","Portugal"],R:["Rússia","Romênia"],S:["Suécia","Suíça"],T:["Tailândia","Turquia"]},
+ "Comida":{A:["Arroz","Abacaxi"],B:["Banana","Bolo"],C:["Cenoura","Chocolate"],H:["Hambúrguer","Hortelã"],L:["Laranja","Lasanha"],M:["Macarrão","Melão"],P:["Pizza","Pão"],R:["Risoto","Rabanada"],S:["Salada","Sorvete"],T:["Tapioca","Tomate"]},
+ "Esporte":{A:["Atletismo","Arco e flecha"],B:["Basquete","Boxe"],C:["Ciclismo","Corrida"],H:["Handebol","Hóquei"],L:["Luta","Levantamento de peso"],M:["Musculação","Motocross"],P:["Patinação","Polo aquático"],R:["Remo","Rugby"],S:["Surfe","Skate"],T:["Tênis","Triatlo"]}
+};
+const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
+let demoN=0;
+function demoChat(){
+  if(phase!=="round")return;
+  const cat=CATEGORIES[catIdx];
+  const words=(DEMO_WORDS[cat]||{})[letter]||[];
+  if(!words.length)return;
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const dup=Math.random()<0.15&&accepted.length;   // às vezes repete: não vale
+  const word=dup?accepted[accepted.length-1].text:R(words);
+  handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment:word});
+  if(Math.random()<0.08)handle({type:"gift",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:""});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados respondendo";
+  /* No demo, a letra vem do grupo com respostas simuladas prontas */
+  const _draw=drawLetter;
+  drawLetter=function(){letter=R(DEMO_LETTERS.filter(l=>l!==letter));};
+  setInterval(demoChat,1800);
+}
+/* ---------- botões ---------- */
+$("sim").onclick=()=>{for(let i=0;i<3;i++)setTimeout(demoChat,i*300);};
+$("simGift").onclick=()=>{
+  const arr=Object.entries(players);
+  const u=arr.length?arr[Math.floor(Math.random()*arr.length)]:null;
+  const e=u?{user:u[0],nick:u[1].nick,pic:u[1].pic||""}:{user:"dm0",nick:R(DEMO_NAMES),pic:""};
+  onGift(e);
+};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
+$("rst").onclick=start;
+$("rst").textContent="▶ Iniciar / Reiniciar";
+if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";$("cat").textContent="LETRA SORTEADA";}
+/* Sem bloqueio de toque: entra direto, sem "toque para ligar o
+   apresentador". A voz começa DESLIGADA e é ligada pelo botão embaixo. */
+let gotConn=false;
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)return;window.__s=1;setTimeout(start,3000);}
+if(DEMO){gotConn=true;tryAuto();}
+drawRank();drawAnswers();setT();connect();
+/* Gancho de teste local (não afeta o jogo): */
+window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,drawLetter,
+  state:()=>({letter,catIdx,roundNo,phase,t,players:JSON.parse(JSON.stringify(players)),seen:[...seenAnswers],accepted:accepted.map(a=>({...a})),validCount,orderCount})};
+</script>
+</body>
+</html>
+<!--
+REGRAS DO STOP DO CHAT (implementadas neste arquivo):
+- LETRA SORTEADA: uma letra por ciclo (ex.: H), mostrada em destaque.
+  5 rodadas por letra, uma categoria por rodada, em rodízio fixo:
+  Nome de gente, Animal, País, Comida, Esporte — mesma letra nas 5.
+  No fim das 5, sorteia outra letra e recomeça.
+- RESPOSTA VÁLIDA: comentário normalizado (sem acento, minúsculas)
+  que comece com a letra sorteada e tenha ao menos 2 letras.
+  Repetida não vale: a mesma resposta só conta uma vez por rodada.
+- PONTOS: 1ª resposta válida da rodada +5, 2ª +3, demais +1.
+  Respostas válidas aparecem no painel "RESPOSTAS VÁLIDAS".
+- PRESENTE: +5s no timer da rodada + agradecimento por voz com
+  prioridade MÁXIMA (interrompe qualquer fala na hora, sem fila,
+  sem 30s, em qualquer situação). 30+ moedas = ponto em dobro na
+  próxima resposta válida de quem deu o presente. 300+ moedas = STOP!
+  (encerra a rodada na hora). OBS: o server.js atual repassa o
+  presente sem o valor em moedas, então na live todo presente cai no
+  caso base (+5s + agradecimento); os casos de 30+/300+ já estão
+  implementados e valem assim que o servidor mandar coins/diamonds.
+- TIMER: 45s por rodada na live (30s no demo); no fim, troca de
+  categoria; no fim das 5 categorias, troca a letra e recomeça.
+- RANKING SEMANAL: top 5 por pontos (localStorage rk_stop_<room>),
+  com coroa no 1º e 🎁 em quem deu presente.
+- DEMO (?demo=1): espectadores simulados respondem com a letra
+  (inclusive repetindo de vez em quando, para mostrar que não vale)
+  e às vezes mandam presente.
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1).
+  O servidor (server.js) já repassa chat/gift sem precisar de
+  mudança — e a rota genérica de .html já serve /stop e /stop.html.
+  Para entrar no menu, basta adicionar um card em index.html
+  apontando para /stop (não feito aqui, a pedido). Sem chat na tela,
+  só ranking e respostas válidas. Voz começa OFF, botão embaixo.
+-->

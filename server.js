@@ -47,7 +47,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (pages[p]) {
@@ -451,7 +451,11 @@ function onGift(room, d) {
   if (giftType === 1 && !repeatEnd) return;
   const w = who(d);
   if (!w.id) return;
-  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic });
+  // Valor do presente em moedas (diamondCount no proto cru): os jogos
+  // novos usam as faixas 30+ / 300+ moedas (Forca revela letra/escudo,
+  // Stop ponto em dobro/STOP!). Sem valor, o jogo usa só o caso base.
+  const coins = Number(d.diamondCount ?? d.gift?.diamondCount ?? d.giftDetails?.diamondCount ?? d.gift?.diamond_count ?? NaN);
+  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, ...(Number.isFinite(coins) ? { coins } : {}) });
 }
 
 // ---------- utilidades ----------

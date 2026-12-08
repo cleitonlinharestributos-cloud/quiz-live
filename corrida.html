@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Corrida do Chat · Comente e acelere!</title>
+<style>
+:root{--gold:#ffc83d;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;--red:#ef4444;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#05010f}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Céu de corrida: pôr do sol neon + asfalto */
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(circle at 15% 8%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 82% 5%,rgba(255,255,255,.9) 0 2px,transparent 3px),
+ radial-gradient(circle at 55% 18%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 90% 30%,rgba(255,255,255,.8) 0 2px,transparent 3px),
+ radial-gradient(ellipse at 50% 0%,rgba(255,122,24,.5) 0%,transparent 55%),
+ radial-gradient(ellipse at 15% 40%,rgba(255,45,149,.4) 0%,transparent 55%),
+ radial-gradient(ellipse at 85% 60%,rgba(34,211,238,.3) 0%,transparent 55%),
+ linear-gradient(#2a0a4a 0%,#7c2d12 45%,#1b0047 75%,#0a0118 100%)}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+/* Banner do topo */
+.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2.4cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65);animation:topGlow 1.6s ease-in-out infinite}
+@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(255,45,149,.5)}50%{box-shadow:0 0 30px rgba(255,200,61,.85)}}
+/* Barra de curtidas: ❤️ N/300 */
+.likebar{background:rgba(0,0,0,.5);border:2px solid #ff2d95;border-radius:99px;
+ text-align:center;font-weight:900;font-size:1.9cqh;padding:.5cqh 1cqw;color:#ffb3d1;position:relative;overflow:hidden}
+.likebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,45,149,.6),rgba(255,200,61,.6));width:0%;transition:width .3s}
+.likebar span{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
+.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2cqh;color:var(--gold)}
+.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
+.status b{color:var(--ok)}
+/* A PISTA: vertical, largada embaixo, chegada quadriculada no topo */
+.track{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.9);border-radius:1.8cqh;
+ background:linear-gradient(#1a1a22,#23232e 55%,#1a1a22);
+ box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 0 24px rgba(255,200,61,.3)}
+.finish{position:absolute;left:0;right:0;top:0;height:4.5cqh;z-index:2;
+ background:repeating-conic-gradient(#fff 0% 25%,#111 0% 50%) 0 0/22px 22px;
+ border-bottom:3px solid var(--gold);display:grid;place-items:center}
+.finish span{background:rgba(0,0,0,.72);color:#fff;font-weight:900;font-size:1.9cqh;letter-spacing:.14em;padding:1px 12px;border-radius:99px}
+.startline{position:absolute;left:0;right:0;bottom:0;height:1.2cqh;z-index:2;background:repeating-linear-gradient(90deg,#fff 0 14px,#111 14px 28px);opacity:.85}
+.lanes{position:absolute;left:0;right:0;top:4.5cqh;bottom:1.2cqh;z-index:1;
+ background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/6 - 2px),rgba(255,255,255,.14) calc(100%/6 - 2px),rgba(255,255,255,.14) calc(100%/6))}
+/* Contagem regressiva da largada, no meio da pista */
+.countdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none}
+.countdown .big{font-size:9cqh;font-weight:900;color:var(--gold);text-shadow:0 0 24px rgba(255,200,61,.9),0 4px 0 rgba(0,0,0,.6);animation:cdPop .9s ease-in-out infinite}
+.countdown .sub{font-size:2.2cqh;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:.4cqh}
+@keyframes cdPop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.countdown.gone .big{animation:goFlash .5s ease-in-out infinite}
+@keyframes goFlash{0%,100%{color:var(--ok);text-shadow:0 0 30px rgba(34,197,94,.95)}50%{color:#fff;text-shadow:0 0 30px rgba(255,200,61,.95)}}
+/* Corredor: veículo + nome; sobe a pista conforme os comentários */
+.racer{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:top,left;pointer-events:none;transition:top .45s ease-out,left .45s ease-out}
+.veh{position:relative;margin:0 auto;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;
+ box-shadow:0 4px 12px rgba(0,0,0,.6);font-size:3.4cqh;line-height:1}
+.veh .sh{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4cqh;background:rgba(34,211,238,.3);border-radius:50%}
+.veh .tb{position:absolute;left:-6px;bottom:-4px;font-size:2.4cqh;filter:drop-shadow(0 0 4px rgba(255,122,24,.95));animation:flame .3s ease-in-out infinite}
+@keyframes flame{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.25) rotate(6deg)}}
+.rname{display:inline-block;background:rgba(0,0,0,.78);border-radius:99px;padding:1px 8px;font-size:1.45cqh;font-weight:800;white-space:nowrap;max-width:24cqw;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.rpos{font-size:1.3cqh;font-weight:900;color:var(--gold);text-shadow:0 1px 3px #000;line-height:1}
+.racer.leader .veh{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.5),0 0 22px rgba(255,200,61,.95)}
+.racer.leader .rname{color:var(--gold)}
+.racer.slip{animation:slip .6s ease-in-out}
+@keyframes slip{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-14deg) translateX(-6px)}75%{transform:translate(-50%,-50%) rotate(12deg) translateX(6px)}}
+.racer.win{animation:winBounce .5s ease-in-out infinite}
+@keyframes winBounce{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.15)}}
+/* Avisos de entrada / novo seguidor no topo da pista */
+#toasts{position:absolute;left:6px;top:5.2cqh;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+ padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
+.toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
+.toast .tav img{width:100%;height:100%;object-fit:cover}
+.toast b{color:#22d3ee}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
+.track .empty{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.85;font-size:2cqh;font-weight:700;padding:2cqh}
+#confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+#confetti .cf{position:absolute;top:-14px;width:10px;height:14px;border-radius:3px;animation:cfFall 1.4s ease-in forwards}
+@keyframes cfFall{to{transform:translateY(110cqh) rotate(720deg);opacity:.85}}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
+.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,61,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="topbar">🏁 CORRIDA DO CHAT — COMENTE E ACELERE! 🏁</div>
+ <div class="likebar" id="likebar"><i id="likefill"></i><span id="liketxt">❤️ 0/300 CURTIDAS = TURBO GERAL</span></div>
+ <div class="hud">
+  <div class="chip"><small>CORRIDA</small><b id="racenum">#1</b></div>
+  <div class="chip"><small>⏱️ TEMPO</small><b id="timer">03:54</b></div>
+  <div class="chip"><small>NA PISTA</small><b id="num">0</b></div>
+  <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
+ </div>
+ <div class="status" id="status">Corrida pronta — comente !carro ou !moto para entrar!</div>
+ <div class="track" id="track">
+  <div id="confetti"></div>
+  <div class="finish"><span>🏁 CHEGADA</span></div>
+  <div class="lanes"></div>
+  <div id="toasts"></div>
+  <div class="countdown" id="countdown"><div class="big" id="cdnum">10</div><div class="sub" id="cdsub">LARGADA EM 10… comente !carro ou !moto</div></div>
+  <div class="empty" id="trackEmpty">💬 Comente na live e entre na corrida!<br>!carro entra de carro · !moto entra de moto<br>Cada comentário acelera o seu veículo!</div>
+  <div class="startline"></div>
+ </div>
+ <div class="msg" id="msg">🏁 CORRIDA DO CHAT — QUEM COMENTA, ACELERA! 🏁</div>
+ <div class="cmds"><span>!carro</span><span>!moto</span><span>💬 cada comentário acelera</span><span>🎁 presente = TURBO + óleo no líder</span></div>
+ <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem vencer a corrida ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="simJoin">🆕 Simular seguidor</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9!]+/g," ").trim();
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- REGRAS DA CORRIDA (ver relatório no fim do arquivo) ---------- */
+const RACE_MS=234000;      // tempo da corrida: 03:54
+const COUNTDOWN_S=10;      // largada em 10 segundos
+const CAR_STEP=2.2;        // cada comentário: carro anda 2,2% da pista
+const MOTO_STEP=2.8;       // cada comentário: moto anda 2,8% (um pouco mais rápida)
+const TURBO_STEP=12;       // presente: turbo de +12% na hora
+const OIL_BACK=5;          // óleo: o líder escorrega e volta 5%
+const SHIELD_MS=8000;      // escudo do presente dura 8s (protege do óleo)
+const LIKES_GOAL=300;      // meta de curtidas: turbo geral para todo mundo
+const MAX_RACERS=12;       // teto de veículos na pista
+const WIN_PTS=[100,60,40];// pontos do pódio: 1º, 2º, 3º
+const CAR_COLORS=["#ef4444","#3b82f6","#f59e0b","#22c55e","#ec4899","#8b5cf6"];
+const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#facc15","#38bdf8"];
+const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplays","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel"];
+let voiceOn=P.get("voice")==="1",raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
+const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil}
+const players={};          // user -> {nick,pic,pts,gift} (ranking da live, persiste por sala)
+try{Object.assign(players,JSON.parse(localStorage.getItem("rk_corrida_"+room)||"{}"));}catch(_){}
+function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
+function fmtTime(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function sortedRacers(){return [...racers.values()].sort((a,b)=>b.pos-a.pos);}
+function sortedPlayers(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+/* ---------- voz: presente tem prioridade MÁXIMA ----------
+   speak(t,"gift") é o agradecimento a quem deu presente: interrompe
+   qualquer fala na hora, sem esperar, sem fila, sem 30s — mesmo com a
+   corrida rolando. speak(t,"game") é largada, vitória e meta de
+   curtidas: se a voz estiver falando, a fala do jogo espera a vez
+   (fila curta de 1). Não há saudação por voz para quem entra: só o
+   aviso visual, para a voz não virar spam. */
+let speaking=false,speakingKind="",gamePending=null;
+function speak(t,kind){
+  if(!voiceOn||!t)return;
+  kind=kind||"game";
+  try{
+    if(speaking){
+      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";gamePending=null;}
+      else if(kind==="game"&&!gamePending){gamePending=t;return;}
+      else return;
+    }
+    speaking=true;speakingKind=kind;
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
+    u.onend=u.onerror=()=>{
+      speaking=false;speakingKind="";
+      if(gamePending){const g=gamePending;gamePending=null;speak(g,"game");}
+    };
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){speaking=false;speakingKind="";}
+}
+/* ---------- corredor: veículo colorido na largada ---------- */
+function vehicleEmoji(r){
+  return r.type==="moto"?"🏍️":R(["🏎️","🚗","🚙"]);
+}
+function addRacer(e,type){
+  let r=racers.get(e.user);
+  if(r&&r.el)return r;
+  if(racers.size>=MAX_RACERS){
+    // Pista cheia: tira o último colocado (que não seja o líder) para o novo entrar.
+    const last=sortedRacers().filter(x=>x.user!==leaderId).pop();
+    if(last&&last!==r)removeRacer(last,"saiu da pista");
+    if(racers.size>=MAX_RACERS)return null;
+  }
+  const idx=racers.size;
+  r=r||{user:e.user,nick:e.nick||e.user,pic:"",type:type||"carro",pos:0};
+  r.nick=e.nick||r.nick;r.pic=e.pic||r.pic;r.type=type||r.type||"carro";
+  r.color=(r.type==="moto"?MOTO_COLORS:CAR_COLORS)[idx%6];
+  r.shieldUntil=0;r.turboUntil=0;
+  const el=document.createElement("div");el.className="racer";
+  el.innerHTML='<div class="veh" style="background:'+r.color+'">'+vehicleEmoji(r)+'</div><div class="rname">'+esc(r.nick)+'</div><div class="rpos">0%</div>';
+  $("track").appendChild(el);
+  r.el=el;r.vehEl=el.querySelector(".veh");r.nameEl=el.querySelector(".rname");r.posEl=el.querySelector(".rpos");
+  racers.set(r.user,r);
+  const empty=$("trackEmpty");if(empty)empty.remove();
+  toastEnter(r,type?"entrou de "+(type==="moto"?"moto 🏍️":"carro 🏎️"):"entrou na corrida");
+  layoutRacers();
+  updateHud();
+  return r;
+}
+function removeRacer(r,why){
+  if(!r)return;
+  if(r.el)r.el.remove();
+  racers.delete(r.user);
+  if(r.user===leaderId)leaderId="";
+  layoutRacers();
+  updateHud();
+}
+function toastEnter(r,txt){
+  const box=$("toasts");
+  const d=document.createElement("div");d.className="toast";
+  const ini=(clean(r.nick)||"?")[0].toUpperCase();
+  d.innerHTML='<span class="tav">'+(r.pic?'<img src="'+esc(r.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)+'</span><span><b>'+esc(r.nick)+'</b> '+esc(txt)+'</span>';
+  box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),4100);
+}
+function burstConfetti(n){const c=$("confetti");if(!c)return;const cols=["#ffc83d","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff9f43"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
+/* Posição na pista: cada corredor tem sua faixa (coluna); a altura é a
+   posição na corrida (0% = largada embaixo, 100% = chegada no topo). */
+function layoutRacers(){
+  const list=[...racers.values()];
+  const n=Math.max(1,list.length);
+  list.forEach((r,i)=>{
+    r.lane=(i+0.5)/n*100;
+    r.el.style.left=r.lane+"%";
+    r.el.style.top=(100-r.pos)+"%";
+  });
+}
+function placeRacer(r){
+  if(!r.el)return;
+  r.el.style.top=(100-Math.max(0,Math.min(100,r.pos)))+"%";
+  r.posEl.textContent=Math.floor(Math.max(0,Math.min(100,r.pos)))+"%";
+  r.el.classList.toggle("leader",r.user===leaderId);
+}
+/* ---------- aceleração: cada comentário move o veículo ---------- */
+function accelerate(r,step){
+  if(phase!=="race"||!r)return;
+  r.pos=Math.min(100,r.pos+step+(Math.random()*0.6-0.3));
+  placeRacer(r);
+  updateHud();
+  if(r.pos>=100)finishRace(r);
+}
+function parseVehicle(comment){
+  const t=norm(comment||"");
+  if(/(^| )(!?moto)( |$)/.test(t))return "moto";
+  if(/(^| )(!?carro)( |$)/.test(t))return "carro";
+  return null;
+}
+function onComment(e){
+  const type=parseVehicle(e.comment);
+  let r=racers.get(e.user);
+  if(!r){
+    r=addRacer(e,type||"carro");
+    if(!r)return;
+  }else if(type&&r.type!==type){
+    // Trocou de veículo no meio da corrida: muda o emoji e a cor.
+    r.type=type;
+    r.color=(type==="moto"?MOTO_COLORS:CAR_COLORS)[[...racers.values()].indexOf(r)%6];
+    r.vehEl.textContent=vehicleEmoji(r);
+    r.vehEl.style.background=r.color;
+  }
+  // Curtida: cada comentário soma 1 coração na barra.
+  addLike(1);
+  if(phase==="race")accelerate(r,r.type==="moto"?MOTO_STEP:CAR_STEP);
+  updateHud();
+}
+function addLike(n){
+  likes+=n;
+  if(likes>=LIKES_GOAL){
+    likes=0;
+    $("liketxt").textContent="🔥 META BATIDA! TURBO GERAL! 🔥";
+    $("msg").textContent="🔥 META DE "+LIKES_GOAL+" CURTIDAS BATIDA! TURBO PARA TODO MUNDO! 🔥";
+    speak("Meta de curtidas batida! Turbo para todo mundo!");
+    for(const r of racers.values()){
+      if(phase==="race"){r.pos=Math.min(100,r.pos+8);r.turboUntil=Date.now()+2000;placeRacer(r);}
+    }
+    setTimeout(()=>{if(phase==="race")$("liketxt").textContent="❤️ "+likes+"/"+LIKES_GOAL+" CURTIDAS = TURBO GERAL";},4000);
+    updateHud();
+    return;
+  }
+  $("likefill").style.width=(likes/LIKES_GOAL*100)+"%";
+  $("liketxt").textContent="❤️ "+likes+"/"+LIKES_GOAL+" CURTIDAS = TURBO GERAL";
+}
+/* ---------- presente: TURBO + escudo + óleo no líder ----------
+   Quem deu presente ganha turbo (+12% na hora) e escudo por 8s, e
+   joga óleo no líder: o líder escorrega e volta 5%. Se quem deu o
+   presente É o líder, o óleo cai no 2º colocado. Com escudo, o óleo
+   não pega. A voz agradece na hora com prioridade MÁXIMA. */
+function onGift(e){
+  const r=addRacer(e,null);
+  if(!r)return;
+  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10;
+  r.turboUntil=Date.now()+2000;
+  r.shieldUntil=Date.now()+SHIELD_MS;
+  addLike(10);
+  let oilVictim=null,oilMsg="";
+  if(phase==="race"){
+    // O alvo do óleo é o líder ANTES do turbo: o turbo do presente
+    // colocaria quem deu o presente na frente e o óleo erraria o alvo.
+    const order=sortedRacers();
+    const target=r.user===leaderId?order[1]:order[0];
+    r.pos=Math.min(100,r.pos+TURBO_STEP);
+    placeRacer(r);
+    if(target&&target.user!==r.user){
+      if(Date.now()<target.shieldUntil){
+        oilMsg=" — mas "+clean(target.nick)+" estava de escudo! 🛡️";
+      }else{
+        oilVictim=target;
+        target.pos=Math.max(0,target.pos-OIL_BACK);
+        target.el.classList.remove("slip");void target.el.offsetWidth;target.el.classList.add("slip");
+        placeRacer(target);
+        oilMsg=" e jogou óleo em "+clean(target.nick)+"!";
+      }
+    }
+    if(r.pos>=100){updateHud();finishRace(r);return;}
+  }
+  $("msg").textContent="🎁 "+clean(r.nick)+" mandou presente! TURBO + ESCUDO!"+(oilVictim?" 🛢️ "+clean(r.nick)+" jogou óleo em "+clean(oilVictim.nick)+"!":"");
+  speak("Obrigado pelo presente, "+clean(r.nick)+"! Turbo ligado"+(oilVictim?" e óleo no líder!":"!"),"gift");
+  updateHud();
+}
+/* ---------- novo seguidor entra na corrida ---------- */
+function onJoin(e){
+  const r=addRacer(e,"carro");
+  if(!r)return;
+  const box=$("toasts");
+  const d=document.createElement("div");d.className="toast";
+  const ini=(clean(r.nick)||"?")[0].toUpperCase();
+  d.innerHTML='<span class="tav">'+(r.pic?'<img src="'+esc(r.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)+'</span><span>🆕 <b>NOVO SEGUIDOR</b> '+esc(r.nick)+' entrou na corrida!</span>';
+  box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),4100);
+  addLike(2);
+  updateHud();
+}
+/* ---------- largada, chegada e nova corrida ---------- */
+function startCountdown(){
+  phase="lobby";cdLeft=COUNTDOWN_S;raceLeftMs=RACE_MS;
+  $("countdown").hidden=false;$("countdown").classList.remove("gone");
+  $("cdnum").textContent=cdLeft;
+  $("cdsub").textContent="LARGADA EM "+cdLeft+"… comente !carro ou !moto";
+  $("timer").textContent=fmtTime(RACE_MS);
+  $("msg").textContent="🏁 LARGADA EM "+cdLeft+"! COMENTE !carro OU !moto PARA ENTRAR! 🏁";
+  speak("A corrida vai começar! Comente carro ou moto para entrar na pista!");
+}
+function startRace(){
+  phase="race";
+  $("countdown").classList.add("gone");
+  $("cdnum").textContent="VAI!";
+  $("cdsub").textContent="Cada comentário acelera o seu veículo!";
+  setTimeout(()=>{$("countdown").hidden=true;},1800);
+  $("msg").textContent="🏁 LARGADA! CADA COMENTÁRIO ACELERA O SEU VEÍCULO! 🏁";
+  speak("Largada! Que vença o mais rápido!");
+}
+function finishRace(winner){
+  if(phase!=="race")return;
+  phase="finish";
+  winner.el.classList.add("win");
+  burstConfetti(40);
+  const order=sortedRacers();
+  order.forEach((r,k)=>{
+    if(k<WIN_PTS.length){
+      const p=players[r.user]||(players[r.user]={nick:r.nick,pic:r.pic,pts:0});
+      p.nick=r.nick;p.pic=r.pic;p.pts+=WIN_PTS[k];
+    }
+  });
+  const wname=clean(winner.nick);
+  $("msg").textContent="🏆 "+wname.toUpperCase()+" VENCEU A CORRIDA! +"+WIN_PTS[0]+" PONTOS! 🏆";
+  speak(wname+" venceu a corrida! Parabéns!");
+  updateHud();
+  setTimeout(()=>{
+    for(const r of [...racers.values()])removeRacer(r,"nova corrida");
+    raceNum++;
+    $("racenum").textContent="#"+raceNum;
+    startCountdown();
+  },6000);
+}
+function finishByTime(){
+  if(phase!=="race")return;
+  const order=sortedRacers();
+  if(!order.length||order[0].pos<=0){
+    $("msg").textContent="⏱️ TEMPO ESGOTADO E NINGUÉM ANDOU — NOVA CORRIDA!";
+    setTimeout(()=>{raceNum++;$("racenum").textContent="#"+raceNum;startCountdown();},3000);
+    phase="finish";
+    return;
+  }
+  finishRace(order[0]);
+}
+/* ---------- ranking / HUD / líder (coroa) ---------- */
+function updateHud(){
+  $("num").textContent=racers.size;
+  const top=sortedRacers()[0];
+  const newLeader=top?top.user:"";
+  if(newLeader!==leaderId){
+    leaderId=newLeader;
+    for(const r of racers.values())placeRacer(r);
+  }
+  $("leader").textContent=top?clean(top.nick).slice(0,12):"—";
+  for(const r of racers.values()){
+    if(!r.el)continue;
+    let sh=r.vehEl.querySelector(".sh");
+    if(Date.now()<r.shieldUntil&&!sh){sh=document.createElement("span");sh.className="sh";sh.textContent="🛡️";r.vehEl.appendChild(sh);}
+    if(Date.now()>=r.shieldUntil&&sh)sh.remove();
+    let tb=r.vehEl.querySelector(".tb");
+    if(Date.now()<r.turboUntil&&!tb){tb=document.createElement("span");tb.className="tb";tb.textContent="🔥";r.vehEl.appendChild(tb);}
+    if(Date.now()>=r.turboUntil&&tb)tb.remove();
+  }
+  const arr=sortedPlayers();
+  const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
+  arr.push(...gifted0);
+  $("rcount").textContent=arr.length?arr.length+" corredores":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((q,k)=>{
+    const ini=(clean(q.nick)||"?")[0].toUpperCase();
+    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(q.gift?"🎁 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
+  }).join(""):'<div class="empty">Quem vencer a corrida ganha pontos aqui!</div>';
+  try{if(room)localStorage.setItem("rk_corrida_"+room,JSON.stringify(players));}catch(_){}
+}
+/* ---------- relógio da corrida ---------- */
+setInterval(()=>{
+  if(phase==="lobby"){
+    cdLeft--;
+    if(cdLeft<=0){startRace();return;}
+    $("cdnum").textContent=cdLeft;
+    $("cdsub").textContent="LARGADA EM "+cdLeft+"… comente !carro ou !moto";
+    if(cdLeft<=3)$("msg").textContent="🏁 LARGADA EM "+cdLeft+"! COMENTE !carro OU !moto! 🏁";
+  }else if(phase==="race"){
+    raceLeftMs-=1000;
+    $("timer").textContent=fmtTime(raceLeftMs);
+    if(raceLeftMs<=0)finishByTime();
+  }
+},1000);
+setInterval(updateHud,500);
+/* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
+function status(m){
+  const s=$("status");
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente !carro ou !moto!</b>";}
+  else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
+  else{s.textContent="Conectando com a live...";}
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="join"){onJoin(m);return;}
+  if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="chat"){onComment(m);return;}
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{setTimeout(connect,3000);};
+}
+$("back").hidden=!P.get("clean");
+if(!DEMO&&room){connect();}
+else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
+/* ---------- demo: espectadores simulados entram e comentam ---------- */
+let demoN=0;
+function demoChat(){
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const u="dm"+(demoN%DEMO_NAMES.length);
+  const cmd=Math.random();
+  const comment=cmd<0.3?"!moto":cmd<0.55?"!carro":cmd<0.62?"!moto bora!":cmd<0.7?"!carro acelera!":"bora, acelera!";
+  handle({type:"chat",user:u,nick:name,pic:"",comment});
+  if(Math.random()<0.08)handle({type:"gift",user:u,nick:name,pic:""});
+  if(Math.random()<0.08)handle({type:"join",user:"dj"+demoN,nick:R(DEMO_NAMES),pic:""});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados entrando na corrida";
+  for(let i=0;i<5;i++)setTimeout(()=>demoChat(),400+i*500);
+  setInterval(demoChat,900);
+  setInterval(()=>{if(racers.size<MAX_RACERS&&Math.random()<0.6)demoChat();},2500);
+}
+/* ---------- botões ---------- */
+$("sim").onclick=()=>{for(let i=0;i<3;i++)setTimeout(demoChat,i*250);};
+$("simGift").onclick=()=>{
+  const arr=[...racers.values()];
+  if(!arr.length){demoChat();return;}
+  const p=R(arr);onGift({user:p.user,nick:p.nick,pic:p.pic});
+};
+$("simJoin").onclick=()=>{
+  const name=R(DEMO_NAMES);
+  handle({type:"join",user:"dj"+Date.now()%100000,nick:name,pic:""});
+};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";gamePending=null;try{speechSynthesis.cancel();}catch(_){}}}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
+$("rst").onclick=()=>{
+  for(const r of [...racers.values()])removeRacer(r,"reset");
+  likes=0;leaderId="";$("likefill").style.width="0%";$("liketxt").textContent="❤️ 0/"+LIKES_GOAL+" CURTIDAS = TURBO GERAL";
+  raceNum=1;$("racenum").textContent="#1";
+  startCountdown();
+  updateHud();
+};
+startCountdown();
+updateHud();
+/* Gancho de teste local (não afeta o jogo): */
+window.__corridaTest={racers,players,handle,onComment,onGift,onJoin,addRacer,parseVehicle,accelerate,finishRace,startRace,startCountdown,updateHud,fmtTime,CAR_STEP,MOTO_STEP,TURBO_STEP,OIL_BACK,LIKES_GOAL,RACE_MS,get phase(){return phase;},get likes(){return likes;},get raceNum(){return raceNum;}};
+</script>
+</body>
+</html>
+<!--
+REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
+- PISTA: vertical, largada embaixo, chegada quadriculada no topo. Cada
+  corredor tem sua faixa (coluna); carros e motos coloridos sobem a pista.
+- LARGADA EM 10: contagem de 10s no meio da pista; durante ela, quem comenta
+  já entra. Depois vem o "VAI!" e a corrida começa. Tempo da corrida: 03:54.
+- ENTRAR: "!carro" entra de carro, "!moto" entra de moto; comentário comum
+  também entra (carro por padrão). Trocar de veículo no meio da corrida muda
+  o emoji e a cor do veículo.
+- ACELERAR: cada comentário move o veículo pra frente — carro +2,2% da pista,
+  moto +2,8% (um pouco mais rápida). Máx. 12 veículos na pista; se lotar, o
+  último colocado sai para o novo entrar.
+- CHEGADA: quem chega primeiro no topo (100%) vence, ganha +100 pontos, o 2º
+  +60 e o 3º +40 no ranking da live; confete e anúncio, e em 6s começa nova
+  corrida (largada em 10 de novo). Se o tempo 03:54 acabar, vence quem está
+  mais na frente; se ninguém andou, a corrida recomeça sem vencedor.
+- CURTIDAS: cada comentário soma 1 coração na barra (meta 300); presente soma
+  10, novo seguidor soma 2. Ao bater 300, TURBO GERAL: todo mundo avança +8%
+  e a barra zera.
+- PRESENTE: quem deu presente ganha TURBO (+12% na hora, chama 🔥) e ESCUDO
+  por 8s (🛡️, protege do óleo), +10 pontos no ranking, e joga óleo no líder:
+  o líder escorrega (animação) e volta 5%. Se quem deu o presente É o líder,
+  o óleo cai no 2º colocado; com escudo, o óleo não pega. A voz agradece na
+  hora com prioridade MÁXIMA — interrompe qualquer fala, sem fila, sem 30s,
+  mesmo com a corrida rolando.
+- NOVO SEGUIDOR: o evento de entrada do TikTok coloca a pessoa na corrida de
+  carro e mostra o aviso "🆕 NOVO SEGUIDOR ... entrou na corrida!".
+- RANKING: top 5 por pontos acumulados na live (persiste por sala no
+  navegador), com coroa no 1º e 🎁 em quem deu presente. Sem chat na tela.
+- VOZ: começa OFF; o botão embaixo "Voz do narrador: OFF/ON" liga e desliga.
+  Narra largada, vitória e meta de curtidas; presente fura tudo.
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O servidor
+  (server.js) já repassa chat/join/gift sem precisar de mudança — e a rota
+  genérica de .html já serve /corrida e /corrida.html. Para entrar no menu,
+  basta adicionar um card em index.html apontando para /corrida (não feito
+  aqui, a pedido). Nenhum @ fixado no código; o .com do @ não é cortado.
+-->
