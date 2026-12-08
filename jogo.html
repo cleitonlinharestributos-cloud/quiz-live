@@ -218,8 +218,13 @@ function av(p){
 function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
 function drawRank(){
   const arr=sorted();
+  /* Quem deu presente aparece no ranking mesmo com 0 pts (com 🎁),
+     para o destaque ser visível na hora — sem virar "líder" (o líder
+     continua sendo quem tem mais pontos, pois sorted() ordena por pts). */
+  const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
+  arr.push(...gifted0);
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem acertar ganha pontos aqui!</div>';
   try{if(room)localStorage.setItem("rk_"+room,JSON.stringify(players));}catch(_){}
 }
 function award(){
@@ -227,7 +232,7 @@ function award(){
   for(const u in votes){
     if(votes[u]===cq.a){
       const p=players[u]||(players[u]={nick:u,pic:"",pts:0});
-      p.pts+=(10+Math.round(10*(vt[u]||0)/tmax))*mult;n++;
+      p.pts+=(10+Math.round(10*(vt[u]||0)/tmax))*mult;if(p.gift)p.pts+=5; /* quem deu presente: +5 de bônus por acerto */n++;
     }
   }
   drawRank();return n;
@@ -287,7 +292,7 @@ function voicePump(){
   voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
 }
 function voiceSpeakNow(text,kind,cb,silentMs){
-  const a={kind:kind,done:false,fb:0};
+  const a={kind:kind,done:false,fb:0,text:text,cb:cb,silentMs:silentMs};
   const fin=function(){
     if(a.done)return;a.done=true;clearTimeout(a.fb);
     if(voiceActive===a){voiceActive=null;voiceKind=null;}
@@ -313,6 +318,31 @@ function sayGame(text,cb,silentMs){
   if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
   voiceSpeakNow(text,"game",cb,silentMs);
 }
+/* ---------- presente: prioridade MÁXIMA na voz ----------
+   Quem deu presente é agradecido e falado na hora, em qualquer
+   situação, mesmo com o jogo rolando: fura a fila da voz — interrompe
+   o que estiver tocando (jogo ou saudação), sem esperar o jogo parar,
+   sem a regra de 30 segundos, sem fila. A prioridade do jogo continua
+   para o resto: uma fala do jogo que chega enquanto o agradecimento
+   toca vai para a fila e é falada depois dele. A fala do jogo
+   interrompida (se tiver callback, ex.: a intro do Bingo que dispara
+   o sorteio) volta para a fila e é falada depois, para não perder a
+   narração nem travar o jogo; fala sem callback é descartada, como
+   anúncio passageiro. Saudação interrompida é descartada, como
+   sempre. Se outro presente chegar enquanto o agradecimento toca, o
+   mais recente substitui (fala na hora). Para ajustar: basta mudar
+   sayGift — o resto da voz não precisa mexer. */
+function sayGift(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(voiceActive){
+    const a=voiceActive;
+    if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
+    voiceKillActive();
+  }
+  try{greetQ.length=0;greetVoice=null;}catch(_){}
+  voiceSpeakNow(text,"gift",null,0);
+}
+
 function voiceIdlePhase(){return phase==="idle";}
 function sayGreet(text){
   if(!voiceOn||!("speechSynthesis" in window))return;
@@ -438,16 +468,26 @@ function handle(e){
      ficar em 0, o problema é a ligação com o TikTok, não o jogo. */
   if(e.type==="chat"){diagChat++;diagLast=new Date().toLocaleTimeString("pt-BR");updDiag();}
   if(e.type==="chat")feed(info(e),String(e.comment||"").trim(),false);
-  /* Voto (e presente) valem na votação e também durante a leitura:
+  /* Presente vale em QUALQUER fase (não só na votação): quem mandou
+     presente é reconhecido na hora, mesmo entre perguntas. */
+  if(e.type==="gift"){onGift(e);return;}
+  /* Voto vale na votação e também durante a leitura:
      quem vota enquanto a voz narra a pergunta não perde o voto. */
   if(phase!=="vote"&&phase!=="reading")return;
   if(e.type==="chat"){
     const v=parseVote(e.comment);
     if(v){info(e);votes[e.user]="ABCD".indexOf(v);vt[e.user]=t;drawOpts();}
-  }else if(e.type==="gift"){
-    t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS!";
-    if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Mais dez segundos!","Presentão! Valeu! Mais dez segundos!"]));}
   }
+}
+/* Presente no Quiz: +10 segundos (só na votação/leitura), marca 🎁 no
+   ranking e +5 de bônus por acerto de quem deu presente. A voz
+   agradece na hora com sayGift (fura a fila, sem esperar o jogo). */
+function onGift(e){
+  const p=info(e);p.gift=true;
+  if(phase==="vote"||phase==="reading"){t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS!";}
+  else{$("msg").textContent="🎁 "+clean(p.nick)+" mandou presente!";}
+  drawRank();
+  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou mais dez segundos!");
 }
 window.handleTikTokEvent=handle;
 window.parseVote=parseVote;

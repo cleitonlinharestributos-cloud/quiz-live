@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Os Bichos da Fila · Quem conversa mais anda na frente!</title>
+<style>
+:root{--gold:#ffc83d;--pink:#ff2d95;--green:#22c55e;--sky:#38bdf8;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1230}
+body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+/* Céu noturno + gramado, como no vídeo: trilha de terra no meio, árvores rosa */
+.stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(circle at 12% 8%,rgba(255,255,255,.85) 0 2px,transparent 3px),
+ radial-gradient(circle at 85% 5%,rgba(255,255,255,.8) 0 2px,transparent 3px),
+ radial-gradient(circle at 60% 18%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ radial-gradient(circle at 30% 30%,rgba(255,255,255,.5) 0 1.5px,transparent 2.5px),
+ radial-gradient(ellipse at 50% 0%,rgba(56,189,248,.35) 0%,transparent 55%),
+ radial-gradient(ellipse at 15% 60%,rgba(34,197,94,.35) 0%,transparent 55%),
+ radial-gradient(ellipse at 85% 65%,rgba(34,197,94,.3) 0%,transparent 55%),
+ linear-gradient(#0b1030 0%,#12204d 45%,#1c3a2a 75%,#0a2418 100%)}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
+ display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+.game>*{flex:0 0 auto;min-height:0}
+.topbar{background:linear-gradient(90deg,#f59e0b,#ff2d95,#7c3aed);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2.3cqh;letter-spacing:.02em;padding:.7cqh 1cqw;color:#fff;
+ text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(245,158,11,.6);animation:topGlow 1.6s ease-in-out infinite}
+@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(245,158,11,.5)}50%{box-shadow:0 0 30px rgba(255,200,61,.85)}}
+.subbar{text-align:center;font-weight:800;font-size:1.7cqh;color:#ffe9a8;line-height:1.25}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
+.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
+.chip b{font-size:2cqh;color:var(--gold)}
+.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
+.status b{color:var(--green)}
+/* Balão de fala da Grace / do Boris, como no vídeo (balão branco + nome) */
+.speech{background:#fff;color:#111;border-radius:1.6cqh;padding:.7cqh 3cqw;position:relative;min-height:5.4cqh;
+ box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.speech .who{position:absolute;left:3cqw;top:-1.1cqh;background:var(--green);color:#fff;border-radius:99px;
+ padding:1px 10px;font-size:1.4cqh;font-weight:900}
+.speech .who.boris{background:#2563eb}
+.speech .txt{font-weight:800;font-size:1.9cqh;line-height:1.25;padding-top:.6cqh}
+.speech .txt small{display:block;font-weight:700;color:#555;font-size:1.5cqh}
+/* A TRILHA: caminho de terra subindo, com a fila andando nele */
+.path{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.7);border-radius:1.8cqh;
+ background:
+  radial-gradient(circle at 12% 18%,rgba(255,150,200,.55) 0 14px,transparent 22px),
+  radial-gradient(circle at 88% 30%,rgba(255,150,200,.5) 0 12px,transparent 20px),
+  radial-gradient(circle at 8% 62%,rgba(255,150,200,.45) 0 12px,transparent 20px),
+  radial-gradient(circle at 90% 72%,rgba(255,150,200,.5) 0 14px,transparent 22px),
+  radial-gradient(circle at 50% 8%,rgba(255,255,255,.25) 0 18px,transparent 30px),
+  linear-gradient(#3d7a3a,#2c5c2a 60%,#224a20);
+ box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 0 24px rgba(245,158,11,.3)}
+.path::before{content:"";position:absolute;left:50%;top:-40px;bottom:-40px;width:34%;transform:translateX(-50%);
+ background:linear-gradient(#b07a45,#8a5a2e);
+ border-left:3px dashed rgba(255,255,255,.35);border-right:3px dashed rgba(255,255,255,.35);
+ animation:groundScroll 1.8s linear infinite}
+@keyframes groundScroll{from{background-position:0 0}to{background-position:0 46px}}
+.path::after{content:"🌸 🌳 🌸 🌳 🌸";position:absolute;left:0;right:0;top:4px;text-align:center;font-size:2cqh;opacity:.85;letter-spacing:6px}
+.path .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.9;font-size:2cqh;font-weight:700;padding:2cqh}
+/* Avisos de entrada: "Mona Lisa entrou na fila" */
+#toasts{position:absolute;left:6px;top:22px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+ padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
+.toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
+.toast .tav img{width:100%;height:100%;object-fit:cover}
+.toast b{color:#22d3ee}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
+/* O BICHO ANDANDO: emoji do bicho + perninhas que se mexem + foto/nome em cima.
+   Eles NÃO ficam parados nem só deslizando: o corpo balança pra cima e pra
+   baixo, balança de um lado pro outro e as duas perninhas alternam o passo,
+   como uma caminhada de verdade. Cada bicho tem um ritmo próprio. */
+.walker{position:absolute;left:50%;top:0;z-index:3;text-align:center;transform:translate(-50%,0);will-change:transform;pointer-events:none}
+.walker .wbody{animation:bob .55s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-5px) rotate(2.5deg)}}
+.walker .wtag{display:flex;align-items:center;justify-content:center;gap:4px;margin-bottom:1px}
+.walker .wpos{font-weight:900;font-size:1.6cqh;color:var(--gold);text-shadow:0 2px 4px #000}
+.walker .wava{width:4.6cqh;height:4.6cqh;border-radius:50%;background:#33409e;border:2px solid #fff;display:grid;place-items:center;
+ font-weight:900;font-size:1.8cqh;color:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.walker .wava img{width:100%;height:100%;object-fit:cover}
+.walker .wanimal{font-size:5.2cqh;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.55))}
+.walker .wlegs{display:flex;justify-content:center;gap:6px;margin-top:-4px}
+.walker .leg{width:7px;height:14px;border-radius:4px;background:#2b2118;animation:step .55s ease-in-out infinite alternate}
+.walker .leg.l{animation-name:stepL}
+.walker .leg.r{animation-name:stepR}
+@keyframes stepL{from{transform:rotate(24deg) translateY(0)}to{transform:rotate(-24deg) translateY(-3px)}}
+@keyframes stepR{from{transform:rotate(-24deg) translateY(-3px)}to{transform:rotate(24deg) translateY(0)}}
+.walker .wname{display:inline-block;background:rgba(0,0,0,.75);border-radius:99px;padding:1px 8px;font-size:1.5cqh;font-weight:800;white-space:nowrap;max-width:26cqw;overflow:hidden;text-overflow:ellipsis}
+.walker .wmsgs{font-size:1.4cqh;font-weight:900;color:#a7f3d0;text-shadow:0 1px 3px #000}
+.walker .crown{font-size:2.6cqh;filter:drop-shadow(0 0 6px rgba(255,200,61,.9));animation:crownBob 1s ease-in-out infinite}
+@keyframes crownBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.walker.pass{animation:passPop .5s ease}
+@keyframes passPop{0%{transform:translate(-50%,0) scale(1)}40%{transform:translate(-50%,-8px) scale(1.15)}100%{transform:translate(-50%,0) scale(1)}}
+.heart{position:absolute;z-index:5;font-size:2.6cqh;pointer-events:none;animation:heartUp 1.6s ease-out forwards}
+@keyframes heartUp{0%{opacity:1;transform:translate(-50%,0) scale(.7)}100%{opacity:0;transform:translate(-50%,-70px) scale(1.3)}}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
+.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(245,158,11,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
+.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.rank h3 span{opacity:.7;color:#fff}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row:first-of-type{border-top:0}
+.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
+.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+.tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="stage"></div>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game">
+ <div class="topbar">🚶 OS BICHOS DA FILA 🚶</div>
+ <div class="subbar">👑 Vá pra frente da fila!<br>Quem comenta entra na fila atrás deles, e quem conversa mais anda na frente.</div>
+ <div class="hud">
+  <div class="chip"><small>NA FILA</small><b id="num">0</b></div>
+  <div class="chip"><small>❤️ CURTIDAS</small><b id="lnum">0</b></div>
+  <div class="chip"><small>👑 NA FRENTE</small><b id="leader">—</b></div>
+ </div>
+ <div class="status" id="status">Fila pronta — comente para entrar na caminhada!</div>
+ <div class="speech" id="speech"><span class="who" id="who">Grace</span><div class="txt" id="speechTxt">Oi, gente! Eu sou a Grace, e esse é o Boris! Escrevam no chat que a gente lê e responde ao vivo!</div></div>
+ <div class="path" id="path">
+  <div id="toasts"></div>
+  <div class="empty" id="pathEmpty">💬 Comente na live e entre na fila!<br>Sua foto aparece aqui, em cima do seu bichinho.<br>Converse mais e vá pra frente da fila!</div>
+ </div>
+ <div class="msg" id="msg">🌳 OS BICHOS DA FILA — QUEM COMENTA, CAMINHA! 🐾</div>
+ <div class="cmds"><span>💬 comentar = +1 conversa e anda 1 lugar</span><span>❤️ curtida = coração na trilha</span><span>🎁 presente = anda 3 lugares</span></div>
+ <div class="rank"><h3>🏆 QUEM MAIS CONVERSA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na fila e conversar mais ganha pontos aqui!</div></div></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simLike">❤️ Simular curtida</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: desligada</button><button id="rst">Reiniciar</button></div>
+</div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- OS BICHOS (na ordem do vídeo) ---------- */
+const ANIMALS=[
+ {e:"🦒",n:"girafa"},{e:"🐴",n:"cavalo"},{e:"🐼",n:"panda"},{e:"🐶",n:"cachorro"},
+ {e:"🐱",n:"gato"},{e:"🦊",n:"raposa"},{e:"🐻",n:"urso"},{e:"🐷",n:"porco"},
+ {e:"🐮",n:"vaca"},{e:"🐑",n:"ovelha"},{e:"🐘",n:"elefante"},{e:"🦁",n:"leão"},
+ {e:"🦫",n:"capivara"},{e:"🐆",n:"onça"},{e:"🐰",n:"coelho"},{e:"🐸",n:"sapo"},
+ {e:"🐧",n:"pinguim"},{e:"🐥",n:"pintinho"}];
+const MAX_WALKERS=18;   // um bicho por pessoa; se lotar, sai quem menos conversou
+const LIKE_MILESTONE=50; // a cada 50 curtidas a Grace/Boris fala o total
+const DEMO_NAMES=["Mona Lisa","Will","Kaio Costa","Brazilslo","neymar2014","Bibi","Kawanna","Soares","Lavinspotter","Boquenilce"];
+const DEMO_COMMENTS=["oi gente!","que fila linda!","quero ir pra frente!","amei a girafa!","bora caminhar!","oi Grace!","oi Boris!","que bichinho é o meu?","vamos, pessoal!","curti a live!","qual é o bicho da frente?","adorei!"];
+let voiceOn=P.get("voice")==="1",likes=0,lastLikeSay=0,lastQ=0,speaker="Grace";
+let queue=[];            // ordem da fila: [0] = na frente (topo), último = atrás (embaixo)
+let pendingWelcome=[];   // nomes que entraram e ainda não foram saudados
+let entryCount=0;
+const walkers=new Map(); // user -> {user,nick,pic,msgs,animal,el,bodyEl,...}
+/* ---------- voz: Grace e Boris falam com a galera ---------- */
+/* A narração do jogo (boas-vindas, curtidas e respostas) tem prioridade
+   total: só uma fala por vez, sem fila. Se a voz estiver falando, a
+   próxima fala é descartada (boas-vindas ficam no lote e tentam de novo
+   no próximo ciclo; perguntas sem resposta viram só balão na tela). */
+let speaking=false;
+function pickVoice(){
+  try{
+    const vs=speechSynthesis.getVoices().filter(x=>/pt[-_]BR/i.test(x.lang||""));
+    return vs.find(x=>/google/i.test(x.name))||vs.find(x=>/maria|francisca|luciana|helena/i.test(x.name))||vs[0]||null;
+  }catch(_){return null;}
+}
+function speak(text,who,force){
+  if(!voiceOn||!text)return false;
+  if(speaking){
+    if(!force)return false;   // sem fila: não interrompe nem enfileira
+    try{speechSynthesis.cancel();}catch(_){}speaking=false; /* presente fura a fila: interrompe tudo */
+  }
+  try{
+    speaking=true;
+    const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";
+    const v=pickVoice();if(v)u.voice=v;
+    if(who==="Boris"){u.rate=0.95;u.pitch=0.7;}else{u.rate=1.05;u.pitch=1.25;}
+    u.onend=u.onerror=()=>{speaking=false;};
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+    return true;
+  }catch(_){speaking=false;return false;}
+}
+function say(text,who,force){
+  who=who||(speaker==="Grace"?"Boris":"Grace");speaker=who;  // Grace e Boris se revezam
+  const w=$("who");w.textContent=who;w.classList.toggle("boris",who==="Boris");
+  $("speechTxt").textContent=text;
+  speak(text,who,force);
+}
+/* Presente: prioridade MÁXIMA na voz — quem deu presente é agradecido
+   e falado na hora, em qualquer situação, mesmo com o jogo rolando,
+   sem esperar, sem 30s, sem fila. Para ajustar: basta mudar sayGift. */
+function sayGift(text){say(text,"Grace",true);}
+/* ---------- a fila: entrar atrás, conversar e andar pra frente ---------- */
+function pathW(){return $("path").clientWidth||320;}
+function pathH(){return $("path").clientHeight||420;}
+function layout(){
+  const n=queue.length,H=pathH(),W=pathW();
+  queue.forEach((w,i)=>{
+    if(!w.el)return;
+    // Frente da fila no topo (menor, mais longe), atrás embaixo (maior, mais perto).
+    const t=n<=1?0.5:i/(n-1);
+    const y=8+t*(H-110);
+    const x=W/2+Math.sin(i*1.7)*W*0.06;   // a trilha balança um pouco, como no vídeo
+    const scale=0.55+t*0.5;
+    w.el.style.left=x+"px";w.el.style.top=y+"px";
+    w.el.style.transform="translate(-50%,0) scale("+scale.toFixed(2)+")";
+    const pos=w.el.querySelector(".wpos");if(pos)pos.textContent=(i+1)+"º";
+    const crown=w.el.querySelector(".crown");
+    if(i===0){if(!crown){const c=document.createElement("span");c.className="crown";c.textContent="👑";w.el.querySelector(".wtag").prepend(c);}}
+    else if(crown)crown.remove();
+  });
+  updateHud();
+}
+function addWalker(e){
+  let w=walkers.get(e.user);
+  if(w&&w.el)return w;
+  if(queue.length>=MAX_WALKERS){
+    // Fila cheia: sai quem menos conversou (que não seja quem tá na frente).
+    const weak=[...queue].reverse().find(x=>x!==queue[0]);
+    if(weak&&weak!==w)removeWalker(weak);
+    if(queue.length>=MAX_WALKERS)return null;
+  }
+  const animal=ANIMALS[entryCount%ANIMALS.length];entryCount++;
+  w=w||{user:e.user,nick:e.nick||e.user,pic:"",msgs:0};
+  w.nick=e.nick||w.nick;w.pic=e.pic||w.pic;w.msgs=w.msgs||0;w.animal=animal;
+  const el=document.createElement("div");el.className="walker";
+  const ini=(clean(w.nick)||"?")[0].toUpperCase();
+  const delay=(-(queue.length*0.07)).toFixed(2)+"s";   // cada bicho com seu ritmo
+  el.innerHTML='<div class="wbody" style="animation-delay:'+delay+'">'
+    +'<div class="wtag"><span class="wpos"></span><span class="wava">'
+    +(w.pic?'<img src="'+esc(w.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)
+    +'</span></div>'
+    +'<div class="wanimal">'+animal.e+'</div>'
+    +'<div class="wlegs"><span class="leg l" style="animation-delay:'+delay+'"></span><span class="leg r" style="animation-delay:'+delay+'"></span></div>'
+    +'<div class="wname">'+esc(w.nick)+'</div>'
+    +'<div class="wmsgs">💬 0 conversas · '+esc(animal.n)+'</div></div>';
+  $("path").appendChild(el);
+  w.el=el;
+  walkers.set(w.user,w);
+  queue.push(w);   // entra no FIM da fila (atrás de todo mundo)
+  const empty=$("pathEmpty");if(empty)empty.remove();
+  toastEnter(w);
+  pendingWelcome.push(clean(w.nick)||"alguém");
+  layout();
+  return w;
+}
+function removeWalker(w){
+  if(!w)return;
+  if(w.el)w.el.remove();
+  walkers.delete(w.user);
+  queue=queue.filter(x=>x!==w);
+  layout();
+}
+function toastEnter(w){
+  const box=$("toasts");
+  const d=document.createElement("div");d.className="toast";
+  const ini=(clean(w.nick)||"?")[0].toUpperCase();
+  d.innerHTML='<span class="tav">'+(w.pic?'<img src="'+esc(w.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':ini)+'</span><span><b>'+esc(w.nick)+'</b> entrou na fila</span>';
+  box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),4100);
+}
+/* Boas-vindas em lote, como no vídeo: "Oi, Mona Lisa, Will e Kaio Costa,
+   e mais duas pessoas! Bem-vindos à nossa caminhada!" */
+setInterval(()=>{
+  if(!pendingWelcome.length)return;
+  const names=pendingWelcome.splice(0,3);
+  const rest=pendingWelcome.length;pendingWelcome=[];
+  let txt="Oi, "+names.join(", ");
+  if(rest>0)txt+=", e mais "+rest+(rest===1?" pessoa":" pessoas");
+  txt+="! Bem-vindos à nossa caminhada!";
+  say(txt,"Grace");
+},4000);
+/* ---------- curtidas / corações ---------- */
+/* O servidor hoje repassa chat/join/gift (server.js). Curtida de verdade
+   (toque duplo no coração do TikTok) ainda não chega como evento — quando
+   o servidor passar a mandar {type:"like"}, este jogo já conta. Enquanto
+   isso, ❤️ no chat também soma 1 curtida. */
+function onLike(n){
+  likes+=n||1;
+  $("lnum").textContent=likes;
+  const x=pathW()*(0.3+Math.random()*0.4),y=pathH()*(0.4+Math.random()*0.4);
+  const h=document.createElement("div");h.className="heart";h.textContent="❤️";
+  h.style.left=x+"px";h.style.top=y+"px";$("path").appendChild(h);setTimeout(()=>h.remove(),1700);
+  if(likes>=lastLikeSay+LIKE_MILESTONE){
+    lastLikeSay=Math.floor(likes/LIKE_MILESTONE)*LIKE_MILESTONE;
+    say("Já são "+likes+" corações de curtida! Obrigado pelo carinho, gente!","Grace");
+  }
+  updateHud();
+}
+/* ---------- conversar anda pra frente ---------- */
+function advance(w,steps){
+  const i=queue.indexOf(w);
+  if(i<=0)return;
+  const to=Math.max(0,i-(steps||1));
+  queue.splice(i,1);queue.splice(to,0,w);
+  if(w.el){w.el.classList.remove("pass");void w.el.offsetWidth;w.el.classList.add("pass");}
+  layout();
+}
+function onComment(e){
+  const existed=walkers.has(e.user);   // o comentário que FAZ entrar não anda: entra atrás
+  const w=addWalker(e);
+  if(!w)return;
+  w.msgs++;
+  const txt=String(e.comment||"");
+  if(/❤️|💖|💕|💗|💓/.test(txt))onLike(1);   // coração no chat conta como curtida
+  if(existed)advance(w,1);   // cada conversa DEPOIS de entrar: +1 e anda 1 lugar pra frente
+  const mEl=w.el&&w.el.querySelector(".wmsgs");
+  if(mEl)mEl.textContent="💬 "+w.msgs+(w.msgs===1?" conversa":" conversas")+" · "+esc(w.animal.n);
+  // Pergunta no chat: Grace/Boris respondem ao vivo (resposta curta,
+  // de modelo pronto — não é IA gerando texto; no máximo 1 a cada 10s,
+  // e só se a voz não estiver falando, para não atrapalhar a caminhada).
+  if(txt.includes("?")&&Date.now()-lastQ>10000){
+    lastQ=Date.now();
+    const nick=clean(w.nick)||"amigo";
+    say(R(["Oi, "+nick+"! Que bom te ver na caminhada!",
+      "Boa pergunta, "+nick+"! Continua conversando que você vai pra frente da fila!",
+      "Oi, "+nick+"! A gente leu seu recado ao vivo, viu? Obrigada por conversar com a gente!"]),"Boris");
+  }
+  $("msg").textContent="🐾 "+clean(w.nick)+" conversou e andou na fila! ("+w.msgs+" conversas)";
+  updateHud();
+}
+function onGift(e){
+  const existed=walkers.has(e.user);
+  const w=addWalker(e);
+  if(!w)return;
+  w.gifted=true;   // quem deu presente: destaque 🎁 no ranking
+  if(existed)advance(w,3);   // presente: anda 3 lugares na fila
+  $("msg").textContent="🎁 "+clean(w.nick)+" mandou presente e andou 3 lugares na fila!";
+  sayGift("Obrigada pelo presente, "+clean(w.nick)+"! Você andou 3 lugares na fila!");
+  updateHud();
+}
+/* ---------- ranking: quem mais conversa ---------- */
+function updateHud(){
+  $("num").textContent=queue.length;
+  $("lnum").textContent=likes;
+  const top=queue[0];
+  $("leader").textContent=top?clean(top.nick).slice(0,12):"—";
+  const arr=[...walkers.values()].sort((a,b)=>b.msgs-a.msgs);
+  $("rcount").textContent=arr.length?arr.length+" na fila":"";
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((q,k)=>{
+    const ini=(clean(q.nick)||"?")[0].toUpperCase();
+    return '<div class="row"><span class="pos">'+(k+1)+"º"+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(q.gifted?"🎁 ":"")+esc(q.nick)+" · "+q.animal.e+'</span><span class="pt">'+q.msgs+" 💬"+'</span></div>';
+  }).join(""):'<div class="empty">Quem entrar na fila e conversar mais ganha pontos aqui!</div>';
+}
+/* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
+function status(m){
+  const s=$("status");
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente para entrar na fila!</b>";}
+  else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
+  else{s.textContent="Conectando com a live...";}
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="join"){addWalker(m);return;}
+  if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="like"){onLike(m.count||1);return;}
+  if(m.type==="chat"){onComment(m);return;}
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{setTimeout(connect,3000);};
+}
+$("back").hidden=!P.get("clean");
+if(!DEMO&&room){connect();}
+else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
+/* ---------- demo: espectadores simulados entram e conversam ---------- */
+let demoN=0;
+function demoChat(){
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const user="dm"+(demoN%DEMO_NAMES.length);
+  handle({type:"chat",user,nick:name,pic:"",comment:R(DEMO_COMMENTS)});
+  if(Math.random()<0.35)onLike(1+Math.floor(Math.random()*3));
+  if(Math.random()<0.08)handle({type:"gift",user,nick:name,pic:""});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados entrando na fila e conversando";
+  for(let i=0;i<6;i++)setTimeout(()=>demoChat(),400+i*600);
+  setInterval(demoChat,1600);
+  setInterval(()=>{if(queue.length<MAX_WALKERS&&Math.random()<0.6)demoChat();},3200);
+  setInterval(()=>onLike(1+Math.floor(Math.random()*4)),2200);
+}
+/* ---------- botões ---------- */
+$("sim").onclick=()=>{for(let i=0;i<3;i++)setTimeout(demoChat,i*250);};
+$("simLike").onclick=()=>onLike(5);
+$("simGift").onclick=()=>{
+  const arr=[...walkers.values()];
+  if(!arr.length){demoChat();return;}
+  const w=R(arr);onGift({user:w.user,nick:w.nick,pic:w.pic});
+};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;try{speechSynthesis.cancel();}catch(_){}}}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
+$("rst").onclick=()=>{
+  for(const w of [...walkers.values()])removeWalker(w);
+  queue=[];walkers.clear();likes=0;lastLikeSay=0;pendingWelcome=[];entryCount=0;
+  $("lnum").textContent="0";
+  $("msg").textContent="🌳 OS BICHOS DA FILA — QUEM COMENTA, CAMINHA! 🐾";
+  updateHud();
+};
+window.addEventListener("resize",layout);
+/* Gancho de teste local (não afeta o jogo): */
+window.__filaTest={walkers,queue:()=>queue,handle,onComment,onLike,onGift,addWalker,layout,ANIMALS,MAX_WALKERS};
+</script>
+</body>
+</html>
+<!--
+REGRAS DE OS BICHOS DA FILA (implementadas neste arquivo):
+- A FILA: bichos 3D do vídeo (girafa, cavalo, panda, cachorro, gato, raposa,
+  urso, porco, vaca, ovelha, elefante, leão, capivara, onça, coelho, sapo,
+  pinguim e pintinho) viraram emoji 2D andando numa trilha — NÃO dá para
+  copiar o 3D do nestfeed.app com HTML, só aproximar em 2D, como nas baratas.
+- ANDANDO DE VERDADE: os bichos não ficam parados nem só deslizando — o
+  corpo balança pra cima e pra baixo e de um lado pro outro, as duas
+  perninhas alternam o passo, e o chão da trilha rola, simulando a
+  caminhada. Cada bicho tem seu próprio ritmo (animation-delay por posição).
+  A frente da fila fica no topo (menor, mais longe) e o fim embaixo (maior,
+  mais perto); a trilha balança levemente, como no vídeo.
+- ENTRAR: qualquer comentário na live entra no FIM da fila, com a foto de
+  perfil do TikTok num círculo em cima do bicho, o nome embaixo e o bicho
+  da vez (girafa, cavalo, panda... em ordem, um por pessoa). Máx. 18 na
+  fila; se lotar, sai quem menos conversou (nunca quem tá na frente).
+- ANDAR PRA FRENTE: cada comentário DEPOIS de entrar = +1 conversa e o
+  bicho anda 1 lugar pra frente, passando quem tá na frente (com um
+  pulinho). O comentário que faz a pessoa entrar não anda — ela entra
+  atrás, como no vídeo. Quem conversa mais chega na frente e ganha a
+  coroa 👑.
+- BOAS-VINDAS: quem entra é saudado em lote a cada 4s, como no vídeo:
+  "Oi, Mona Lisa, Will e Kaio Costa, e mais duas pessoas! Bem-vindos à
+  nossa caminhada!" — Grace e Boris se revezam na voz.
+- CURTIDAS: contador de corações ❤️ na tela. A cada 50 curtidas a voz
+  fala o total: "Já são 322 corações de curtida! Obrigado pelo carinho,
+  gente!" (como no vídeo). Coraçãozinho flutua na trilha a cada curtida.
+- FALAR COM A GALERA: "Fala com a gente! Escreva no chat: a Grace e o
+  Boris leem e respondem ao vivo." Pergunta no chat ("?") ganha resposta
+  curta em voz e no balão, no máximo 1 a cada 10s. As respostas são de
+  modelo pronto — NÃO é IA gerando texto (o jogo é só HTML; responder de
+  verdade com IA precisaria de um servidor com IA, como já explicado).
+- PRESENTE: anda 3 lugares na fila + agradecimento em voz.
+- RANKING: top 5 por conversas (💬), com o bicho de cada um. 1º, 2º, 3º
+  com a posição, como no vídeo (Brazilslo, neymar2014, Bibi...).
+- VOZ: narrador começa OFF; botão embaixo "Voz do narrador: OFF/ON" liga
+  e desliga. A narração tem prioridade total: só uma fala por vez, sem
+  fila — se a voz estiver falando, a próxima é descartada.
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O
+  servidor (server.js) já repassa chat/join/gift sem precisar de mudança —
+  e a rota genérica de .html já serve /fila.html. FALTA (não feito aqui,
+  a pedido): 1) em server.js, no mapa pages, adicionar "/fila":
+  "fila.html" (hoje só /fila.html funciona); 2) em index.html, um card
+  "Os Bichos da Fila" no menu apontando para /fila; 3) para contar as
+  curtidas DE VERDADE (toque duplo no coração), o servidor precisaria
+  ouvir WebcastEvent.LIKE e mandar {type:"like",count:N} — este jogo já
+  entende esse evento, só o servidor ainda não manda.
+-->

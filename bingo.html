@@ -176,7 +176,7 @@ function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b
 function drawRank(){
   const arr=sorted();
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem gritar BINGO ganha pontos aqui!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem gritar BINGO ganha pontos aqui!</div>';
   try{if(room)localStorage.setItem("rkb_"+room,JSON.stringify(players));}catch(_){}
 }
 function leader(){
@@ -356,7 +356,7 @@ function voicePump(){
   voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
 }
 function voiceSpeakNow(text,kind,cb,silentMs){
-  const a={kind:kind,done:false,fb:0};
+  const a={kind:kind,done:false,fb:0,text:text,cb:cb,silentMs:silentMs};
   const fin=function(){
     if(a.done)return;a.done=true;clearTimeout(a.fb);
     if(voiceActive===a){voiceActive=null;voiceKind=null;}
@@ -382,6 +382,31 @@ function sayGame(text,cb,silentMs){
   if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
   voiceSpeakNow(text,"game",cb,silentMs);
 }
+/* ---------- presente: prioridade MÁXIMA na voz ----------
+   Quem deu presente é agradecido e falado na hora, em qualquer
+   situação, mesmo com o jogo rolando: fura a fila da voz — interrompe
+   o que estiver tocando (jogo ou saudação), sem esperar o jogo parar,
+   sem a regra de 30 segundos, sem fila. A prioridade do jogo continua
+   para o resto: uma fala do jogo que chega enquanto o agradecimento
+   toca vai para a fila e é falada depois dele. A fala do jogo
+   interrompida (se tiver callback, ex.: a intro do Bingo que dispara
+   o sorteio) volta para a fila e é falada depois, para não perder a
+   narração nem travar o jogo; fala sem callback é descartada, como
+   anúncio passageiro. Saudação interrompida é descartada, como
+   sempre. Se outro presente chegar enquanto o agradecimento toca, o
+   mais recente substitui (fala na hora). Para ajustar: basta mudar
+   sayGift — o resto da voz não precisa mexer. */
+function sayGift(text){
+  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(voiceActive){
+    const a=voiceActive;
+    if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
+    voiceKillActive();
+  }
+  try{greetQ.length=0;greetVoice=null;}catch(_){}
+  voiceSpeakNow(text,"gift",null,0);
+}
+
 function voiceIdlePhase(){return phase==="idle";}
 function sayGreet(text){
   if(!voiceOn||!("speechSynthesis" in window))return;
@@ -490,16 +515,18 @@ function isBingo(text){
   const n=" "+norm(text)+" ";
   return n.includes(" bingo ");
 }
+/* Presente no Bingo: bola extra (só na partida/leitura) + 5 pontos
+   na hora + marca 🎁 no ranking. A voz agradece na hora com sayGift
+   (fura a fila, sem esperar o jogo). */
+function onGift(e){
+  const p=info(e);p.gift=true;p.pts+=5;drawRank();
+  if(phase==="play"||phase==="reading"){$("msg").textContent="🎁 BOLA EXTRA!";drawNext();}
+  else{$("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +5 pontos!";}
+  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Bola extra na hora!");
+}
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
-  if(e.type==="gift"){
-    if(phase==="play"||phase==="reading"){
-      $("msg").textContent="🎁 BOLA EXTRA!";
-      drawNext();
-      if(Date.now()-lastGift>10000){lastGift=Date.now();sayGame(R(["Obrigado pelo presente! Bola extra na hora!","Presentão! Valeu! Bola extra!"]));}
-    }
-    return;
-  }
+  if(e.type==="gift"){onGift(e);return;} /* presente vale em qualquer fase: reconhecido na hora */
   if(e.type!=="chat")return;
   if(String(e.comment||"").trim())feed(info(e),String(e.comment||"").trim(),false);
   /* BINGO vale desde o início da partida, inclusive na leitura. */

@@ -75,6 +75,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .fav.leader{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.5),0 0 24px rgba(255,200,61,.95)}
 .fav.shield{box-shadow:0 0 0 3px rgba(34,211,238,.9),0 0 20px rgba(34,211,238,.9)}
 .fav .fsh{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4cqh;background:rgba(34,211,238,.35)}
+.fav .fgf{position:absolute;right:-6px;top:-6px;font-size:1.9cqh;z-index:2;filter:drop-shadow(0 0 4px rgba(255,200,61,.9))}
 .fname{display:inline-block;background:rgba(0,0,0,.75);border-radius:99px;padding:1px 8px;font-size:1.5cqh;font-weight:800;white-space:nowrap;max-width:22cqw;overflow:hidden;text-overflow:ellipsis}
 .fighter.ko{animation:koOut .5s ease-in forwards}
 @keyframes koOut{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(20deg)}}
@@ -157,14 +158,17 @@ function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts);}
 /* Voz: o jogo tem prioridade total. speak(t,"game") é fúria, nocaute e
    troca de líder; speak(t,"greet") é a saudação de quem entra, que só
    fala quando nenhuma fala do jogo está tocando, e é cortada se o jogo
-   falar. Sem fila: se a voz do jogo está falando, a saudação é pulada. */
+   falar. Sem fila: se a voz do jogo está falando, a saudação é pulada.
+   speak(t,"gift") é o agradecimento a quem deu presente: prioridade
+   MÁXIMA — interrompe qualquer fala na hora, sem esperar, sem 30s. */
 let speaking=false,speakingKind="";
 function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
   try{
     if(speaking){
-      if(kind==="game"&&speakingKind==="greet"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
+      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";} /* presente fura a fila: interrompe tudo */
+      else if(kind==="game"&&speakingKind==="greet"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
       else return;
     }
     speaking=true;speakingKind=kind;
@@ -302,10 +306,12 @@ function onGift(e){
   const p=addFighter(e);
   if(!p)return;
   p.pts+=50;
+  p.gifted=true;   // quem deu presente: destaque 🎁 na bolinha e no ranking
   floater(p.x,p.y-(p.r||30)-6,"+50 🎁","gain");
   const t=nearest(p);
   if(t)dealDamage(p,t,0,{crit:true,bonus:8});   // presente = soco CRIT de 20 no mais próximo
   $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente e deu um soco CRIT!";
+  speak("Obrigado pelo presente, "+clean(p.nick)+"! Mais cinquenta pontos e um soco crítico!","gift");
   updateHud();
 }
 /* ---------- ranking / HUD / líder (coroa) ---------- */
@@ -342,12 +348,14 @@ function updateHud(){
     let sh=p.favEl.querySelector(".fsh");
     if(Date.now()<p.shieldUntil&&!sh){sh=document.createElement("span");sh.className="fsh";sh.textContent="🛡️";p.favEl.appendChild(sh);}
     if(Date.now()>=p.shieldUntil&&sh)sh.remove();
+    let gf=p.favEl.querySelector(".fgf");
+    if(p.gifted&&!gf){gf=document.createElement("span");gf.className="fgf";gf.textContent="🎁";p.favEl.appendChild(gf);}
   }
   const arr=sorted();
   $("rcount").textContent=arr.length?arr.length+" lutadores":"";
   $("rank").innerHTML=arr.length?arr.slice(0,5).map((q,k)=>{
     const ini=(clean(q.nick)||"?")[0].toUpperCase();
-    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
+    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(q.gifted?"🎁 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
   }).join(""):'<div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div>';
 }
 /* ---------- física: bolinhas se movem, esbarram e tiram pontos ---------- */
