@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160" role="img" aria-label="LIVE INTERATIVA TTK">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b0f4a"/>
+      <stop offset="1" stop-color="#0b0d14"/>
+    </linearGradient>
+    <linearGradient id="icon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset=".55" stop-color="#4c1d95"/>
+      <stop offset="1" stop-color="#1b0f4a"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc83d"/>
+      <stop offset="1" stop-color="#ff8a1f"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="636" height="156" rx="28" fill="url(#bg)" stroke="#ffc83d" stroke-width="3"/>
+  <rect x="22" y="22" width="116" height="116" rx="28" fill="url(#icon)" stroke="#ffc83d" stroke-width="3"/>
+  <path d="M62 50 L104 80 L62 110 Z" fill="url(#gold)"/>
+  <circle cx="122" cy="38" r="11" fill="#ff3b30" stroke="#fff" stroke-width="3"/>
+  <text x="156" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="46" font-weight="900" fill="#ffffff" letter-spacing="1">LIVE INTERATIVA</text>
+  <text x="156" y="124" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="900" fill="#ffc83d" letter-spacing="6">TTK</text>
+  <text x="256" y="124" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700" fill="#9aa1b8" letter-spacing="3">• JOGOS AO VIVO</text>
+</svg>

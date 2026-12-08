@@ -298,6 +298,9 @@ const server = http.createServer((req, res) => {
   if (pages[p]) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, pages[p])).pipe(res);
+  } else if (p === "/logo.svg") {
+    res.writeHead(200, { "Content-Type": "image/svg+xml; charset=utf-8" });
+    fs.createReadStream(path.join(__dirname, "logo.svg")).pipe(res);
   } else if (p === "/health") {
     res.writeHead(200).end("ok");
   } else if (p === "/diag") {
