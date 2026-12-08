@@ -20,7 +20,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .stage::before{content:"🔎 ✏️ 🎁 🏆 ⭐";position:absolute;left:0;right:0;bottom:2%;text-align:center;font-size:20px;letter-spacing:22px;opacity:.18}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
- display:flex;flex-direction:column;gap:.7vh;padding:8px 10px 40px;overflow:hidden;
+ display:flex;flex-direction:column;gap:.55cqh;padding:8px 10px 40px;overflow:hidden;
  background:linear-gradient(180deg,rgba(59,17,102,.55),rgba(12,20,80,.35) 45%,rgba(10,4,24,.55));
  border:3px solid var(--gold);border-radius:22px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 34px rgba(255,200,61,.35),inset 0 0 42px rgba(124,58,237,.35)}
 .game>*{flex:0 0 auto;min-height:0}
@@ -39,21 +39,22 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .status{text-align:center;font-weight:700;font-size:1.6cqh;color:#e9d5ff;min-height:2cqh}
 .status b{color:var(--ok)}
 /* Grade 12x12 com FUNDO CLARO: preenche o espaço livre, células esticam */
-.gridwrap{flex:1 1 0!important;min-height:0;display:flex}
-.grid{flex:1;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(12,1fr);gap:3px;
+.gridwrap{flex:1 1 0!important;min-height:0;display:flex;overflow:hidden}
+.grid{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(12,minmax(0,1fr));gap:3px;
  background:linear-gradient(180deg,#fff8d6,#ffe9a8);border:3px solid var(--gold);border-radius:16px;padding:6px;
  box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 24px rgba(255,200,61,.35),inset 0 0 18px rgba(255,157,0,.25)}
 .cell{display:grid;place-items:center;background:#fffdf4;border:1px solid rgba(124,58,237,.22);border-radius:6px;
- font-weight:900;font-size:2.6cqh;line-height:1;color:#241043;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+ font-weight:900;font-size:clamp(11px,2.1cqh,30px);line-height:1;color:#241043;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.18);
+ min-height:0;min-width:0;overflow:hidden}
 .cell.hit{background:linear-gradient(#2fe07a,#13903f);color:#fff;border-color:#0d7a34;box-shadow:0 0 10px rgba(34,197,94,.9);animation:hitPop .4s ease}
 @keyframes hitPop{0%{transform:scale(.7)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 /* Lista de palavras: 2 colunas, traços enquanto não achada — quadro escuro com borda dourada */
-.words{display:grid;grid-template-columns:1fr 1fr;gap:.4cqh .8cqw;background:#170a33;border:2px solid var(--gold);border-radius:14px;padding:.7cqh 2.4cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.w{display:flex;align-items:center;gap:.6cqw;font-weight:800;font-size:1.9cqh;letter-spacing:.12em;white-space:nowrap;overflow:hidden;color:#fff}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:.35cqh .8cqw;background:#170a33;border:2px solid var(--gold);border-radius:14px;padding:.55cqh 2.4cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.w{display:flex;align-items:center;gap:.6cqw;font-weight:800;font-size:1.75cqh;letter-spacing:.1em;white-space:nowrap;overflow:hidden;color:#fff}
 .w .n{color:#ffe9a8;font-size:1.5cqh;letter-spacing:0}
 .w.found{color:#4ade80;letter-spacing:.04em}
 .w.found .who{color:#ffe9a8;font-size:1.5cqh;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
-.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:#1e1040;background:linear-gradient(90deg,#ffe27a,#ffc83d);border:2px solid #fff3c4;border-radius:99px;padding:.5cqh 2cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.msg{text-align:center;font-weight:800;font-size:1.85cqh;line-height:1.2;min-height:2.2cqh;color:#1e1040;background:linear-gradient(90deg,#ffe27a,#ffc83d);border:2px solid #fff3c4;border-radius:99px;padding:.5cqh 2cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .gift-hint{text-align:center;font-weight:700;font-size:1.7cqh;color:#ffe9a8}
 /* Dois quadros lado a lado embaixo: ranking à esquerda, presente / nesta grade à direita */
 .bottom{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;align-items:stretch}
@@ -63,7 +64,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .panel p{margin:.25cqh 0;font-size:1.7cqh;line-height:1.3;color:#fff}
 .panel p b{color:var(--gold)}
 .panel .big{font-size:2cqh;font-weight:900;color:var(--gold)}
-.rank{flex:0 0 auto!important;max-height:23cqh;overflow:hidden;background:rgba(10,4,28,.82);border:2px solid var(--gold);border-radius:16px;padding:.6cqh 3cqw;box-shadow:0 4px 16px rgba(0,0,0,.55)}
+.rank{flex:0 0 auto!important;max-height:20cqh;overflow:hidden;background:rgba(10,4,28,.82);border:2px solid var(--gold);border-radius:16px;padding:.6cqh 3cqw;box-shadow:0 4px 16px rgba(0,0,0,.55)}
 .rank h3{margin:0 0 .3cqh;font-size:1.7cqh;letter-spacing:.1em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
 .row{display:flex;align-items:center;gap:2.4cqw;padding:.25cqh 0;border-top:1px solid rgba(255,255,255,.12)}

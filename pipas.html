@@ -34,9 +34,18 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  radial-gradient(circle at 82% 12%,rgba(255,240,170,.9) 0 26px,rgba(255,205,60,.55) 26px 44px,rgba(255,180,40,.18) 44px 70px,transparent 72px),
  linear-gradient(180deg,#2a1155 0%,#7c2d9e 24%,#e14e7a 48%,#ff7a3d 68%,#ffb347 84%,#3b0764 100%);
  box-shadow:inset 0 0 46px rgba(255,122,24,.35),0 4px 20px rgba(0,0,0,.4)}
-.sun{position:absolute;top:5%;right:7%;width:62px;height:62px;border-radius:50%;z-index:1;
- background:radial-gradient(circle at 50% 42%,#fffbe0 0%,#ffe14d 48%,#ffb52e 78%,rgba(255,181,46,0) 100%);
- box-shadow:0 0 34px 16px rgba(255,200,60,.5)}
+.sun{position:absolute;top:4%;right:7%;width:72px;height:72px;border-radius:50%;z-index:1;
+ background:radial-gradient(circle at 50% 38%,#fffdf0 0%,#ffe98a 32%,#ffc93d 58%,#ff9d2e 82%,rgba(255,140,30,.9) 100%);
+ box-shadow:0 0 24px 12px rgba(255,190,60,.75),0 0 70px 34px rgba(255,150,40,.42),0 0 130px 70px rgba(255,120,40,.18);
+ animation:sunpulse 4s ease-in-out infinite alternate}
+@keyframes sunpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
+/* Raios do sol girando devagar ao redor do sol (atrás do disco, sem cobrir ele) */
+.sunrays{position:absolute;top:calc(4% - 31px);right:calc(7% - 31px);width:134px;height:134px;border-radius:50%;z-index:0;pointer-events:none;
+ background:repeating-conic-gradient(from 0deg,rgba(255,200,70,.55) 0deg 5deg,transparent 5deg 16deg);
+ -webkit-mask:radial-gradient(circle,transparent 0 34px,#000 35px,transparent 67px);
+ mask:radial-gradient(circle,transparent 0 34px,#000 35px,transparent 67px);
+ animation:sunspin 32s linear infinite}
+@keyframes sunspin{to{transform:rotate(360deg)}}
 .cloud{position:absolute;z-index:1;border-radius:50%;
  background:radial-gradient(ellipse at center,rgba(255,255,255,.92) 0%,rgba(255,255,255,.5) 45%,transparent 72%);
  animation:drift 16s ease-in-out infinite alternate}
@@ -75,11 +84,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
  padding:3px 12px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 @keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
-/* Aviso do jogo: barrinha sobre o rodapé do céu, por cima dos prédios */
-.msg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;max-width:94%;
- text-align:center;font-weight:800;font-size:1.9cqh;line-height:1.25;color:var(--gold);
- background:rgba(8,3,24,.78);border:1.5px solid rgba(255,200,61,.7);border-radius:99px;padding:6px 14px;
- text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* Aviso do jogo (corte, topo, presente): barrinha pequena no canto
+   esquerdo, ACIMA do céu — fora do céu das pipas, para não tampar a
+   visão das pipas. Uma linha só, com reticências se for longa. */
+.msg{align-self:flex-start;max-width:100%;
+ text-align:left;font-weight:800;font-size:1.7cqh;line-height:1.25;color:var(--gold);
+ background:rgba(8,3,24,.92);border:1.5px solid rgba(255,200,61,.7);border-radius:99px;padding:5px 14px;
+ text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Dois quadros lado a lado embaixo do céu */
 .panels{display:flex;gap:10px}
 .panel{flex:1 1 0;min-width:0;background:rgba(8,3,24,.88);border:2px solid rgba(255,200,61,.75);border-radius:16px;
@@ -116,13 +127,14 @@ body.clean .tools{display:none}
  <h1 class="title">🪁 DUELO DE <span>PIPAS</span></h1>
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
  <div class="status" id="status">Conectando com a live...</div>
+ <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
  <div class="sky" id="sky">
+  <div class="sunrays"></div>
   <div class="sun"></div>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
   <div class="city"><span class="bldg" style="height:55%"></span><span class="bldg" style="height:72%"></span><span class="bldg" style="height:48%"></span><span class="bldg" style="height:92%"></span><span class="bldg" style="height:64%"></span><span class="bldg" style="height:80%"></span><span class="bldg" style="height:58%"></span></div>
   <div id="toasts"></div>
   <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
-  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
  </div>
  <div class="panels">
   <div class="panel"><h3><span>🏆 RANKING DA SEMANA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
@@ -160,11 +172,26 @@ function saveWeek(){try{localStorage.setItem("pipas_week_"+(room||"demo"),JSON.s
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
 function skyW(){return $("sky").clientWidth||320;}
 function skyH(){return $("sky").clientHeight||400;}
-/* Posição vertical da pipa no céu: altitude 0 já fica acima dos prédios
-   (78% da altura do céu) e altitude 100 chega perto do topo (10%). Assim
-   as pipas voam LÁ EM CIMA, no céu grande — quem comenta sobe de verdade,
-   em vez de ficar só embaixo. Só muda o desenho; as regras não mudam. */
-function kiteY(alt){return skyH()*(0.78-(alt/100)*0.68);}
+/* Posição vertical da pipa no céu: altitude 0 já fica bem acima dos
+   prédios (72% da altura do céu) e altitude 100 chega quase no topo
+   (8%). Assim as pipas voam LÁ EM CIMA, no céu grande — quem comenta
+   sobe de verdade, em vez de ficar só embaixo. Só muda o desenho; as
+   regras não mudam. */
+function kiteY(alt){return skyH()*(0.72-(alt/100)*0.64);}
+/* Espalha as pipas pelo céu: escolhe a posição horizontal mais longe
+   das pipas que já estão na mesma faixa de altura, para os nomes não
+   ficarem um em cima do outro. */
+function pickX(alt){
+  let best=8,bestD=-1;
+  for(let x=6;x<=94;x+=4){
+    let d=1e9;
+    for(const k of kites.values()){
+      if(Math.abs(k.alt-alt)<25)d=Math.min(d,Math.abs(k.x-x));
+    }
+    if(d>bestD){bestD=d;best=x;}
+  }
+  return Math.max(5,Math.min(95,best+(Math.random()*4-2)));
+}
 /* ---------- voz: jogo tem prioridade; presente tem prioridade MÁXIMA ---------- */
 let speaking=false,speakingKind="";
 function speak(t,kind){
@@ -190,8 +217,19 @@ function addKite(e){
   k=k||{user:e.user,nick:e.nick||e.user,pic:"",pts:0,alt:0};
   k.nick=e.nick||k.nick;k.pic=e.pic||k.pic;
   k.color=COLORS[kites.size%COLORS.length];
-  k.alt=phase==="countdown"?8+Math.random()*7:10;
-  k.x=8+Math.random()*84;k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
+  /* Entra já espalhada: altitude de entrada varia (15-50) e a posição
+     horizontal é a mais longe das outras pipas, para não nascerem
+     juntas. Cada pipa tem seu próprio "chão" (floor 5-20): sem
+     comentário ela desce só até o chão dela, não até o chão de todo
+     mundo — assim elas não se juntam embaixo. */
+  k.alt=15+Math.random()*35;
+  k.floor=5+Math.random()*15;
+  k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
+  /* Movimento de pipa no vento: balanço lateral (wanderAmp), subidinha
+     e descidinha (bobAmp/bobSpeed), cada pipa com ritmo diferente —
+     é o movimento que separa as pipas e deixa os nomes visíveis. */
+  k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;
+  k.wanderAmp=10+Math.random()*12;
   k.turboUntil=0;k.lastAct=Date.now();k.cutBy=0;
   const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
   const el=document.createElement("div");el.className="kite";
@@ -271,9 +309,8 @@ function checkCuts(){
     if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");setTimeout(()=>victim.el&&victim.el.classList.remove("cut"),650);}
     floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
     floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
-    $("msg").textContent="✂️ @"+clean(cutter.nick)+" CORTOU a pipa de @"+clean(victim.nick)+"! +"+CUT_PTS+" pts";
+    $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts"+(victim.alt<=0?" · @"+clean(victim.nick)+" caiu":"");
     speak("@"+clean(cutter.nick)+" cortou a pipa de @"+clean(victim.nick)+"!","game");
-    if(victim.alt<=0)$("msg").textContent+=" @"+clean(victim.nick)+" caiu — comente para subir de novo!";
     updateHud();
   }
 }
@@ -322,11 +359,13 @@ function tick(ts){
   const W=skyW(),H=skyH();
   for(const k of kites.values()){
     if(!k.el)continue;
-    if(phase==="flying")k.alt=Math.max(2,k.alt-dt*0.6); // pipa perde altura devagar sem comentário
+    if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
     k.phaseX+=k.speed*dt;
-    const drift=Math.sin(k.phaseX)*6;
+    k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt;
+    const drift=Math.sin(k.phaseX)*(k.wanderAmp||14); // vai para os lados, como pipa no vento
+    const bob=Math.sin(k.bobPhase)*(k.bobAmp||9);     // sobe e desce levemente
     const xPx=(k.x/100)*W+drift;
-    const yPx=kiteY(k.alt);
+    const yPx=kiteY(k.alt)+bob;
     k.el.style.transform="translate("+(xPx-20)+"px,"+(yPx-40)+"px)";
     k.el.classList.toggle("turbo",Date.now()<k.turboUntil);
   }
@@ -404,12 +443,20 @@ simples MAS bonito e acabado — sem copiar marca de terceiros):
 - CÉU GRANDE no meio, ocupando a maior parte da tela: pôr do sol
   (roxo/rosa/laranja), sol brilhando em cima à direita, nuvens brancas
   flutuando, prédios com janelinhas acesas SÓ no rodapé do céu.
-- PIPAS LÁ EM CIMA: kiteY() mapeia altitude 0 -> 78% da altura do céu
-  (já acima dos prédios) e 100 -> 10% (perto do topo). Cada comentário
+- PIPAS LÁ EM CIMA: kiteY() mapeia altitude 0 -> 72% da altura do céu
+  (bem acima dos prédios) e 100 -> 8% (quase no topo). Cada comentário
   sobe a pipa ~5% da altura do céu — dá pra ver ela subindo. A linha
   tracejada da pipa desce até o chão. Pipa com iniciais no círculo
-  branco, rabiola e nome/@ em cima. Aviso do jogo numa barrinha sobre
-  os prédios, no rodapé do céu.
+  branco, rabiola e nome/@ em cima. Aviso do jogo (cortes) numa
+  barrinha pequena no canto esquerdo, ACIMA do céu, fora do céu das
+  pipas, para não tampar a visão. O sol tem raios girando, gradiente
+  branco-amarelo-laranja e brilho pulsante de pôr do sol.
+- PIPAS ESPALHADAS E SE MOVENDO: pickX() coloca cada pipa nova na
+  posição mais longe das pipas da mesma faixa de altura; a altitude de
+  entrada varia (15-50) e cada pipa tem seu próprio "chão" (5-20), para
+  não se juntarem embaixo. Cada pipa balança para os lados (wander),
+  sobe e desce levemente (bob), cada uma com ritmo diferente — é o
+  movimento que separa as pipas e deixa os nomes visíveis.
 - EMBAIXO, dois quadros lado a lado com borda dourada: RANKING DA
   SEMANA à esquerda e NO CÉU (N) à direita (top 5 da live, com pontos
   e ✂️ total de cortes). Rodapé neutro "🎮 Jogos interativos nesta live".

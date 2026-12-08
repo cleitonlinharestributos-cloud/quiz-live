@@ -36,8 +36,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .pill b{font-size:2.1cqh;font-weight:900}
 .pill .tm{font-size:2.3cqh;font-weight:900;color:var(--gold)}
 .timer.low{color:#ff5b5b}
-.pill.theme{font-size:1.9cqh;font-weight:900;color:var(--gold);white-space:nowrap}
-.pill.theme small{display:block;font-size:1.3cqh;color:#c4b5fd;font-weight:700;letter-spacing:.04em}
+.pill.theme{font-size:1.9cqh;font-weight:900;color:var(--gold);line-height:1.15;overflow:hidden}
+.pill.theme small{display:block;font-size:1.25cqh;color:#c4b5fd;font-weight:700;letter-spacing:.04em;white-space:normal}
 .pill.lives b{font-size:1.75cqh;letter-spacing:.02em}
 .pill.lives.low b{color:#ff5b5b}
 .tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
@@ -49,7 +49,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  padding:.8cqh 2.5cqw}
 .ptitle{text-align:center;font-weight:900;font-size:1.9cqh;letter-spacing:.12em;color:var(--gold);margin-bottom:.5cqh}
 /* Meio do jogo: forca à esquerda, votação à direita */
-.midrow{flex:0 0 auto;height:20.5cqh;display:flex;gap:2cqw}
+.midrow{flex:0 0 auto;height:22cqh;display:flex;gap:2cqw}
 .midrow .panel{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 /* Quadro verde da Forca */
 .gallows-panel{background:linear-gradient(180deg,#166534,#052e16 70%,#041f0e);border-color:#4ade80;
@@ -60,18 +60,18 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .gallows .part{visibility:hidden}
 .gallows .part.on{visibility:visible}
 .vote-panel{display:flex;flex-direction:column}
-.bigletter{flex:1;min-height:0;display:grid;place-items:center;font-size:7.5cqh;font-weight:900;color:var(--gold);
- background:rgba(0,0,0,.35);border:2px dashed rgba(255,200,61,.65);border-radius:1.6cqh;
+.bigletter{flex:0 0 5.6cqh;height:5.6cqh;min-height:0;display:grid;place-items:center;font-size:4.3cqh;font-weight:900;color:var(--gold);
+ background:rgba(0,0,0,.35);border:2px dashed rgba(255,200,61,.65);border-radius:1.6cqh;overflow:hidden;
  text-shadow:0 4px 0 rgba(0,0,0,.5);margin-bottom:.5cqh}
-.lead{text-align:center;font-size:1.85cqh;font-weight:800;line-height:1.25;min-height:4.6cqh}
-.lead b{color:var(--gold);font-size:2.4cqh}
+.lead{text-align:center;font-size:1.7cqh;font-weight:800;line-height:1.25;min-height:4.2cqh}
+.lead b{color:var(--gold);font-size:2cqh}
 .lead small{opacity:.75;font-weight:600;font-size:1.35cqh}
 .bar{height:.9cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .5s linear}
 .vhint{text-align:center;font-size:1.7cqh;font-weight:800;color:#ffe9a8;margin-top:.4cqh}
-.word{display:flex;justify-content:center;gap:1cqw;flex-wrap:wrap;min-height:5cqh;padding:.3cqh 0}
-.slot{width:6.2cqw;min-width:24px;height:4.8cqh;border-bottom:4px solid var(--gold);display:grid;place-items:center;
- font-size:3.1cqh;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.word{display:flex;justify-content:center;gap:1cqw;flex-wrap:wrap;min-height:4.3cqh;padding:.3cqh 0}
+.slot{width:6.2cqw;min-width:24px;height:3.9cqh;border-bottom:4px solid var(--gold);display:grid;place-items:end center;
+ font-size:2.9cqh;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .slot.hit{color:#7dffb0;border-bottom-color:var(--ok);animation:popIn .4s ease}
 .slot.miss{color:#ff8a80}
 @keyframes popIn{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
@@ -132,7 +132,7 @@ body.clean .tools{display:none}
 <div class="game">
  <div class="title">FORCA <span class="y">DO CHAT</span> 🪢<span class="rbadge">RODADA <b id="round">–</b></span></div>
  <div class="pills">
-  <div class="pill theme" id="theme">FORCA DO CHAT<small>Comente UMA letra para votar nela!</small></div>
+  <div class="pill theme" id="theme">FORCA DO CHAT<small>Comente UMA letra para votar</small></div>
   <div class="pill"><small>⏱ TEMPO</small><span class="tm timer" id="timer">02:50</span></div>
   <div class="pill lives" id="livesChip"><small>❤️ VIDAS</small><b id="lives">❤️❤️❤️❤️❤️❤️</b></div>
  </div>
@@ -376,7 +376,7 @@ function startRound(){
   tried=new Set();lives=MAX_LIVES;errors=0;shield=false;
   t=WORD_TIME;voteLeft=VOTE_WINDOW;votes={};voteOrder={};voteVoters={};
   phase="play";
-  $("theme").innerHTML=pick.theme+"<small>🎯 TEMA · "+word.replace(/ /g,"").length+" letras · Rodada "+round+"</small>";
+  $("theme").innerHTML=pick.theme+"<small>🎯 "+word.replace(/ /g,"").length+" letras</small>";
   $("msg").textContent="💬 COMENTE UMA LETRA PARA VOTAR!";
   drawAll();
   clearInterval(timer);

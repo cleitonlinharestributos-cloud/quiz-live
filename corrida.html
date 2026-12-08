@@ -59,13 +59,16 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 /* Prédios coloridos nas laterais da pista (cidade) */
 .side{position:absolute;top:5cqh;bottom:1.4cqh;width:12px;z-index:1;border-radius:4px;opacity:.9;
  background:repeating-linear-gradient(180deg,#f59e0b 0 26px,#3b82f6 26px 48px,#22c55e 48px 70px,#ec4899 70px 92px,#8b5cf6 92px 112px);
- box-shadow:inset 0 0 6px rgba(0,0,0,.5)}
+ box-shadow:inset 0 0 6px rgba(0,0,0,.5);animation:cityScroll var(--roadDur,1.5s) linear infinite}
+@keyframes cityScroll{from{background-position:0 0}to{background-position:0 112px}}
 .side.left{left:5px}
 .side.right{right:5px}
 .lanes{position:absolute;left:22px;right:22px;top:5cqh;bottom:1.4cqh;z-index:1;
  background:
  repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 26px),
- repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6))}
+ repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6));
+ animation:roadScroll var(--roadDur,1.5s) linear infinite}
+@keyframes roadScroll{from{background-position:0 0,0 0}to{background-position:0 26px,0 0}}
 /* Contagem regressiva da largada: painel dourado no meio da pista */
 .countdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none;
  background:rgba(12,2,32,.9);border:3px solid var(--gold);border-radius:20px;
@@ -78,7 +81,9 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 @keyframes goFlash{0%,100%{color:var(--ok);text-shadow:0 0 30px rgba(34,197,94,.95)}50%{color:#fff;text-shadow:0 0 30px rgba(255,200,61,.95)}}
 /* Corredor: carrinho/moto em SVG visto de cima + nome + posição */
 .racer{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:top,left;pointer-events:none;transition:top .45s ease-out,left .45s ease-out}
-.veh{position:relative;margin:0 auto;width:5.8cqh;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.veh{position:relative;margin:0 auto;width:5.8cqh;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));
+ animation:driveBob var(--bobDur,.7s) ease-in-out infinite}
+@keyframes driveBob{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-1.5px) rotate(-1.2deg)}75%{transform:translateY(1.5px) rotate(1.2deg)}}
 .veh svg{display:block;width:100%;height:auto}
 .veh.moto{width:4.4cqh}
 .veh .sh{position:absolute;top:-10px;right:-12px;font-size:2.6cqh;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
@@ -502,8 +507,26 @@ function finishByTime(){
   }
   finishRace(order[0]);
 }
+/* ---------- velocidade da pista: a pista rola sempre, como se os
+   carros estivessem andando de verdade — devagar na largada, mais
+   rápido na corrida e mais rápido ainda com turbo. A duração da
+   animação muda pela variável --roadDur no #track (e --bobDur no
+   balanço dos carros); só aplica quando o valor muda, para a
+   animação não reiniciar a cada 500ms. */
+let lastRoad="";
+function updateRoad(){
+  const turbo=[...racers.values()].some(r=>Date.now()<(r.giftTurboUntil||0));
+  let dur="1.5s",bob=".7s";
+  if(phase==="race"){dur=turbo?"0.32s":"0.65s";bob=turbo?".28s":".45s";}
+  const key=dur+"|"+bob;
+  if(key===lastRoad)return;lastRoad=key;
+  const tr=$("track");if(!tr)return;
+  tr.style.setProperty("--roadDur",dur);
+  tr.style.setProperty("--bobDur",bob);
+}
 /* ---------- ranking / HUD / líder (coroa) ---------- */
 function updateHud(){
+  updateRoad();
   const top=sortedRacers()[0];
   const newLeader=top?top.user:"";
   if(newLeader!==leaderId){
