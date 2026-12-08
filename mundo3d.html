@@ -14,8 +14,8 @@
   #title b{font-size:15px;letter-spacing:.5px;color:#fff}
   #title b span{color:#ff2e88}
   #title small{display:block;font-size:11px;color:#ffd7ea;margin-top:2px}
-  #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700}
-  #state{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:nowrap}
+  #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
+  #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
   #controls{position:fixed;left:0;right:0;bottom:0;padding:12px;display:flex;gap:8px;justify-content:center;z-index:6;flex-wrap:wrap}
   #controls button{flex:1;max-width:150px;border:0;border-radius:14px;padding:13px 8px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 16px rgba(255,46,136,.5);cursor:pointer}
@@ -25,11 +25,12 @@
   #loading .logo{font-size:26px;font-weight:900}
   #loading .logo span{color:#ff2e88}
   #loading p{color:#c9b8ff;font-size:14px}
+  #loading .err{color:#ff9db1;font-size:12px;max-width:340px;display:none}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<div id="loading"><div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div><p>Carregando a cidade…</p></div>
+<div id="loading"><div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div><p>Carregando a cidade…</p><p class="err" id="loadErr"></p></div>
 <div id="hud" style="display:none">
   <div id="title"><b>BOQUENILCE <span>— MUNDO 3D</span></b><small>ETAPA 1 · PRÉVIA DA IDENTIDADE — aguardando aprovação</small></div>
   <div id="fps">— FPS</div>
@@ -44,10 +45,19 @@
 </div>
 
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+{"imports":{
+  "three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+window.addEventListener('error', (e)=>{
+  const el = document.getElementById('loadErr');
+  if(el){ el.style.display='block'; el.textContent = 'Erro ao carregar: ' + (e.message||e.error); }
+});
 
 /* ============ BASE / DESEMPENHO ============ */
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
@@ -57,13 +67,13 @@ scene.background = new THREE.Color(0x8ec8ee);
 scene.fog = new THREE.Fog(0x8ec8ee, 45, 110);
 const camera = new THREE.PerspectiveCamera(58, 9/16, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({antialias: !IS_MOBILE, powerPreference:'high-performance'});
-const PR_HIGH = IS_MOBILE ? 1.25 : 1.5;   // teto de pixelRatio (antes: 2 — gargalo nº 1)
+const PR_HIGH = IS_MOBILE ? 1.25 : 1.5;
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR_HIGH));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;   // PCF simples, mais barato que PCFSoft
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.15;
 app.appendChild(renderer.domElement);
 
 function resize(){
@@ -72,18 +82,20 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-/* Luz: sol do sertão + céu + leve preenchimento */
-const sun = new THREE.DirectionalLight(0xfff2d0, 2.4);
+/* Luz: sol quente do sertão + céu + preenchimento suave + luz de contorno fria (cinematográfico) */
+const sun = new THREE.DirectionalLight(0xffe9bb, 2.6);
 sun.position.set(18, 30, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(512, 512);          // antes 1024 — gargalo nº 2
-sun.shadow.camera.left=-22; sun.shadow.camera.right=22;
-sun.shadow.camera.top=22; sun.shadow.camera.bottom=-22;
+sun.shadow.mapSize.set(512, 512);
+sun.shadow.camera.left=-18; sun.shadow.camera.right=18;
+sun.shadow.camera.top=18; sun.shadow.camera.bottom=-18;
 sun.shadow.camera.far=80; sun.shadow.bias=-0.002;
 scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.05));
-const fill = new THREE.DirectionalLight(0xffe0f0, 0.35);   // luz suave vinda da câmera
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.0));
+const fill = new THREE.DirectionalLight(0xffe0f0, 0.4);
 fill.position.set(-6, 8, 20); scene.add(fill);
+const rim = new THREE.DirectionalLight(0x9db8ff, 0.55);   // contorno frio por trás
+rim.position.set(-10, 12, -18); scene.add(rim);
 
 /* ============ TEXTURAS PROCEDURAIS (canvas, leves) ============ */
 function canvasTex(w, h, draw, rx=1, ry=1){
@@ -104,21 +116,33 @@ function speckles(g, w, h, n, colors, rMin=1, rMax=3){
   }
   g.globalAlpha = 1;
 }
-// Pele de laranja: base + poros/pintinhas (referência original)
+// Pele de laranja: base + poros, pintinhas e manchas sutis (referência original)
 const skinTex = canvasTex(256, 256, (g,w,h)=>{
   g.fillStyle='#f59a1b'; g.fillRect(0,0,w,h);
-  speckles(g,w,h,900,['#d97e10','#e8891a','#f7b733','#c96f0a'],0.6,2.2);
-  speckles(g,w,h,120,['#ffb84d','#f7c65a'],1,3);
+  speckles(g,w,h,1100,['#d97e10','#e8891a','#f7b733','#c96f0a'],0.5,2.0);
+  speckles(g,w,h,160,['#ffb84d','#f7c65a'],1,3);
+  speckles(g,w,h,60,['#e0700f','#d96a08'],0.8,1.6);   // pintinhas mais marcadas
 });
-// Asfalto com faixa central tracejada embutida na textura (elimina dezenas de meshes)
+// Íris castanha radial
+const irisTex = canvasTex(128, 128, (g,w,h)=>{
+  const grad = g.createRadialGradient(64,64,8, 64,64,62);
+  grad.addColorStop(0,'#2a1506'); grad.addColorStop(0.35,'#4a2c10');
+  grad.addColorStop(0.7,'#8a5a28'); grad.addColorStop(1,'#3a220c');
+  g.fillStyle=grad; g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(60,35,10,.8)'; g.lineWidth=2;
+  for(let i=0;i<40;i++){
+    const a = Math.random()*Math.PI*2;
+    g.beginPath(); g.moveTo(64+Math.cos(a)*14, 64+Math.sin(a)*14);
+    g.lineTo(64+Math.cos(a)*58, 64+Math.sin(a)*58); g.stroke();
+  }
+});
 const roadTex = canvasTex(128, 256, (g,w,h)=>{
   g.fillStyle='#3a3a40'; g.fillRect(0,0,w,h);
   speckles(g,w,h,500,['#55555c','#2c2c31','#6a6a72'],0.5,2);
   g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
   for(let i=0;i<8;i++){ g.beginPath(); g.moveTo(Math.random()*w,0); g.lineTo(Math.random()*w,h); g.stroke(); }
-  g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);   // trecho da faixa amarela
+  g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);
 }, 1, 14);
-// Calçada com juntas
 const walkTex = canvasTex(128, 256, (g,w,h)=>{
   g.fillStyle='#d8cfc0'; g.fillRect(0,0,w,h);
   speckles(g,w,h,300,['#c4b9a4','#e8e0d0','#b3a88f'],0.5,2);
@@ -126,7 +150,6 @@ const walkTex = canvasTex(128, 256, (g,w,h)=>{
   for(let y=0;y<=h;y+=64){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
   g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke();
 }, 1, 18);
-// Terra seca ao redor
 const groundTex = canvasTex(256, 256, (g,w,h)=>{
   g.fillStyle='#b98a56'; g.fillRect(0,0,w,h);
   speckles(g,w,h,500,['#a1763f','#c99a63','#8f6a3d','#d9b078'],1,4);
@@ -136,8 +159,8 @@ function wallTex(base){
   return canvasTex(128, 128, (g,w,h)=>{
     g.fillStyle=base; g.fillRect(0,0,w,h);
     speckles(g,w,h,220,['rgba(0,0,0,.12)','rgba(255,255,255,.14)'],0.5,2.5);
-    g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(0,h-10,w,10);   // rodapé
-    g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(0,0,w,4); // friso do topo
+    g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(0,h-10,w,10);
+    g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(0,0,w,4);
   });
 }
 const denimTex = canvasTex(128, 128, (g,w,h)=>{
@@ -150,9 +173,12 @@ const denimTex = canvasTex(128, 128, (g,w,h)=>{
 const hoodieTex = canvasTex(128, 128, (g,w,h)=>{
   g.fillStyle='#8ed60a'; g.fillRect(0,0,w,h);
   speckles(g,w,h,500,['#7cc407','#a5e82e','#6db30a'],0.5,1.8);
+  g.strokeStyle='rgba(0,0,0,.07)'; g.lineWidth=1;
+  for(let y=0;y<h;y+=4){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
+  for(let x=0;x<w;x+=4){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
 });
 
-/* ============ MATERIAIS / GEOMETRIAS REUTILIZADAS ============ */
+/* ============ MATERIAIS / GEOMETRIAS ============ */
 const matCache = new Map();
 function mat(key, params){
   if(!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial(params));
@@ -162,7 +188,7 @@ const M = (c, r=0.85) => mat('c'+c+'_'+r, {color:c, roughness:r, metalness:0});
 const Mtex = (key, tex, r=0.9) => mat(key, {map:tex, roughness:r, metalness:0});
 const GEO = {
   box: new THREE.BoxGeometry(1,1,1),
-  sph: new THREE.SphereGeometry(1, 16, 12),
+  sph: new THREE.SphereGeometry(1, 18, 14),
   sphLow: new THREE.SphereGeometry(1, 10, 8),
   cyl: new THREE.CylinderGeometry(1,1,1,12),
   cone: new THREE.ConeGeometry(1,1,4),
@@ -172,12 +198,80 @@ function mesh(geo, material, x=0, y=0, z=0, parent=scene, cast=true, recv=true){
   m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=recv;
   parent.add(m); return m;
 }
-function boxAt(w,h,d,material,x,y,z,parent=scene,cast=true){
-  const m = mesh(GEO.box, material, x,y,z, parent, cast);
-  m.scale.set(w,h,d); return m;
+/* Mescla peças estáticas por material: 1 draw call por material em vez de 1 por peça */
+const staticBuckets = new Map();
+function pushStatic(material, geo, x=0,y=0,z=0, rx=0,ry=0,rz=0, sx=1,sy=1,sz=1){
+  const g = geo.clone();
+  g.applyMatrix4(new THREE.Matrix4().compose(
+    new THREE.Vector3(x,y,z),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),
+    new THREE.Vector3(sx,sy,sz)));
+  if(!staticBuckets.has(material)) staticBuckets.set(material, []);
+  staticBuckets.get(material).push(g);
+}
+function flushStatic(){
+  for(const [material, geos] of staticBuckets){
+    const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+    m.castShadow = false; m.receiveShadow = true;
+    scene.add(m);
+  }
+  staticBuckets.clear();
+}
+/* Mescla peças de um grupo animado (ex.: cabeça) por material */
+function mergeParts(parent, material, parts, cast=true){
+  const geos = parts.map(p=>{
+    const g = p.geo.clone();
+    g.applyMatrix4(new THREE.Matrix4().compose(
+      new THREE.Vector3(...(p.p||[0,0,0])),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.r||[0,0,0]))),
+      new THREE.Vector3(...(p.s||[1,1,1]))));
+    return g;
+  });
+  const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+  m.castShadow = cast; m.receiveShadow = false;
+  parent.add(m); return m;
+}
+/* Tubo afilado ao longo de uma curva (cacho natural: grosso na raiz, fino na ponta) */
+function taperedTubeGeo(pts, r0, r1, tubular=26, radial=6){
+  const curve = new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  const frames = curve.computeFrenetFrames(tubular, false);
+  const pos=[], norm=[], uv=[], idx=[];
+  for(let i=0;i<=tubular;i++){
+    const f=i/tubular;
+    const r = r0 + (r1-r0)*Math.pow(f, 0.9);
+    const P = curve.getPointAt(f);
+    const N = frames.normals[i], B = frames.binormals[i];
+    for(let j=0;j<=radial;j++){
+      const a = j/radial*Math.PI*2;
+      const nx = Math.cos(a)*N.x + Math.sin(a)*B.x;
+      const ny = Math.cos(a)*N.y + Math.sin(a)*B.y;
+      const nz = Math.cos(a)*N.z + Math.sin(a)*B.z;
+      pos.push(P.x+r*nx, P.y+r*ny, P.z+r*nz);
+      norm.push(nx,ny,nz); uv.push(f, j/radial);
+    }
+  }
+  for(let i=0;i<tubular;i++) for(let j=0;j<radial;j++){
+    const a=i*(radial+1)+j, b=a+radial+1;
+    idx.push(a,b,a+1, b,b+1,a+1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(norm,3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);
+  return g;
+}
+/* Pontos de uma mecha em espiral (cacho) */
+function curlPoints(x0,y0,z0, len, turns, coilR, driftX=0, driftZ=0, phase0=0){
+  const pts=[]; const N=12;
+  for(let i=0;i<=N;i++){
+    const f=i/N, a=phase0+f*turns*Math.PI*2;
+    pts.push([x0+Math.cos(a)*coilR*(0.6+0.4*f)+driftX*f, y0-f*len, z0+Math.sin(a)*coilR*0.85+driftZ*f]);
+  }
+  return pts;
 }
 
-/* ============ CIDADE ============ */
+/* ============ CIDADE (geometria mesclada = poucos draw calls) ============ */
 const ROAD_W = 7, CITY_LEN = 100;
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), Mtex('ground', groundTex, 1));
@@ -186,103 +280,11 @@ ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow 
 const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), Mtex('road', roadTex, 0.95));
 road.rotation.x = -Math.PI/2; road.receiveShadow = true; scene.add(road);
 
+const walkMat = Mtex('walk', walkTex, 0.95);
 for(const s of [-1, 1]){
-  const calc = new THREE.Mesh(new THREE.PlaneGeometry(2.6, CITY_LEN), Mtex('walk', walkTex, 0.95));
+  const calc = new THREE.Mesh(new THREE.PlaneGeometry(2.6, CITY_LEN), walkMat);
   calc.rotation.x = -Math.PI/2; calc.position.set(s*(ROAD_W/2+1.3), 0.06, 0); calc.receiveShadow = true; scene.add(calc);
-  boxAt(0.25, 0.14, CITY_LEN, M(0x8f8578), s*(ROAD_W/2+0.05), 0.07, 0, scene, false);
-}
-
-// casas: geometria unitária compartilhada, material por cor (cache)
-const houseColors = ['#ffd166','#ef8354','#ffffff','#7fb5d5','#f4a7b9','#ffe29a','#9ed6a5','#ff9f68'];
-const roofColors  = [0xb5542d, 0x8c4a2f, 0x6b3f2a, 0xa8442e];
-const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
-let hi = 0;
-for(const s of [-1, 1]){
-  for(let z=-46; z<=46; z+=9){
-    if(Math.abs(z+20) < 7 && s===1) continue;
-    if(Math.abs(z-14) < 6 && s===-1) continue;
-    const w = 5 + Math.random()*1.5, h = 2.6 + Math.random()*1.2, d = 4.5;
-    const x = s*(ROAD_W/2 + 2.6 + d/2 + 0.6);
-    const wallMat = Mtex('wall'+(hi%houseColors.length), wallTex(houseColors[hi%houseColors.length]), 0.9);
-    boxAt(w, h, d, wallMat, x, h/2+0.06, z, scene, false);
-    const roof = mesh(GEO.cone, M(roofColors[hi%roofColors.length], 0.9), x, h+0.06+0.7, z, scene, false);
-    roof.scale.set(Math.max(w,d)*0.78, 1.4, Math.max(w,d)*0.78); roof.rotation.y = Math.PI/4;
-    const dx = s>0 ? -1 : 1;
-    boxAt(0.1, 1.5, 0.9, doorMat, x + dx*(d/2+0.03), 0.81, z-0.8, scene, false);
-    for(const wz of [1.0, -2.2]){
-      boxAt(0.06, 0.95, 1.0, winFrameMat, x + dx*(d/2+0.02), 1.5, wz, scene, false);
-      boxAt(0.08, 0.8, 0.9, winMat, x + dx*(d/2+0.04), 1.5, wz, scene, false);
-    }
-    boxAt(0.15, 0.9, 4.5, M(0xe8e0d0), s*(ROAD_W/2+2.6+0.2), 0.5, z, scene, false);
-    hi++;
-  }
-}
-
-// mercadinho
-{
-  const x = -(ROAD_W/2 + 2.6 + 2.6);
-  boxAt(6, 3.4, 6, Mtex('wallMerc', wallTex('#fff3d6'), 0.9), x, 1.76, 14, scene, false);
-  const roof = mesh(GEO.cone, M(0x2e7d32, 0.9), x, 4.2, 14, scene, false);
-  roof.scale.set(5.2, 1.5, 5.2); roof.rotation.y = Math.PI/4;
-  const sign = textSprite('MERCADINHO', '#2e7d32', '#ffffff', 5, 1.1);
-  sign.position.set(x+3.05, 2.6, 14); sign.rotation.y = Math.PI/2; scene.add(sign);
-  boxAt(0.1, 1.8, 1.2, doorMat, x+3.05, 0.96, 12.6, scene, false);
-  boxAt(0.9,0.5,0.9, M(0xff8c1a), x+3.4, 0.31, 15.6);
-  boxAt(0.9,0.5,0.9, M(0x7cb342), x+3.4, 0.31, 17.0);
-}
-
-// árvores (geometrias compartilhadas, menos objetos)
-const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
-const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);   // low-poly, mais barato que esfera
-const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
-function treeAt(x, z, s=1){
-  const t = mesh(trunkGeo, trunkMat, x, 0.9*s, z); t.scale.setScalar(s);
-  const c = mesh(crownGeo, Math.random()<0.5?crownMat:crownMat2, x, 2.3*s, z);
-  c.scale.set(s, s*0.85, s);
-}
-for(let z=-44; z<=46; z+=13){
-  for(const s of [-1,1]){
-    if(Math.abs(z+20)<7 && s===1) continue;
-    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
-  }
-}
-// praça
-{
-  const px = ROAD_W/2 + 2.6 + 4;
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(6.5, 24), M(0x6faf4e, 1));
-  grass.rotation.x = -Math.PI/2; grass.position.set(px, 0.08, -20); grass.receiveShadow=true; scene.add(grass);
-  const sign = textSprite('PRAÇA', '#ff2e88', '#ffffff', 3.4, 0.8);
-  sign.position.set(px, 2.4, -13.6); scene.add(sign);
-  mesh(GEO.cyl, M(0x555555), px, 1.2, -13.6, scene, false).scale.set(0.12, 2.4, 0.12);
-  for(const [tx,tz] of [[px-3,-22],[px+3,-18],[px-2,-16.5],[px+3.5,-23]]){
-    treeAt(tx, tz, 1.15);
-  }
-  for(const [bx,bz] of [[px-2,-19],[px+1,-22.5]]){
-    boxAt(1.8,0.12,0.5, M(0x8c5a2b), bx, 0.5, bz, scene, false);
-  }
-}
-
-// arbustos nas calçadas
-for(let z=-40; z<=44; z+=17){
-  const b = mesh(GEO.sphLow, crownMat, (z%2? -1:1)*(ROAD_W/2+2.4), 0.35, z, scene, false);
-  b.scale.set(0.7, 0.45, 0.7);
-}
-
-// postes (cabeça compartilhada, sem esfera por poste)
-const lampMat = M(0x3c3c3c);
-for(let z=-45; z<=45; z+=15){
-  for(const s of [-1,1]){
-    const x = s*(ROAD_W/2+0.35);
-    const p = mesh(GEO.cyl, lampMat, x, 2.2, z, scene, false); p.scale.set(0.14, 4.4, 0.14);
-    boxAt(0.08,0.08,1.1, lampMat, x - s*0.5, 4.35, z, scene, false);
-    const head = mesh(GEO.sphLow, M(0xffe9a8, 0.5), x - s*1.0, 4.3, z, scene, false);
-    head.scale.set(0.22, 0.13, 0.22);
-  }
-}
-
-// prédios distantes (silhueta, com neblina)
-for(const [x,z,h] of [[-22,-40,9],[-24,10,12],[22,-35,10],[24,20,8],[-20,45,9],[20,-48,11]]){
-  boxAt(7, h, 7, M(0x9a8fb0, 1), x, h/2, z, scene, false);
+  pushStatic(M(0x8f8578), GEO.box, s*(ROAD_W/2+0.05), 0.07, 0, 0,0,0, 0.25,0.14,CITY_LEN);
 }
 
 function textSprite(text, bg, fg, w=4, h=1){
@@ -295,203 +297,374 @@ function textSprite(text, bg, fg, w=4, h=1){
   return new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
 }
 
-/* ============ BOQUENILCE — modelo refeito (ficha visual) ============ */
+// casas
+const houseColors = ['#ffd166','#ef8354','#ffffff','#7fb5d5','#f4a7b9','#ffe29a','#9ed6a5','#ff9f68'];
+const roofColors  = [0xb5542d, 0x8c4a2f, 0x6b3f2a, 0xa8442e];
+const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
+let hi = 0;
+for(const s of [-1, 1]){
+  for(let z=-46; z<=46; z+=9){
+    if(Math.abs(z+20) < 7 && s===1) continue;
+    if(Math.abs(z-14) < 6 && s===-1) continue;
+    const w = 5 + Math.random()*1.5, h = 2.6 + Math.random()*1.2, d = 4.5;
+    const x = s*(ROAD_W/2 + 2.6 + d/2 + 0.6);
+    const wallMat = Mtex('wall'+(hi%houseColors.length), wallTex(houseColors[hi%houseColors.length]), 0.9);
+    pushStatic(wallMat, GEO.box, x, h/2+0.06, z, 0,0,0, w,h,d);
+    pushStatic(M(roofColors[hi%roofColors.length], 0.9), GEO.cone, x, h+0.06+0.7, z, 0,Math.PI/4,0, Math.max(w,d)*0.78, 1.4, Math.max(w,d)*0.78);
+    const dx = s>0 ? -1 : 1;
+    pushStatic(doorMat, GEO.box, x + dx*(d/2+0.03), 0.81, z-0.8, 0,0,0, 0.1,1.5,0.9);
+    for(const wz of [1.0, -2.2]){
+      pushStatic(winFrameMat, GEO.box, x + dx*(d/2+0.02), 1.5, wz, 0,0,0, 0.06,0.95,1.0);
+      pushStatic(winMat, GEO.box, x + dx*(d/2+0.04), 1.5, wz, 0,0,0, 0.08,0.8,0.9);
+    }
+    pushStatic(M(0xe8e0d0), GEO.box, s*(ROAD_W/2+2.6+0.2), 0.5, z, 0,0,0, 0.15,0.9,4.5);
+    hi++;
+  }
+}
+
+// mercadinho
+{
+  const x = -(ROAD_W/2 + 2.6 + 2.6);
+  pushStatic(Mtex('wallMerc', wallTex('#fff3d6'), 0.9), GEO.box, x, 1.76, 14, 0,0,0, 6,3.4,6);
+  pushStatic(M(0x2e7d32, 0.9), GEO.cone, x, 4.2, 14, 0,Math.PI/4,0, 5.2,1.5,5.2);
+  const sign = textSprite('MERCADINHO', '#2e7d32', '#ffffff', 5, 1.1);
+  sign.position.set(x+3.05, 2.6, 14); sign.rotation.y = Math.PI/2; scene.add(sign);
+  pushStatic(doorMat, GEO.box, x+3.05, 0.96, 12.6, 0,0,0, 0.1,1.8,1.2);
+  pushStatic(M(0xff8c1a), GEO.box, x+3.4, 0.31, 15.6, 0,0,0, 0.9,0.5,0.9);
+  pushStatic(M(0x7cb342), GEO.box, x+3.4, 0.31, 17.0, 0,0,0, 0.9,0.5,0.9);
+}
+
+// árvores — definidas ANTES de qualquer uso (sem TDZ)
+const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
+const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);
+const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
+function treeAt(x, z, s=1){
+  pushStatic(trunkMat, trunkGeo, x, 0.9*s, z, 0,0,0, s,s,s);
+  pushStatic(Math.random()<0.5?crownMat:crownMat2, crownGeo, x, 2.3*s, z, 0,0,0, s, s*0.85, s);
+}
+for(let z=-44; z<=46; z+=13){
+  for(const s of [-1,1]){
+    if(Math.abs(z+20)<7 && s===1) continue;
+    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
+  }
+}
+// praça
+{
+  const px = ROAD_W/2 + 2.6 + 4;
+  pushStatic(M(0x6faf4e, 1), new THREE.CircleGeometry(6.5, 24), px, 0.08, -20, -Math.PI/2,0,0);
+  const sign = textSprite('PRAÇA', '#ff2e88', '#ffffff', 3.4, 0.8);
+  sign.position.set(px, 2.4, -13.6); scene.add(sign);
+  pushStatic(M(0x555555), GEO.cyl, px, 1.2, -13.6, 0,0,0, 0.12,2.4,0.12);
+  for(const [tx,tz] of [[px-3,-22],[px+3,-18],[px-2,-16.5],[px+3.5,-23]]){
+    treeAt(tx, tz, 1.15);
+  }
+  for(const [bx,bz] of [[px-2,-19],[px+1,-22.5]]){
+    pushStatic(M(0x8c5a2b), GEO.box, bx, 0.5, bz, 0,0,0, 1.8,0.12,0.5);
+  }
+}
+// arbustos
+for(let z=-40; z<=44; z+=17){
+  pushStatic(crownMat, crownGeo, (z%2? -1:1)*(ROAD_W/2+2.4), 0.35, z, 0,0,0, 0.65,0.42,0.65);
+}
+// postes
+const lampMat = M(0x3c3c3c);
+for(let z=-45; z<=45; z+=15){
+  for(const s of [-1,1]){
+    const x = s*(ROAD_W/2+2.5);   // na borda externa da calçada, fora da linha da câmera
+    pushStatic(lampMat, GEO.cyl, x, 2.2, z, 0,0,0, 0.14,4.4,0.14);
+    pushStatic(lampMat, GEO.box, x - s*0.5, 4.35, z, 0,0,0, 0.08,0.08,1.1);
+    pushStatic(M(0xffe9a8, 0.5), GEO.sphLow, x - s*1.0, 4.3, z, 0,0,0, 0.22,0.13,0.22);
+  }
+}
+// prédios distantes
+for(const [x,z,h] of [[-22,-40,9],[-24,10,12],[22,-35,10],[24,20,8],[-20,45,9],[20,-48,11]]){
+  pushStatic(M(0x9a8fb0, 1), GEO.box, x, h/2, z, 0,0,0, 7,h,7);
+}
+flushStatic();
+
+/* ============ BOQUENILCE — modelo refeito (original = referência principal) ============ */
 const boq = new THREE.Group();
 scene.add(boq);
 const SKIN = 0xf59a1b, HAIR = 0x6b3a1e, HAIR_D = 0x4e2a14, HAIR_L = 0x8a5a30;
 const GREEN = 0x8ed60a, GREEN_D = 0x6db30a;
-const LIP = 0xf2699e, LIP_D = 0xd94f83, DENIM = 0x5b8bc0;
-const skinMat = Mtex('skin', skinTex, 0.75);
-const hairMat = M(HAIR, 0.55), hairMatD = M(HAIR_D, 0.6), hairMatL = M(HAIR_L, 0.55);
+const LIP = 0xf2699e, LIP_D = 0xd94f83;
+const skinMat = Mtex('skin', skinTex, 0.62);
+skinMat.bumpMap = skinTex; skinMat.bumpScale = 0.08;
+const hairMat = M(HAIR, 0.42), hairMatD = M(HAIR_D, 0.5), hairMatL = M(HAIR_L, 0.42);
 const hoodieMat = Mtex('hoodie', hoodieTex, 0.85);
 const denimMat = Mtex('denim', denimTex, 0.9);
+const lipMat = new THREE.MeshPhysicalMaterial({color:LIP, roughness:0.32, metalness:0, clearcoat:0.55, clearcoatRoughness:0.4});
+const eyeWhiteMat = M(0xffffff, 0.18);
+const irisMat = Mtex('iris', irisTex, 0.25);
+const darkMat = M(0x1a1a1a, 0.5);
+const pupilMat = M(0x140a04, 0.25);
 
-/* --- cachos de verdade: tubo ao longo de curva espiral (nada de bolas) --- */
-function curlTube(x0, y0, z0, len, turns, coilR, tubeR, material, driftX=0, driftZ=0){
-  const pts = []; const N = 24;
-  for(let i=0;i<=N;i++){
-    const f = i/N, a = f*turns*Math.PI*2;
-    pts.push(new THREE.Vector3(
-      x0 + Math.cos(a)*coilR*(0.55+0.45*f) + driftX*f,
-      y0 - f*len,
-      z0 + Math.sin(a)*coilR*0.8 + driftZ*f));
-  }
-  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, tubeR, 6, false);
-  const m = new THREE.Mesh(geo, material);
-  m.castShadow = true; return m;
-}
-function swoopTube(pts, tubeR, material){
-  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))), 32, tubeR, 6, false);
-  const m = new THREE.Mesh(geo, material);
-  m.castShadow = true; return m;
-}
-
-/* --- pernas --- */
+/* --- pernas: coxa e panturrilha afiladas, joelho, meia e tênis detalhado --- */
 function leg(side){
-  const g = new THREE.Group(); g.position.set(side*0.16, 0.78, 0);
-  const thigh = mesh(GEO.cyl, skinMat, 0, -0.21, 0, g); thigh.scale.set(0.18, 0.42, 0.15);
-  const sock = mesh(GEO.cyl, M(0xffffff, 0.7), 0, -0.4, 0, g); sock.scale.set(0.15, 0.12, 0.14);
-  for(const dy of [-0.37,-0.405]){
-    const stripe = mesh(new THREE.TorusGeometry(0.076,0.008,6,14), M(0x2e9e2e,0.7), 0, dy, 0, g, false);
+  const g = new THREE.Group(); g.position.set(side*0.16, 0.80, 0);
+  const thigh = mesh(new THREE.CapsuleGeometry(0.125, 0.22, 4, 10), skinMat, 0, -0.16, 0, g);
+  thigh.scale.set(1, 1, 0.85);
+  const knee = mesh(GEO.sphLow, skinMat, 0, -0.34, 0.01, g, false); knee.scale.set(0.105, 0.085, 0.095);
+  const calf = mesh(new THREE.CapsuleGeometry(0.10, 0.20, 4, 10), skinMat, 0, -0.50, 0, g);
+  calf.scale.set(1, 1, 0.9);
+  const sock = mesh(new THREE.CylinderGeometry(0.095, 0.10, 0.13, 12), M(0xffffff, 0.7), 0, -0.66, 0, g);
+  for(const dy of [-0.63, -0.665]){
+    const stripe = mesh(new THREE.TorusGeometry(0.082, 0.009, 6, 14), M(0x2e9e2e, 0.7), 0, dy, 0, g, false);
     stripe.rotation.x = Math.PI/2;
   }
-  const shoe = boxAt(0.17,0.1,0.3, M(0xffffff,0.6), 0,-0.46,0.05, g);
-  boxAt(0.175,0.035,0.3, M(0x2e9e2e,0.6), 0,-0.5,0.05, g, false);
-  boxAt(0.02,0.05,0.14, M(0x2e9e2e,0.6), side*0.09,-0.45,0.05, g, false);
-  // cadarço
-  for(let i=0;i<3;i++) boxAt(0.12,0.012,0.02, M(0xdddddd,0.6), 0,-0.42+i*0.015,0.19, g, false);
+  // tênis: sola verde + cabedal branco + biqueira + painel lateral + cadarço
+  const shoe = new THREE.Group(); shoe.position.set(0, -0.76, 0.03); g.add(shoe);
+  mergeParts(shoe, M(0xffffff, 0.55), [
+    {geo: GEO.sph, p:[0, 0.05, 0.03], s:[0.095, 0.07, 0.17]},
+    {geo: GEO.sphLow, p:[0, 0.04, 0.17], s:[0.09, 0.06, 0.08]},
+    {geo: GEO.box, p:[0, 0.10, 0.10], s:[0.12, 0.012, 0.02]},
+    {geo: GEO.box, p:[0, 0.10, 0.06], s:[0.12, 0.012, 0.02]},
+    {geo: GEO.box, p:[0, 0.10, 0.02], s:[0.12, 0.012, 0.02]},
+  ], false);
+  mergeParts(shoe, M(0x2e9e2e, 0.6), [
+    {geo: GEO.box, p:[0, -0.015, 0.02], s:[0.19, 0.05, 0.36]},
+    {geo: GEO.box, p:[side*0.095, 0.06, 0.02], s:[0.02, 0.06, 0.16]},
+  ], false);
   boq.add(g); return g;
 }
 const legL = leg(-1), legR = leg(1);
 
-/* --- shorts jeans + moletom --- */
-const shorts = boxAt(0.52,0.24,0.34, denimMat, 0, 0.9, 0, boq);
-boxAt(0.54,0.05,0.36, M(0x7ba7d4,0.9), 0, 0.8, 0, boq, false);   // barra dobrada
-// rasgos com franja
-for(const [rx,ry] of [[-0.12,0.86],[0.14,0.92]]){
-  boxAt(0.12,0.06,0.02, M(0xf2f2f2,0.9), rx, ry, 0.18, boq, false);
-  for(let i=0;i<4;i++) boxAt(0.015,0.04,0.01, M(0xffffff,0.9), rx-0.045+i*0.03, ry-0.05, 0.18, boq, false);
+/* --- shorts jeans + moletom (peças mescladas por material) --- */
+mergeParts(boq, denimMat, [
+  {geo: GEO.box, p:[0, 0.90, 0], s:[0.52, 0.24, 0.34]},
+  {geo: GEO.box, p:[0, 1.00, 0], s:[0.53, 0.05, 0.35]},
+  {geo: GEO.box, p:[-0.13, 0.80, 0], s:[0.24, 0.05, 0.36]},
+  {geo: GEO.box, p:[0.13, 0.80, 0], s:[0.24, 0.05, 0.36]},
+]);
+mergeParts(boq, M(0x7ba7d4, 0.9), [
+  {geo: GEO.box, p:[0, 0.80, 0], s:[0.54, 0.05, 0.36]},
+]);
+// rasgos com franja branca
+mergeParts(boq, M(0xf2f2f2, 0.9), [
+  {geo: GEO.box, p:[-0.12, 0.86, 0.18], s:[0.12, 0.06, 0.02]},
+  {geo: GEO.box, p:[0.14, 0.92, 0.18], s:[0.12, 0.06, 0.02]},
+  {geo: GEO.box, p:[-0.155, 0.81, 0.18], s:[0.015, 0.04, 0.01]},
+  {geo: GEO.box, p:[-0.125, 0.81, 0.18], s:[0.015, 0.04, 0.01]},
+  {geo: GEO.box, p:[-0.095, 0.81, 0.18], s:[0.015, 0.04, 0.01]},
+  {geo: GEO.box, p:[0.105, 0.87, 0.18], s:[0.015, 0.04, 0.01]},
+  {geo: GEO.box, p:[0.135, 0.87, 0.18], s:[0.015, 0.04, 0.01]},
+  {geo: GEO.box, p:[0.165, 0.87, 0.18], s:[0.015, 0.04, 0.01]},
+]);
+const btn = mesh(GEO.sphLow, M(0xd4a017, 0.4), 0, 0.99, 0.18, boq, false); btn.scale.setScalar(0.025);
+// bolso do shorts: arco de costura
+for(const s of [-1, 1]){
+  const pocket = new THREE.Mesh(taperedTubeGeo([[s*0.06, 0.98, 0.18],[s*0.16, 0.94, 0.18],[s*0.20, 0.88, 0.18]], 0.008, 0.006, 12, 5), M(0xffffff, 0.7));
+  pocket.castShadow = false; boq.add(pocket);
 }
-const btn = mesh(GEO.sphLow, M(0xd4a017,0.4), 0, 0.99, 0.18, boq, false); btn.scale.setScalar(0.025);
-const torso = boxAt(0.52,0.42,0.32, hoodieMat, 0, 1.22, 0, boq);
-boxAt(0.4,0.1,0.26, skinMat, 0, 0.99, 0, boq, false);              // barriguinha (cropped)
-const hood = mesh(new THREE.TorusGeometry(0.17,0.07,8,16), M(GREEN_D,0.9), 0, 1.44, -0.1, boq, false);
-hood.rotation.x = Math.PI/2.4;
-// bolso canguru + cordão branco
-boxAt(0.3,0.16,0.03, M(0x7cc407,0.9), 0, 1.08, 0.17, boq, false);
-for(const s of [-1,1]){
-  const cord = mesh(GEO.cyl, M(0xffffff,0.6), s*0.07, 1.32, 0.17, boq, false);
-  cord.scale.set(0.024, 0.2, 0.024);
-  const tip = mesh(GEO.sphLow, M(0xffffff,0.6), s*0.07, 1.21, 0.17, boq, false); tip.scale.setScalar(0.018);
+// moletom: tronco + ombros + capuz + bolso canguru
+mergeParts(boq, hoodieMat, [
+  {geo: GEO.box, p:[0, 1.22, 0], s:[0.52, 0.42, 0.32]},
+  {geo: GEO.sphLow, p:[-0.26, 1.40, 0], s:[0.10, 0.09, 0.13]},
+  {geo: GEO.sphLow, p:[0.26, 1.40, 0], s:[0.10, 0.09, 0.13]},
+  {geo: GEO.box, p:[0, 1.08, 0.17], s:[0.30, 0.16, 0.03]},
+  {geo: new THREE.TorusGeometry(0.17, 0.07, 8, 16), p:[0, 1.44, -0.10], r:[Math.PI/2.4, 0, 0]},
+  {geo: GEO.sph, p:[0, 1.46, -0.16], s:[0.16, 0.12, 0.10]},
+]);
+// costura do bolso canguru
+{
+  const stitch = new THREE.Mesh(taperedTubeGeo([[-0.14, 1.16, 0.185],[0, 1.13, 0.19],[0.14, 1.16, 0.185]], 0.006, 0.005, 12, 5), M(0x6db30a, 0.8));
+  stitch.castShadow = false; boq.add(stitch);
 }
-// bolsa transversal preta
-const bag = boxAt(0.2,0.24,0.08, M(0x222222,0.5), -0.24, 0.98, 0.12, boq); bag.rotation.z = 0.2;
-const strap = boxAt(0.04,0.62,0.02, M(0x222222,0.6), 0.02, 1.24, 0.17, boq, false); strap.rotation.z = 0.6;
+mergeParts(boq, M(0xffffff, 0.6), [
+  {geo: GEO.cyl, p:[-0.07, 1.32, 0.17], s:[0.024, 0.20, 0.024]},
+  {geo: GEO.cyl, p:[0.07, 1.32, 0.17], s:[0.024, 0.20, 0.024]},
+  {geo: GEO.sphLow, p:[-0.07, 1.21, 0.17], s:[0.018, 0.018, 0.018]},
+  {geo: GEO.sphLow, p:[0.07, 1.21, 0.17], s:[0.018, 0.018, 0.018]},
+], false);
+// barriguinha (cropped)
+boxAt(0.4, 0.1, 0.26, skinMat, 0, 0.99, 0, boq, false);
+// bolsa transversal preta + alça + fecho dourado
+mergeParts(boq, M(0x222222, 0.5), [
+  {geo: GEO.box, p:[-0.24, 0.98, 0.12], s:[0.20, 0.24, 0.08], r:[0, 0, 0.2]},
+  {geo: GEO.box, p:[-0.24, 1.06, 0.17], s:[0.21, 0.08, 0.02], r:[0, 0, 0.2]},
+]);
+{
+  const strap = new THREE.Mesh(taperedTubeGeo([[0.24, 1.42, 0.10],[0.05, 1.24, 0.16],[-0.22, 1.06, 0.14]], 0.022, 0.022, 16, 5), M(0x222222, 0.6));
+  strap.castShadow = false; boq.add(strap);
+}
+const clasp = mesh(GEO.sphLow, M(0xd4a017, 0.4), -0.24, 1.02, 0.17, boq, false); clasp.scale.setScalar(0.02);
 
-/* --- braços --- */
+/* --- braços: manga, punho e mão com dedos --- */
 function arm(side){
-  const g = new THREE.Group(); g.position.set(side*0.3, 1.4, 0);
-  const a = mesh(GEO.cyl, hoodieMat, 0, -0.22, 0, g); a.scale.set(0.12, 0.44, 0.11);
-  boxAt(0.13,0.05,0.12, M(GREEN_D,0.9), 0, -0.42, 0, g, false);    // punho
-  const hand = mesh(GEO.sphLow, skinMat, 0, -0.47, 0, g); hand.scale.set(0.075, 0.09, 0.07);
+  const g = new THREE.Group(); g.position.set(side*0.30, 1.40, 0);
+  mergeParts(g, hoodieMat, [
+    {geo: new THREE.CapsuleGeometry(0.085, 0.22, 4, 10), p:[0, -0.16, 0]},
+    {geo: new THREE.CapsuleGeometry(0.075, 0.18, 4, 10), p:[0, -0.38, 0]},
+  ]);
+  const cuff = mesh(new THREE.TorusGeometry(0.075, 0.02, 8, 14), M(GREEN_D, 0.9), 0, -0.50, 0, g, false);
+  cuff.rotation.x = Math.PI/2;
+  // mão: palma + 4 dedos levemente curvados + polegar
+  const hand = new THREE.Group(); hand.position.set(0, -0.56, 0); g.add(hand);
+  const fingerGeos = [];
+  for(let i=0;i<4;i++){
+    const fx = -0.045 + i*0.03;
+    fingerGeos.push({geo: new THREE.CapsuleGeometry(0.013, 0.05, 3, 6), p:[fx, -0.09, 0.01], r:[0.25, 0, 0]});
+  }
+  fingerGeos.push({geo: new THREE.CapsuleGeometry(0.014, 0.04, 3, 6), p:[side*0.075, -0.03, 0.02], r:[0, 0, side*0.7]});
+  mergeParts(hand, skinMat, [
+    {geo: GEO.sphLow, p:[0, 0, 0], s:[0.07, 0.085, 0.045]},
+    ...fingerGeos,
+  ], false);
+  // pulseiras coloridas nos dois pulsos
+  const cols = [0xff5fa2, 0x2ee6a8, 0xffd23e];
+  for(let i=0;i<3;i++){
+    const b = mesh(new THREE.TorusGeometry(0.07, 0.014, 6, 12), M(cols[i], 0.6), 0, -0.40 - i*0.03, 0, g, false);
+    b.rotation.x = Math.PI/2;
+  }
   boq.add(g); return g;
 }
 const armL = arm(-1), armR = arm(1);
+function boxAt(w,h,d,material,x,y,z,parent=scene,cast=true){
+  const m = mesh(GEO.box, material, x,y,z, parent, cast);
+  m.scale.set(w,h,d); return m;
+}
 
-/* --- CABEÇA: rosto redondo de laranja, formato da referência --- */
+/* --- CABEÇA: rosto redondo de laranja, formato da referência original --- */
 const head = new THREE.Group(); head.position.y = 1.78; boq.add(head);
-const face = mesh(GEO.sph, skinMat, 0, 0, 0, head);
-face.scale.set(0.42, 0.40, 0.385);   // rosto largo e redondo (não afinado)
-// bochechas levemente marcadas
-for(const s of [-1,1]){
-  const ch = mesh(GEO.sphLow, M(0xf28c1a,0.8), s*0.26, -0.06, 0.26, head, false);
-  ch.scale.set(0.09, 0.07, 0.05);
-}
-// OLHOS — formato amendoado da referência, grandes e castanhos
-for(const s of [-1,1]){
-  const eye = mesh(GEO.sph, M(0xffffff,0.35), s*0.155, 0.07, 0.33, head, false);
-  eye.scale.set(0.085, 0.115, 0.05); eye.rotation.z = s*0.14;   // inclinação da referência
-  const iris = mesh(GEO.sph, M(0x6b3a14,0.35), s*0.155, 0.065, 0.375, head, false);
-  iris.scale.set(0.052, 0.062, 0.03);
-  const pupil = mesh(GEO.sph, M(0x140a04,0.3), s*0.155, 0.065, 0.4, head, false);
-  pupil.scale.set(0.026, 0.032, 0.015);
-  const shine = mesh(GEO.sphLow, M(0xffffff,0.25), s*0.155+0.028, 0.1, 0.425, head, false);
-  shine.scale.setScalar(0.014);
-  // pálpebra superior + linha dos cílios (curva sobre o olho)
-  const lashLine = swoopTube([
-    [s*0.07, 0.17, 0.36],[s*0.155, 0.20, 0.37],[s*0.24, 0.17, 0.36]
-  ], 0.009, M(0x1a1a1a,0.5));
-  head.add(lashLine);
-  // cílios longos: 4 fios curvados para fora
-  for(let i=0;i<4;i++){
-    const f = i/3, lx = s*(0.09 + f*0.14);
-    const lash = swoopTube([
-      [lx, 0.185, 0.365],[lx + s*0.02, 0.235, 0.35],[lx + s*0.045, 0.27, 0.33]
-    ], 0.007, M(0x1a1a1a,0.5));
-    head.add(lash);
+// pele do rosto (mesclada): rosto + bochechas + nariz + pálpebras superiores
+mergeParts(head, skinMat, [
+  {geo: GEO.sph, p:[0, 0, 0], s:[0.44, 0.42, 0.40]},
+  {geo: GEO.sphLow, p:[-0.27, -0.06, 0.26], s:[0.09, 0.07, 0.05]},
+  {geo: GEO.sphLow, p:[0.27, -0.06, 0.26], s:[0.09, 0.07, 0.05]},
+  {geo: GEO.sphLow, p:[0, -0.03, 0.39], s:[0.045, 0.035, 0.03]},
+  {geo: GEO.sph, p:[-0.155, 0.16, 0.34], s:[0.10, 0.075, 0.06], r:[0, 0, 0.10]},
+  {geo: GEO.sph, p:[0.155, 0.16, 0.34], s:[0.10, 0.075, 0.06], r:[0, 0, -0.10]},
+]);
+// olhos brancos (mesclados)
+mergeParts(head, eyeWhiteMat, [
+  {geo: GEO.sph, p:[-0.155, 0.07, 0.33], s:[0.085, 0.115, 0.05], r:[0, 0, 0.14]},
+  {geo: GEO.sph, p:[0.155, 0.07, 0.33], s:[0.085, 0.115, 0.05], r:[0, 0, -0.14]},
+  {geo: GEO.sphLow, p:[-0.127, 0.10, 0.425], s:[0.014, 0.014, 0.014]},
+  {geo: GEO.sphLow, p:[0.183, 0.10, 0.425], s:[0.014, 0.014, 0.014]},
+], false);
+// íris castanha com textura radial + pupila
+mergeParts(head, irisMat, [
+  {geo: GEO.sph, p:[-0.155, 0.065, 0.375], s:[0.052, 0.062, 0.03]},
+  {geo: GEO.sph, p:[0.155, 0.065, 0.375], s:[0.052, 0.062, 0.03]},
+], false);
+mergeParts(head, pupilMat, [
+  {geo: GEO.sph, p:[-0.155, 0.065, 0.40], s:[0.026, 0.032, 0.015]},
+  {geo: GEO.sph, p:[0.155, 0.065, 0.40], s:[0.026, 0.032, 0.015]},
+], false);
+// cílios, linha dos olhos e narinas (mesclados, escuros)
+{
+  const darkParts = [];
+  for(const s of [-1,1]){
+    darkParts.push({geo: taperedTubeGeo([[s*0.07, 0.17, 0.36],[s*0.155, 0.20, 0.37],[s*0.24, 0.17, 0.36]], 0.011, 0.008, 12, 5)});
+    for(let i=0;i<5;i++){
+      const f = i/4, lx = s*(0.08 + f*0.15);
+      darkParts.push({geo: taperedTubeGeo([[lx, 0.185, 0.365],[lx + s*0.02, 0.235, 0.35],[lx + s*0.05, 0.275, 0.33]], 0.008, 0.004, 10, 5)});
+    }
+    darkParts.push({geo: GEO.sphLow, p:[s*0.02, -0.045, 0.41], s:[0.008, 0.008, 0.008]});
   }
-  // sobrancelha fina e arqueada (referência original)
-  const brow = swoopTube([
-    [s*0.07, 0.27, 0.36],[s*0.155, 0.30, 0.365],[s*0.25, 0.26, 0.36]
-  ], 0.012, hairMatD);
-  head.add(brow);
+  mergeParts(head, darkMat, darkParts, false);
 }
-// nariz pequeno
-const nose = mesh(GEO.sphLow, M(0xe8891a,0.7), 0, -0.03, 0.39, head, false);
-nose.scale.set(0.045, 0.035, 0.03);
-// LÁBIOS — grandes e rosas como na referência, SEM exagerar além dela
-const lipUp = mesh(GEO.sph, M(LIP,0.55), 0, -0.135, 0.35, head, false);
-lipUp.scale.set(0.17, 0.045, 0.05);
-const lipLo = mesh(GEO.sph, M(LIP,0.55), 0, -0.205, 0.345, head, false);
-lipLo.scale.set(0.155, 0.06, 0.05);
-// sorriso: linha curva suave entre os lábios (boca fechada, como na ficha)
-const smile = swoopTube([
-  [-0.11, -0.17, 0.375],[0, -0.195, 0.385],[0.11, -0.17, 0.375]
-], 0.006, M(LIP_D,0.6));
-head.add(smile);
+// sobrancelhas arqueadas (tubo afilado, cor do cabelo escuro)
+for(const s of [-1,1]){
+  const brow = new THREE.Mesh(taperedTubeGeo([[s*0.06, 0.27, 0.36],[s*0.155, 0.305, 0.365],[s*0.26, 0.26, 0.36]], 0.016, 0.008, 14, 5), hairMatD);
+  brow.castShadow = false; head.add(brow);
+}
+// LÁBIOS — grandes e rosas como na original, com sorriso aberto e dentes
+// (lábio superior e inferior deixam uma fresta onde aparecem boca e dentes)
+mergeParts(head, lipMat, [
+  {geo: GEO.sph, p:[-0.07, -0.115, 0.35], s:[0.10, 0.04, 0.05]},
+  {geo: GEO.sph, p:[0.07, -0.115, 0.35], s:[0.10, 0.04, 0.05]},
+  {geo: GEO.sph, p:[0, -0.235, 0.345], s:[0.16, 0.055, 0.05]},
+], false);
+// interior da boca + dentes
+mergeParts(head, M(0x7a2a35, 0.8), [
+  {geo: GEO.sph, p:[0, -0.168, 0.36], s:[0.115, 0.032, 0.02]},
+], false);
+mergeParts(head, M(0xffffff, 0.4), [
+  {geo: GEO.sph, p:[0, -0.166, 0.372], s:[0.105, 0.02, 0.015]},
+], false);
+// cantos do sorriso levemente levantados
+for(const s of [-1,1]){
+  const corner = new THREE.Mesh(taperedTubeGeo([[s*0.15, -0.17, 0.375],[s*0.17, -0.15, 0.37],[s*0.185, -0.135, 0.36]], 0.007, 0.005, 10, 5), M(LIP_D, 0.6));
+  corner.castShadow = false; head.add(corner);
+}
 // pintinhas do rosto de laranja
-for(const [fx,fy] of [[-0.26,0.0],[0.27,-0.05],[-0.24,-0.13],[0.25,0.08],[-0.3,0.13],[0.3,-0.15]]){
-  const dot = mesh(GEO.sphLow, M(0xd97e10,0.8), fx, fy, 0.35, head, false);
-  dot.scale.setScalar(0.011);
-}
+mergeParts(head, M(0xd97e10, 0.8), [
+  {geo: GEO.sphLow, p:[-0.26, 0.0, 0.35], s:[0.011, 0.011, 0.011]},
+  {geo: GEO.sphLow, p:[0.27, -0.05, 0.35], s:[0.011, 0.011, 0.011]},
+  {geo: GEO.sphLow, p:[-0.24, -0.13, 0.35], s:[0.011, 0.011, 0.011]},
+  {geo: GEO.sphLow, p:[0.25, 0.08, 0.35], s:[0.011, 0.011, 0.011]},
+  {geo: GEO.sphLow, p:[-0.30, 0.13, 0.32], s:[0.011, 0.011, 0.011]},
+  {geo: GEO.sphLow, p:[0.30, -0.15, 0.32], s:[0.011, 0.011, 0.011]},
+], false);
 
-/* --- CABELO: cachos em tubo, mechas em espiral (nada de bolas) --- */
-// topo + volume atrás (base lisa do cabelo, não são os cachos)
-const hairTop = mesh(new THREE.SphereGeometry(0.44,18,12,0,Math.PI*2,0,Math.PI/2.1), hairMat, 0, 0.04, 0, head);
-hairTop.scale.set(1,0.95,0.98);
-const hairBack = mesh(GEO.sph, hairMat, 0, 0.02, -0.15, head);
-hairBack.scale.set(0.38, 0.36, 0.26);
-// risca central
-boxAt(0.012,0.02,0.3, hairMatD, 0, 0.44, 0.05, head, false);
-// maria-chiquinhas: massa principal em tubo + 4 cachos em espiral por lado
-for(const s of [-1,1]){
-  const mass = swoopTube([
-    [s*0.38, 0.32, 0],[s*0.56, 0.46, -0.02],[s*0.60, 0.18, -0.06],[s*0.52, -0.08, -0.04],[s*0.46, -0.22, 0.0]
-  ], 0.085, hairMat);
-  head.add(mass);
-  const curlDefs = [
-    [0.52, 0.10, -0.10, 0.55, 2.5, 0.05, 0.032, hairMat],
-    [0.58, 0.28, 0.02, 0.5, 2.2, 0.045, 0.028, hairMatL],
-    [0.46, 0.05, 0.08, 0.45, 2.8, 0.04, 0.026, hairMat],
-    [0.55, -0.05, -0.12, 0.4, 2.0, 0.04, 0.026, hairMatD],
-  ];
-  for(const [cx,cy,cz,len,turns,coil,tube,mm] of curlDefs){
-    head.add(curlTube(s*cx, cy, cz, len, turns, coil, tube, mm, s*0.03, 0));
+/* --- CABELO: cachos em tubo afilado, mechas em espiral com variação --- */
+{
+  const hairParts = [], hairDParts = [], hairLParts = [];
+  // base: topo + volume atrás
+  hairParts.push(
+    {geo: new THREE.SphereGeometry(0.44, 18, 12, 0, Math.PI*2, 0, Math.PI/2.1), p:[0, 0.04, 0], s:[1, 0.95, 0.98]},
+    {geo: GEO.sph, p:[0, 0.02, -0.15], s:[0.38, 0.36, 0.26]},
+  );
+  // franja: mechas varrendo a testa
+  hairParts.push({geo: taperedTubeGeo([[0, 0.44, 0.28],[0.10, 0.38, 0.35],[0.20, 0.33, 0.33]], 0.045, 0.012, 16, 6)});
+  hairLParts.push({geo: taperedTubeGeo([[0, 0.44, 0.28],[-0.10, 0.38, 0.35],[-0.20, 0.33, 0.33]], 0.045, 0.012, 16, 6)});
+  hairDParts.push({geo: GEO.box, p:[0, 0.44, 0.05], s:[0.012, 0.02, 0.3]}); // risca central
+  for(const s of [-1,1]){
+    // massa principal da maria-chiquinha (tubo afilado, não bola)
+    hairParts.push({geo: taperedTubeGeo([
+      [s*0.38, 0.32, 0],[s*0.56, 0.46, -0.02],[s*0.60, 0.18, -0.06],[s*0.52, -0.08, -0.04],[s*0.46, -0.22, 0.0]
+    ], 0.10, 0.05, 26, 7)});
+    // 6 cachos em espiral por lado, com variação de espessura, tom e fase
+    const curlDefs = [
+      [0.52, 0.10, -0.10, 0.55, 2.5, 0.05, 0.034, 0.012, hairParts, 0.4],
+      [0.58, 0.28, 0.02, 0.50, 2.2, 0.045, 0.030, 0.010, hairLParts, 1.2],
+      [0.46, 0.05, 0.08, 0.45, 2.8, 0.04, 0.028, 0.010, hairParts, 2.1],
+      [0.55, -0.05, -0.12, 0.40, 2.0, 0.04, 0.028, 0.010, hairDParts, 2.8],
+      [0.50, 0.32, -0.06, 0.48, 2.6, 0.038, 0.026, 0.009, hairLParts, 0.9],
+      [0.60, 0.02, 0.05, 0.38, 2.3, 0.036, 0.024, 0.009, hairParts, 1.7],
+    ];
+    for(const [cx,cy,cz,len,turns,coil,r0,r1,bucket,ph] of curlDefs){
+      bucket.push({geo: taperedTubeGeo(curlPoints(s*cx, cy, cz, len, turns, coil, s*0.03, 0, ph), r0, r1, 26, 6)});
+    }
+    // mechas finas emoldurando o rosto, caindo nas laterais
+    hairLParts.push({geo: taperedTubeGeo(curlPoints(s*0.40, 0.16, 0.22, 0.46, 2.4, 0.03, s*0.01, 0.02, 0.3), 0.020, 0.008, 22, 5)});
+    hairParts.push({geo: taperedTubeGeo(curlPoints(s*0.34, 0.10, 0.30, 0.34, 2.0, 0.025, 0, 0.01, 1.1), 0.016, 0.007, 20, 5)});
+    // elástico rosa
+    mergeParts(head, M(0xff2e9e, 0.6), [
+      {geo: new THREE.TorusGeometry(0.09, 0.032, 8, 14), p:[s*0.40, 0.28, 0], r:[0, 0, Math.PI/2]},
+    ], false);
+    // presilhas coloridas rosa E verde (ficha)
+    const clips = [[0.20,0.32,0xff2e9e,0.3],[0.28,0.24,0x2ee6a8,-0.3],[0.10,0.36,0xff2e9e,0.1],[0.30,0.33,0x2ee6a8,0.5]];
+    const pink = [], green = [];
+    for(const [cx,cy,cc,rz] of clips){
+      (cc===0xff2e9e ? pink : green).push({geo: GEO.box, p:[s*cx, cy, 0.37], s:[0.05, 0.11, 0.02], r:[0, 0, s*rz]});
+    }
+    mergeParts(head, M(0xff2e9e, 0.6), pink, false);
+    mergeParts(head, M(0x2ee6a8, 0.6), green, false);
   }
-  // mecha fina emoldurando o rosto
-  head.add(curlTube(s*0.40, 0.16, 0.22, 0.42, 2.2, 0.03, 0.018, hairMatL, s*0.01, 0.02));
-  head.add(curlTube(s*0.34, 0.10, 0.30, 0.3, 1.8, 0.025, 0.015, hairMat, 0, 0.01));
-  // elástico rosa
-  const tie = mesh(new THREE.TorusGeometry(0.09,0.032,8,14), M(0xff2e9e,0.6), s*0.40, 0.28, 0, head, false);
-  tie.rotation.z = Math.PI/2;
-  // presilhas coloridas rosa E verde (ficha)
-  const clips = [[0.20,0.32,0xff2e9e,0.3],[0.28,0.24,0x2ee6a8,-0.3],[0.10,0.36,0xff2e9e,0.1],[0.30,0.33,0x2ee6a8,0.5]];
-  for(const [cx,cy,cc,rz] of clips){
-    const clip = boxAt(0.05,0.11,0.02, M(cc,0.6), s*cx, cy, 0.37, head, false);
-    clip.rotation.z = s*rz;
-  }
+  mergeParts(head, hairMat, hairParts);
+  mergeParts(head, hairMatD, hairDParts);
+  mergeParts(head, hairMatL, hairLParts);
 }
-// folha verde + caule
-const leaf = mesh(GEO.sph, M(0x3e9e4f,0.65), -0.14, 0.48, 0.05, head);
-leaf.scale.set(0.3, 0.07, 0.16); leaf.rotation.z = 0.5;
-const leafVein = boxAt(0.3,0.008,0.01, M(0x2e7d32,0.7), -0.14, 0.49, 0.06, head, false);
-leafVein.rotation.z = 0.5;
-const stem = mesh(GEO.cyl, M(0x2e7d32,0.7), 0.05, 0.48, 0.02, head, false);
-stem.scale.set(0.05, 0.18, 0.05); stem.rotation.z = -0.4;
+// folha verde + nervura + caule
+mergeParts(head, M(0x3e9e4f, 0.65), [
+  {geo: GEO.sph, p:[-0.14, 0.48, 0.05], s:[0.30, 0.07, 0.16], r:[0, 0, 0.5]},
+], false);
+{
+  const vein = mesh(GEO.box, M(0x2e7d32, 0.7), -0.14, 0.49, 0.06, head, false);
+  vein.scale.set(0.3, 0.008, 0.01); vein.rotation.z = 0.5;
+  const stem = mesh(GEO.cyl, M(0x2e7d32, 0.7), 0.05, 0.48, 0.02, head, false);
+  stem.scale.set(0.05, 0.18, 0.05); stem.rotation.z = -0.4;
+}
 // fones brancos + fio até o peito
+mergeParts(head, M(0xffffff, 0.5), [
+  {geo: GEO.sphLow, p:[-0.40, -0.02, 0.08], s:[0.045, 0.045, 0.045]},
+  {geo: GEO.sphLow, p:[0.40, -0.02, 0.08], s:[0.045, 0.045, 0.045]},
+], false);
 for(const s of [-1,1]){
-  const bud = mesh(GEO.sphLow, M(0xffffff,0.5), s*0.40, -0.02, 0.08, head, false);
-  bud.scale.setScalar(0.045);
-  const wire = mesh(GEO.cyl, M(0xffffff,0.6), s*0.36, 1.42, 0.14, boq, false);
+  const wire = mesh(GEO.cyl, M(0xffffff, 0.6), s*0.36, 1.42, 0.14, boq, false);
   wire.scale.set(0.016, 0.55, 0.016); wire.rotation.z = s*0.12;
-}
-// pulseiras coloridas nos DOIS pulsos
-for(const armG of [armL, armR]){
-  const cols = [0xff5fa2, 0x2ee6a8, 0xffd23e];
-  for(let i=0;i<3;i++){
-    const b = mesh(new THREE.TorusGeometry(0.07,0.014,6,12), M(cols[i],0.6), 0, -0.4 - i*0.03, 0, armG, false);
-    b.rotation.x = Math.PI/2;
-  }
 }
 
 /* ============ TRÂNSITO (geometrias compartilhadas) ============ */
@@ -565,7 +738,6 @@ btnPreview.onclick = () => {
   if(preview) stateTxt.textContent = '👤 PRÉVIA DO MODELO — confira rosto, cabelo, roupa e tênis (gira devagar)';
   else setState('walk', 'Boquenilce caminhando…');
 };
-// Qualidade: desliga sombras e baixa o pixelRatio (modo econômico p/ celular)
 let highQ = true;
 const btnQuality = document.getElementById('btnQuality');
 btnQuality.onclick = () => {
@@ -582,6 +754,7 @@ let fpsAcc = 0, fpsN = 0, fpsT = 0;
 const fpsEl = document.getElementById('fps');
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
+let firstFrame = false;
 
 function animate(){
   requestAnimationFrame(animate);
@@ -629,7 +802,8 @@ function animate(){
     boq.position.set(SIDEWALK_X, Math.abs(Math.cos(phase))*0.05*(state==='walk'?1:0), boqZ);
     boq.rotation.y = boqDir>0 ? 0 : Math.PI;
   }
-  leaf.rotation.z = 0.5 + Math.sin(t*2.2)*0.12;
+  const leafSway = Math.sin(t*2.2)*0.02;
+  head.rotation.z = preview ? 0 : leafSway*0.3;
 
   for(const v of vehicles){
     if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
@@ -640,8 +814,8 @@ function animate(){
 
   const headY = 1.9;
   if(preview){
-    camPos.set(SIDEWALK_X, 1.35, boqZ + 3.0);
-    camTarget.set(SIDEWALK_X, 1.1, boqZ);
+    camPos.set(SIDEWALK_X, 1.30, boqZ + 2.4);
+    camTarget.set(SIDEWALK_X, 1.15, boqZ);
   } else if(camMode==='front'){
     camPos.set(SIDEWALK_X + boqDir*0.4, headY+0.15, boqZ + boqDir*3.4);
     camTarget.set(SIDEWALK_X, headY-0.25, boqZ);
@@ -653,15 +827,21 @@ function animate(){
   camera.lookAt(camTarget);
 
   fpsAcc += dt; fpsN++; fpsT += dt;
-  if(fpsT > 0.5){ fpsEl.textContent = Math.round(fpsN/fpsAcc) + ' FPS'; fpsAcc=0; fpsN=0; fpsT=0; }
+  if(fpsT > 0.5){
+    fpsEl.textContent = Math.round(fpsN/fpsAcc) + ' FPS · ' + renderer.info.render.calls + ' chamadas';
+    fpsAcc=0; fpsN=0; fpsT=0;
+  }
 
   renderer.render(scene, camera);
+  if(!firstFrame){
+    firstFrame = true;
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('state').style.display = 'block';
+    document.getElementById('controls').style.display = 'flex';
+  }
 }
 
-document.getElementById('loading').style.display = 'none';
-document.getElementById('hud').style.display = 'flex';
-document.getElementById('state').style.display = 'block';
-document.getElementById('controls').style.display = 'flex';
 animate();
 </script>
 </body>
