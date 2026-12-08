@@ -9,7 +9,6 @@
   html,body{width:100%;height:100%;overflow:hidden;background:#0a0018;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
   #app{position:fixed;inset:0}
   canvas{display:block;width:100%;height:100%}
-  /* HUD */
   #hud{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
   #title{background:rgba(10,0,24,.72);border:1px solid #ff2e88;border-radius:14px;padding:8px 12px;color:#fff;box-shadow:0 0 18px rgba(255,46,136,.45)}
   #title b{font-size:15px;letter-spacing:.5px;color:#fff}
@@ -18,8 +17,7 @@
   #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700}
   #state{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:nowrap}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
-  /* Controles */
-  #controls{position:fixed;left:0;right:0;bottom:0;padding:12px;display:flex;gap:8px;justify-content:center;z-index:6}
+  #controls{position:fixed;left:0;right:0;bottom:0;padding:12px;display:flex;gap:8px;justify-content:center;z-index:6;flex-wrap:wrap}
   #controls button{flex:1;max-width:150px;border:0;border-radius:14px;padding:13px 8px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 16px rgba(255,46,136,.5);cursor:pointer}
   #controls button.alt{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);box-shadow:none}
   #controls button:active{transform:scale(.96)}
@@ -42,6 +40,7 @@
   <button id="btnCam" class="alt">🎥 Câmera: Frente</button>
   <button id="btnSpeed" class="alt">⚡ Velocidade: 1×</button>
   <button id="btnPreview">👤 Prévia do modelo</button>
+  <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
 </div>
 
 <script type="importmap">
@@ -50,51 +49,242 @@
 <script type="module">
 import * as THREE from 'three';
 
-/* ============ BASE ============ */
+/* ============ BASE / DESEMPENHO ============ */
+const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
 const app = document.getElementById('app');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87c5e8);          // céu de sol nordestino
-scene.fog = new THREE.Fog(0x87c5e8, 55, 130);
+scene.background = new THREE.Color(0x8ec8ee);
+scene.fog = new THREE.Fog(0x8ec8ee, 45, 110);
 const camera = new THREE.PerspectiveCamera(58, 9/16, 0.1, 200);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({antialias: !IS_MOBILE, powerPreference:'high-performance'});
+const PR_HIGH = IS_MOBILE ? 1.25 : 1.5;   // teto de pixelRatio (antes: 2 — gargalo nº 1)
+renderer.setPixelRatio(Math.min(devicePixelRatio, PR_HIGH));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // PCF simples, mais barato que PCFSoft
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 app.appendChild(renderer.domElement);
 
 function resize(){
-  const w = innerWidth, h = innerHeight;
-  camera.aspect = w/h; camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize();
 
-/* Luz: sol forte do sertão + céu */
-const sun = new THREE.DirectionalLight(0xfff2d0, 2.6);
+/* Luz: sol do sertão + céu + leve preenchimento */
+const sun = new THREE.DirectionalLight(0xfff2d0, 2.4);
 sun.position.set(18, 30, 12);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-sun.shadow.camera.left=-30; sun.shadow.camera.right=30;
-sun.shadow.camera.top=30; sun.shadow.camera.bottom=-30;
-sun.shadow.camera.far=90;
+sun.shadow.mapSize.set(512, 512);          // antes 1024 — gargalo nº 2
+sun.shadow.camera.left=-22; sun.shadow.camera.right=22;
+sun.shadow.camera.top=22; sun.shadow.camera.bottom=-22;
+sun.shadow.camera.far=80; sun.shadow.bias=-0.002;
 scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.1));
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.05));
+const fill = new THREE.DirectionalLight(0xffe0f0, 0.35);   // luz suave vinda da câmera
+fill.position.set(-6, 8, 20); scene.add(fill);
 
-/* ============ MATERIAIS / HELPERS ============ */
-const M = (c, r=0.85) => new THREE.MeshStandardMaterial({color:c, roughness:r, metalness:0});
-function box(w,h,d,c,x=0,y=0,z=0,shadow=true){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), M(c));
-  m.position.set(x,y,z); m.castShadow=shadow; m.receiveShadow=true; scene.add(m); return m;
+/* ============ TEXTURAS PROCEDURAIS (canvas, leves) ============ */
+function canvasTex(w, h, draw, rx=1, ry=1){
+  const cv = document.createElement('canvas'); cv.width=w; cv.height=h;
+  draw(cv.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry);
+  tex.anisotropy = 2;
+  return tex;
 }
-function cyl(rt,rb,h,c,x=0,y=0,z=0,seg=14){
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), M(c));
-  m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m;
+function speckles(g, w, h, n, colors, rMin=1, rMax=3){
+  for(let i=0;i<n;i++){
+    g.fillStyle = colors[(Math.random()*colors.length)|0];
+    g.globalAlpha = 0.12 + Math.random()*0.25;
+    const r = rMin + Math.random()*(rMax-rMin);
+    g.beginPath(); g.arc(Math.random()*w, Math.random()*h, r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
 }
-function sph(r,c,x=0,y=0,z=0,sx=1,sy=1,sz=1){
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r,20,16), M(c));
-  m.position.set(x,y,z); m.scale.set(sx,sy,sz); m.castShadow=true; scene.add(m); return m;
+// Pele de laranja: base + poros/pintinhas (referência original)
+const skinTex = canvasTex(256, 256, (g,w,h)=>{
+  g.fillStyle='#f59a1b'; g.fillRect(0,0,w,h);
+  speckles(g,w,h,900,['#d97e10','#e8891a','#f7b733','#c96f0a'],0.6,2.2);
+  speckles(g,w,h,120,['#ffb84d','#f7c65a'],1,3);
+});
+// Asfalto com faixa central tracejada embutida na textura (elimina dezenas de meshes)
+const roadTex = canvasTex(128, 256, (g,w,h)=>{
+  g.fillStyle='#3a3a40'; g.fillRect(0,0,w,h);
+  speckles(g,w,h,500,['#55555c','#2c2c31','#6a6a72'],0.5,2);
+  g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
+  for(let i=0;i<8;i++){ g.beginPath(); g.moveTo(Math.random()*w,0); g.lineTo(Math.random()*w,h); g.stroke(); }
+  g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);   // trecho da faixa amarela
+}, 1, 14);
+// Calçada com juntas
+const walkTex = canvasTex(128, 256, (g,w,h)=>{
+  g.fillStyle='#d8cfc0'; g.fillRect(0,0,w,h);
+  speckles(g,w,h,300,['#c4b9a4','#e8e0d0','#b3a88f'],0.5,2);
+  g.strokeStyle='rgba(90,80,60,.5)'; g.lineWidth=2;
+  for(let y=0;y<=h;y+=64){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
+  g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke();
+}, 1, 18);
+// Terra seca ao redor
+const groundTex = canvasTex(256, 256, (g,w,h)=>{
+  g.fillStyle='#b98a56'; g.fillRect(0,0,w,h);
+  speckles(g,w,h,500,['#a1763f','#c99a63','#8f6a3d','#d9b078'],1,4);
+  speckles(g,w,h,40,['#7faf4e','#6b9e42'],2,6);
+}, 8, 8);
+function wallTex(base){
+  return canvasTex(128, 128, (g,w,h)=>{
+    g.fillStyle=base; g.fillRect(0,0,w,h);
+    speckles(g,w,h,220,['rgba(0,0,0,.12)','rgba(255,255,255,.14)'],0.5,2.5);
+    g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(0,h-10,w,10);   // rodapé
+    g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(0,0,w,4); // friso do topo
+  });
 }
+const denimTex = canvasTex(128, 128, (g,w,h)=>{
+  g.fillStyle='#5b8bc0'; g.fillRect(0,0,w,h);
+  g.strokeStyle='rgba(255,255,255,.10)'; g.lineWidth=1;
+  for(let y=0;y<h;y+=3){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
+  for(let x=0;x<w;x+=3){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
+  speckles(g,w,h,60,['#7ba7d4','#4a74a8'],2,7);
+});
+const hoodieTex = canvasTex(128, 128, (g,w,h)=>{
+  g.fillStyle='#8ed60a'; g.fillRect(0,0,w,h);
+  speckles(g,w,h,500,['#7cc407','#a5e82e','#6db30a'],0.5,1.8);
+});
+
+/* ============ MATERIAIS / GEOMETRIAS REUTILIZADAS ============ */
+const matCache = new Map();
+function mat(key, params){
+  if(!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial(params));
+  return matCache.get(key);
+}
+const M = (c, r=0.85) => mat('c'+c+'_'+r, {color:c, roughness:r, metalness:0});
+const Mtex = (key, tex, r=0.9) => mat(key, {map:tex, roughness:r, metalness:0});
+const GEO = {
+  box: new THREE.BoxGeometry(1,1,1),
+  sph: new THREE.SphereGeometry(1, 16, 12),
+  sphLow: new THREE.SphereGeometry(1, 10, 8),
+  cyl: new THREE.CylinderGeometry(1,1,1,12),
+  cone: new THREE.ConeGeometry(1,1,4),
+};
+function mesh(geo, material, x=0, y=0, z=0, parent=scene, cast=true, recv=true){
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x,y,z); m.castShadow=cast; m.receiveShadow=recv;
+  parent.add(m); return m;
+}
+function boxAt(w,h,d,material,x,y,z,parent=scene,cast=true){
+  const m = mesh(GEO.box, material, x,y,z, parent, cast);
+  m.scale.set(w,h,d); return m;
+}
+
+/* ============ CIDADE ============ */
+const ROAD_W = 7, CITY_LEN = 100;
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), Mtex('ground', groundTex, 1));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
+
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), Mtex('road', roadTex, 0.95));
+road.rotation.x = -Math.PI/2; road.receiveShadow = true; scene.add(road);
+
+for(const s of [-1, 1]){
+  const calc = new THREE.Mesh(new THREE.PlaneGeometry(2.6, CITY_LEN), Mtex('walk', walkTex, 0.95));
+  calc.rotation.x = -Math.PI/2; calc.position.set(s*(ROAD_W/2+1.3), 0.06, 0); calc.receiveShadow = true; scene.add(calc);
+  boxAt(0.25, 0.14, CITY_LEN, M(0x8f8578), s*(ROAD_W/2+0.05), 0.07, 0, scene, false);
+}
+
+// casas: geometria unitária compartilhada, material por cor (cache)
+const houseColors = ['#ffd166','#ef8354','#ffffff','#7fb5d5','#f4a7b9','#ffe29a','#9ed6a5','#ff9f68'];
+const roofColors  = [0xb5542d, 0x8c4a2f, 0x6b3f2a, 0xa8442e];
+const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
+let hi = 0;
+for(const s of [-1, 1]){
+  for(let z=-46; z<=46; z+=9){
+    if(Math.abs(z+20) < 7 && s===1) continue;
+    if(Math.abs(z-14) < 6 && s===-1) continue;
+    const w = 5 + Math.random()*1.5, h = 2.6 + Math.random()*1.2, d = 4.5;
+    const x = s*(ROAD_W/2 + 2.6 + d/2 + 0.6);
+    const wallMat = Mtex('wall'+(hi%houseColors.length), wallTex(houseColors[hi%houseColors.length]), 0.9);
+    boxAt(w, h, d, wallMat, x, h/2+0.06, z, scene, false);
+    const roof = mesh(GEO.cone, M(roofColors[hi%roofColors.length], 0.9), x, h+0.06+0.7, z, scene, false);
+    roof.scale.set(Math.max(w,d)*0.78, 1.4, Math.max(w,d)*0.78); roof.rotation.y = Math.PI/4;
+    const dx = s>0 ? -1 : 1;
+    boxAt(0.1, 1.5, 0.9, doorMat, x + dx*(d/2+0.03), 0.81, z-0.8, scene, false);
+    for(const wz of [1.0, -2.2]){
+      boxAt(0.06, 0.95, 1.0, winFrameMat, x + dx*(d/2+0.02), 1.5, wz, scene, false);
+      boxAt(0.08, 0.8, 0.9, winMat, x + dx*(d/2+0.04), 1.5, wz, scene, false);
+    }
+    boxAt(0.15, 0.9, 4.5, M(0xe8e0d0), s*(ROAD_W/2+2.6+0.2), 0.5, z, scene, false);
+    hi++;
+  }
+}
+
+// mercadinho
+{
+  const x = -(ROAD_W/2 + 2.6 + 2.6);
+  boxAt(6, 3.4, 6, Mtex('wallMerc', wallTex('#fff3d6'), 0.9), x, 1.76, 14, scene, false);
+  const roof = mesh(GEO.cone, M(0x2e7d32, 0.9), x, 4.2, 14, scene, false);
+  roof.scale.set(5.2, 1.5, 5.2); roof.rotation.y = Math.PI/4;
+  const sign = textSprite('MERCADINHO', '#2e7d32', '#ffffff', 5, 1.1);
+  sign.position.set(x+3.05, 2.6, 14); sign.rotation.y = Math.PI/2; scene.add(sign);
+  boxAt(0.1, 1.8, 1.2, doorMat, x+3.05, 0.96, 12.6, scene, false);
+  boxAt(0.9,0.5,0.9, M(0xff8c1a), x+3.4, 0.31, 15.6);
+  boxAt(0.9,0.5,0.9, M(0x7cb342), x+3.4, 0.31, 17.0);
+}
+
+// praça
+{
+  const px = ROAD_W/2 + 2.6 + 4;
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(6.5, 24), M(0x6faf4e, 1));
+  grass.rotation.x = -Math.PI/2; grass.position.set(px, 0.08, -20); grass.receiveShadow=true; scene.add(grass);
+  const sign = textSprite('PRAÇA', '#ff2e88', '#ffffff', 3.4, 0.8);
+  sign.position.set(px, 2.4, -13.6); scene.add(sign);
+  mesh(GEO.cyl, M(0x555555), px, 1.2, -13.6, scene, false).scale.set(0.12, 2.4, 0.12);
+  for(const [tx,tz] of [[px-3,-22],[px+3,-18],[px-2,-16.5],[px+3.5,-23]]){
+    treeAt(tx, tz, 1.15);
+  }
+  for(const [bx,bz] of [[px-2,-19],[px+1,-22.5]]){
+    boxAt(1.8,0.12,0.5, M(0x8c5a2b), bx, 0.5, bz, scene, false);
+  }
+}
+
+// árvores (geometrias compartilhadas, menos objetos)
+const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
+const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);   // low-poly, mais barato que esfera
+const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
+function treeAt(x, z, s=1){
+  const t = mesh(trunkGeo, trunkMat, x, 0.9*s, z); t.scale.setScalar(s);
+  const c = mesh(crownGeo, Math.random()<0.5?crownMat:crownMat2, x, 2.3*s, z);
+  c.scale.set(s, s*0.85, s);
+}
+for(let z=-44; z<=46; z+=13){
+  for(const s of [-1,1]){
+    if(Math.abs(z+20)<7 && s===1) continue;
+    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
+  }
+}
+// arbustos nas calçadas
+for(let z=-40; z<=44; z+=17){
+  const b = mesh(GEO.sphLow, crownMat, (z%2? -1:1)*(ROAD_W/2+2.4), 0.35, z, scene, false);
+  b.scale.set(0.7, 0.45, 0.7);
+}
+
+// postes (cabeça compartilhada, sem esfera por poste)
+const lampMat = M(0x3c3c3c);
+for(let z=-45; z<=45; z+=15){
+  for(const s of [-1,1]){
+    const x = s*(ROAD_W/2+0.35);
+    const p = mesh(GEO.cyl, lampMat, x, 2.2, z, scene, false); p.scale.set(0.14, 4.4, 0.14);
+    boxAt(0.08,0.08,1.1, lampMat, x - s*0.5, 4.35, z, scene, false);
+    const head = mesh(GEO.sphLow, M(0xffe9a8, 0.5), x - s*1.0, 4.3, z, scene, false);
+    head.scale.set(0.22, 0.13, 0.22);
+  }
+}
+
+// prédios distantes (silhueta, com neblina)
+for(const [x,z,h] of [[-22,-40,9],[-24,10,12],[22,-35,10],[24,20,8],[-20,45,9],[20,-48,11]]){
+  boxAt(7, h, 7, M(0x9a8fb0, 1), x, h/2, z, scene, false);
+}
+
 function textSprite(text, bg, fg, w=4, h=1){
   const cv = document.createElement('canvas'); cv.width=512; cv.height=128;
   const g = cv.getContext('2d');
@@ -102,292 +292,238 @@ function textSprite(text, bg, fg, w=4, h=1){
   g.fillStyle=fg; g.font='900 64px Arial'; g.textAlign='center'; g.textBaseline='middle';
   g.fillText(text, 256, 68);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
-  return m;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
 }
 
-/* ============ CIDADE ============ */
-const ROAD_W = 7;                 // rua ao longo de Z, x em [-3.5, 3.5]
-const CITY_LEN = 100;             // z em [-50, 50]
-
-// chão de terra/grama ao redor
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), M(0xb98a56));
-ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
-
-// asfalto
-const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), M(0x3a3a40, 0.95));
-road.rotation.x = -Math.PI/2; road.position.y = 0; road.receiveShadow = true; scene.add(road);
-// faixa central tracejada
-for(let z=-48; z<50; z+=4){
-  const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 1.8), new THREE.MeshBasicMaterial({color:0xffd23e}));
-  dash.rotation.x = -Math.PI/2; dash.position.set(0, 0.01, z); scene.add(dash);
-}
-// calçadas + meios-fios
-for(const s of [-1, 1]){
-  const calc = new THREE.Mesh(new THREE.PlaneGeometry(2.6, CITY_LEN), M(0xd8cfc0, 0.95));
-  calc.rotation.x = -Math.PI/2; calc.position.set(s*(ROAD_W/2+1.3), 0.06, 0); calc.receiveShadow = true; scene.add(calc);
-  const meio = box(0.25, 0.14, CITY_LEN, 0x8f8578, s*(ROAD_W/2+0.05), 0.07, 0, false);
-}
-
-// casas simples brasileiras dos dois lados
-const houseColors = [0xffd166, 0xef8354, 0xffffff, 0x7fb5d5, 0xf4a7b9, 0xffe29a, 0x9ed6a5, 0xff9f68];
-const roofColors  = [0xb5542d, 0x8c4a2f, 0x6b3f2a, 0xa8442e];
-let hi = 0;
-for(const s of [-1, 1]){
-  for(let z=-46; z<=46; z+=9){
-    if(Math.abs(z+20) < 7 && s===1) continue;          // praça no lado direito
-    if(Math.abs(z-14) < 6 && s===-1) continue;         // mercadinho no lado esquerdo
-    const w = 5 + Math.random()*1.5, h = 2.6 + Math.random()*1.2, d = 4.5;
-    const x = s*(ROAD_W/2 + 2.6 + d/2 + 0.6);
-    const c = houseColors[hi % houseColors.length];
-    const house = box(w, h, d, c, x, h/2+0.06, z);
-    // telhado (pirâmide de 4 lados)
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.78, 1.4, 4), M(roofColors[hi % roofColors.length]));
-    roof.position.set(x, h+0.06+0.7, z); roof.rotation.y = Math.PI/4; roof.castShadow=true; scene.add(roof);
-    // porta + janelas (lado da rua)
-    const dx = s>0 ? -1 : 1;
-    const door = box(0.08, 1.5, 0.9, 0x5b3a1e, x + dx*(d/2+0.03), 0.81, z-0.8, false);
-    const win1 = box(0.08, 0.8, 0.9, 0x2b4a63, x + dx*(d/2+0.03), 1.5, z+1.0, false);
-    const win2 = box(0.08, 0.8, 0.9, 0x2b4a63, x + dx*(d/2+0.03), 1.5, z-2.2, false);
-    // muro baixo + portão na frente
-    box(0.15, 0.9, 4.5, 0xe8e0d0, s*(ROAD_W/2+2.6+0.2), 0.5, z, false);
-    hi++;
-  }
-}
-
-// mercadinho (lado esquerdo, z=14)
-{
-  const x = -(ROAD_W/2 + 2.6 + 2.6);
-  box(6, 3.4, 6, 0xfff3d6, x, 1.76, 14);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(5.2, 1.5, 4), M(0x2e7d32));
-  roof.position.set(x, 4.2, 14); roof.rotation.y = Math.PI/4; roof.castShadow=true; scene.add(roof);
-  const sign = textSprite('MERCADINHO', '#2e7d32', '#ffffff', 5, 1.1);
-  sign.position.set(x+3.05, 2.6, 14); sign.rotation.y = Math.PI/2; scene.add(sign);
-  box(0.1, 1.8, 1.2, 0x6b4226, x+3.05, 0.96, 12.6, false);
-  // caixas de fruta na frente
-  box(0.9,0.5,0.9, 0xff8c1a, x+3.4, 0.31, 15.6);
-  box(0.9,0.5,0.9, 0x7cb342, x+3.4, 0.31, 17.0);
-}
-
-// praça (lado direito, z=-20): grama, árvores, bancos
-{
-  const px = ROAD_W/2 + 2.6 + 4;
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(6.5, 28), M(0x6faf4e, 1));
-  grass.rotation.x = -Math.PI/2; grass.position.set(px, 0.08, -20); grass.receiveShadow=true; scene.add(grass);
-  const sign = textSprite('PRAÇA', '#ff2e88', '#ffffff', 3.4, 0.8);
-  sign.position.set(px, 2.4, -13.6); scene.add(sign);
-  const post = cyl(0.06,0.06,2.4, 0x555555, px, 1.2, -13.6); 
-  for(const [tx,tz] of [[px-3,-22],[px+3,-18],[px-2,-16.5],[px+3.5,-23]]){
-    cyl(0.14,0.18,1.6, 0x6b4226, tx, 0.86, tz);
-    sph(1.15, 0x3e7d32, tx, 2.2, tz, 1, 0.9, 1);
-  }
-  for(const [bx,bz] of [[px-2,-19],[px+1,-22.5]]){
-    box(1.8,0.12,0.5, 0x8c5a2b, bx, 0.5, bz);
-    box(0.12,0.5,0.5, 0x555555, bx-0.8, 0.25, bz, false);
-    box(0.12,0.5,0.5, 0x555555, bx+0.8, 0.25, bz, false);
-  }
-}
-
-// árvores ao longo das calçadas
-for(let z=-44; z<=46; z+=11){
-  for(const s of [-1,1]){
-    if(Math.abs(z+20)<7 && s===1) continue;
-    const x = s*(ROAD_W/2+2.6);
-    cyl(0.12,0.16,1.7, 0x6b4226, x, 0.9, z+4);
-    sph(1.05, 0x4e8c3a, x, 2.3, z+4, 1, 0.85, 1);
-  }
-}
-
-// postes de iluminação
-const lampHeads = [];
-for(let z=-45; z<=45; z+=15){
-  for(const s of [-1,1]){
-    const x = s*(ROAD_W/2+0.35);
-    cyl(0.07,0.09,4.4, 0x3c3c3c, x, 2.2, z);
-    const arm = box(0.08,0.08,1.1, 0x3c3c3c, x - s*0.5, 4.35, z, false);
-    const head = sph(0.22, 0xffe9a8, x - s*1.0, 4.3, z, 1, 0.6, 1);
-    lampHeads.push(head);
-  }
-}
-
-/* ============ BOQUENILCE (primitivas, fiel à referência) ============ */
+/* ============ BOQUENILCE — modelo refeito (ficha visual) ============ */
 const boq = new THREE.Group();
 scene.add(boq);
-const SKIN = 0xf59a1b;      // pele/rosto laranja
-const HAIR = 0x6b3a1e;      // cabelo castanho
-const GREEN = 0x8ed60a;     // moletom verde-limão (ficha: verde vivo)
-const GREEN_D = 0x6db30a;   // verde escuro do capuz
-const LIP = 0xf472a0;       // lábios rosa grandes
-const DENIM = 0x5b8bc0;     // shorts jeans
+const SKIN = 0xf59a1b, HAIR = 0x6b3a1e, HAIR_D = 0x4e2a14, HAIR_L = 0x8a5a30;
+const GREEN = 0x8ed60a, GREEN_D = 0x6db30a;
+const LIP = 0xf2699e, LIP_D = 0xd94f83, DENIM = 0x5b8bc0;
+const skinMat = Mtex('skin', skinTex, 0.75);
+const hairMat = M(HAIR, 0.55), hairMatD = M(HAIR_D, 0.6), hairMatL = M(HAIR_L, 0.55);
+const hoodieMat = Mtex('hoodie', hoodieTex, 0.85);
+const denimMat = Mtex('denim', denimTex, 0.9);
 
-// pernas (pivô no quadril) — pele laranja, meia branca com listras verdes, tênis branco com detalhes verdes
+/* --- cachos de verdade: tubo ao longo de curva espiral (nada de bolas) --- */
+function curlTube(x0, y0, z0, len, turns, coilR, tubeR, material, driftX=0, driftZ=0){
+  const pts = []; const N = 24;
+  for(let i=0;i<=N;i++){
+    const f = i/N, a = f*turns*Math.PI*2;
+    pts.push(new THREE.Vector3(
+      x0 + Math.cos(a)*coilR*(0.55+0.45*f) + driftX*f,
+      y0 - f*len,
+      z0 + Math.sin(a)*coilR*0.8 + driftZ*f));
+  }
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, tubeR, 6, false);
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = true; return m;
+}
+function swoopTube(pts, tubeR, material){
+  const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))), 32, tubeR, 6, false);
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = true; return m;
+}
+
+/* --- pernas --- */
 function leg(side){
   const g = new THREE.Group(); g.position.set(side*0.16, 0.78, 0);
-  const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.075,0.42,12), M(SKIN));
-  thigh.position.y = -0.21; thigh.castShadow=true; g.add(thigh);
-  // meia branca com 2 listras verdes (ficha)
-  const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.07,0.12,12), M(0xffffff,0.7));
-  sock.position.y = -0.4; g.add(sock);
-  for(const dy of [-0.37,-0.4]){
-    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.076,0.008,6,14), M(0x2e9e2e,0.7));
-    stripe.position.y = dy; stripe.rotation.x = Math.PI/2; g.add(stripe);
+  const thigh = mesh(GEO.cyl, skinMat, 0, -0.21, 0, g); thigh.scale.set(0.18, 0.42, 0.15);
+  const sock = mesh(GEO.cyl, M(0xffffff, 0.7), 0, -0.4, 0, g); sock.scale.set(0.15, 0.12, 0.14);
+  for(const dy of [-0.37,-0.405]){
+    const stripe = mesh(new THREE.TorusGeometry(0.076,0.008,6,14), M(0x2e9e2e,0.7), 0, dy, 0, g, false);
+    stripe.rotation.x = Math.PI/2;
   }
-  // tênis branco com detalhes verdes (ficha)
-  const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.1,0.3), M(0xffffff));
-  shoe.position.set(0,-0.46,0.05); shoe.castShadow=true; g.add(shoe);
-  const shoeGreen = new THREE.Mesh(new THREE.BoxGeometry(0.175,0.035,0.3), M(0x2e9e2e,0.6));
-  shoeGreen.position.set(0,-0.5,0.05); g.add(shoeGreen);
-  const shoePanel = new THREE.Mesh(new THREE.BoxGeometry(0.02,0.05,0.14), M(0x2e9e2e,0.6));
-  shoePanel.position.set(side*0.09,-0.45,0.05); g.add(shoePanel);
+  const shoe = boxAt(0.17,0.1,0.3, M(0xffffff,0.6), 0,-0.46,0.05, g);
+  boxAt(0.175,0.035,0.3, M(0x2e9e2e,0.6), 0,-0.5,0.05, g, false);
+  boxAt(0.02,0.05,0.14, M(0x2e9e2e,0.6), side*0.09,-0.45,0.05, g, false);
+  // cadarço
+  for(let i=0;i<3;i++) boxAt(0.12,0.012,0.02, M(0xdddddd,0.6), 0,-0.42+i*0.015,0.19, g, false);
   boq.add(g); return g;
 }
 const legL = leg(-1), legR = leg(1);
-// shorts jeans rasgado
-const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.24,0.34), M(DENIM));
-shorts.position.y = 0.9; shorts.castShadow=true; boq.add(shorts);
-const rip1 = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.07,0.02), M(0xffffff));
-rip1.position.set(-0.12, 0.86, 0.18); boq.add(rip1);
-const rip2 = rip1.clone(); rip2.position.set(0.14, 0.92, 0.18); boq.add(rip2);
-// barra dobrada do shorts + botão dourado (ficha)
-const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.54,0.05,0.36), M(0x7ba7d4,0.9));
-cuff.position.y = 0.8; boq.add(cuff);
-const btn = new THREE.Mesh(new THREE.SphereGeometry(0.025,10,8), M(0xd4a017,0.4));
-btn.position.set(0, 0.99, 0.18); boq.add(btn);
-// tronco: moletom cropped verde
-const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.42,0.32), M(GREEN));
-torso.position.y = 1.22; torso.castShadow=true; boq.add(torso);
-const belly = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.1,0.26), M(SKIN));
-belly.position.y = 0.99; boq.add(belly);           // barriguinha à mostra (cropped)
-const hood = new THREE.Mesh(new THREE.TorusGeometry(0.17,0.07,10,18), M(GREEN_D));
-hood.position.set(0,1.44,-0.1); hood.rotation.x = Math.PI/2.4; boq.add(hood);
-// cordão branco do capuz (ficha)
-for(const s of [-1,1]){
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.2,6), M(0xffffff,0.6));
-  cord.position.set(s*0.07, 1.32, 0.17); boq.add(cord);
-}
-// bolsinha preta transversal
-const bag = new THREE.Mesh(new THREE.BoxGeometry(0.2,0.24,0.08), M(0x222222));
-bag.position.set(-0.24, 0.98, 0.12); bag.rotation.z = 0.2; boq.add(bag);
-const strap = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.62,0.02), M(0x222222));
-strap.position.set(0.02, 1.24, 0.17); strap.rotation.z = 0.6; boq.add(strap);
 
-// braços (pivô no ombro)
+/* --- shorts jeans + moletom --- */
+const shorts = boxAt(0.52,0.24,0.34, denimMat, 0, 0.9, 0, boq);
+boxAt(0.54,0.05,0.36, M(0x7ba7d4,0.9), 0, 0.8, 0, boq, false);   // barra dobrada
+// rasgos com franja
+for(const [rx,ry] of [[-0.12,0.86],[0.14,0.92]]){
+  boxAt(0.12,0.06,0.02, M(0xf2f2f2,0.9), rx, ry, 0.18, boq, false);
+  for(let i=0;i<4;i++) boxAt(0.015,0.04,0.01, M(0xffffff,0.9), rx-0.045+i*0.03, ry-0.05, 0.18, boq, false);
+}
+const btn = mesh(GEO.sphLow, M(0xd4a017,0.4), 0, 0.99, 0.18, boq, false); btn.scale.setScalar(0.025);
+const torso = boxAt(0.52,0.42,0.32, hoodieMat, 0, 1.22, 0, boq);
+boxAt(0.4,0.1,0.26, skinMat, 0, 0.99, 0, boq, false);              // barriguinha (cropped)
+const hood = mesh(new THREE.TorusGeometry(0.17,0.07,8,16), M(GREEN_D,0.9), 0, 1.44, -0.1, boq, false);
+hood.rotation.x = Math.PI/2.4;
+// bolso canguru + cordão branco
+boxAt(0.3,0.16,0.03, M(0x7cc407,0.9), 0, 1.08, 0.17, boq, false);
+for(const s of [-1,1]){
+  const cord = mesh(GEO.cyl, M(0xffffff,0.6), s*0.07, 1.32, 0.17, boq, false);
+  cord.scale.set(0.024, 0.2, 0.024);
+  const tip = mesh(GEO.sphLow, M(0xffffff,0.6), s*0.07, 1.21, 0.17, boq, false); tip.scale.setScalar(0.018);
+}
+// bolsa transversal preta
+const bag = boxAt(0.2,0.24,0.08, M(0x222222,0.5), -0.24, 0.98, 0.12, boq); bag.rotation.z = 0.2;
+const strap = boxAt(0.04,0.62,0.02, M(0x222222,0.6), 0.02, 1.24, 0.17, boq, false); strap.rotation.z = 0.6;
+
+/* --- braços --- */
 function arm(side){
   const g = new THREE.Group(); g.position.set(side*0.3, 1.4, 0);
-  const a = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.055,0.44,12), M(GREEN));
-  a.position.y = -0.22; a.castShadow=true; g.add(a);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075,12,10), M(SKIN));
-  hand.position.y = -0.47; g.add(hand);
+  const a = mesh(GEO.cyl, hoodieMat, 0, -0.22, 0, g); a.scale.set(0.12, 0.44, 0.11);
+  boxAt(0.13,0.05,0.12, M(GREEN_D,0.9), 0, -0.42, 0, g, false);    // punho
+  const hand = mesh(GEO.sphLow, skinMat, 0, -0.47, 0, g); hand.scale.set(0.075, 0.09, 0.07);
   boq.add(g); return g;
 }
 const armL = arm(-1), armR = arm(1);
 
-// cabeça: rosto de laranja
+/* --- CABEÇA: rosto redondo de laranja, formato da referência --- */
 const head = new THREE.Group(); head.position.y = 1.78; boq.add(head);
-const face = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 22), M(SKIN));
-face.scale.set(1, 0.96, 0.92); face.castShadow=true; head.add(face);
-// olhos GRANDES castanhos, com cílios longos (ficha: olhos bem grandes)
+const face = mesh(GEO.sph, skinMat, 0, 0, 0, head);
+face.scale.set(0.42, 0.40, 0.385);   // rosto largo e redondo (não afinado)
+// bochechas levemente marcadas
 for(const s of [-1,1]){
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12), M(0xffffff,0.4));
-  eye.position.set(s*0.16, 0.07, 0.33); head.add(eye);
-  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.068,14,10), M(0x4a2c14,0.4));
-  pupil.position.set(s*0.16, 0.07, 0.43); head.add(pupil);
-  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.02,8,6), M(0xffffff,0.3));
-  shine.position.set(s*0.16+0.03, 0.1, 0.49); head.add(shine);
-  // cílios: 3 pontinhas pretas acima de cada olho
-  for(let i=0;i<3;i++){
-    const lash = new THREE.Mesh(new THREE.ConeGeometry(0.014,0.09,6), M(0x1a1a1a,0.5));
-    lash.position.set(s*0.16 + (i-1)*0.07, 0.21, 0.38);
-    lash.rotation.z = s*(i-1)*0.35; lash.rotation.x = -0.4; head.add(lash);
+  const ch = mesh(GEO.sphLow, M(0xf28c1a,0.8), s*0.26, -0.06, 0.26, head, false);
+  ch.scale.set(0.09, 0.07, 0.05);
+}
+// OLHOS — formato amendoado da referência, grandes e castanhos
+for(const s of [-1,1]){
+  const eye = mesh(GEO.sph, M(0xffffff,0.35), s*0.155, 0.07, 0.33, head, false);
+  eye.scale.set(0.085, 0.115, 0.05); eye.rotation.z = s*0.14;   // inclinação da referência
+  const iris = mesh(GEO.sph, M(0x6b3a14,0.35), s*0.155, 0.065, 0.375, head, false);
+  iris.scale.set(0.052, 0.062, 0.03);
+  const pupil = mesh(GEO.sph, M(0x140a04,0.3), s*0.155, 0.065, 0.4, head, false);
+  pupil.scale.set(0.026, 0.032, 0.015);
+  const shine = mesh(GEO.sphLow, M(0xffffff,0.25), s*0.155+0.028, 0.1, 0.425, head, false);
+  shine.scale.setScalar(0.014);
+  // pálpebra superior + linha dos cílios (curva sobre o olho)
+  const lashLine = swoopTube([
+    [s*0.07, 0.17, 0.36],[s*0.155, 0.20, 0.37],[s*0.24, 0.17, 0.36]
+  ], 0.009, M(0x1a1a1a,0.5));
+  head.add(lashLine);
+  // cílios longos: 4 fios curvados para fora
+  for(let i=0;i<4;i++){
+    const f = i/3, lx = s*(0.09 + f*0.14);
+    const lash = swoopTube([
+      [lx, 0.185, 0.365],[lx + s*0.02, 0.235, 0.35],[lx + s*0.045, 0.27, 0.33]
+    ], 0.007, M(0x1a1a1a,0.5));
+    head.add(lash);
   }
-  // sobrancelha grossa e arqueada
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.17,0.035,0.02), M(HAIR));
-  brow.position.set(s*0.16, 0.26, 0.37); brow.rotation.z = s*-0.28; head.add(brow);
+  // sobrancelha fina e arqueada (referência original)
+  const brow = swoopTube([
+    [s*0.07, 0.27, 0.36],[s*0.155, 0.30, 0.365],[s*0.25, 0.26, 0.36]
+  ], 0.012, hairMatD);
+  head.add(brow);
 }
 // nariz pequeno
-const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8), M(0xe8891a,0.7));
-nose.scale.set(1,0.8,0.7); nose.position.set(0,-0.02,0.4); head.add(nose);
-// pintinhas/textura do rosto de laranja (ficha)
-for(const [fx,fy] of [[-0.26,0.02],[0.27,-0.04],[-0.24,-0.12],[0.25,0.1],[-0.3,0.14],[0.3,-0.14]]){
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.012,6,6), M(0xd97e10,0.8));
-  dot.position.set(fx, fy, 0.36); head.add(dot);
+const nose = mesh(GEO.sphLow, M(0xe8891a,0.7), 0, -0.03, 0.39, head, false);
+nose.scale.set(0.045, 0.035, 0.03);
+// LÁBIOS — grandes e rosas como na referência, SEM exagerar além dela
+const lipUp = mesh(GEO.sph, M(LIP,0.55), 0, -0.135, 0.35, head, false);
+lipUp.scale.set(0.17, 0.045, 0.05);
+const lipLo = mesh(GEO.sph, M(LIP,0.55), 0, -0.205, 0.345, head, false);
+lipLo.scale.set(0.155, 0.06, 0.05);
+// sorriso: linha curva suave entre os lábios (boca fechada, como na ficha)
+const smile = swoopTube([
+  [-0.11, -0.17, 0.375],[0, -0.195, 0.385],[0.11, -0.17, 0.375]
+], 0.006, M(LIP_D,0.6));
+head.add(smile);
+// pintinhas do rosto de laranja
+for(const [fx,fy] of [[-0.26,0.0],[0.27,-0.05],[-0.24,-0.13],[0.25,0.08],[-0.3,0.13],[0.3,-0.15]]){
+  const dot = mesh(GEO.sphLow, M(0xd97e10,0.8), fx, fy, 0.35, head, false);
+  dot.scale.setScalar(0.011);
 }
-// lábios BEM grandes e grossos, rosa — sorriso fechado (ficha: sem dentes à mostra)
-const lipUp = new THREE.Mesh(new THREE.SphereGeometry(0.13,16,12), M(LIP,0.6));
-lipUp.scale.set(1.5,0.55,0.7); lipUp.position.set(0,-0.1,0.36); head.add(lipUp);
-const lipLo = new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12), M(LIP,0.6));
-lipLo.scale.set(1.5,0.7,0.75); lipLo.position.set(0,-0.2,0.35); head.add(lipLo);
-// cabelo: topo + volume atrás + maria-chiquinhas VOLUMOSAS e onduladas (ficha)
-const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.44,20,14,0,Math.PI*2,0,Math.PI/2.1), M(HAIR));
-hairTop.position.y = 0.04; hairTop.scale.set(1,0.95,0.98); head.add(hairTop);
-const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.4,18,14), M(HAIR));
-hairBack.scale.set(0.95,0.9,0.7); hairBack.position.set(0,0.02,-0.14); head.add(hairBack);
+
+/* --- CABELO: cachos em tubo, mechas em espiral (nada de bolas) --- */
+// topo + volume atrás (base lisa do cabelo, não são os cachos)
+const hairTop = mesh(new THREE.SphereGeometry(0.44,18,12,0,Math.PI*2,0,Math.PI/2.1), hairMat, 0, 0.04, 0, head);
+hairTop.scale.set(1,0.95,0.98);
+const hairBack = mesh(GEO.sph, hairMat, 0, 0.02, -0.15, head);
+hairBack.scale.set(0.38, 0.36, 0.26);
+// risca central
+boxAt(0.012,0.02,0.3, hairMatD, 0, 0.44, 0.05, head, false);
+// maria-chiquinhas: massa principal em tubo + 4 cachos em espiral por lado
 for(const s of [-1,1]){
-  // maria-chiquinha: cacho de 3 esferas (volume grande, alto na lateral)
-  const cluster = [[0,0,0,0.2],[0.07,0.22,-0.06,0.17],[-0.05,-0.2,0.04,0.16]];
-  for(const [cx,cy,cz,cr] of cluster){
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(cr,14,12), M(HAIR));
-    puff.position.set(s*(0.46+cx), 0.14+cy, -0.02+cz); puff.castShadow=true; head.add(puff);
+  const mass = swoopTube([
+    [s*0.38, 0.32, 0],[s*0.56, 0.46, -0.02],[s*0.60, 0.18, -0.06],[s*0.52, -0.08, -0.04],[s*0.46, -0.22, 0.0]
+  ], 0.085, hairMat);
+  head.add(mass);
+  const curlDefs = [
+    [0.52, 0.10, -0.10, 0.55, 2.5, 0.05, 0.032, hairMat],
+    [0.58, 0.28, 0.02, 0.5, 2.2, 0.045, 0.028, hairMatL],
+    [0.46, 0.05, 0.08, 0.45, 2.8, 0.04, 0.026, hairMat],
+    [0.55, -0.05, -0.12, 0.4, 2.0, 0.04, 0.026, hairMatD],
+  ];
+  for(const [cx,cy,cz,len,turns,coil,tube,mm] of curlDefs){
+    head.add(curlTube(s*cx, cy, cz, len, turns, coil, tube, mm, s*0.03, 0));
   }
-  // elástico rosa prendendo a maria-chiquinha
-  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.1,0.035,8,14), M(0xff2e9e));
-  tie.position.set(s*0.4, 0.26, 0); tie.rotation.z = Math.PI/2; head.add(tie);
-  // presilhas coloridas: rosa E verde, várias (ficha)
-  const clips = [[0.2,0.32,0xff2e9e,0.3],[0.28,0.24,0x2ee6a8,-0.3],[0.1,0.36,0xff2e9e,0.1]];
+  // mecha fina emoldurando o rosto
+  head.add(curlTube(s*0.40, 0.16, 0.22, 0.42, 2.2, 0.03, 0.018, hairMatL, s*0.01, 0.02));
+  head.add(curlTube(s*0.34, 0.10, 0.30, 0.3, 1.8, 0.025, 0.015, hairMat, 0, 0.01));
+  // elástico rosa
+  const tie = mesh(new THREE.TorusGeometry(0.09,0.032,8,14), M(0xff2e9e,0.6), s*0.40, 0.28, 0, head, false);
+  tie.rotation.z = Math.PI/2;
+  // presilhas coloridas rosa E verde (ficha)
+  const clips = [[0.20,0.32,0xff2e9e,0.3],[0.28,0.24,0x2ee6a8,-0.3],[0.10,0.36,0xff2e9e,0.1],[0.30,0.33,0x2ee6a8,0.5]];
   for(const [cx,cy,cc,rz] of clips){
-    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.05,0.12,0.02), M(cc));
-    clip.position.set(s*cx, cy, 0.38); clip.rotation.z = s*rz; head.add(clip);
+    const clip = boxAt(0.05,0.11,0.02, M(cc,0.6), s*cx, cy, 0.37, head, false);
+    clip.rotation.z = s*rz;
   }
 }
-// folha verde + cabinho na cabeça
-const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10), M(0x3e9e4f,0.7));
-leaf.scale.set(1.5,0.35,0.8); leaf.position.set(-0.14,0.48,0.05); leaf.rotation.z = 0.5; leaf.castShadow=true; head.add(leaf);
-const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.03,0.18,8), M(0x2e7d32));
-stem.position.set(0.05,0.48,0.02); stem.rotation.z = -0.4; head.add(stem);
-// fone com fio (branco, nas laterais) + fio descendo até o peito (ficha)
+// folha verde + caule
+const leaf = mesh(GEO.sph, M(0x3e9e4f,0.65), -0.14, 0.48, 0.05, head);
+leaf.scale.set(0.3, 0.07, 0.16); leaf.rotation.z = 0.5;
+const leafVein = boxAt(0.3,0.008,0.01, M(0x2e7d32,0.7), -0.14, 0.49, 0.06, head, false);
+leafVein.rotation.z = 0.5;
+const stem = mesh(GEO.cyl, M(0x2e7d32,0.7), 0.05, 0.48, 0.02, head, false);
+stem.scale.set(0.05, 0.18, 0.05); stem.rotation.z = -0.4;
+// fones brancos + fio até o peito
 for(const s of [-1,1]){
-  const bud = new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8), M(0xffffff,0.5));
-  bud.position.set(s*0.4, -0.02, 0.08); head.add(bud);
-  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.55,6), M(0xffffff,0.6));
-  wire.position.set(s*0.36, 1.42, 0.14); wire.rotation.z = s*0.12; boq.add(wire);
+  const bud = mesh(GEO.sphLow, M(0xffffff,0.5), s*0.40, -0.02, 0.08, head, false);
+  bud.scale.setScalar(0.045);
+  const wire = mesh(GEO.cyl, M(0xffffff,0.6), s*0.36, 1.42, 0.14, boq, false);
+  wire.scale.set(0.016, 0.55, 0.016); wire.rotation.z = s*0.12;
 }
-// pulseiras coloridas nos DOIS pulsos (ficha)
+// pulseiras coloridas nos DOIS pulsos
 for(const armG of [armL, armR]){
+  const cols = [0xff5fa2, 0x2ee6a8, 0xffd23e];
   for(let i=0;i<3;i++){
-    const b = new THREE.Mesh(new THREE.TorusGeometry(0.07,0.015,8,14), M([0xff5fa2,0x2ee6a8,0xffd23e][i]));
-    b.position.y = -0.4 - i*0.03; b.rotation.x = Math.PI/2; armG.add(b);
+    const b = mesh(new THREE.TorusGeometry(0.07,0.014,6,12), M(cols[i],0.6), 0, -0.4 - i*0.03, 0, armG, false);
+    b.rotation.x = Math.PI/2;
   }
 }
 
-/* ============ TRÂNSITO ============ */
+/* ============ TRÂNSITO (geometrias compartilhadas) ============ */
 const vehicles = [];
+const wheelGeo = new THREE.CylinderGeometry(0.32,0.32,0.22,10);
+const wheelMat = M(0x111111,0.9);
+const carBodyGeo = new THREE.BoxGeometry(1.7,0.55,3.2);
+const carCabGeo = new THREE.BoxGeometry(1.5,0.5,1.6);
+const lightMat = new THREE.MeshBasicMaterial({color:0xfff2a8});
 function makeCar(color){
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.7,0.55,3.2), M(color,0.5));
-  body.position.y = 0.55; body.castShadow=true; g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.5,1.6), M(0x223344,0.3));
-  cab.position.set(0,1.05,-0.2); cab.castShadow=true; g.add(cab);
-  const wheelG = new THREE.CylinderGeometry(0.32,0.32,0.22,14);
-  const wheelM = M(0x111111,0.9);
+  const body = mesh(carBodyGeo, M(color,0.45), 0, 0.55, 0, g); body.castShadow = true;
+  const cab = mesh(carCabGeo, M(0x223344,0.25), 0, 1.05, -0.2, g); cab.castShadow = true;
   for(const [x,z] of [[-0.85,1.05],[0.85,1.05],[-0.85,-1.05],[0.85,-1.05]]){
-    const w = new THREE.Mesh(wheelG, wheelM);
-    w.rotation.z = Math.PI/2; w.position.set(x,0.32,z); g.add(w);
+    const w = mesh(wheelGeo, wheelMat, x, 0.32, z, g, false); w.rotation.z = Math.PI/2;
   }
-  const lightM = new THREE.MeshBasicMaterial({color:0xfff2a8});
-  for(const x of [-0.6,0.6]){ const l = new THREE.Mesh(new THREE.BoxGeometry(0.25,0.12,0.05), lightM); l.position.set(x,0.6,1.62); g.add(l); }
+  for(const x of [-0.6,0.6]){
+    const l = mesh(GEO.box, lightMat, x, 0.6, 1.62, g, false); l.scale.set(0.25,0.12,0.05);
+  }
   scene.add(g); return g;
 }
+const motoBodyGeo = new THREE.BoxGeometry(0.5,0.35,1.7);
+const motoWheelGeo = new THREE.CylinderGeometry(0.3,0.3,0.12,10);
 function makeMoto(color){
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.35,1.7), M(color,0.5));
-  body.position.y = 0.6; body.castShadow=true; g.add(body);
-  const wheelG = new THREE.CylinderGeometry(0.3,0.3,0.12,14);
-  const wheelM = M(0x111111,0.9);
-  for(const z of [0.7,-0.7]){ const w = new THREE.Mesh(wheelG, wheelM); w.rotation.z = Math.PI/2; w.position.set(0,0.3,z); g.add(w); }
-  const rider = new THREE.Mesh(new THREE.CapsuleGeometry(0.22,0.5,4,10), M(0xdddddd));
-  rider.position.set(0,1.0,-0.1); rider.castShadow=true; g.add(rider);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10), M(0xff2e88,0.5));
-  helm.position.set(0,1.45,-0.05); g.add(helm);
+  mesh(motoBodyGeo, M(color,0.45), 0, 0.6, 0, g).castShadow = true;
+  for(const z of [0.7,-0.7]){
+    const w = mesh(motoWheelGeo, wheelMat, 0, 0.3, z, g, false); w.rotation.z = Math.PI/2;
+  }
+  const rider = mesh(new THREE.CapsuleGeometry(0.22,0.5,3,8), M(0xdddddd,0.8), 0, 1.0, -0.1, g);
+  rider.castShadow = true;
+  mesh(GEO.sphLow, M(0xff2e88,0.5), 0, 1.45, -0.05, g, false).scale.setScalar(0.2);
   scene.add(g); return g;
 }
 const carColors = [0xd62828, 0x2a6fdb, 0xf4d35e, 0xeeeeee, 0x2ec4b6];
@@ -398,24 +534,16 @@ for(let i=0;i<5;i++){
   const v = isMoto ? makeMoto([0xd62828,0x2a6fdb][i-3]) : makeCar(carColors[i]);
   v.position.set(lane, 0, -45 + i*19);
   if(dir<0) v.rotation.y = Math.PI;
-  scene.add(v);
   vehicles.push({g:v, speed:(isMoto?7:4.5) + Math.random()*3, dir, lane});
 }
 
 /* ============ ESTADO / ANIMAÇÃO ============ */
-const SIDEWALK_X = 4.8;                 // calçada direita, onde ela caminha
-let paused = false;
-let speedMul = 1;
-let camMode = 'front';                   // 'front' | 'side'
-let boqZ = -30, boqDir = 1;              // caminha de -30 até +38 e volta
-let phase = 0;                           // fase da caminhada
-let state = 'walk';                      // 'walk' | 'stop' | 'wave'
-let stateT = 0, walkT = 0;
+const SIDEWALK_X = 4.8;
+let paused = false, speedMul = 1, camMode = 'front';
+let boqZ = -30, boqDir = 1, phase = 0;
+let state = 'walk', stateT = 0, walkT = 0;
 const stateTxt = document.getElementById('stateTxt');
-
-function setState(s, txt){
-  state = s; stateT = 0; stateTxt.textContent = txt;
-}
+function setState(s, txt){ state = s; stateT = 0; stateTxt.textContent = txt; }
 
 const btnPause = document.getElementById('btnPause');
 const btnCam = document.getElementById('btnCam');
@@ -429,17 +557,24 @@ btnSpeed.onclick = () => {
   speedMul = speedMul===1 ? 2 : speedMul===2 ? 0.5 : 1;
   btnSpeed.textContent = '⚡ Velocidade: ' + speedMul + '×';
 };
-// PRÉVIA DO MODELO (identidade, aguardando aprovação — sem animação definitiva)
 let preview = false, previewAngle = 0;
 const btnPreview = document.getElementById('btnPreview');
 btnPreview.onclick = () => {
   preview = !preview;
   btnPreview.textContent = preview ? '▶ Voltar a caminhar' : '👤 Prévia do modelo';
-  if(preview){
-    stateTxt.textContent = '👤 PRÉVIA DO MODELO — confira rosto, cabelo, roupa e tênis (gira devagar)';
-  } else {
-    setState('walk', 'Boquenilce caminhando…');
-  }
+  if(preview) stateTxt.textContent = '👤 PRÉVIA DO MODELO — confira rosto, cabelo, roupa e tênis (gira devagar)';
+  else setState('walk', 'Boquenilce caminhando…');
+};
+// Qualidade: desliga sombras e baixa o pixelRatio (modo econômico p/ celular)
+let highQ = true;
+const btnQuality = document.getElementById('btnQuality');
+btnQuality.onclick = () => {
+  highQ = !highQ;
+  renderer.shadowMap.enabled = highQ;
+  renderer.setPixelRatio(highQ ? Math.min(devicePixelRatio, PR_HIGH) : 1);
+  sun.castShadow = highQ;
+  scene.traverse(o => { if(o.material) o.material.needsUpdate = true; });
+  btnQuality.textContent = '✨ Qualidade: ' + (highQ ? 'Alta' : 'Econômica');
 };
 
 const clock = new THREE.Clock();
@@ -453,10 +588,8 @@ function animate(){
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
 
-  // --- Boquenilce: máquina de estados (pausada na prévia do modelo) ---
   stateT += dt;
   if(preview){
-    // prévia: ela fica parada, em pé, girando devagar (frente → lado → costas)
     previewAngle += dt * 0.55;
     boq.rotation.y = previewAngle;
     legL.rotation.x = 0; legR.rotation.x = 0;
@@ -465,29 +598,24 @@ function animate(){
   } else if(!paused){
     if(state==='walk'){
       walkT += dt;
-      const step = 1.6 * speedMul * dt;
-      boqZ += boqDir * step;
+      boqZ += boqDir * 1.6 * speedMul * dt;
       phase += dt * 6.5 * speedMul;
-      if(boqZ > 38){ boqDir = -1; }
-      if(boqZ < -38){ boqDir = 1; }
-      // para de vez em quando para olhar/acenar
+      if(boqZ > 38) boqDir = -1;
+      if(boqZ < -38) boqDir = 1;
       if(walkT > 9 + Math.random()*4){ setState('stop', 'Boquenilce parou e olhou pra câmera…'); walkT = 0; }
     } else if(state==='stop'){
-      phase *= 0.85;                       // pernas voltam ao repouso
+      phase *= 0.85;
       if(stateT > 1.6) setState('wave', 'Oxente! Oi, minha gente! 👋');
     } else if(state==='wave'){
       if(stateT > 2.4){ setState('walk', 'Boquenilce caminhando…'); walkT = 0; }
     }
   }
 
-  // pose da caminhada (pés acompanham o chão, sem deslizar)
-  const swing = Math.sin(phase);
-  const swing2 = Math.sin(phase + Math.PI);
+  const swing = Math.sin(phase), swing2 = Math.sin(phase + Math.PI);
   const amp = state==='walk' ? 0.62 : 0.06;
   legL.rotation.x = swing * amp;
   legR.rotation.x = swing2 * amp;
   armL.rotation.x = swing2 * (state==='walk' ? 0.5 : 0.08);
-  // braço direito acena no estado wave
   if(state==='wave'){
     armR.rotation.x = -2.4 + Math.sin(t*8)*0.35;
     armR.rotation.z = -0.4;
@@ -499,12 +627,10 @@ function animate(){
   }
   if(!preview){
     boq.position.set(SIDEWALK_X, Math.abs(Math.cos(phase))*0.05*(state==='walk'?1:0), boqZ);
-    boq.rotation.y = boqDir>0 ? 0 : Math.PI;   // de frente para o sentido da caminhada
+    boq.rotation.y = boqDir>0 ? 0 : Math.PI;
   }
-  // folha balança levemente
   leaf.rotation.z = 0.5 + Math.sin(t*2.2)*0.12;
 
-  // --- trânsito (parado na prévia do modelo) ---
   for(const v of vehicles){
     if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
     if(v.g.position.z > 52) v.g.position.z = -52;
@@ -512,14 +638,11 @@ function animate(){
     v.g.position.x = v.lane;
   }
 
-  // --- câmera frontal (acompanha de frente) ou lateral ---
   const headY = 1.9;
   if(preview){
-    // prévia: close de frente, câmera fixa olhando o corpo inteiro
     camPos.set(SIDEWALK_X, 1.35, boqZ + 3.0);
     camTarget.set(SIDEWALK_X, 1.1, boqZ);
   } else if(camMode==='front'){
-    // à frente dela, recuando junto, olhando para o rosto
     camPos.set(SIDEWALK_X + boqDir*0.4, headY+0.15, boqZ + boqDir*3.4);
     camTarget.set(SIDEWALK_X, headY-0.25, boqZ);
   } else {
@@ -529,7 +652,6 @@ function animate(){
   camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
   camera.lookAt(camTarget);
 
-  // --- FPS ---
   fpsAcc += dt; fpsN++; fpsT += dt;
   if(fpsT > 0.5){ fpsEl.textContent = Math.round(fpsN/fpsAcc) + ' FPS'; fpsAcc=0; fpsN=0; fpsT=0; }
 
