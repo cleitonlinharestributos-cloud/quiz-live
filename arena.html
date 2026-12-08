@@ -97,8 +97,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
 .pt{font-weight:900;color:var(--gold);font-size:2cqh}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
-#unlock{position:fixed;inset:0;z-index:9;background:rgba(5,1,15,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
-#unlock[hidden]{display:none}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -109,7 +109,6 @@ body.clean .tools{display:none}
 </head>
 <body>
 <div class="stage"></div>
-<div id="unlock" hidden><div>⚔️<br>Toque na tela para ligar o som da arena</div></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
  <div class="topbar">⚔️ COMENTE para entrar na treta! ⚔️</div>
@@ -129,6 +128,7 @@ body.clean .tools{display:none}
  <div class="rank"><h3>🏆 RANKING DA TRETA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -145,7 +145,7 @@ const CRIT_CHANCE=0.15;   // 15% de acerto crítico
 const MAX_FIGHTERS=14;    // teto de bolinhas na arena
 const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#ec4899","#3b82f6","#f97316","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8"];
 const DEMO_NAMES=["Abraham","kauanZinho_01","Liz","AMADOU","fellpeplays","Wladimy Paz","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel","marcosLC","Adrieln"];
-let voiceOn=P.get("voice")!=="0",comments=0,furyUntil=0,leaderId="",lastLeaderSay=0;
+let voiceOn=P.get("voice")==="1",comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
 const fighters=new Map();   // user -> {user,nick,pic,pts,x,y,vx,vy,r,color,el,ptsEl,favEl,shieldUntil,attackUntil,attackTarget}
 const pairHit=new Map();    // "a|b" -> último instante do dano entre o par
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
@@ -154,16 +154,24 @@ function floorH(){return $("floor").clientHeight||400;}
 function radius(p){return Math.min(floorW()*0.17,Math.max(floorW()*0.085,26+Math.sqrt(Math.max(0,p.pts))*1.4))+(p.user===leaderId?6:0);}
 function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts);}
 /* ---------- voz (só fúria, nocaute e troca de líder — sem spam) ---------- */
-let speaking=false;
-function speak(t){
+/* Voz: o jogo tem prioridade total. speak(t,"game") é fúria, nocaute e
+   troca de líder; speak(t,"greet") é a saudação de quem entra, que só
+   fala quando nenhuma fala do jogo está tocando, e é cortada se o jogo
+   falar. Sem fila: se a voz do jogo está falando, a saudação é pulada. */
+let speaking=false,speakingKind="";
+function speak(t,kind){
   if(!voiceOn||!t)return;
+  kind=kind||"game";
   try{
-    if(speaking)return;
-    speaking=true;
+    if(speaking){
+      if(kind==="game"&&speakingKind==="greet"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
+      else return;
+    }
+    speaking=true;speakingKind=kind;
     const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
-    u.onend=u.onerror=()=>{speaking=false;};
+    u.onend=u.onerror=()=>{speaking=false;speakingKind="";};
     speechSynthesis.cancel();speechSynthesis.speak(u);
-  }catch(_){speaking=false;}
+  }catch(_){speaking=false;speakingKind="";}
 }
 /* ---------- lutador: foto num círculo, pontos em cima, nome embaixo ---------- */
 function addFighter(e){
@@ -194,6 +202,10 @@ function addFighter(e){
   fighters.set(p.user,p);
   const empty=$("floorEmpty");if(empty)empty.remove();
   toastEnter(p);
+  /* Saudação por voz para quem entra: um alô / abraço, só quando a voz
+     está ligada e nenhuma fala do jogo está tocando; no máximo 1 vez a
+     cada 30s, sem fila — se o jogo falar, a saudação é descartada. */
+  if(voiceOn&&!speaking&&Date.now()-lastGreetVoice>30000){lastGreetVoice=Date.now();speak("Olá, "+clean(p.nick)+"! Seja bem-vindo à treta!","greet");}
   updateHud();
   return p;
 }
@@ -400,7 +412,7 @@ function connect(){
   w.onclose=()=>{setTimeout(connect,3000);};
 }
 $("back").hidden=!P.get("clean");
-if(!DEMO&&room){$("unlock").hidden=false;connect();}
+if(!DEMO&&room){connect();}
 else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
 /* ---------- demo: espectadores simulados entram, batem e perdem pontos ---------- */
 let demoN=0;
@@ -413,7 +425,6 @@ function demoChat(){
 }
 if(DEMO){
   $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados entrando na treta";
-  $("unlock").hidden=true;
   for(let i=0;i<6;i++)setTimeout(()=>demoChat(),400+i*500);
   setInterval(demoChat,1400);
   setInterval(()=>{if(fighters.size<MAX_FIGHTERS&&Math.random()<0.6)demoChat();},3000);
@@ -425,14 +436,19 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const p=R(arr);onGift({user:p.user,nick:p.nick,pic:p.pic});
 };
-$("vz").onclick=e=>{voiceOn=!voiceOn;e.target.textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn){try{speechSynthesis.cancel();}catch(_){}}};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
 $("rst").onclick=()=>{
   for(const p of [...fighters.values()])removeFighter(p,"reset");
   comments=0;furyUntil=0;leaderId="";pairHit.clear();
   $("msg").textContent="⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️";
   updateHud();
 };
-document.addEventListener("click",()=>{const u=$("unlock");if(!u.hidden){u.hidden=true;}}, {once:false});
 window.addEventListener("resize",()=>{for(const p of fighters.values()){p.x=Math.min(Math.max(p.r||30,p.x),floorW()-(p.r||30));p.y=Math.min(Math.max((p.r||30)+6,p.y),floorH()-(p.r||30));}});
 /* Gancho de teste local (não afeta o jogo): */
 window.__arenaTest={fighters,addFighter,handle,onComment,onGift,dealDamage,updateHud,fmt,START_PTS,FURY_EVERY};
@@ -461,7 +477,8 @@ REGRAS DA ARENA DA TRETA (implementadas neste arquivo):
 - NOCAUTE: pontos chegam a 0 -> a bolinha explode em "💥 K.O." e sai da arena.
   A pessoa volta a entrar comentando de novo, com 100 pontos.
 - RANKING: top 5 por pontos, com coroa no 1º lugar. Voz narra fúria, nocaute e
-  troca de líder (só se a voz estiver ligada e a tela tiver sido tocada 1x).
+  troca de líder, e dá um alô para quem entra (só se a voz estiver ligada
+  no botão embaixo; o jogo tem prioridade total sobre a saudação).
 - INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O servidor
   (server.js) já repassa chat/join/gift sem precisar de mudança — e a rota
   genérica de .html já serve /arena e /arena.html. Para entrar no menu, basta

@@ -86,8 +86,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
-#unlock[hidden]{display:none}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -109,7 +109,6 @@ body.clean .tools{display:none}
 </head>
 <body>
 <div class="stage"></div>
-<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
 <div id="welcome"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
@@ -128,6 +127,7 @@ body.clean .tools{display:none}
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const C=(x,y,r)=>`M${x-r} ${y} A${r} ${r} 0 1 0 ${x+r} ${y} A${r} ${r} 0 1 0 ${x-r} ${y}`;
 const DR=[
@@ -159,7 +159,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
 const TT=P.get("demo")?20:45,ROUNDS=10;
-let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=P.get("voice")==="1",askId=0,lastGift=0;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rkd_"+room)||"{}"));}catch(_){}
 DR.forEach(d=>{d.ans=[d.w].concat(d.alt).map(norm);});
@@ -424,7 +424,7 @@ function handle(e){
   const p=info(e),d=seq[r];
   if(match(text,d)){
     solved[e.user]=true;const pos=order++;
-    const gain=10+Math.round(40*t/TT)+([20,10,5][pos]||0);
+    const gain=pos===0?5:pos===1?3:pos===2?1:0.5; /* pontuação nova: 1º acerto 5 pts, 2º 3 pts, 3º 1 pt, demais 0,5 pt */
     p.pts+=gain;hits++;$("hits").textContent=hits;
     feed(p,"✅ acertou! +"+gain,true);toastChip(p,(clean(p.nick)||"Alguém")+" acertou! +"+gain);drawRank();if(pos===0)burstConfetti(18);
     if(pos===0){first=p;sayGame((clean(p.nick)||"Alguém")+" acertou! Será que mais alguém sabe?");if(t>10){t=10;setT();}}
@@ -456,9 +456,11 @@ function updDiag(){
   el.textContent="● "+diagStatus+" · chat: "+diagChat+" msgs · último: "+diagLast;
 }
 /* ---------- conexão com o servidor ---------- */
-let unlocked=false,gotConn=false;
-const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
-function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+let gotConn=false;
+/* Sem bloqueio de toque: o jogo entra direto, sem "toque para ligar o
+   apresentador". A voz começa DESLIGADA (o navegador só fala depois
+   de um toque do usuário, e é o botão de voz embaixo que liga ela). */
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)return;window.__s=1;setTimeout(start,3000);}
 function status(m){
   diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):"conectando…";updDiag();
   if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
@@ -489,15 +491,18 @@ $("sim").onclick=()=>{
   fake(Math.random()<.7);
 };
 $("rst").onclick=start;
-$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)voiceStopAll();};
-$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;sayGame("Voz ativada");keepAwake();tryAuto();};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on)voiceStopAll();}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
-if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 $("rst").textContent="▶ Iniciar / Reiniciar";
 $("pattern").innerHTML="";
-if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
-else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
 if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{

@@ -64,8 +64,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-#unlock{position:fixed;inset:0;z-index:9;background:rgba(7,11,43,.97);display:grid;place-items:center;text-align:center;padding:24px;font-size:24px;font-weight:800;color:var(--gold);line-height:1.5}
-#unlock[hidden]{display:none}
+#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#voiceBtn.on{background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -123,7 +123,6 @@ body.clean .tools{display:none}
 </head>
 <body>
 <div class="stage"></div>
-<div id="unlock" hidden><div>🔊<br>Toque na tela para ligar o apresentador</div></div>
 <div id="welcome"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
@@ -147,16 +146,17 @@ body.clean .tools{display:none}
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem gritar BINGO ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
+<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
-const DEMO=!!P.get("demo"),GAP=DEMO?10:20;
+const DEMO=!!P.get("demo"),GAP=DEMO?10:15;
 const LETTERS=["B","I","N","G","O"];
 function letterFor(n){return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";}
-let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")!=="0",askId=0,lastGift=0;
+let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")==="1",askId=0,lastGift=0;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rkb_"+room)||"{}"));}catch(_){}
 
@@ -369,18 +369,35 @@ function start(){
   for(let n=1;n<=75;n++)remaining.push(n);
   remaining.sort(()=>Math.random()-.5);
   newCard();linesDone=new Set();lineCompleted=false;bingoAt=null;winner=null;
-  /* O sorteio já começa junto com a narração: a primeira bola sai sem
-     esperar a voz terminar, e o BINGO vale desde o início da partida. */
-  phase="play";t=GAP;
+  /* Narração primeiro, sorteio depois: a voz fala que o bingo vai
+     começar, espera terminar, fala "vamos lá, galera, para a primeira
+     bola", e só aí a primeira bola é sorteada e anunciada. Antes o
+     sorteio começava junto com a narração, e os dois falavam juntos. */
+  phase="intro";t=GAP;
   $("num").textContent=round;$("bcount").textContent="0/75";
   $("ball").classList.add("waiting");$("ball").querySelector(".bl").textContent="BINGO";$("ballnum").textContent="?";
   $("last").innerHTML="";
   $("hint").textContent="Bingo da Live!";
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
-  timer=setInterval(()=>tick(),1000);
   const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
-  sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez": "vinte")+" segundos. Boa sorte a todos!",null,300);
+  sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez":"quinze")+" segundos. Boa sorte a todos!",()=>{
+    if(my!==askId)return;
+    sayGame("Vamos lá, galera, para a primeira bola!",()=>{
+      if(my!==askId)return;
+      beginDraws();
+    },800);
+  },300);
+}
+/* Começa o sorteio depois da narração: a primeira bola sai na hora, e
+   as próximas a cada GAP segundos (10s no demo, 15s na live). Nas
+   próximas bolas vale a mesma lógica: o aviso de "próxima bola em
+   três segundos" vem antes, e só depois a bola é sorteada e anunciada. */
+function beginDraws(){
+  if(phase!=="intro")return;
+  phase="play";t=GAP;setT();clearInterval(timer);
+  timer=setInterval(()=>tick(),1000);
+  drawNext();
 }
 function tick(){
   if(phase!=="play"&&phase!=="reading")return;
@@ -475,9 +492,11 @@ setInterval(()=>{
 },2000);
 
 /* ---------- conexão com o servidor ---------- */
-let unlocked=false,gotConn=false;
-const needUnlock=()=>voiceOn&&(P.get("clean")||P.get("demo"))&&("speechSynthesis" in window);
-function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn||(needUnlock()&&!unlocked))return;window.__s=1;setTimeout(start,3000);}
+let gotConn=false;
+/* Sem bloqueio de toque: o jogo entra direto, sem "toque para ligar o
+   apresentador". A voz começa DESLIGADA (o navegador só fala depois
+   de um toque do usuário, e é o botão de voz embaixo que liga ela). */
+function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)return;window.__s=1;setTimeout(start,3000);}
 function status(m){
   if(!window.__s)$("msg").textContent=m.state==="connected"?"LIVE CONECTADA ✅ COMEÇANDO...":m.state==="error"?"AGUARDANDO A LIVE COMEÇAR...":"CONECTANDO À LIVE...";
   if(m.state==="connected"){gotConn=true;tryAuto();}
@@ -510,14 +529,17 @@ $("sim").onclick=()=>{
   if(lineCompleted&&Math.random()<.7)fakeBingo();
 };
 $("rst").onclick=start;
-$("vz").onclick=()=>{voiceOn=!voiceOn;$("vz").textContent=voiceOn?"🔊 Voz: ligada":"🔇 Voz: desligada";if(!voiceOn)voiceStopAll();};
-$("unlock").onclick=()=>{unlocked=true;$("unlock").hidden=true;sayGame("Voz ativada");keepAwake();tryAuto();};
+/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+   quem faz a live toca uma vez para ligar (o toque é o gesto que o
+   navegador exige para falar) e de novo para desligar. */
+function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on)voiceStopAll();}
+$("vz").onclick=()=>setVoice(!voiceOn);
+$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+setVoice(voiceOn);
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
-if(needUnlock())$("unlock").hidden=false;
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 $("rst").textContent="▶ Iniciar / Reiniciar";
-if(P.get("demo"))$("hint").textContent="Toque na tela para começar o teste!";
-else if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
+if(!room)$("hint").textContent="Modo teste: toque em Iniciar e depois em Simular chat.";
 if(P.get("demo")){
   gotConn=true;$("back").hidden=false;
   setInterval(()=>{
