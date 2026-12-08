@@ -789,13 +789,14 @@ $("lgGoogle").onclick=async()=>{
 let curPay=null,payTimer=null;
 document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
   const t=accToken();
-  if(!t){show("plans");$("accMsg").textContent="Faça login primeiro para pagar um plano.";return;}
+  if(!t){show("plans");$("accMsg").textContent="Faça login primeiro para pagar um plano.";$("accMsg").scrollIntoView({behavior:"smooth",block:"center"});return;}
   $("planMsg").textContent="Gerando o Pix...";$("payBox").hidden=true;
+  $("planMsg").scrollIntoView({behavior:"smooth",block:"center"});
   try{
     const d=await apiJson("/api/pay/request",{token:t,plan:b.dataset.plan});
     if(!d.ok){
       $("planMsg").textContent=d.error||"Não consegui gerar o Pix.";
-      $("planMsg").className="st err";return;
+      $("planMsg").className="st err";$("planMsg").scrollIntoView({behavior:"smooth",block:"center"});return;
     }
     curPay=d.payment;$("planMsg").textContent="";
     $("payTitle").textContent=d.payment.label+" — R$ "+d.payment.amount.toFixed(2).replace(".",",");
@@ -804,6 +805,7 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
     if(d.payment.qr){img.src=d.payment.qr;img.hidden=false;}else img.hidden=true;
     $("payBox").hidden=false;
     $("payMsg").textContent="Pague o Pix e depois toque em “Já paguei”. O Cleiton confere o Pix na conta dele e libera seu acesso.";
+    $("payBox").scrollIntoView({behavior:"smooth",block:"start"});
     clearInterval(payTimer);
     payTimer=setInterval(checkPay,6000);
   }catch(_){$("planMsg").textContent="Não consegui falar com o servidor.";}
