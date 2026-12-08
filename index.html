@@ -102,6 +102,24 @@ nav button span{font-size:24px}
 nav button.on{color:var(--ora)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9;background:#222;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+.planwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.planwrap h3{margin:0 0 8px;font-size:18px}
+.planwrap p{color:var(--mut);line-height:1.45;margin:6px 0}
+.plans{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.plan{background:#0b0d14;border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.plan b{display:block;font-size:16px}
+.plan .pr{font-size:22px;font-weight:900;color:var(--gold);margin:6px 0}
+.plan button{width:100%;margin-top:6px;background:var(--gold);border:0;border-radius:10px;padding:10px 0;font:inherit;font-weight:800;cursor:pointer}
+.plan.hot{border-color:var(--gold)}
+.qrbox{text-align:center;margin-top:12px}
+.qrbox img{width:220px;height:220px;background:#fff;border-radius:12px;padding:8px}
+.copybox{width:100%;font:inherit;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0d14;color:#fff;word-break:break-all}
+.authrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.authrow button{flex:1;min-width:120px;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer}
+.btn-gold{background:var(--gold);color:#111}
+.btn-dark{background:#22263a;color:#fff;border:1px solid var(--line)}
+.btn-google{background:#fff;color:#111}
+.userline{font-size:14px;color:var(--mut);line-height:1.6;white-space:pre-line}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -234,12 +252,73 @@ nav button.on{color:var(--ora)}
    <li>Use o botão <b>"Voz do narrador"</b> embaixo do jogo para ligar ou desligar a voz.</li>
   </ol>
   <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
+  <p class="note">O acesso é por conta: faça login e escolha um plano na aba 💳 Planos. Os jogos em si não mostram nada de pagamento na tela da live.</p>
+ </section>
+
+ <section id="tab-plans" class="panel" hidden>
+  <h2>Sua conta e planos</h2>
+  <p>Quem usa o sistema para fazer a live entra com uma conta. O teste grátis de 20 minutos e o plano pago ficam guardados na sua conta — quando voltar e entrar de novo, o sistema já reconhece você. Nada disso aparece na tela do jogo que vai para a live.</p>
+  <div class="planwrap" id="authBox">
+   <h3>Entrar com e-mail ou celular</h3>
+   <p>Use o seu e-mail (o Gmail serve) ou o seu celular com DDD, e crie uma senha. Depois é só entrar com os mesmos dados.</p>
+   <label for="accName">Seu nome</label>
+   <input class="in" id="accName" placeholder="Seu nome" autocomplete="name">
+   <label for="accContact">E-mail ou celular</label>
+   <input class="in" id="accContact" placeholder="voce@gmail.com ou (11) 99999-9999" autocomplete="username" autocapitalize="off">
+   <label for="accPass">Senha</label>
+   <input class="in" id="accPass" type="password" placeholder="Crie uma senha" autocomplete="current-password">
+   <div class="authrow">
+    <button class="btn-gold" id="accLogin" type="button">Entrar</button>
+    <button class="btn-dark" id="accRegister" type="button">Criar conta</button>
+   </div>
+   <div class="authrow"><button class="btn-google" id="accGoogle" type="button">G Entrar com Google (Gmail)</button></div>
+   <div class="st" id="accMsg"></div>
+  </div>
+  <div class="planwrap" id="loggedBox" hidden>
+   <h3>Olá, <span id="accHello"></span> ✅</h3>
+   <div class="userline" id="accInfo"></div>
+   <div class="authrow"><button class="btn-dark" id="accLogout" type="button">Sair da conta</button></div>
+  </div>
+  <div class="planwrap">
+   <h3>Seu acesso</h3>
+   <div class="userline" id="accStatus">Faça login para ver seu tempo grátis e seus planos.</div>
+  </div>
+  <div class="planwrap">
+   <h3>Planos — Pix direto</h3>
+   <p>Depois dos 20 minutos grátis, escolha um plano. Você paga o Pix direto para o Cleiton, sem intermediário, e ele libera seu acesso depois de conferir o pagamento.</p>
+   <div class="plans">
+    <div class="plan"><b>1 hora</b><div class="pr">R$ 0,99</div><span>usa por 1 hora</span><button data-plan="1h" type="button">Pagar Pix</button></div>
+    <div class="plan hot"><b>7 dias</b><div class="pr">R$ 4,99</div><span>usa por 7 dias</span><button data-plan="7d" type="button">Pagar Pix</button></div>
+    <div class="plan"><b>30 dias</b><div class="pr">R$ 14,99</div><span>usa por 30 dias</span><button data-plan="30d" type="button">Pagar Pix</button></div>
+   </div>
+   <div class="qrbox" id="payBox" hidden>
+    <h3 id="payTitle"></h3>
+    <img id="payQr" alt="QR Code Pix" hidden>
+    <p>Escaneie o QR Code no app do seu banco, ou copie o código Pix abaixo e cole no app:</p>
+    <textarea class="copybox" id="payCode" rows="4" readonly></textarea>
+    <div class="authrow">
+     <button class="btn-gold" id="payCopy" type="button">Copiar código Pix</button>
+     <button class="btn-dark" id="payPaid" type="button">Já paguei, avisar o Cleiton</button>
+    </div>
+    <div class="st" id="payMsg"></div>
+   </div>
+   <div class="st" id="planMsg"></div>
+  </div>
+  <div class="planwrap">
+   <h3>Quem usou e quem pagou</h3>
+   <p>Lista de contas gravadas no servidor: nome, e-mail/celular, quanto do teste grátis usou, qual plano pagou e até quando vale. O Cleiton aprova aqui quem avisou que pagou.</p>
+   <label for="adminKey">Chave de admin (se tiver uma no Render)</label>
+   <input class="in" id="adminKey" placeholder="opcional" autocomplete="off">
+   <div class="authrow"><button class="btn-dark" id="usersBtn" type="button">Ver quem usou</button></div>
+   <div class="userline" id="usersList"></div>
+  </div>
  </section>
 </main>
 
 <nav>
  <button id="nav-games" class="on"><span>🎮</span>Jogos</button>
  <button id="nav-conn"><span>🔗</span>Conexão</button>
+ <button id="nav-plans"><span>💳</span>Planos</button>
 </nav>
 <div id="toast"></div>
 
@@ -272,12 +351,13 @@ try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 
 /* ---------- abas ---------- */
 function show(tab){
-  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";
-  $("nav-games").classList.toggle("on",tab==="games");$("nav-conn").classList.toggle("on",tab==="conn");
+  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";
+  $("nav-games").classList.toggle("on",tab==="games");$("nav-conn").classList.toggle("on",tab==="conn");$("nav-plans").classList.toggle("on",tab==="plans");
   window.scrollTo(0,0);
 }
 $("nav-games").onclick=()=>show("games");
 $("nav-conn").onclick=()=>show("conn");
+$("nav-plans").onclick=()=>{show("plans");refreshAccess();};
 $("linkbtn").onclick=()=>show("conn");
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
@@ -413,10 +493,33 @@ $("openTikTok").onclick=()=>{
 };
 
 /* ---------- abrir os jogos ---------- */
-function playGame(path){
+/* Trava de acesso SO NO MENU: antes de abrir o jogo, o menu confere no
+   servidor se a conta tem teste gratis ou plano pago. Sem login ou com o
+   tempo acabado, abre a aba Planos em vez do jogo. Dentro do jogo nao
+   aparece nada de pagamento: o servidor tambem trava o chat do jogo
+   quando o tempo acaba (a tela fica igual, so para de receber votos). */
+function accToken(){try{return localStorage.getItem("quiz_account_token")||"";}catch(_){return "";}}
+function accSetToken(t){try{if(t)localStorage.setItem("quiz_account_token",t);else localStorage.removeItem("quiz_account_token");}catch(_){}}
+async function accessCheck(){
+  const t=accToken();if(!t)return{ok:false,reason:"login"};
+  try{
+    const r=await fetch("/api/access/status?token="+encodeURIComponent(t));
+    const d=await r.json();
+    if(!d.ok||!d.loggedIn)return{ok:false,reason:"login"};
+    if(d.status==="expired")return{ok:false,reason:"expired"};
+    return{ok:true,status:d};
+  }catch(_){return{ok:true};} // se o servidor nao responder, nao trava o jogo
+}
+async function playGame(path){
   if(state!=="connected"){
     toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
     show("conn");return;
+  }
+  const a=await accessCheck();
+  if(!a.ok){
+    show("plans");refreshAccess();
+    toast(a.reason==="login"?"Faça login na aba Planos para usar os jogos.":"Seu tempo grátis acabou. Escolha um plano na aba Planos.");
+    return;
   }
   want=false;
   location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1";
@@ -486,6 +589,147 @@ $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();
 $("cardTest").onclick=testQuiz;
+/* ---------- conta, acesso e Pix direto (so no menu / aba Planos) ---------- */
+function fmtLeft(sec){sec=Math.max(0,Math.round(sec));const m=Math.floor(sec/60),s=sec%60;return String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
+function fmtDate(ts){if(!ts)return"—";return new Date(ts).toLocaleString("pt-BR");}
+async function apiJson(url,body){
+  const r=await fetch(url,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  return r.json();
+}
+async function accMe(){
+  const t=accToken();if(!t){showLoggedOut();return null;}
+  try{
+    const d=await apiJson("/api/auth/me?token="+encodeURIComponent(t));
+    if(!d.ok||!d.loggedIn){accSetToken("");showLoggedOut();return null;}
+    showLoggedIn(d);linkAccessRoom();return d;
+  }catch(_){return null;}
+}
+function showLoggedOut(){
+  $("authBox").hidden=false;$("loggedBox").hidden=true;
+  $("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";
+}
+function showLoggedIn(d){
+  $("authBox").hidden=true;$("loggedBox").hidden=false;
+  $("accHello").textContent=d.user.name;
+  $("accInfo").textContent=(d.user.contactType==="email"?"E-mail: ":"Celular: ")+d.user.contact+"\nConta criada em: "+fmtDate(d.user.createdAt)+(d.user.tiktokRoom?"\nTikTok vinculado: @"+d.user.tiktokRoom:"");
+  refreshAccessText(d);
+}
+function refreshAccessText(d){
+  if(!d){$("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";return;}
+  if(d.status==="paid")$("accStatus").textContent="✅ Plano ativo ("+d.plan+") até "+fmtDate(d.paidUntil)+".\nVocê pode usar todos os jogos até essa data.";
+  else if(d.status==="trial")$("accStatus").textContent="⏳ Teste grátis: restam "+fmtLeft(d.freeRemainingSec)+" de 20 minutos.\nDepois disso, escolha um plano abaixo para continuar usando.";
+  else $("accStatus").textContent="⛔ Seu tempo grátis de 20 minutos acabou.\nEscolha um plano abaixo e pague o Pix para continuar usando.";
+}
+async function refreshAccess(){
+  const t=accToken();if(!t){refreshAccessText(null);return;}
+  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn)refreshAccessText(d);}catch(_){}
+}
+async function linkAccessRoom(){
+  const t=accToken(),sv=savedUser();if(!t||!sv)return;
+  try{await apiJson("/api/access/link",{token:t,room:sv});}catch(_){}
+}
+$("accLogin").onclick=async()=>{
+  const contact=$("accContact").value.trim(),pw=$("accPass").value;
+  $("accMsg").textContent="Entrando...";
+  try{
+    const d=await apiJson("/api/auth/login",{contact,password:pw});
+    if(!d.ok){$("accMsg").textContent=d.error||"Não consegui entrar.";$("accMsg").className="st err";return;}
+    accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Bem-vindo de volta, "+d.user.name+"!");
+  }catch(_){$("accMsg").textContent="Não consegui falar com o servidor.";}
+};
+$("accRegister").onclick=async()=>{
+  const name=$("accName").value.trim(),contact=$("accContact").value.trim(),pw=$("accPass").value;
+  $("accMsg").textContent="Criando sua conta...";
+  try{
+    const d=await apiJson("/api/auth/register",{name,contact,password:pw});
+    if(!d.ok){$("accMsg").textContent=d.error||"Não consegui criar a conta.";$("accMsg").className="st err";return;}
+    accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Conta criada! Você tem 20 minutos grátis.");
+  }catch(_){$("accMsg").textContent="Não consegui falar com o servidor.";}
+};
+$("accGoogle").onclick=()=>{
+  $("accMsg").textContent="O login com Google ainda não está configurado: falta criar o projeto no Google Cloud e colocar as credenciais no Render. Por enquanto, crie a conta com o seu e-mail do Gmail no campo acima — é o mesmo e-mail.";
+  $("accMsg").className="st";
+};
+$("accLogout").onclick=async()=>{
+  const t=accToken();try{await apiJson("/api/auth/logout",{token:t});}catch(_){}
+  accSetToken("");showLoggedOut();toast("Você saiu da conta.");
+};
+/* ---------- pagamento Pix direto ---------- */
+let curPay=null,payTimer=null;
+document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
+  const t=accToken();
+  if(!t){show("plans");$("accMsg").textContent="Faça login primeiro para pagar um plano.";return;}
+  $("planMsg").textContent="Gerando o Pix...";$("payBox").hidden=true;
+  try{
+    const d=await apiJson("/api/pay/request",{token:t,plan:b.dataset.plan});
+    if(!d.ok){
+      $("planMsg").textContent=d.error||"Não consegui gerar o Pix.";
+      $("planMsg").className="st err";return;
+    }
+    curPay=d.payment;$("planMsg").textContent="";
+    $("payTitle").textContent=d.payment.label+" — R$ "+d.payment.amount.toFixed(2).replace(".",",");
+    $("payCode").value=d.payment.brcode;
+    const img=$("payQr");
+    if(d.payment.qr){img.src=d.payment.qr;img.hidden=false;}else img.hidden=true;
+    $("payBox").hidden=false;
+    $("payMsg").textContent="Pague o Pix e depois toque em “Já paguei”. O Cleiton confere o Pix na conta dele e libera seu acesso.";
+    clearInterval(payTimer);
+    payTimer=setInterval(checkPay,6000);
+  }catch(_){$("planMsg").textContent="Não consegui falar com o servidor.";}
+});
+async function checkPay(){
+  if(!curPay)return;
+  const t=accToken();
+  try{
+    const d=await apiJson("/api/pay/status?token="+encodeURIComponent(t)+"&id="+encodeURIComponent(curPay.id));
+    if(d.ok&&d.payment.status==="aprovado"){
+      clearInterval(payTimer);curPay=null;
+      $("payMsg").textContent="✅ Pagamento aprovado! Seu acesso está liberado.";
+      refreshAccess();toast("Pagamento aprovado! Acesso liberado.");
+    }
+  }catch(_){}
+}
+$("payCopy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("payCode").value);$("payMsg").textContent="Código Pix copiado! Cole no app do seu banco.";}
+  catch(_){$("payCode").select();$("payMsg").textContent="Selecione o código e copie.";}
+};
+$("payPaid").onclick=async()=>{
+  if(!curPay)return;
+  const t=accToken();
+  try{
+    const d=await apiJson("/api/pay/paid",{token:t,id:curPay.id});
+    if(d.ok)$("payMsg").textContent="Avisado! O Cleiton vai conferir o Pix e liberar seu acesso. Fique de olho aqui.";
+    else $("payMsg").textContent=d.error||"Não consegui avisar.";
+  }catch(_){$("payMsg").textContent="Não consegui falar com o servidor.";}
+};
+/* ---------- quem usou / aprovar pagamento (Cleiton) ---------- */
+$("usersBtn").onclick=async()=>{
+  const key=$("adminKey").value.trim();
+  $("usersList").textContent="Carregando...";
+  try{
+    const q=key?"?key="+encodeURIComponent(key):"";
+    const r=await fetch("/api/access/users"+q);const d=await r.json();
+    if(!d.ok){$("usersList").textContent=d.error||"Não consegui carregar.";return;}
+    if(!d.users.length){$("usersList").textContent="Ninguém criou conta ainda.";return;}
+    $("usersList").innerHTML=d.users.map(u=>{
+      const st=u.status==="paid"?"✅ pago até "+fmtDate(u.paidUntil):u.status==="trial"?"⏳ grátis: restam "+fmtLeft(u.freeRemainingSec):"⛔ grátis acabou";
+      const pays=(u.payments||[]).map(p=>p.plan+" R$ "+p.amount.toFixed(2).replace(".",",")+" ("+p.status+")").join("; ")||"nenhum pagamento";
+      return "• "+u.name+" — "+u.contact+" — entrou em "+fmtDate(u.createdAt)+" — "+st+" — "+pays;
+    }).join("\n");
+    const pend=await (await fetch("/api/pay/pending"+q)).json();
+    if(pend.ok&&(pend.payments||[]).length){
+      $("usersList").innerHTML+="\n\n⏳ Aguardando confirmação:\n"+pend.payments.map(p=>"• "+p.name+" ("+p.contact+") — "+p.plan+" R$ "+p.amount.toFixed(2).replace(".",",")+" — "+p.status+" ").join("\n");
+      pend.payments.filter(p=>p.status==="aguardando confirmacao").forEach(p=>{
+        const btn=document.createElement("button");btn.className="btn-gold";btn.style.cssText="display:block;margin:6px 0;padding:10px 14px;border:0;border-radius:10px;font:inherit;font-weight:800;cursor:pointer";
+        btn.textContent="Liberar acesso de "+p.name+" ("+p.plan+")";
+        btn.onclick=async()=>{await apiJson("/api/pay/approve",{key:key||undefined,id:p.id});$("usersBtn").onclick();refreshAccess();};
+        $("usersList").appendChild(btn);
+      });
+    }
+  }catch(_){$("usersList").textContent="Não consegui falar com o servidor.";}
+};
+if(accToken())accMe();
+setInterval(()=>{if(accToken())refreshAccess();},60000);
 heroStart();
 filter();
 /* Conta vinculada: se já há um @ salvo, mostra "Conta vinculada" e tenta

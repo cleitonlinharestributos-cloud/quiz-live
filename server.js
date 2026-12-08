@@ -5,6 +5,9 @@ const fs = require("fs");
 const path = require("path");
 const { WebSocketServer } = require("ws");
 const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require("tiktok-live-connector");
+const crypto = require("crypto");
+let QRCode = null;
+try { QRCode = require("qrcode"); } catch (_) { console.error("AVISO: pacote qrcode nao instalado - o QR do Pix nao sera gerado"); }
 
 const PORT = process.env.PORT || 8080;
 const MAX_ROOMS = 50;          // limite de lives simultâneas
@@ -13,6 +16,131 @@ const MIN_GAP_MS = 200;        // 1 comando a cada 0,2s por usuário (anti-spam;
 const CONNECT_TIMEOUT_MS = 60_000; // teto de segurança: o connect() com a chave Euler leva ~5s quando a live está no ar; sem chave dá 401 em ~3s. O valor antigo (15s) matava a conexão antes do conector terminar o passo lento fetchRoomInfo (medido: 7s a 22s), então a sala nunca chegava em "connected" — o jogo rodava no manual, mas nenhum voto do chat chegava.
 const ISLIVE_TIMEOUT_MS = 12_000; // checagem rápida "está ao vivo?" antes de assinar o websocket
 const NAME_RE = /^[a-z0-9_.]{2,24}$/;
+
+// ---------- CONTAS, TESTE GRATIS E PAGAMENTO PIX DIRETO ----------
+// Quem usa o sistema (o dono da live) entra com uma CONTA: e-mail (o
+// Gmail dele serve como e-mail) ou celular, com senha criada por ele.
+// O teste gratis de 20 minutos e o plano pago ficam ligados a essa
+// conta, GRAVADOS NO SERVIDOR (arquivo accounts.json), nao so no
+// navegador: apagar os dados do navegador nao zera o tempo gratis,
+// porque o servidor lembra quanto a conta ja usou. Quando a pessoa
+// volta e entra com a mesma conta, o sistema reconhece ela (sessao
+// salva no navegador) e ja sabe quanto tempo resta e se ela pagou.
+// NADA disso aparece na tela dos jogos que vai para a live: pagamento,
+// cronometro e planos so aparecem no menu / aba Planos, que e a area
+// de quem configura a live. Os jogos continuam limpos.
+// PAGAMENTO: Pix DIRETO para a chave Pix do Cleiton, sem intermediario
+// e sem passar por nenhuma conta de pagamento de terceiros. A chave
+// Pix e lida da variavel de ambiente
+// PIX_KEY no Render - NUNCA fica no codigo nem no GitHub. O servidor
+// gera o BR Code (EMV) do Pix com o valor do plano e o QR Code dele.
+// Como nao ha intermediario, nao ha confirmacao automatica: quem paga
+// clica em "Ja paguei" e o Cleiton libera o acesso na lista "Quem usou"
+// (aba Planos) depois de conferir o Pix na conta dele (Banco do Brasil,
+// Nubank ou 99Pay, a conta que ele escolher para receber).
+const PLANS = {
+  "1h":   { id: "1h",   label: "1 hora",  price: 0.99,  seconds: 3600,    days: 0 },
+  "7d":   { id: "7d",   label: "7 dias",  price: 4.99,  seconds: 604800,  days: 7 },
+  "30d":  { id: "30d",  label: "30 dias", price: 14.99, seconds: 2592000, days: 30 },
+};
+const TRIAL_SECONDS = Number(process.env.TRIAL_SECONDS || 1200); // 20 min gratis
+const ACCESS_TICK_MS = Number(process.env.ACCESS_TICK_MS || 30000);
+const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
+const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
+const BASE_URL = String(process.env.BASE_URL || "").trim();
+function pixKey() { return String(process.env.PIX_KEY || "").trim(); }
+
+let accountsData = { users: [], payments: [] };
+function loadAccounts() {
+  try {
+    const raw = fs.readFileSync(ACCOUNTS_FILE, "utf8");
+    const d = JSON.parse(raw);
+    if (d && Array.isArray(d.users)) accountsData = { users: d.users, payments: Array.isArray(d.payments) ? d.payments : [] };
+  } catch (_) { accountsData = { users: [], payments: [] }; }
+}
+function saveAccounts() {
+  try {
+    const tmp = ACCOUNTS_FILE + ".tmp";
+    fs.writeFileSync(tmp, JSON.stringify(accountsData, null, 2));
+    fs.renameSync(tmp, ACCOUNTS_FILE);
+  } catch (e) { console.error("AVISO: nao consegui gravar accounts.json:", e && e.message); }
+}
+loadAccounts();
+function findUserByContact(contact) { return accountsData.users.find((u) => u.contact === contact) || null; }
+function findUserById(id) { return accountsData.users.find((u) => u.id === id) || null; }
+function findUserByToken(token) {
+  if (!token) return null;
+  return accountsData.users.find((u) => Array.isArray(u.sessions) && u.sessions.some((x) => x.token === token)) || null;
+}
+function accountByRoom(room) {
+  if (!room) return null;
+  return accountsData.users.find((u) => u.tiktokRoom === room) || null;
+}
+function hashPassword(pw, salt) { return crypto.scryptSync(String(pw), salt, 64).toString("hex"); }
+function newSession(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  user.sessions = Array.isArray(user.sessions) ? user.sessions : [];
+  user.sessions.push({ token, createdAt: Date.now() });
+  if (user.sessions.length > 10) user.sessions = user.sessions.slice(-10);
+  return token;
+}
+function publicUser(u) {
+  return { id: u.id, name: u.name, contact: u.contact, contactType: u.contactType, createdAt: u.createdAt, freeUsedSec: u.freeUsedSec || 0, paidUntil: u.paidUntil || 0, plan: u.plan || null, tiktokRoom: u.tiktokRoom || "" };
+}
+function accessStatus(u) {
+  const now = Date.now();
+  if (u.paidUntil && u.paidUntil > now) return { status: "paid", paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
+  const rem = Math.max(0, TRIAL_SECONDS - (u.freeUsedSec || 0));
+  if (rem > 0) return { status: "trial", paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  return { status: "expired", paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
+}
+function normalizeContact(raw) {
+  const c = String(raw || "").trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return { contact: c, type: "email" };
+  const digits = c.replace(/\D/g, "");
+  if (/^\d{10,15}$/.test(digits)) return { contact: digits, type: "phone" };
+  return null;
+}
+// --- BR Code Pix (EMV) com o valor do plano ---
+function emv(id, val) { return id + String(val.length).padStart(2, "0") + val; }
+function crc16(str) {
+  let crc = 0xffff;
+  for (let n = 0; n < str.length; n++) {
+    crc ^= str.charCodeAt(n) << 8;
+    for (let k = 0; k < 8; k++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+function buildPixBRCode(key, amount, txid) {
+  const gui = emv("00", "br.gov.bcb.pix") + emv("01", key);
+  let code = emv("00", "02") + emv("26", gui) + emv("52", "0000") + emv("53", "986")
+    + emv("54", Number(amount).toFixed(2)) + emv("58", "BR") + emv("59", "Quiz Live")
+    + emv("60", "BRASIL") + emv("62", emv("05", txid)) + "6304";
+  return code + crc16(code);
+}
+function adminOk(req, body) {
+  if (!ADMIN_KEY) return true; // sem ADMIN_KEY no Render, a aprovacao fica aberta - coloque ADMIN_KEY la
+  const q = new URL(req.url, "http://x").searchParams;
+  return (body && body.key === ADMIN_KEY) || q.get("key") === ADMIN_KEY;
+}
+function authToken(req, body) {
+  const h = req.headers.authorization || "";
+  if (h.startsWith("Bearer ")) return h.slice(7).trim();
+  const q = new URL(req.url, "http://x").searchParams;
+  return (body && body.token) || q.get("token") || "";
+}
+function readJson(req) {
+  return new Promise((resolve) => {
+    let buf = "";
+    req.on("data", (c) => { buf += c; if (buf.length > 200000) req.destroy(); });
+    req.on("end", () => { try { resolve(buf ? JSON.parse(buf) : {}); } catch (_) { resolve({}); } });
+    req.on("error", () => resolve({}));
+  });
+}
+function sendJson(res, code, obj) {
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(obj));
+}
 
 // Proxy opcional para o tráfego do TikTok (Render -> TikTok):
 // se TIKTOK_PROXY estiver definida no Render (ex.: http://usuario:senha@host:8080),
@@ -50,6 +178,7 @@ const rooms = new Map();
 const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
+  if (p.startsWith("/api/")) { handleApi(req, res, p); return; }
   if (pages[p]) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, pages[p])).pipe(res);
@@ -67,7 +196,7 @@ const server = http.createServer((req, res) => {
     //    problema está no servidor, não no TikTok nem no navegador.
     const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0, stats: r.stats }));
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, node: process.version, rooms: out }));
+    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, pixConfigured: !!pixKey(), accounts: accountsData.users.length, pendingPayments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao").length, node: process.version, rooms: out }));
   } else if (p === "/test") {
     // "Testar conexão" da página inicial: testa a ligação com a live de
     // verdade e devolve a versão da biblioteca + o erro real, sem abrir
@@ -91,6 +220,152 @@ const server = http.createServer((req, res) => {
     res.writeHead(404).end("not found");
   }
 });
+
+// ---------- API de contas, acesso e Pix direto ----------
+async function handleApi(req, res, p) {
+  const method = req.method || "GET";
+  const body = method === "POST" ? await readJson(req) : {};
+  const token = authToken(req, body);
+  const me = () => findUserByToken(token);
+
+  if (p === "/api/access/status") {
+    const u = me();
+    if (!u) return sendJson(res, 200, { ok: false, loggedIn: false, pixConfigured: !!pixKey(), plans: PLANS, trialSeconds: TRIAL_SECONDS });
+    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u), pixConfigured: !!pixKey(), plans: PLANS, trialSeconds: TRIAL_SECONDS });
+  }
+  if (p === "/api/auth/register" && method === "POST") {
+    const name = String(body.name || "").trim().slice(0, 60);
+    const nc = normalizeContact(body.contact);
+    const pw = String(body.password || "");
+    if (name.length < 2) return sendJson(res, 400, { ok: false, error: "Digite seu nome." });
+    if (!nc) return sendJson(res, 400, { ok: false, error: "Digite um e-mail valido ou um celular com DDD (so numeros)." });
+    if (pw.length < 4) return sendJson(res, 400, { ok: false, error: "Crie uma senha com pelo menos 4 letras/numeros." });
+    if (findUserByContact(nc.contact)) return sendJson(res, 400, { ok: false, error: "Essa conta ja existe. Toque em Entrar." });
+    const salt = crypto.randomBytes(16).toString("hex");
+    const u = { id: "u_" + crypto.randomBytes(8).toString("hex"), name, contact: nc.contact, contactType: nc.type, salt, passHash: hashPassword(pw, salt), createdAt: Date.now(), freeUsedSec: 0, paidUntil: 0, plan: null, tiktokRoom: "", sessions: [] };
+    accountsData.users.push(u);
+    const tok = newSession(u); saveAccounts();
+    console.log(`[conta] nova conta: ${u.name} (${u.contactType})`);
+    return sendJson(res, 200, { ok: true, token: tok, user: publicUser(u), ...accessStatus(u) });
+  }
+  if (p === "/api/auth/login" && method === "POST") {
+    const nc = normalizeContact(body.contact);
+    if (!nc) return sendJson(res, 400, { ok: false, error: "Digite um e-mail valido ou um celular." });
+    const u = findUserByContact(nc.contact);
+    if (!u || hashPassword(body.password || "", u.salt) !== u.passHash) return sendJson(res, 401, { ok: false, error: "E-mail/celular ou senha errados." });
+    const tok = newSession(u); saveAccounts();
+    return sendJson(res, 200, { ok: true, token: tok, user: publicUser(u), ...accessStatus(u) });
+  }
+  if (p === "/api/auth/logout" && method === "POST") {
+    const u = me();
+    if (u) { u.sessions = (u.sessions || []).filter((x) => x.token !== token); saveAccounts(); }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/auth/me") {
+    const u = me();
+    if (!u) return sendJson(res, 200, { ok: false, loggedIn: false });
+    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u) });
+  }
+  if (p === "/api/access/link" && method === "POST") {
+    const u = me();
+    const room = String(body.room || "").replace(/^@/, "").toLowerCase();
+    if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
+    if (!NAME_RE.test(room)) return sendJson(res, 400, { ok: false, error: "Conta do TikTok invalida." });
+    u.tiktokRoom = room; saveAccounts();
+    return sendJson(res, 200, { ok: true, user: publicUser(u), ...accessStatus(u) });
+  }
+  if (p === "/api/pay/request" && method === "POST") {
+    const u = me();
+    if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
+    const plan = PLANS[String(body.plan || "")];
+    if (!plan) return sendJson(res, 400, { ok: false, error: "Plano invalido." });
+    const key = pixKey();
+    if (!key) return sendJson(res, 200, { ok: false, configured: false, error: "Pagamento via Pix ainda nao configurado: o Cleiton precisa colocar a chave Pix na variavel PIX_KEY no Render." });
+    const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0 };
+    pay.txid = ("QL" + pay.id.slice(2, 12)).toUpperCase().replace(/[^A-Z0-9]/g, "X");
+    pay.brcode = buildPixBRCode(key, plan.price, pay.txid);
+    accountsData.payments.push(pay); saveAccounts();
+    let qr = "";
+    try { if (QRCode) qr = await QRCode.toDataURL(pay.brcode, { margin: 1, width: 320 }); } catch (_) {}
+    return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, brcode: pay.brcode, qr } });
+  }
+  if (p === "/api/pay/status") {
+    const u = me();
+    const q = new URL(req.url, "http://x").searchParams;
+    const pay = accountsData.payments.find((x) => x.id === q.get("id"));
+    if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
+    if (u && pay.accountId !== u.id && !adminOk(req, body)) return sendJson(res, 403, { ok: false, error: "Sem permissao." });
+    return sendJson(res, 200, { ok: true, payment: { id: pay.id, plan: pay.plan, amount: pay.amount, status: pay.status } });
+  }
+  if (p === "/api/pay/paid" && method === "POST") {
+    const u = me();
+    if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
+    const pay = accountsData.payments.find((x) => x.id === body.id && x.accountId === u.id);
+    if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
+    if (pay.status === "aguardando pagamento") { pay.status = "aguardando confirmacao"; saveAccounts(); }
+    return sendJson(res, 200, { ok: true, payment: { id: pay.id, status: pay.status } });
+  }
+  if (p === "/api/access/users") {
+    if (!adminOk(req, body)) return sendJson(res, 401, { ok: false, error: "Chave de admin errada. Coloque ADMIN_KEY no Render ou deixe sem para liberar." });
+    return sendJson(res, 200, { ok: true, users: accountsData.users.map((u) => ({ ...publicUser(u), ...accessStatus(u), payments: accountsData.payments.filter((x) => x.accountId === u.id).map((x) => ({ id: x.id, plan: x.plan, amount: x.amount, status: x.status, createdAt: x.createdAt })) })) });
+  }
+  if (p === "/api/pay/pending") {
+    if (!adminOk(req, body)) return sendJson(res, 401, { ok: false, error: "Chave de admin errada." });
+    return sendJson(res, 200, { ok: true, payments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao" || x.status === "aguardando pagamento").map((x) => { const u = findUserById(x.accountId); return { ...x, name: u ? u.name : "?", contact: u ? u.contact : "?" }; }) });
+  }
+  if ((p === "/api/pay/approve" || p === "/api/pay/reject") && method === "POST") {
+    if (!adminOk(req, body)) return sendJson(res, 401, { ok: false, error: "Chave de admin errada." });
+    const pay = accountsData.payments.find((x) => x.id === body.id);
+    if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
+    const u = findUserById(pay.accountId);
+    if (p === "/api/pay/reject") { pay.status = "recusado"; pay.decidedAt = Date.now(); saveAccounts(); return sendJson(res, 200, { ok: true, payment: { id: pay.id, status: pay.status } }); }
+    const plan = PLANS[pay.plan];
+    if (!plan || !u) return sendJson(res, 400, { ok: false, error: "Plano ou conta invalidos." });
+    pay.status = "aprovado"; pay.decidedAt = Date.now();
+    u.paidUntil = Math.max(Date.now(), u.paidUntil || 0) + plan.seconds * 1000;
+    u.plan = plan.id; saveAccounts();
+    console.log(`[pagamento] aprovado: ${u.name} - plano ${plan.label} ate ${new Date(u.paidUntil).toISOString()}`);
+    return sendJson(res, 200, { ok: true, payment: { id: pay.id, status: pay.status }, paidUntil: u.paidUntil });
+  }
+  if (p === "/api/access/test-set" && method === "POST") {
+    if (process.env.ACCESS_TEST !== "1") return sendJson(res, 403, { ok: false, error: "Teste desativado (ACCESS_TEST != 1)." });
+    const u = me();
+    if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
+    u.freeUsedSec = Math.max(0, Number(body.freeUsedSec || 0)); saveAccounts();
+    return sendJson(res, 200, { ok: true, user: publicUser(u), ...accessStatus(u) });
+  }
+  return sendJson(res, 404, { ok: false, error: "rota desconhecida" });
+}
+
+// Contagem do teste gratis NO SERVIDOR: a cada tick, cada sala com
+// cliente de jogo conectado e conta em teste soma o tempo ao
+// freeUsedSec da conta. Apagar os dados do navegador nao zera nada,
+// porque a conta (e o tempo usado) esta no servidor. Quando o tempo
+// acaba no meio da live, o servidor fecha a ligacao do jogo (o chat
+// para de chegar) - sem mostrar nada de pagamento na tela do jogo.
+function countUsageTick() {
+  const now = Date.now();
+  let changed = false;
+  for (const room of rooms.values()) {
+    const gameClients = [...room.clients].filter((ws) => ws.isGame && ws.readyState === 1);
+    if (!gameClients.length) continue;
+    const acc = accountByRoom(room.name);
+    if (!acc) continue;
+    const st = accessStatus(acc);
+    if (st.status !== "trial") continue;
+    acc.freeUsedSec = Math.min(TRIAL_SECONDS, (acc.freeUsedSec || 0) + ACCESS_TICK_MS / 1000);
+    changed = true;
+    if (acc.freeUsedSec >= TRIAL_SECONDS) {
+      for (const ws of gameClients) {
+        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de 20 minutos acabou. Escolha um plano no menu para continuar." })); } catch (_) {}
+        setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
+      }
+      console.log(`[${room.name}] tempo gratis acabou para ${acc.name} - jogo travado (pagamento no menu)`);
+    }
+  }
+  if (changed) saveAccounts();
+}
+setInterval(countUsageTick, ACCESS_TICK_MS);
 
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server });
@@ -127,6 +402,21 @@ wss.on("connection", (ws, req) => {
     }
   });
   ws.on("error", () => {});
+  // Cliente de jogo (o jogo aberto na live) so recebe o chat se a sala
+  // estiver ligada a uma conta com teste gratis ou plano pago. O menu
+  // (sem text=1) nao e travado, para o dono poder entrar e pagar.
+  // Demo (?demo=1) nao abre WebSocket, entao nao e afetado.
+  ws.isGame = q.get("text") === "1";
+  if (ws.isGame) {
+    const acc = accountByRoom(name);
+    if (!acc) {
+      send(ws, { type: "status", state: "error", message: "Faca login no menu e libere o acesso para usar os jogos." });
+      setTimeout(() => { try { ws.close(1008, "sem acesso"); } catch (_) {} }, 300);
+    } else if (accessStatus(acc).status === "expired") {
+      send(ws, { type: "status", state: "error", message: "Tempo gratis de 20 minutos acabou. Escolha um plano no menu para continuar." });
+      setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
+    }
+  }
 });
 
 // ---------- salas ----------
@@ -482,4 +772,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR };
+module.exports = { server, rooms, onChat, onJoin, onGift, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, findUserByToken };
