@@ -47,7 +47,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/fila": "fila.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (pages[p]) {
@@ -440,7 +440,7 @@ function onJoin(room, d) {
 // Presente: é repassado a TODAS as telas da sala (o mesmo evento
 // {type:"gift"} chega em todos os jogos abertos da live), então cada
 // jogo aplica a sua vantagem — Quiz +10s, Desenho +1 pt, Bingo bola
-// extra, Arena +50/CRIT, Fila +3 lugares — e a voz agradece na hora.
+// extra, Arena +50/CRIT — e a voz agradece na hora.
 function onGift(room, d) {
   room.stats.gift++;
   // Proto cru: o tipo do presente está em d.gift.type (ou
