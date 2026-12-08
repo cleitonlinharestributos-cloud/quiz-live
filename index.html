@@ -105,12 +105,23 @@ nav button.on{color:var(--ora)}
 .planwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 .planwrap h3{margin:0 0 8px;font-size:18px}
 .planwrap p{color:var(--mut);line-height:1.45;margin:6px 0}
-.plans{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
-.plan{background:#0b0d14;border:2px solid var(--line);border-radius:14px;padding:12px;text-align:center}
-.plan b{display:block;font-size:16px}
-.plan .pr{font-size:22px;font-weight:900;color:var(--gold);margin:6px 0}
-.plan button{width:100%;margin-top:6px;background:var(--gold);border:0;border-radius:10px;padding:10px 0;font:inherit;font-weight:800;cursor:pointer}
-.plan.hot{border-color:var(--gold)}
+.plans{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:560px){.plans{grid-template-columns:1fr 1.12fr 1fr;align-items:stretch}}
+.plan{position:relative;background:#0b0d14;border:2px solid var(--line);border-radius:18px;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.plan b{display:block;font-size:17px}
+.plan .tagline{color:var(--mut);font-size:13px;line-height:1.35}
+.plan .pr{font-size:34px;font-weight:900;color:var(--gold);margin:4px 0 0;line-height:1}
+.plan .perday{color:var(--mut);font-size:13px}
+.plan .dur{display:inline-block;background:#1a1e30;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;color:#fff}
+.plan .ideal{color:#dfe3ff;font-size:13px;line-height:1.45;margin:2px 0}
+.plan-feats{list-style:none;margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line);text-align:left}
+.plan-feats li{font-size:13px;line-height:1.4;color:#dfe3ff;padding:4px 0 4px 24px;position:relative}
+.plan-feats li::before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:900}
+.plan button{width:100%;margin-top:auto;background:var(--gold);border:0;border-radius:12px;padding:12px 8px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;color:#111}
+.plan.hot{border:2px solid var(--gold);background:linear-gradient(170deg,#2a1e05,#0b0d14 55%);box-shadow:0 0 0 3px rgba(255,200,61,.18),0 10px 28px rgba(255,200,61,.22);z-index:1}
+@media(min-width:560px){.plan.hot{transform:scale(1.05)}}
+.plan.hot button{background:linear-gradient(135deg,#ffc83d,#ff8a1f);box-shadow:0 4px 14px rgba(255,138,31,.4)}
+.plan .rec{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ffc83d,#ff8a1f);color:#111;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .qrbox{text-align:center;margin-top:12px}
 .qrbox img{width:220px;height:220px;background:#fff;border-radius:12px;padding:8px}
 .copybox{width:100%;font:inherit;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0d14;color:#fff;word-break:break-all}
@@ -287,9 +298,52 @@ nav button.on{color:var(--ora)}
    <h3>Planos — Pix direto</h3>
    <p>Depois dos 20 minutos grátis, escolha um plano. Você paga o Pix direto para o Cleiton, sem intermediário, e ele libera seu acesso depois de conferir o pagamento.</p>
    <div class="plans">
-    <div class="plan"><b>1 hora</b><div class="pr">R$ 0,99</div><span>usa por 1 hora</span><button data-plan="1h" type="button">Pagar Pix</button></div>
-    <div class="plan hot"><b>7 dias</b><div class="pr">R$ 4,99</div><span>usa por 7 dias</span><button data-plan="7d" type="button">Pagar Pix</button></div>
-    <div class="plan"><b>30 dias</b><div class="pr">R$ 14,99</div><span>usa por 30 dias</span><button data-plan="30d" type="button">Pagar Pix</button></div>
+    <div class="plan">
+     <b>🕐 1 hora</b>
+     <span class="tagline">Para testar rapidinho</span>
+     <div class="pr">R$ 0,99</div>
+     <span class="dur">1 hora de acesso</span>
+     <p class="ideal"><b>Ideal para você</b> que busca um entretenimento no dia a dia, para usar rapidinho numa live.</p>
+     <ul class="plan-feats">
+      <li>Todos os 9 jogos</li>
+      <li>Sem limite de partidas</li>
+      <li>Teste grátis de 20 min já incluso</li>
+      <li>Acesso imediato após o Pix</li>
+     </ul>
+     <button data-plan="1h" type="button">Escolher este plano</button>
+    </div>
+    <div class="plan">
+     <b>📅 7 dias</b>
+     <span class="tagline">O melhor custo-benefício</span>
+     <div class="pr">R$ 4,99</div>
+     <span class="perday">só R$ 0,71 por dia</span>
+     <span class="dur">7 dias de acesso</span>
+     <p class="ideal"><b>Ideal para você</b> que faz live toda semana e quer usar todos os jogos sem se preocupar por 7 dias.</p>
+     <ul class="plan-feats">
+      <li>Todos os 9 jogos</li>
+      <li>Sem limite de partidas</li>
+      <li>Teste grátis de 20 min já incluso</li>
+      <li>Ideal para a semana toda</li>
+     </ul>
+     <button data-plan="7d" type="button">Escolher este plano</button>
+    </div>
+    <div class="plan hot">
+     <span class="rec">🏆 MAIS COMPRADO</span>
+     <b>🗓️ 30 dias</b>
+     <span class="tagline">Melhor para quem usa sempre</span>
+     <div class="pr">R$ 14,99</div>
+     <span class="perday">só R$ 0,50 por dia</span>
+     <span class="dur">30 dias de acesso</span>
+     <p class="ideal"><b>Ideal para você</b> que faz live todo dia e quer o mês inteiro liberado, com o melhor custo por dia.</p>
+     <ul class="plan-feats">
+      <li>Todos os 9 jogos</li>
+      <li>Sem limite de partidas</li>
+      <li>Teste grátis de 20 min já incluso</li>
+      <li>Um mês inteiro de jogos</li>
+      <li>O menor preço por dia</li>
+     </ul>
+     <button data-plan="30d" type="button">Escolher o mais comprado</button>
+    </div>
    </div>
    <div class="qrbox" id="payBox" hidden>
     <h3 id="payTitle"></h3>
