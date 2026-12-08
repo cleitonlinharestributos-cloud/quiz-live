@@ -3,6 +3,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const https = require("https");
 const { WebSocketServer } = require("ws");
 const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require("tiktok-live-connector");
 const crypto = require("crypto");
@@ -49,6 +50,119 @@ const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
 const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
 const BASE_URL = String(process.env.BASE_URL || "").trim();
 function pixKey() { return String(process.env.PIX_KEY || "").trim(); }
+
+// ---------- LOGIN COM GOOGLE (Gmail) — OAuth 2.0 ----------
+// O botão "Entrar com Google (Gmail)" do menu usa isto. Nada de
+// credencial fica no código: GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET
+// são variáveis de ambiente no Render. Sem elas, /auth/google mostra
+// uma página clara de "não configurado" e nada quebra.
+// Redirect URI de produção (tem que ser EXATAMENTE esta no Google
+// Cloud, em "URIs de redirecionamento autorizados"):
+//   https://quiz-live-voyv.onrender.com/auth/google/callback
+// Em teste local (localhost) o servidor usa http://localhost:PORT/
+// auth/google/callback — cadastre essa também no Google Cloud se for
+// testar no computador. Não usa nenhuma dependência nova: só o https
+// nativo do Node para trocar o código pelo token e ler o perfil.
+const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+const GOOGLE_CLIENT_SECRET = String(process.env.GOOGLE_CLIENT_SECRET || "").trim();
+const GOOGLE_REDIRECT_URI = "https://quiz-live-voyv.onrender.com/auth/google/callback";
+function googleConfigured() { return !!GOOGLE_CLIENT_ID && !!GOOGLE_CLIENT_SECRET; }
+function googleRedirectUri(req) {
+  if (BASE_URL) return BASE_URL.replace(/\/$/, "") + "/auth/google/callback";
+  const host = (req && req.headers && req.headers.host) || "";
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return "http://" + host + "/auth/google/callback";
+  if (host) return "https://" + host + "/auth/google/callback";
+  return GOOGLE_REDIRECT_URI;
+}
+// Estados anti-CSRF do login com Google (em memória, 10 min cada).
+const googleStates = new Map();
+function googleStateNew(res) {
+  const state = crypto.randomBytes(16).toString("hex");
+  googleStates.set(state, Date.now());
+  if (googleStates.size > 100) for (const [k, t] of googleStates) if (Date.now() - t > 600000) googleStates.delete(k);
+  return state;
+}
+function googleStateOk(state) {
+  const t = googleStates.get(state);
+  googleStates.delete(state);
+  return !!t && Date.now() - t < 600000;
+}
+function googleCookie(req) {
+  const c = String((req && req.headers && req.headers.cookie) || "");
+  const m = c.match(/(?:^|;\s*)gstate=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : "";
+}
+function httpsJson(options, body) {
+  return new Promise((resolve, reject) => {
+    const r = https.request(options, (res) => {
+      let buf = "";
+      res.on("data", (d) => { buf += d; });
+      res.on("end", () => {
+        try { resolve({ status: res.statusCode, data: JSON.parse(buf || "{}") }); }
+        catch (e) { reject(new Error("resposta invalida do Google (HTTP " + res.statusCode + ")")); }
+      });
+    });
+    r.on("error", reject);
+    r.setTimeout(15000, () => r.destroy(new Error("Google nao respondeu (timeout)")));
+    if (body) r.write(body);
+    r.end();
+  });
+}
+function googlePage(title, msg) {
+  return "<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + title + "</title><style>body{font-family:system-ui,sans-serif;background:#1b1035;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:20px}main{max-width:480px;background:#241a4d;border:1px solid #d4a017;border-radius:16px;padding:28px;text-align:center}h1{font-size:22px}a{color:#ffd94a;font-weight:700}</style></head><body><main><h1>" + title + "</h1><p>" + msg + "</p><p><a href=\"/\">← Voltar para os jogos</a></p></main></body></html>";
+}
+function handleGoogleStart(req, res) {
+  if (!googleConfigured()) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(googlePage("Login com Google ainda não configurado", "Falta criar o projeto no Google Cloud e colocar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no Render. Por enquanto, crie a conta com o seu e-mail do Gmail no campo de e-mail do menu — é o mesmo e-mail. O passo a passo está no arquivo GOOGLE-SETUP.md."));
+    return;
+  }
+  const state = googleStateNew(res);
+  const url = "https://accounts.google.com/o/oauth2/v2/auth?client_id=" + encodeURIComponent(GOOGLE_CLIENT_ID)
+    + "&redirect_uri=" + encodeURIComponent(googleRedirectUri(req))
+    + "&response_type=code&scope=" + encodeURIComponent("openid email profile")
+    + "&state=" + state + "&prompt=select_account";
+  res.writeHead(302, { Location: url, "Set-Cookie": "gstate=" + state + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=600" + (googleRedirectUri(req).startsWith("https") ? "; Secure" : "") });
+  res.end();
+}
+async function handleGoogleCallback(req, res) {
+  try {
+    const q = new URL(req.url, "http://x").searchParams;
+    if (q.get("error")) throw new Error("O Google recusou o login (" + q.get("error") + "). Tente de novo.");
+    const code = q.get("code") || "";
+    const state = q.get("state") || "";
+    if (!code || !state || state !== googleCookie(req) || !googleStateOk(state)) throw new Error("Login com Google inválido ou expirado. Volte ao menu e toque de novo em \"Entrar com Google\".");
+    if (!googleConfigured()) throw new Error("Login com Google não configurado no servidor.");
+    const redirectUri = googleRedirectUri(req);
+    const form = new URLSearchParams({ code, client_id: GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri, grant_type: "authorization_code" }).toString();
+    const tok = await httpsJson({ hostname: "oauth2.googleapis.com", path: "/token", method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(form) } }, form);
+    if (tok.status !== 200 || !tok.data.access_token) throw new Error("O Google não devolveu o token de acesso (" + (tok.data.error_description || tok.data.error || "HTTP " + tok.status) + ").");
+    const me = await httpsJson({ hostname: "www.googleapis.com", path: "/oauth2/v3/userinfo", method: "GET", headers: { Authorization: "Bearer " + tok.data.access_token } });
+    const email = String((me.data && me.data.email) || "").trim().toLowerCase();
+    const name = String((me.data && me.data.name) || email.split("@")[0] || "Jogador").slice(0, 60);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("O Google não devolveu um e-mail válido.");
+    if (me.data.email_verified === false) throw new Error("O e-mail do Google não está verificado.");
+    // Liga à conta com o mesmo e-mail (criada com senha) ou cria uma
+    // conta nova só com o Google. O teste grátis de 20 min e os planos
+    // ficam ligados a essa conta, igual ao login por e-mail.
+    let u = findUserByContact(email);
+    if (u) {
+      if (!u.googleId) u.googleId = String(me.data.sub || "");
+      if (!u.name) u.name = name;
+    } else {
+      u = { id: "u_" + crypto.randomBytes(8).toString("hex"), name, contact: email, contactType: "email", salt: "", passHash: "", googleId: String(me.data.sub || ""), authProvider: "google", createdAt: Date.now(), freeUsedSec: 0, paidUntil: 0, plan: null, tiktokRoom: "", sessions: [] };
+      accountsData.users.push(u);
+      console.log("[conta] nova conta via Google: " + u.name + " (" + u.contact + ")");
+    }
+    const token = newSession(u); saveAccounts();
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Set-Cookie": "gstate=; Path=/; Max-Age=0" });
+    res.end("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>Entrando...</title></head><body><p>Entrando com o Google...</p><script>try{localStorage.setItem(\"quiz_account_token\"," + JSON.stringify(token) + ");}catch(e){}location.replace(\"/?google=ok\");</script></body></html>");
+  } catch (e) {
+    console.error("[google] erro no callback:", e && e.message);
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(googlePage("Não consegui entrar com o Google", String(e && e.message || "Erro no login com Google.").replace(/</g, "&lt;") + " Por enquanto, crie a conta com o seu e-mail do Gmail no campo de e-mail do menu."));
+  }
+}
 
 let accountsData = { users: [], payments: [] };
 function loadAccounts() {
@@ -178,6 +292,8 @@ const rooms = new Map();
 const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
+  if (p === "/auth/google") { handleGoogleStart(req, res); return; }
+  if (p === "/auth/google/callback") { handleGoogleCallback(req, res); return; }
   if (p.startsWith("/api/")) { handleApi(req, res, p); return; }
   if (pages[p]) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
@@ -196,7 +312,7 @@ const server = http.createServer((req, res) => {
     //    problema está no servidor, não no TikTok nem no navegador.
     const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0, stats: r.stats }));
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, pixConfigured: !!pixKey(), accounts: accountsData.users.length, pendingPayments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao").length, node: process.version, rooms: out }));
+    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, pixConfigured: !!pixKey(), googleConfigured: googleConfigured(), accounts: accountsData.users.length, pendingPayments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao").length, node: process.version, rooms: out }));
   } else if (p === "/test") {
     // "Testar conexão" da página inicial: testa a ligação com a live de
     // verdade e devolve a versão da biblioteca + o erro real, sem abrir
@@ -248,11 +364,14 @@ async function handleApi(req, res, p) {
     console.log(`[conta] nova conta: ${u.name} (${u.contactType})`);
     return sendJson(res, 200, { ok: true, token: tok, user: publicUser(u), ...accessStatus(u) });
   }
+  if (p === "/api/auth/google/status") {
+    return sendJson(res, 200, { ok: true, configured: googleConfigured(), redirectUri: GOOGLE_REDIRECT_URI });
+  }
   if (p === "/api/auth/login" && method === "POST") {
     const nc = normalizeContact(body.contact);
     if (!nc) return sendJson(res, 400, { ok: false, error: "Digite um e-mail valido ou um celular." });
     const u = findUserByContact(nc.contact);
-    if (!u || hashPassword(body.password || "", u.salt) !== u.passHash) return sendJson(res, 401, { ok: false, error: "E-mail/celular ou senha errados." });
+    if (!u || !u.passHash || hashPassword(body.password || "", u.salt) !== u.passHash) return sendJson(res, 401, { ok: false, error: "E-mail/celular ou senha errados." });
     const tok = newSession(u); saveAccounts();
     return sendJson(res, 200, { ok: true, token: tok, user: publicUser(u), ...accessStatus(u) });
   }

@@ -700,9 +700,16 @@ $("accRegister").onclick=async()=>{
     accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Conta criada! Você tem 20 minutos grátis.");
   }catch(_){$("accMsg").textContent="Não consegui falar com o servidor.";}
 };
-$("accGoogle").onclick=()=>{
-  $("accMsg").textContent="O login com Google ainda não está configurado: falta criar o projeto no Google Cloud e colocar as credenciais no Render. Por enquanto, crie a conta com o seu e-mail do Gmail no campo acima — é o mesmo e-mail.";
-  $("accMsg").className="st";
+$("accGoogle").onclick=async()=>{
+  $("accMsg").textContent="Abrindo o login do Google...";$("accMsg").className="st";
+  try{
+    const d=await apiJson("/api/auth/google/status");
+    if(!d||!d.configured){
+      $("accMsg").textContent="O login com Google ainda não está configurado: falta criar o projeto no Google Cloud e colocar GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no Render. Por enquanto, crie a conta com o seu e-mail do Gmail no campo acima — é o mesmo e-mail.";
+      $("accMsg").className="st";return;
+    }
+  }catch(_){}
+  location.href="/auth/google";
 };
 $("accLogout").onclick=async()=>{
   const t=accToken();try{await apiJson("/api/auth/logout",{token:t});}catch(_){}
@@ -783,6 +790,7 @@ $("usersBtn").onclick=async()=>{
   }catch(_){$("usersList").textContent="Não consegui falar com o servidor.";}
 };
 if(accToken())accMe();
+if(new URLSearchParams(location.search).get("google")==="ok"){show("plans");toast("Entrou com o Google!");try{history.replaceState(null,"",location.pathname);}catch(_){}}
 setInterval(()=>{if(accToken())refreshAccess();},60000);
 heroStart();
 filter();

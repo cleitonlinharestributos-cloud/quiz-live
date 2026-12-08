@@ -41,17 +41,24 @@ ambiente no Render.
    aberta para quem abrir o menu.
 3. **Nada de Mercado Pago**: o sistema não usa Mercado Pago em nada.
 4. **Deploy**: subir `server.js`, `index.html`, `package.json`,
-   `package-lock.json` e este arquivo. NÃO subir `accounts.json`
+   `package-lock.json`, este arquivo e `GOOGLE-SETUP.md`. NÃO subir
+   `accounts.json`
    (ele é criado sozinho no servidor na primeira conta criada, e
    tem senhas com hash — nunca vai para o GitHub).
 
 ## O que ainda NÃO funciona (falta credencial de terceiros)
 
-- **Login com Google (botão "Entrar com Google")**: ainda não
-  configurado. Precisa criar o projeto no Google Cloud e colocar
-  `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no Render. Por
-  enquanto, a pessoa cria a conta com o e-mail do Gmail no campo de
-  e-mail — é o mesmo e-mail, só sem o botão do Google.
+- **Login com Google (botão "Entrar com Google")**: implementado
+  no código (`/auth/google` e `/auth/google/callback` no server.js).
+  Para funcionar de verdade, falta criar o projeto no Google Cloud
+  e colocar `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no Render —
+  o passo a passo completo está no arquivo `GOOGLE-SETUP.md`.
+  Redirect URI exata a cadastrar no Google Cloud:
+  `https://quiz-live-voyv.onrender.com/auth/google/callback`.
+  Sem as credenciais, o botão mostra "ainda não está configurado"
+  e nada quebra. Por enquanto, a pessoa cria a conta com o e-mail
+  do Gmail no campo de e-mail — é o mesmo e-mail, só sem o botão
+  do Google.
 - **Login por código SMS no celular**: não implementado. O celular
   entra com senha, igual ao e-mail. Código por SMS precisaria de um
   provedor de SMS contratado.
