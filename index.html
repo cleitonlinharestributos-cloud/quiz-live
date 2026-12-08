@@ -697,6 +697,7 @@ async function accMe(){
   try{
     const d=await apiJson("/api/auth/me?token="+encodeURIComponent(t));
     if(!d.ok||!d.loggedIn){accSetToken("");showLoggedOut();return null;}
+    if(d.token)accSetToken(d.token); // servidor mandou token novo (conta mudou, ex.: plano aprovado): guarda o atualizado
     showLoggedIn(d);linkAccessRoom();return d;
   }catch(_){return null;}
 }
@@ -718,7 +719,7 @@ function refreshAccessText(d){
 }
 async function refreshAccess(){
   const t=accToken();if(!t){refreshAccessText(null);return;}
-  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn)refreshAccessText(d);}catch(_){}
+  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);refreshAccessText(d);}}catch(_){}
 }
 async function linkAccessRoom(){
   const t=accToken(),sv=savedUser();if(!t||!sv)return;
@@ -728,7 +729,7 @@ $("accLogin").onclick=async()=>{
   const contact=$("accContact").value.trim(),pw=$("accPass").value;
   $("accMsg").textContent="Entrando...";
   try{
-    const d=await apiJson("/api/auth/login",{contact,password:pw});
+    const d=await apiJson("/api/auth/login",{contact,password:pw,token:accToken()});
     if(!d.ok){$("accMsg").textContent=d.error||"Não consegui entrar.";$("accMsg").className="st err";return;}
     accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Bem-vindo de volta, "+d.user.name+"!");
   }catch(_){$("accMsg").textContent="Não consegui falar com o servidor.";}
@@ -765,7 +766,7 @@ async function gateAuth(mode){
   const nm=mode==="register"?$("lgName").value.trim():"";
   $("lgMsg").textContent=mode==="register"?"Criando sua conta...":"Entrando...";$("lgMsg").className="st";
   try{
-    const d=await apiJson(mode==="register"?"/api/auth/register":"/api/auth/login",mode==="register"?{name:nm,contact,password:pw}:{contact,password:pw});
+    const d=await apiJson(mode==="register"?"/api/auth/register":"/api/auth/login",mode==="register"?{name:nm,contact,password:pw,token:accToken()}:{contact,password:pw,token:accToken()});
     if(!d.ok){$("lgMsg").textContent=d.error||"Não consegui entrar.";$("lgMsg").className="st err";return;}
     accSetToken(d.token);$("lgMsg").textContent="";
     toast(mode==="register"?"Conta criada! Você tem 20 minutos grátis.":"Bem-vindo de volta, "+d.user.name+"!");
@@ -888,11 +889,20 @@ async function initAuth(){
   lockApp();
   const t=accToken();
   if(!t)return; // sem login: fica na tela de login
+  let d=null;
   try{
-    const d=await apiJson("/api/auth/me?token="+encodeURIComponent(t));
-    if(d.ok&&d.loggedIn){unlockApp();return;}
-  }catch(_){}
-  accSetToken(""); // token inválido: fica na tela de login
+    d=await apiJson("/api/auth/me?token="+encodeURIComponent(t));
+  }catch(_){
+    // ERRO DE REDE (ex.: servidor ainda acordando no plano gratis):
+    // NAO apaga o token — ele continua salvo e vale na proxima abertura.
+    // Antes, qualquer falha aqui apagava o token e a pessoa tinha que
+    // digitar tudo de novo, mesmo com a conta valida no servidor.
+    return;
+  }
+  if(d&&d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);unlockApp();return;}
+  // So apaga o token quando o servidor RESPONDEU que ele nao vale mais
+  // (conta apagada / sessao revogada). Sem resposta, nao apaga nada.
+  if(d&&d.ok&&d.loggedIn===false)accSetToken("");
 }
 initAuth();
 </script>

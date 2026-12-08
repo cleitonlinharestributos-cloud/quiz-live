@@ -27,6 +27,13 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 // porque o servidor lembra quanto a conta ja usou. Quando a pessoa
 // volta e entra com a mesma conta, o sistema reconhece ela (sessao
 // salva no navegador) e ja sabe quanto tempo resta e se ela pagou.
+// ATENCAO: o disco do Render gratis some a cada deploy/reinicio, entao
+// accounts.json sozinho nao basta — por isso a sessao agora e um token
+// ASSINADO que carrega a conta e o plano dentro dele (ver o bloco
+// "SESSAO QUE SOBREVIVE A REINICIO/DEPLOY" abaixo): o servidor
+// reconstrói a conta a partir do token valido mesmo sem o arquivo.
+// Recomendado: colocar SESSION_SECRET no Render; ideal, no futuro,
+// trocar accounts.json por um banco de dados (ex.: Postgres no Render).
 // NADA disso aparece na tela dos jogos que vai para a live: pagamento,
 // cronometro e planos so aparecem no menu / aba Planos, que e a area
 // de quem configura a live. Os jogos continuam limpos.
@@ -165,26 +172,113 @@ async function handleGoogleCallback(req, res) {
 }
 
 let accountsData = { users: [], payments: [] };
+let revokedTokens = [];
 function loadAccounts() {
   try {
     const raw = fs.readFileSync(ACCOUNTS_FILE, "utf8");
     const d = JSON.parse(raw);
     if (d && Array.isArray(d.users)) accountsData = { users: d.users, payments: Array.isArray(d.payments) ? d.payments : [] };
-  } catch (_) { accountsData = { users: [], payments: [] }; }
+    if (d && Array.isArray(d.revokedTokens)) revokedTokens = d.revokedTokens;
+  } catch (_) { accountsData = { users: [], payments: [] }; revokedTokens = []; }
 }
 function saveAccounts() {
   try {
     const tmp = ACCOUNTS_FILE + ".tmp";
-    fs.writeFileSync(tmp, JSON.stringify(accountsData, null, 2));
+    fs.writeFileSync(tmp, JSON.stringify({ ...accountsData, revokedTokens }, null, 2));
     fs.renameSync(tmp, ACCOUNTS_FILE);
   } catch (e) { console.error("AVISO: nao consegui gravar accounts.json:", e && e.message); }
 }
 loadAccounts();
+
+// ---------- SESSAO QUE SOBREVIVE A REINICIO/DEPLOY ----------
+// BUG QUE O CLEITON ACHOU (2026-12-08): a conta era criada, mas ao
+// voltar o login nao era reconhecido. Dois motivos:
+//  1) accounts.json fica no disco do Render, que some a cada deploy ou
+//     reinicio do servico gratis — conta, sessao e plano sumiam juntos.
+//  2) a tela de entrada apagava o token salvo no navegador em qualquer
+//     falha de rede (ex.: o servidor ainda acordando), mesmo com o
+//     token valido.
+// Correcao: a sessao agora e um token ASSINADO (HMAC-SHA256) que carrega
+// a conta dentro dele (id, nome, contato, plano, validade, tempo gratis
+// e o hash da senha, para o Entrar com senha tambem voltar a funcionar).
+// A chave da assinatura e SESSION_SECRET no Render (recomendado: criar
+// um valor aleatorio e colocar la); sem ela, usa SIGN_API_KEY, que ja
+// esta no Render e nao muda nos deploys. Sem nenhuma das duas, volta ao
+// token aleatorio antigo, que so vale enquanto accounts.json existir.
+// Quando o servidor nao acha a conta no arquivo, ele reconstrói a conta
+// a partir do token assinado valido e grava de novo — login e plano
+// (1h, 7d e 30d) continuam reconhecidos depois de deploy/reinicio.
+// Validade da sessao: 90 dias. Sair da conta revoga o token.
+const SESSION_SECRET = String(process.env.SESSION_SECRET || "").trim();
+function sessionSecret() { return SESSION_SECRET || String(process.env.SIGN_API_KEY || "").trim(); }
+function b64u(buf) { return Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64uDec(s) { return Buffer.from(String(s || "").replace(/-/g, "+").replace(/_/g, "/"), "base64"); }
+const SESSION_TTL_MS = 90 * 24 * 3600 * 1000;
+function signSessionToken(user) {
+  const secret = sessionSecret();
+  if (!secret) return null;
+  const payload = { v: 1, id: user.id, name: user.name, contact: user.contact, contactType: user.contactType || "email", googleId: user.googleId || "", authProvider: user.authProvider || "password", createdAt: user.createdAt || Date.now(), freeUsedSec: user.freeUsedSec || 0, paidUntil: user.paidUntil || 0, plan: user.plan || null, tiktokRoom: user.tiktokRoom || "", salt: user.salt || "", passHash: user.passHash || "", exp: Date.now() + SESSION_TTL_MS };
+  const body = b64u(JSON.stringify(payload));
+  const sig = b64u(crypto.createHmac("sha256", secret).update(body).digest());
+  return "s1." + body + "." + sig;
+}
+function verifySessionToken(token) {
+  try {
+    if (!token || typeof token !== "string" || !token.startsWith("s1.")) return null;
+    const secret = sessionSecret();
+    if (!secret) return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const expect = b64u(crypto.createHmac("sha256", secret).update(parts[1]).digest());
+    const a = Buffer.from(parts[2]), b = Buffer.from(expect);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const p = JSON.parse(b64uDec(parts[1]).toString("utf8"));
+    if (!p || p.v !== 1 || !p.id || !p.contact || !p.exp || p.exp < Date.now()) return null;
+    return p;
+  } catch (_) { return null; }
+}
+function sessionPayloadStale(u, p) {
+  if (!p) return false;
+  return (p.plan || null) !== (u.plan || null) || (p.paidUntil || 0) !== (u.paidUntil || 0) || (p.freeUsedSec || 0) !== (u.freeUsedSec || 0) || (p.tiktokRoom || "") !== (u.tiktokRoom || "");
+}
+function freshTokenIfStale(u, presentedToken) {
+  // Se a conta mudou no servidor depois que o token foi emitido (ex.:
+  // o plano foi aprovado), devolve um token novo com os dados atuais
+  // para o navegador guardar — senao, uma recuperacao futura usaria
+  // dados velhos e o plano sumiria.
+  const p = verifySessionToken(presentedToken);
+  if (!p || !sessionPayloadStale(u, p)) return null;
+  return newSession(u);
+}
 function findUserByContact(contact) { return accountsData.users.find((u) => u.contact === contact) || null; }
 function findUserById(id) { return accountsData.users.find((u) => u.id === id) || null; }
 function findUserByToken(token) {
   if (!token) return null;
-  return accountsData.users.find((u) => Array.isArray(u.sessions) && u.sessions.some((x) => x.token === token)) || null;
+  if (revokedTokens.includes(token)) return null;
+  const found = accountsData.users.find((u) => Array.isArray(u.sessions) && u.sessions.some((x) => x.token === token));
+  if (found) return found;
+  // A conta sumiu do arquivo (deploy/reinicio no Render): reconstrói a
+  // conta a partir do token assinado válido, com plano e validade dentro
+  // dele — login e plano continuam valendo sem digitar nada de novo.
+  const p = verifySessionToken(token);
+  if (!p) return null;
+  let u = accountsData.users.find((x) => x.id === p.id || x.contact === p.contact) || null;
+  if (u) {
+    if ((p.paidUntil || 0) > (u.paidUntil || 0)) { u.paidUntil = p.paidUntil; u.plan = p.plan; }
+    if (!u.passHash && p.passHash) { u.salt = p.salt || u.salt; u.passHash = p.passHash; }
+    if (!u.googleId && p.googleId) u.googleId = p.googleId;
+    if (!u.name && p.name) u.name = p.name;
+    if (!u.tiktokRoom && p.tiktokRoom) u.tiktokRoom = p.tiktokRoom;
+    if ((p.freeUsedSec || 0) > (u.freeUsedSec || 0)) u.freeUsedSec = p.freeUsedSec;
+  } else {
+    u = { id: p.id, name: p.name, contact: p.contact, contactType: p.contactType || "email", salt: p.salt || "", passHash: p.passHash || "", googleId: p.googleId || "", authProvider: p.authProvider || "password", createdAt: p.createdAt || Date.now(), freeUsedSec: p.freeUsedSec || 0, paidUntil: p.paidUntil || 0, plan: p.plan || null, tiktokRoom: p.tiktokRoom || "", sessions: [] };
+    accountsData.users.push(u);
+    console.log("[conta] conta reconstruida do token assinado apos perda de accounts.json: " + u.name + " (" + u.contact + ")");
+  }
+  u.sessions = Array.isArray(u.sessions) ? u.sessions : [];
+  if (!u.sessions.some((x) => x.token === token)) { u.sessions.push({ token, createdAt: Date.now() }); if (u.sessions.length > 10) u.sessions = u.sessions.slice(-10); }
+  saveAccounts();
+  return u;
 }
 function accountByRoom(room) {
   if (!room) return null;
@@ -192,7 +286,8 @@ function accountByRoom(room) {
 }
 function hashPassword(pw, salt) { return crypto.scryptSync(String(pw), salt, 64).toString("hex"); }
 function newSession(user) {
-  const token = crypto.randomBytes(32).toString("hex");
+  const signed = signSessionToken(user);
+  const token = signed || crypto.randomBytes(32).toString("hex");
   user.sessions = Array.isArray(user.sessions) ? user.sessions : [];
   user.sessions.push({ token, createdAt: Date.now() });
   if (user.sessions.length > 10) user.sessions = user.sessions.slice(-10);
@@ -353,9 +448,12 @@ async function handleApi(req, res, p) {
   if (p === "/api/access/status") {
     const u = me();
     if (!u) return sendJson(res, 200, { ok: false, loggedIn: false, pixConfigured: !!pixKey(), plans: PLANS, trialSeconds: TRIAL_SECONDS });
-    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u), pixConfigured: !!pixKey(), plans: PLANS, trialSeconds: TRIAL_SECONDS });
+    const fresh = freshTokenIfStale(u, token);
+    if (fresh) saveAccounts();
+    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u), pixConfigured: !!pixKey(), plans: PLANS, trialSeconds: TRIAL_SECONDS, ...(fresh ? { token: fresh } : {}) });
   }
   if (p === "/api/auth/register" && method === "POST") {
+    if (body.token) findUserByToken(String(body.token)); // recupera a conta se accounts.json foi perdido
     const name = String(body.name || "").trim().slice(0, 60);
     const nc = normalizeContact(body.contact);
     const pw = String(body.password || "");
@@ -374,6 +472,7 @@ async function handleApi(req, res, p) {
     return sendJson(res, 200, { ok: true, configured: googleConfigured(), redirectUri: GOOGLE_REDIRECT_URI });
   }
   if (p === "/api/auth/login" && method === "POST") {
+    if (body.token) findUserByToken(String(body.token)); // recupera a conta se accounts.json foi perdido, antes de procurar por contato
     const nc = normalizeContact(body.contact);
     if (!nc) return sendJson(res, 400, { ok: false, error: "Digite um e-mail valido ou um celular." });
     const u = findUserByContact(nc.contact);
@@ -384,12 +483,15 @@ async function handleApi(req, res, p) {
   if (p === "/api/auth/logout" && method === "POST") {
     const u = me();
     if (u) { u.sessions = (u.sessions || []).filter((x) => x.token !== token); saveAccounts(); }
+    if (token) { if (!revokedTokens.includes(token)) revokedTokens.push(token); if (revokedTokens.length > 200) revokedTokens = revokedTokens.slice(-200); saveAccounts(); }
     return sendJson(res, 200, { ok: true });
   }
   if (p === "/api/auth/me") {
     const u = me();
     if (!u) return sendJson(res, 200, { ok: false, loggedIn: false });
-    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u) });
+    const fresh = freshTokenIfStale(u, token);
+    if (fresh) saveAccounts();
+    return sendJson(res, 200, { ok: true, loggedIn: true, user: publicUser(u), ...accessStatus(u), ...(fresh ? { token: fresh } : {}) });
   }
   if (p === "/api/access/link" && method === "POST") {
     const u = me();
