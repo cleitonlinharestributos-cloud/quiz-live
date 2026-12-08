@@ -9,9 +9,24 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .stage{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,107,157,.45),transparent 70%),
+ radial-gradient(ellipse 55% 38% at 88% 8%,rgba(56,189,248,.45),transparent 70%),
+ radial-gradient(ellipse 50% 35% at 50% 100%,rgba(167,139,250,.35),transparent 70%),
  radial-gradient(ellipse 60% 40% at 15% 0,rgba(120,140,255,.28),transparent 70%),
  radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,200,61,.18),transparent 70%),
- linear-gradient(#0c1450,#070b2b 60%)}
+ linear-gradient(160deg,#1b0f4a,#0c1450 45%,#070b2b 80%);
+ background-size:130% 130%;animation:bgFloat 14s ease-in-out infinite alternate}
+.stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1.5px,transparent 1.5px),radial-gradient(rgba(255,200,61,.5) 2px,transparent 2px);background-size:90px 90px,140px 140px;background-position:0 0,40px 60px;opacity:.35;animation:drift 22s linear infinite}
+.stage::after{content:"✨ 🎉 ⭐ 💛 💙 💜";position:absolute;left:0;right:0;top:6%;text-align:center;font-size:22px;letter-spacing:18px;opacity:.28;animation:floaty 4s ease-in-out infinite}
+@keyframes bgFloat{from{background-position:0% 0%}to{background-position:100% 100%}}
+@keyframes drift{from{background-position:0 0,40px 60px}to{background-position:90px 90px,180px 200px}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes popIn{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 12px rgba(255,200,61,.35)}50%{box-shadow:0 0 28px rgba(255,200,61,.75)}}
+@keyframes cfFall{to{transform:translateY(110cqh) rotate(720deg);opacity:.85}}
+@keyframes wiggle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+#confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+#confetti .cf{position:absolute;top:-14px;width:10px;height:14px;border-radius:3px;animation:cfFall 1.4s ease-in forwards}
 /* tela fixa em 9:16: tudo cabe sem rolar */
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));
@@ -71,7 +86,21 @@ body.clean .tools{display:none}
 .glabel{font-size:1.3cqh;letter-spacing:.12em;opacity:.75;font-weight:700;text-align:center}
 .grid75{display:grid;grid-template-columns:repeat(15,1fr);gap:.35cqw}
 .cell{height:2.7cqh;display:grid;place-items:center;background:rgba(255,255,255,.07);border-radius:.6cqh;font-size:1.55cqh;font-weight:700;color:#cfd4ff}
-.cell.hit{background:var(--gold);color:#3b2300;font-weight:900}
+.cell.hit{background:linear-gradient(135deg,#ffd34d,#ff9d00);color:#3b2300;font-weight:900;animation:popIn .35s ease}
+.ball.bB{background:radial-gradient(circle at 35% 30%,#bae6fd,#38bdf8 45%,#0369a1)}
+.ball.bI{background:radial-gradient(circle at 35% 30%,#fbcfe8,#f472b6 45%,#be185d)}
+.ball.bN{background:radial-gradient(circle at 35% 30%,#bbf7d0,#4ade80 45%,#15803d)}
+.ball.bG{background:radial-gradient(circle at 35% 30%,#fed7aa,#fb923c 45%,#c2410c)}
+.ball.bO{background:radial-gradient(circle at 35% 30%,#ddd6fe,#a78bfa 45%,#6d28d9)}
+.ball{animation:wiggle 1.6s ease-in-out infinite}
+.ccell.hd:nth-child(1){background:linear-gradient(#38bdf8,#0369a1);color:#fff}
+.ccell.hd:nth-child(2){background:linear-gradient(#f472b6,#be185d);color:#fff}
+.ccell.hd:nth-child(3){background:linear-gradient(#4ade80,#15803d);color:#fff}
+.ccell.hd:nth-child(4){background:linear-gradient(#fb923c,#c2410c);color:#fff}
+.ccell.hd:nth-child(5){background:linear-gradient(#a78bfa,#6d28d9);color:#fff}
+.ccell.hit{animation:popIn .35s ease}
+.hud .chip:nth-child(1){background:linear-gradient(135deg,rgba(255,107,157,.35),rgba(255,255,255,.08));border-color:rgba(255,107,157,.6)}
+.hud .chip:nth-child(3){background:linear-gradient(135deg,rgba(56,189,248,.35),rgba(255,255,255,.08));border-color:rgba(56,189,248,.6)}
 .card5{display:grid;grid-template-columns:repeat(5,1fr);gap:.5cqw}
 .ccell{height:3.6cqh;display:grid;place-items:center;background:linear-gradient(#27329f,#18207a);border:1px solid rgba(255,255,255,.25);border-radius:.8cqh;font-size:2.2cqh;font-weight:800}
 .ccell.hd{background:var(--gold);color:#3b2300;font-size:2.4cqh}
@@ -85,6 +114,7 @@ body.clean .tools{display:none}
 <div id="welcome"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
+ <div id="confetti"></div>
  <div class="hud">
   <div class="chip"><small>PARTIDA</small><b id="num">–</b></div>
   <div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" id="arc" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0"/></svg><span id="timer">–</span></div>
@@ -192,6 +222,7 @@ function drawCard(){
 function drawBall(n){
   const b=$("ball");
   b.classList.remove("waiting");
+  b.className="ball b"+letterFor(n);
   b.querySelector(".bl").textContent=letterFor(n);
   $("ballnum").textContent=n;
   $("last").innerHTML=drawOrder.slice(-8).map((x,k,arr)=>'<span class="lb'+(k===arr.length-1?" new":"")+'">'+x+'</span>').join("");
@@ -316,6 +347,9 @@ function sayBall(n){
 }
 
 /* ---------- jogo ---------- */
+/* confete colorido quando alguém acerta — só visual, não mexe no jogo */
+function burstConfetti(n){const c=document.getElementById("confetti");if(!c)return;const cols=["#ffc83d","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff9f43"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
+
 function start(){
   const my=++askId;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
   round++;drawn=new Set();drawOrder=[];remaining=[];
@@ -360,7 +394,7 @@ function drawNext(){
 function endBingo(p){
   clearInterval(timer);
   const my=askId;phase="reveal";winner=p;
-  p.pts+=100;drawRank();
+  p.pts+=100;drawRank();burstConfetti(36);
   $("hint").textContent="🎉 BINGO!";
   $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" GRITOU BINGO! +100 PTS";
   toastChip(p,(clean(p.nick)||"Alguém")+" gritou BINGO! +100");

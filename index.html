@@ -8,7 +8,7 @@
 :root{--bg:#0b0d14;--card:#151826;--line:rgba(255,255,255,.1);--txt:#fff;--mut:#9aa1b8;--gold:#ffc83d;--ora:#ff8a1f;--ok:#22c55e;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+body{background:linear-gradient(160deg,#1b0f4a,#0b0d14 45%,#042f2e);background-attachment:fixed;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
  padding:env(safe-area-inset-top,0px) 0 calc(78px + env(safe-area-inset-bottom,0px))}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(11,13,20,.95);border-bottom:1px solid var(--line);
  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
@@ -21,7 +21,14 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;transition:background .5s;
  background:radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)}
 .dots{display:flex;gap:8px;margin-top:6px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);cursor:pointer}.dots i.on{background:#fff;width:22px;border-radius:99px}
-.hero .big{position:absolute;right:14px;top:6px;font-size:96px;opacity:.9;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.hero .big{position:absolute;right:14px;top:6px;font-size:96px;opacity:.9;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4));animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+.hero{animation:heroGlow 3s ease-in-out infinite}
+@keyframes heroGlow{0%,100%{box-shadow:0 0 0 rgba(255,200,61,0)}50%{box-shadow:0 0 34px rgba(255,200,61,.35)}}
+.thumb{transition:transform .25s}
+.card:hover .thumb,.card:active .thumb{transform:scale(1.04) rotate(-1deg)}
+.chip.on{background:linear-gradient(135deg,#ff8a1f,#ff3d81);border-color:#fff}
+nav button.on{color:#ff9d3d}
 .badge{align-self:flex-start;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.12em}
 .hero h2{margin:0;font-size:28px;line-height:1.1}
 .hero p{margin:0;color:#dfe3ff;font-size:15px;line-height:1.4;max-width:80%}
@@ -45,8 +52,8 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .card[hidden]{display:none}
 .thumb{position:relative;aspect-ratio:3/2;border-radius:18px;overflow:hidden;display:grid;place-items:center;font-size:64px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .thumb em{position:absolute;left:6px;right:6px;bottom:8px;text-align:center;font-style:normal;font-size:13px;font-weight:900;letter-spacing:.04em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.t1{background:radial-gradient(circle at 70% 25%,rgba(255,200,61,.6),transparent 50%),linear-gradient(135deg,#2231b8,#0c1450)}
-.t2{background:linear-gradient(135deg,#1c7a4a,#0b3b26)}
+.t1{background:radial-gradient(circle at 70% 25%,rgba(255,200,61,.7),transparent 50%),linear-gradient(135deg,#f59e0b,#7c3aed 55%,#2563eb)}
+.t2{background:linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)}
 .t3{background:linear-gradient(135deg,#8a2a9a,#3a0f4a)}
 .t4{background:linear-gradient(135deg,#b4531a,#4a1d08)}
 .t5{background:linear-gradient(135deg,#0f766e,#042f2e)}
@@ -366,8 +373,8 @@ function testBingo(){want=false;location.href="/bingo?demo=1";}
 /* ---------- herói rotativo: troca a cada 4s entre os 5 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
- {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O desenho vai aparecendo na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#1c7a4a,#0b3b26)",play:playDraw,test:testDraw},
- {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#0f766e,#042f2e)",play:playBingo,test:testBingo},
+ {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
+ {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
