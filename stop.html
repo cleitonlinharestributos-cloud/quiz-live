@@ -5,59 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Stop do Chat · Live</title>
 <style>
-:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;color-scheme:dark}
+:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;--red:#e63946;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+html,body{margin:0;height:100%;overflow:hidden;background:#05031a}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .stage{position:fixed;inset:0;z-index:0;background:
- radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,45,149,.4),transparent 70%),
- radial-gradient(ellipse 55% 38% at 88% 8%,rgba(34,211,238,.4),transparent 70%),
- radial-gradient(ellipse 50% 35% at 50% 100%,rgba(255,200,61,.3),transparent 70%),
- linear-gradient(160deg,#2a0a4a,#0c1450 45%,#070b2b 80%)}
+ radial-gradient(ellipse 60% 40% at 10% 0,rgba(255,45,149,.45),transparent 70%),
+ radial-gradient(ellipse 60% 40% at 90% 5%,rgba(34,211,238,.45),transparent 70%),
+ radial-gradient(ellipse 55% 40% at 50% 100%,rgba(255,200,61,.35),transparent 70%),
+ linear-gradient(165deg,#3b0a6e,#1a0b4a 40%,#0b103f 70%,#070b2b)}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
- display:flex;flex-direction:column;gap:.6vh;padding:2px 10px 36px;overflow:hidden}
+ display:flex;flex-direction:column;gap:.7vh;padding:1vh 2.4cqw 54px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(58,12,110,.55),rgba(12,12,52,.65));
+ border:2px solid rgba(255,200,61,.9);border-radius:2.6cqh;
+ box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 34px rgba(255,200,61,.35),inset 0 0 44px rgba(120,60,255,.28)}
 .game>*{flex:0 0 auto;min-height:0}
-.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
- text-align:center;font-weight:900;font-size:2.3cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
- text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65)}
+.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid #ffe27a;border-radius:1.6cqh;
+ text-align:center;font-weight:900;font-size:3.6cqh;letter-spacing:.02em;padding:.9cqh 1cqw;color:#fff;
+ text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 18px rgba(255,200,61,.7);box-shadow:0 4px 18px rgba(0,0,0,.5),0 0 22px rgba(255,45,149,.5)}
+.topbar .y{color:#ffe45c}
 .hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
-.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
-.chip b{font-size:2cqh;color:var(--gold)}
-.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
+.chip{flex:1;background:linear-gradient(180deg,rgba(40,10,80,.85),rgba(0,0,0,.55));border:2px solid rgba(255,200,61,.55);border-radius:1.4cqh;padding:.5cqh 1cqw;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.chip small{display:block;font-size:1.2cqh;letter-spacing:.08em;opacity:.8;font-weight:800}
+.chip b{font-size:2.1cqh;color:var(--gold);text-shadow:0 0 10px rgba(255,200,61,.5)}
+.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#e6dcff;min-height:2.1cqh;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:.3cqh 2cqw}
 .status b{color:var(--ok)}
-.letterbox{text-align:center;background:rgba(0,0,0,.35);border:2px solid rgba(255,200,61,.7);border-radius:2cqh;padding:.8cqh 3cqw;box-shadow:0 0 24px rgba(255,200,61,.35)}
-.letterbox .cat{font-size:2.1cqh;font-weight:800;color:#ffe9a8;letter-spacing:.04em}
-.letterbox .big{font-size:11cqh;font-weight:900;line-height:1;color:var(--gold);text-shadow:0 0 24px rgba(255,200,61,.8)}
-.letterbox .round{font-size:1.7cqh;font-weight:700;opacity:.85}
-.tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.letterrow{display:flex;gap:2.4cqw;align-items:stretch}
+.lettersq{flex:0 0 28cqw;background:linear-gradient(180deg,#ffffff,#ffe9a8);border:3px solid var(--gold);border-radius:2cqh;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 26px rgba(255,200,61,.55);animation:glow 2.2s ease-in-out infinite}
+.lettersq b{font-size:12.5cqh;font-weight:900;line-height:1;color:var(--red);text-shadow:0 3px 0 rgba(0,0,0,.12)}
+@keyframes glow{0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 18px rgba(255,200,61,.4)}50%{box-shadow:0 6px 20px rgba(0,0,0,.55),0 0 34px rgba(255,200,61,.75)}}
+.letterinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:.6vh}
+.catbox{flex:1;background:linear-gradient(180deg,rgba(40,10,80,.85),rgba(0,0,0,.55));border:2px solid rgba(255,200,61,.8);border-radius:1.6cqh;padding:.7cqh 2.4cqw;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 0 18px rgba(255,200,61,.28)}
+.catbox .cat{font-size:2.3cqh;font-weight:900;color:#ffe9a8;letter-spacing:.03em;text-shadow:0 0 12px rgba(255,200,61,.5)}
+.catbox .round{font-size:1.7cqh;font-weight:700;opacity:.9;margin-top:.2cqh}
+.timerline{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:1.9cqh}
+.timerline b{font-size:2.6cqh;color:var(--gold);text-shadow:0 0 12px rgba(255,200,61,.6)}
+.tbar{height:1.2cqh;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
 .tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
-.timerline{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:1.9cqh}
-.timerline b{font-size:2.6cqh;color:var(--gold)}
-.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
-.rules{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
-.rules span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.5cqh;font-weight:800;color:#ffe9a8}
-.answers{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
-.answers h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.cattabs{display:flex;gap:1.4cqw}
+.cattabs span{flex:1;min-width:0;display:grid;place-items:center;text-align:center;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.3);border-radius:99px;padding:.5cqh .6cqw;font-size:1.5cqh;line-height:1.05;font-weight:800;color:#e9e4ff;min-height:3.6cqh}
+.cattabs span.on{background:linear-gradient(180deg,#ffe27a,#ff9d00);border-color:#ffe27a;color:#3b2300;box-shadow:0 0 14px rgba(255,200,61,.65)}
+.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold);text-shadow:0 0 12px rgba(255,200,61,.4)}
+.answers{flex:1 1 0!important;min-height:0;overflow:hidden;background:linear-gradient(180deg,rgba(20,8,50,.7),rgba(0,0,0,.4));border:2px solid rgba(255,200,61,.55);border-radius:1.8cqh;padding:.8cqh 3cqw;box-shadow:inset 0 0 24px rgba(120,60,255,.2)}
+.answers h3{margin:0 0 .4cqh;font-size:1.6cqh;letter-spacing:.1em;color:var(--gold);display:flex;justify-content:space-between}
 .answers h3 span{opacity:.7;color:#fff}
 .arow{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07);font-size:2cqh;font-weight:700}
 .arow:first-of-type{border-top:0}
 .arow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arow .ans{color:#ffe9a8}
 .arow .pt{font-weight:900;color:var(--gold)}
-.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,61,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
-.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.bottomrow{display:flex;gap:2cqw;align-items:stretch}
+.rank{flex:1.15 1 0!important;min-width:0;overflow:hidden;background:linear-gradient(180deg,rgba(20,8,50,.75),rgba(0,0,0,.5));border:2px solid rgba(255,200,61,.65);border-radius:1.8cqh;padding:.7cqh 2.6cqw;box-shadow:0 0 18px rgba(255,200,61,.22)}
+.rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.1em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
 .row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
 .row:first-of-type{border-top:0}
 .pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
-.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;border:2px solid rgba(255,200,61,.6);flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
 .pt{font-weight:900;color:var(--gold);font-size:2cqh}
-.empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+.gift{flex:1 1 0;min-width:0;background:linear-gradient(180deg,rgba(60,10,90,.8),rgba(0,0,0,.55));border:2px solid rgba(255,200,61,.75);border-radius:1.8cqh;padding:.7cqh 2.6cqw;box-shadow:0 0 18px rgba(255,200,61,.25)}
+.gift h3{margin:0 0 .5cqh;font-size:1.5cqh;letter-spacing:.1em;color:var(--gold)}
+.gift div{font-size:1.6cqh;font-weight:700;line-height:1.5;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift div b{color:#fff}
+.gift .glet{margin-top:.5cqh;padding-top:.5cqh;border-top:1px solid rgba(255,200,61,.4);color:#fff}
+.gift .glet b{color:var(--red);background:#fff;border-radius:.6cqh;padding:0 1.2cqw;font-size:1.9cqh}
+.empty{opacity:.75;font-size:1.7cqh;padding:.4cqh 0}
+.empty.big{opacity:1;text-align:center;font-size:2.1cqh;font-weight:800;line-height:1.5;color:#e9e4ff;padding:2.5cqh 1cqw}
+.footer{background:linear-gradient(180deg,#ffe27a,#ffc83d);border:2px solid #fff3b0;border-radius:1.4cqh;text-align:center;padding:.8cqh 2cqw;color:#3b2300;font-weight:900;font-size:2cqh;letter-spacing:.03em;box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 18px rgba(255,200,61,.5)}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
@@ -72,24 +90,32 @@ body.clean .tools{display:none}
 <div class="stage"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
- <div class="topbar">🛑 STOP DO CHAT — COMENTE UMA RESPOSTA! 🛑</div>
+ <div class="topbar">🛑 STOP <span class="y">DO CHAT</span> 🛑</div>
  <div class="hud">
-  <div class="chip"><small>RESPOSTAS</small><b id="num">0</b></div>
-  <div class="chip"><small>PARTICIPANTES</small><b id="pnum">0</b></div>
+  <div class="chip"><small>💬 RESPOSTAS</small><b id="num">0</b></div>
+  <div class="chip"><small>👥 PARTICIPANTES</small><b id="pnum">0</b></div>
   <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
  </div>
  <div class="status" id="status">Stop pronto — comente para jogar!</div>
- <div class="letterbox">
-  <div class="cat" id="cat">LETRA SORTEADA</div>
-  <div class="big" id="letter">?</div>
-  <div class="round" id="round">Aguardando início</div>
+ <div class="letterrow">
+  <div class="lettersq"><b id="letter">?</b></div>
+  <div class="letterinfo">
+   <div class="catbox">
+    <div class="cat" id="cat">LETRA SORTEADA</div>
+    <div class="round" id="round">Aguardando início</div>
+   </div>
+   <div class="timerline"><span>⏱ TEMPO DA RODADA</span><b id="timer">–</b></div>
+   <div class="tbar" id="tbar"><i id="tfill"></i></div>
+  </div>
  </div>
- <div class="timerline"><span>⏱ TEMPO DA RODADA</span><b id="timer">–</b></div>
- <div class="tbar" id="tbar"><i id="tfill"></i></div>
+ <div class="cattabs" id="cattabs"><span>Nome de gente</span><span>Animal</span><span>País</span><span>Comida</span><span>Esporte</span></div>
  <div class="msg" id="msg">🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑</div>
- <div class="rules"><span>🎁 presente = +5s</span><span>30+ moedas = ponto em dobro</span><span>300+ moedas = STOP!</span><span>1º +5 · 2º +3 · demais +1</span></div>
- <div class="answers"><h3>✅ RESPOSTAS VÁLIDAS <span id="acount"></span></h3><div id="answers"><div class="empty">Nenhuma resposta ainda — comente uma palavra com a letra sorteada!</div></div></div>
- <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem responder com a letra certa ganha pontos aqui!</div></div></div>
+ <div class="answers"><h3>✅ RESPOSTAS VÁLIDAS <span id="acount"></span></h3><div id="answers"><div class="empty big">💬 Ninguém respondeu ainda...<br>Comente uma resposta com a letra sorteada!</div></div></div>
+ <div class="bottomrow">
+  <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem responder com a letra certa ganha pontos aqui!</div></div></div>
+  <div class="gift"><h3>🎁 PRESENTE</h3><div>🎁 Presente = <b>+5s</b></div><div>🪙 30+ moedas = <b>ponto em dobro</b></div><div>🛑 300+ moedas = <b>STOP!</b></div><div class="glet">🔤 NESTA LETRA: <b id="giftLetter">?</b></div></div>
+ </div>
+ <div class="footer">🎮 Jogos interativos nesta live</div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
 <button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
@@ -155,9 +181,18 @@ function drawRank(){
   $("leader").textContent=arr.length?clean(arr[0].nick).slice(0,12):"—";
   try{if(room)localStorage.setItem("rk_stop_"+room,JSON.stringify(players));}catch(_){}
 }
+/* ---------- abas de categoria: destaca a categoria da rodada atual ---------- */
+function drawTabs(){
+  const tabs=$("cattabs");
+  if(!tabs)return;
+  [...tabs.children].forEach((el,i)=>el.classList.toggle("on",phase==="round"&&i===catIdx));
+}
 function drawAnswers(){
   $("acount").textContent=accepted.length?accepted.length+" válidas":"";
-  $("answers").innerHTML=accepted.length?accepted.slice(-6).reverse().map(a=>'<div class="arow"><span class="nm">'+esc(a.nick)+'</span><span class="ans">'+esc(a.text)+'</span><span class="pt">+'+a.pts+'</span></div>').join(""):'<div class="empty">Nenhuma resposta ainda — comente uma palavra com a letra sorteada!</div>';
+  const emptyHtml=letter
+    ?'<div class="empty big">💬 Ninguém respondeu ainda...<br>Comente '+esc(CATEGORIES[catIdx])+' com '+esc(letter)+'!</div>'
+    :'<div class="empty big">💬 Ninguém respondeu ainda...<br>Comente uma resposta com a letra sorteada!</div>';
+  $("answers").innerHTML=accepted.length?accepted.slice(-6).reverse().map(a=>'<div class="arow"><span class="nm">'+esc(a.nick)+'</span><span class="ans">'+esc(a.text)+'</span><span class="pt">+'+a.pts+'</span></div>').join(""):emptyHtml;
   $("num").textContent=validCount;
   $("pnum").textContent=participants.size;
 }
@@ -243,7 +278,8 @@ function startRound(){
   $("letter").textContent=letter;
   $("round").textContent="Rodada "+roundNo+" de 5 · letra "+letter;
   $("msg").textContent="Comente uma resposta de "+cat.toLowerCase()+" com a letra "+letter+"!";
-  drawAnswers();setT();clearInterval(timer);
+  const gl=$("giftLetter");if(gl)gl.textContent=letter;
+  drawAnswers();drawTabs();setT();clearInterval(timer);
   timer=setInterval(()=>{t--;setT();if(t===10)sayGame("Faltam dez segundos! Corre, chat!");if(t<=0)endRound("tempo");},1000);
   sayGame("Rodada "+roundNo+" de 5! Categoria "+cat+", com a letra "+letter+"! Comentem uma resposta com "+letter+"!");
 }
@@ -252,7 +288,7 @@ function endRound(reason){
   clearInterval(timer);phase="between";
   const top=sorted()[0];
   $("msg").textContent=reason==="stop"?"🛑 STOP! Fim da rodada!":validCount?("⏱ Tempo! "+validCount+(validCount===1?" resposta válida":" respostas válidas")+" nesta rodada!"):"⏱ Tempo! Ninguém respondeu nesta rodada!";
-  setT();
+  setT();drawTabs();
   sayGame(reason==="stop"?"Stop! Fim da rodada!":validCount?("Fim da rodada! "+validCount+" respostas válidas!"):"Fim da rodada! Ninguém respondeu!");
   if(top)sayGame("O líder é "+clean(top.nick)+", com "+top.pts+" pontos!");
   setTimeout(()=>{
@@ -274,7 +310,7 @@ function start(){
   clearInterval(timer);
   catIdx=0;drawLetter();phase="idle";
   $("msg").textContent="🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑";
-  drawAnswers();drawRank();setT();
+  drawAnswers();drawRank();drawTabs();setT();
   sayGame("Bem-vindos ao Stop do Chat! A letra sorteada é "+letter+"! Cinco categorias, uma letra só!");
   setTimeout(startRound,3000);
 }
@@ -352,7 +388,7 @@ if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — o
 let gotConn=false;
 function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)return;window.__s=1;setTimeout(start,3000);}
 if(DEMO){gotConn=true;tryAuto();}
-drawRank();drawAnswers();setT();connect();
+drawRank();drawAnswers();drawTabs();setT();connect();
 /* Gancho de teste local (não afeta o jogo): */
 window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,drawLetter,
   state:()=>({letter,catIdx,roundNo,phase,t,players:JSON.parse(JSON.stringify(players)),seen:[...seenAnswers],accepted:accepted.map(a=>({...a})),validCount,orderCount})};
@@ -391,4 +427,14 @@ REGRAS DO STOP DO CHAT (implementadas neste arquivo):
   Para entrar no menu, basta adicionar um card em index.html
   apontando para /stop (não feito aqui, a pedido). Sem chat na tela,
   só ranking e respostas válidas. Voz começa OFF, botão embaixo.
+- FORMATO (visual, sem mudar regras): tela 9:16 cheia com moldura
+  dourada arredondada, fundo roxo/azul escuro em gradiente com
+  brilhos rosa/ciano/dourado; título "STOP DO CHAT" em gradiente
+  rosa→laranja→dourado; letra gigante em quadrado branco com a letra
+  em vermelho e brilho dourado pulsante; quadro da categoria atual
+  com progresso ("NOME DE GENTE com H · 1 de 5") + barra de tempo;
+  abas das 5 categorias em pílulas (a da rodada fica dourada);
+  área de respostas grande; embaixo, RANKING SEMANAL à esquerda e
+  quadro de PRESENTE à direita (com "NESTA LETRA"); rodapé amarelo
+  neutro "🎮 Jogos interativos nesta live" — sem marca de terceiros.
 -->

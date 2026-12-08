@@ -5,99 +5,147 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Corrida do Chat · Comente e acelere!</title>
 <style>
-:root{--gold:#ffc83d;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;--red:#ef4444;color-scheme:dark}
+:root{--gold:#ffc83d;--gold2:#ffb300;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;--red:#ef4444;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#05010f}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0118}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-/* Céu de corrida: pôr do sol neon + asfalto */
+/* Fundo: roxo escuro com gradiente + estrelas + brilho neon */
 .stage{position:fixed;inset:0;z-index:0;background:
  radial-gradient(circle at 15% 8%,rgba(255,255,255,.9) 0 2px,transparent 3px),
  radial-gradient(circle at 82% 5%,rgba(255,255,255,.9) 0 2px,transparent 3px),
  radial-gradient(circle at 55% 18%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),
  radial-gradient(circle at 90% 30%,rgba(255,255,255,.8) 0 2px,transparent 3px),
- radial-gradient(ellipse at 50% 0%,rgba(255,122,24,.5) 0%,transparent 55%),
- radial-gradient(ellipse at 15% 40%,rgba(255,45,149,.4) 0%,transparent 55%),
- radial-gradient(ellipse at 85% 60%,rgba(34,211,238,.3) 0%,transparent 55%),
- linear-gradient(#2a0a4a 0%,#7c2d12 45%,#1b0047 75%,#0a0118 100%)}
+ radial-gradient(circle at 30% 55%,rgba(255,255,255,.6) 0 1.5px,transparent 2.5px),
+ radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.45) 0%,transparent 55%),
+ radial-gradient(ellipse at 15% 40%,rgba(255,45,149,.35) 0%,transparent 55%),
+ radial-gradient(ellipse at 85% 60%,rgba(34,211,238,.28) 0%,transparent 55%),
+ linear-gradient(#160a2e 0%,#2a0a4a 45%,#1b0047 75%,#0d0118 100%)}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
- display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+ display:flex;flex-direction:column;gap:.6cqh;padding:6px 10px 48px;overflow:hidden;
+ background:linear-gradient(180deg,#20093f 0%,#17042e 55%,#0e011d 100%);
+ border:2px solid rgba(255,200,61,.9);border-radius:20px;
+ box-shadow:0 0 34px rgba(168,85,247,.5),inset 0 0 44px rgba(0,0,0,.55)}
 .game>*{flex:0 0 auto;min-height:0}
-/* Banner do topo */
-.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
- text-align:center;font-weight:900;font-size:2.4cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
- text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65);animation:topGlow 1.6s ease-in-out infinite}
-@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(255,45,149,.5)}50%{box-shadow:0 0 30px rgba(255,200,61,.85)}}
+/* Topo: título dourado + # da corrida + cidade + tempo */
+.topbar{display:flex;align-items:center;gap:1.6cqw;background:linear-gradient(90deg,#2a0a4a,#3b0764 55%,#2a0a4a);
+ border:2px solid var(--gold);border-radius:14px;padding:.6cqh 2.4cqw;
+ box-shadow:0 0 18px rgba(255,200,61,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.topbar .tt{flex:1;font-weight:900;font-size:2.35cqh;letter-spacing:.02em;color:#fff;
+ text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(255,200,61,.45);white-space:nowrap}
+.topbar .tt b{color:var(--gold)}
+.tbadge{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300;font-weight:900;font-size:2cqh;
+ border-radius:99px;padding:.3cqh 2.4cqw;box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
+.tchip{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.28);border-radius:99px;
+ padding:.35cqh 2.2cqw;font-weight:800;font-size:1.8cqh;color:#e9d5ff;white-space:nowrap}
+.tchip b{color:var(--gold)}
 /* Barra de curtidas: ❤️ N/300 */
-.likebar{background:rgba(0,0,0,.5);border:2px solid #ff2d95;border-radius:99px;
- text-align:center;font-weight:900;font-size:1.9cqh;padding:.5cqh 1cqw;color:#ffb3d1;position:relative;overflow:hidden}
-.likebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,45,149,.6),rgba(255,200,61,.6));width:0%;transition:width .3s}
+.likebar{background:rgba(0,0,0,.55);border:2px solid #ff2d95;border-radius:99px;
+ text-align:center;font-weight:900;font-size:1.9cqh;padding:.55cqh 1cqw;color:#ffb3d1;position:relative;overflow:hidden;
+ box-shadow:0 0 14px rgba(255,45,149,.4)}
+.likebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,45,149,.65),rgba(255,200,61,.65));width:0%;transition:width .3s}
 .likebar span{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.6)}
-.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
-.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
-.chip b{font-size:2cqh;color:var(--gold)}
 .status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
 .status b{color:var(--ok)}
-/* A PISTA: vertical, largada embaixo, chegada quadriculada no topo */
-.track{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.9);border-radius:1.8cqh;
- background:linear-gradient(#1a1a22,#23232e 55%,#1a1a22);
+/* A PISTA: vertical, asfalto cinza, faixa tracejada, largada embaixo, chegada quadriculada no topo */
+.track{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:3px solid rgba(255,200,61,.95);border-radius:18px;
+ background:linear-gradient(#434a58,#333945 50%,#2c313d);
  box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 0 24px rgba(255,200,61,.3)}
-.finish{position:absolute;left:0;right:0;top:0;height:4.5cqh;z-index:2;
- background:repeating-conic-gradient(#fff 0% 25%,#111 0% 50%) 0 0/22px 22px;
+.finish{position:absolute;left:0;right:0;top:0;height:5cqh;z-index:2;
+ background:repeating-conic-gradient(#fff 0% 25%,#111 0% 50%) 0 0/26px 26px;
  border-bottom:3px solid var(--gold);display:grid;place-items:center}
-.finish span{background:rgba(0,0,0,.72);color:#fff;font-weight:900;font-size:1.9cqh;letter-spacing:.14em;padding:1px 12px;border-radius:99px}
-.startline{position:absolute;left:0;right:0;bottom:0;height:1.2cqh;z-index:2;background:repeating-linear-gradient(90deg,#fff 0 14px,#111 14px 28px);opacity:.85}
-.lanes{position:absolute;left:0;right:0;top:4.5cqh;bottom:1.2cqh;z-index:1;
- background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/6 - 2px),rgba(255,255,255,.14) calc(100%/6 - 2px),rgba(255,255,255,.14) calc(100%/6))}
-/* Contagem regressiva da largada, no meio da pista */
-.countdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none}
-.countdown .big{font-size:9cqh;font-weight:900;color:var(--gold);text-shadow:0 0 24px rgba(255,200,61,.9),0 4px 0 rgba(0,0,0,.6);animation:cdPop .9s ease-in-out infinite}
-.countdown .sub{font-size:2.2cqh;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:.4cqh}
-@keyframes cdPop{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.finish span{background:rgba(0,0,0,.75);color:#fff;font-weight:900;font-size:1.9cqh;letter-spacing:.14em;padding:1px 12px;border-radius:99px}
+.startline{position:absolute;left:0;right:0;bottom:0;height:1.4cqh;z-index:2;background:repeating-linear-gradient(90deg,#fff 0 14px,#111 14px 28px);opacity:.9}
+/* Prédios coloridos nas laterais da pista (cidade) */
+.side{position:absolute;top:5cqh;bottom:1.4cqh;width:12px;z-index:1;border-radius:4px;opacity:.9;
+ background:repeating-linear-gradient(180deg,#f59e0b 0 26px,#3b82f6 26px 48px,#22c55e 48px 70px,#ec4899 70px 92px,#8b5cf6 92px 112px);
+ box-shadow:inset 0 0 6px rgba(0,0,0,.5)}
+.side.left{left:5px}
+.side.right{right:5px}
+.lanes{position:absolute;left:22px;right:22px;top:5cqh;bottom:1.4cqh;z-index:1;
+ background:
+ repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 26px),
+ repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6 - 2px),rgba(255,255,255,.4) calc(100%/6))}
+/* Contagem regressiva da largada: painel dourado no meio da pista */
+.countdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none;
+ background:rgba(12,2,32,.9);border:3px solid var(--gold);border-radius:20px;
+ padding:1.2cqh 6cqw 1.6cqh;box-shadow:0 0 32px rgba(255,200,61,.55);min-width:62%}
+.countdown .big{font-size:11cqh;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 0 24px rgba(255,200,61,.9),0 4px 0 rgba(0,0,0,.6);animation:cdPop .9s ease-in-out infinite}
+.countdown .sub{font-size:2.3cqh;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:.6cqh}
+.countdown .sub b{color:var(--gold)}
+@keyframes cdPop{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 .countdown.gone .big{animation:goFlash .5s ease-in-out infinite}
 @keyframes goFlash{0%,100%{color:var(--ok);text-shadow:0 0 30px rgba(34,197,94,.95)}50%{color:#fff;text-shadow:0 0 30px rgba(255,200,61,.95)}}
-/* Corredor: veículo + nome; sobe a pista conforme os comentários */
+/* Corredor: carrinho/moto em SVG visto de cima + nome + posição */
 .racer{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:top,left;pointer-events:none;transition:top .45s ease-out,left .45s ease-out}
-.veh{position:relative;margin:0 auto;display:grid;place-items:center;border-radius:50%;border:3px solid #fff;
- box-shadow:0 4px 12px rgba(0,0,0,.6);font-size:3.4cqh;line-height:1}
-.veh .sh{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4cqh;background:rgba(34,211,238,.3);border-radius:50%}
-.veh .tb{position:absolute;left:-6px;bottom:-4px;font-size:2.4cqh;filter:drop-shadow(0 0 4px rgba(255,122,24,.95));animation:flame .3s ease-in-out infinite}
+.veh{position:relative;margin:0 auto;width:5.8cqh;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.veh svg{display:block;width:100%;height:auto}
+.veh.moto{width:4.4cqh}
+.veh .sh{position:absolute;top:-10px;right:-12px;font-size:2.6cqh;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.veh .tb{position:absolute;left:-12px;bottom:-4px;font-size:2.6cqh;filter:drop-shadow(0 0 6px rgba(255,122,24,.95));animation:flame .3s ease-in-out infinite}
 @keyframes flame{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.25) rotate(6deg)}}
-.rname{display:inline-block;background:rgba(0,0,0,.78);border-radius:99px;padding:1px 8px;font-size:1.45cqh;font-weight:800;white-space:nowrap;max-width:24cqw;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-.rpos{font-size:1.3cqh;font-weight:900;color:var(--gold);text-shadow:0 1px 3px #000;line-height:1}
-.racer.leader .veh{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.5),0 0 22px rgba(255,200,61,.95)}
-.racer.leader .rname{color:var(--gold)}
+/* ANEL DE TURBO: só aparece quando o dono do carro manda presente e
+   ganha turbo. Some quando o turbo acaba. Não fica em todo mundo. */
+.racer.turbo .veh{filter:drop-shadow(0 0 12px rgba(255,140,0,.9))}
+.racer.turbo .veh::before{content:"";position:absolute;left:50%;top:46%;width:9.5cqh;height:13.5cqh;
+ transform:translate(-50%,-50%);border:3px solid #ffb020;border-radius:50%;
+ box-shadow:0 0 18px rgba(255,170,0,.95),inset 0 0 14px rgba(255,170,0,.55);
+ animation:turboPulse .45s ease-in-out infinite alternate;pointer-events:none}
+.racer.turbo .veh.moto::before{width:8cqh;height:13.5cqh}
+@keyframes turboPulse{from{opacity:.75;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
+.rname{display:inline-block;background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:1px 8px;font-size:1.55cqh;font-weight:800;white-space:nowrap;max-width:26cqw;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.rpos{font-size:1.4cqh;font-weight:900;color:var(--gold);text-shadow:0 1px 3px #000;line-height:1.1}
+.racer.leader .veh{filter:drop-shadow(0 0 9px rgba(255,200,61,.95)) drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.racer.leader .rname{color:var(--gold);border-color:var(--gold)}
 .racer.slip{animation:slip .6s ease-in-out}
 @keyframes slip{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-14deg) translateX(-6px)}75%{transform:translate(-50%,-50%) rotate(12deg) translateX(6px)}}
 .racer.win{animation:winBounce .5s ease-in-out infinite}
 @keyframes winBounce{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.15)}}
 /* Avisos de entrada / novo seguidor no topo da pista */
-#toasts{position:absolute;left:6px;top:5.2cqh;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
-.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+#toasts{position:absolute;left:26px;top:5.8cqh;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);border:1px solid rgba(255,200,61,.6);border-radius:99px;
  padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 .toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
 .toast .tav img{width:100%;height:100%;object-fit:cover}
 .toast b{color:#22d3ee}
 @keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
-.track .empty{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.85;font-size:2cqh;font-weight:700;padding:2cqh}
+.track .empty{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.9;font-size:2cqh;font-weight:700;padding:2cqh;text-shadow:0 2px 4px rgba(0,0,0,.7)}
 #confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 #confetti .cf{position:absolute;top:-14px;width:10px;height:14px;border-radius:3px;animation:cfFall 1.4s ease-in forwards}
 @keyframes cfFall{to{transform:translateY(110cqh) rotate(720deg);opacity:.85}}
-.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
+.msg{text-align:center;font-weight:800;font-size:1.9cqh;line-height:1.25;min-height:2.6cqh;color:var(--gold);
+ background:linear-gradient(90deg,#3b0764,#7c2d12);border:2px solid rgba(255,200,61,.7);border-radius:99px;padding:.55cqh 2cqw;
+ text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
-.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
-.rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,61,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
-.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
+.cmds span{background:rgba(255,200,61,.12);border:1px solid rgba(255,200,61,.55);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+/* Embaixo: ranking + quadro de presente, lado a lado */
+.bottom{display:grid;grid-template-columns:1.55fr 1fr;gap:8px;align-items:stretch}
+.rank{background:linear-gradient(180deg,rgba(42,10,74,.92),rgba(13,1,24,.92));border:2px solid rgba(255,200,61,.75);border-radius:16px;padding:.7cqh 3cqw;
+ box-shadow:0 0 16px rgba(168,85,247,.35)}
+.rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
-.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+.row{display:flex;align-items:center;gap:2.4cqw;padding:.28cqh 0;border-top:1px solid rgba(255,255,255,.07)}
 .row:first-of-type{border-top:0}
 .pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
-.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.row:nth-child(2) .pos{color:#ffd700}
+.row:nth-child(3) .pos{color:#c0c0c0}
+.row:nth-child(4) .pos{color:#cd7f32}
+.av{position:relative;width:3.8cqh;height:3.8cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden;border:2px solid rgba(255,255,255,.3)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
-.pt{font-weight:900;color:var(--gold);font-size:2cqh}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:1.9cqh}
+.pt{font-weight:900;color:var(--gold);font-size:1.9cqh}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+.giftbox{background:linear-gradient(160deg,#7c2d12,#6d28d9 70%,#4c1d95);border:2px solid var(--gold);border-radius:16px;
+ padding:.9cqh 2.5cqw;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:.35cqh;
+ box-shadow:0 0 16px rgba(255,150,0,.35)}
+.giftbox .g1{font-size:3.2cqh;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+.giftbox b{font-size:1.95cqh;color:#fff;line-height:1.2}
+.giftbox b i{color:var(--gold);font-style:normal}
+.giftbox span{font-size:1.45cqh;font-weight:800;color:#ffe9a8;line-height:1.25}
+/* Rodapé amarelo neutro — sem marca de terceiros */
+.footer{background:linear-gradient(90deg,#ffd34d,#ffb300);color:#3b2300;border-radius:14px;text-align:center;
+ font-weight:900;font-size:2cqh;padding:.65cqh 2cqw;box-shadow:0 4px 16px rgba(255,180,0,.4);line-height:1.2}
+.footer small{display:block;font-size:1.4cqh;font-weight:800;opacity:.85}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
@@ -112,27 +160,27 @@ body.clean .tools{display:none}
 <div class="stage"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
- <div class="topbar">🏁 CORRIDA DO CHAT — COMENTE E ACELERE! 🏁</div>
+ <div class="topbar"><span class="tt">🏁 <b>CORRIDA DO CHAT</b></span><span class="tbadge" id="racenum">#1</span><span class="tchip">🏙️ Cidade</span><span class="tchip">⏱️ <b id="timer">03:54</b></span></div>
  <div class="likebar" id="likebar"><i id="likefill"></i><span id="liketxt">❤️ 0/300 CURTIDAS = TURBO GERAL</span></div>
- <div class="hud">
-  <div class="chip"><small>CORRIDA</small><b id="racenum">#1</b></div>
-  <div class="chip"><small>⏱️ TEMPO</small><b id="timer">03:54</b></div>
-  <div class="chip"><small>NA PISTA</small><b id="num">0</b></div>
-  <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
- </div>
  <div class="status" id="status">Corrida pronta — comente !carro ou !moto para entrar!</div>
  <div class="track" id="track">
   <div id="confetti"></div>
   <div class="finish"><span>🏁 CHEGADA</span></div>
+  <div class="side left"></div>
+  <div class="side right"></div>
   <div class="lanes"></div>
   <div id="toasts"></div>
-  <div class="countdown" id="countdown"><div class="big" id="cdnum">10</div><div class="sub" id="cdsub">LARGADA EM 10… comente !carro ou !moto</div></div>
+  <div class="countdown" id="countdown"><div class="big" id="cdnum">10</div><div class="sub" id="cdsub">LARGADA EM 10… comente <b>!carro</b> ou <b>!moto</b></div></div>
   <div class="empty" id="trackEmpty">💬 Comente na live e entre na corrida!<br>!carro entra de carro · !moto entra de moto<br>Cada comentário acelera o seu veículo!</div>
   <div class="startline"></div>
  </div>
  <div class="msg" id="msg">🏁 CORRIDA DO CHAT — QUEM COMENTA, ACELERA! 🏁</div>
  <div class="cmds"><span>!carro</span><span>!moto</span><span>💬 cada comentário acelera</span><span>🎁 presente = TURBO + óleo no líder</span></div>
- <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem vencer a corrida ganha pontos aqui!</div></div></div>
+ <div class="bottom">
+  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem vencer a corrida ganha pontos aqui!</div></div></div>
+  <div class="giftbox"><div class="g1">🎁</div><b>Presente liga o <i>turbo</i> do seu veículo</b><span>TURBO +12% · 🛡️ ESCUDO 8s<br>🛢️ ÓLEO NO LÍDER</span></div>
+ </div>
+ <div class="footer">🎮 Jogos interativos nesta live<small>Comente !carro ou !moto para entrar na corrida</small></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="simJoin">🆕 Simular seguidor</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
 <button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
@@ -155,11 +203,11 @@ const SHIELD_MS=8000;      // escudo do presente dura 8s (protege do óleo)
 const LIKES_GOAL=300;      // meta de curtidas: turbo geral para todo mundo
 const MAX_RACERS=12;       // teto de veículos na pista
 const WIN_PTS=[100,60,40];// pontos do pódio: 1º, 2º, 3º
-const CAR_COLORS=["#ef4444","#3b82f6","#f59e0b","#22c55e","#ec4899","#8b5cf6"];
+const CAR_COLORS=["#22c55e","#facc15","#ec4899","#f97316","#3b82f6","#8b5cf6"];
 const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#facc15","#38bdf8"];
 const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplays","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel"];
 let voiceOn=P.get("voice")==="1",raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
-const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil}
+const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil,giftTurboUntil}
 const players={};          // user -> {nick,pic,pts,gift} (ranking da live, persiste por sala)
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_corrida_"+room)||"{}"));}catch(_){}
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
@@ -192,10 +240,47 @@ function speak(t,kind){
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(_){speaking=false;speakingKind="";}
 }
-/* ---------- corredor: veículo colorido na largada ---------- */
-function vehicleEmoji(r){
-  return r.type==="moto"?"🏍️":R(["🏎️","🚗","🚙"]);
+/* ---------- carrinhos e motos em SVG, vistos de cima ----------
+   Carrinho de brinquedo: carroceria colorida e viva, teto, para-brisa
+   escuro na frente, janela traseira, faróis amarelos, lanternas
+   vermelhas, 4 rodas laterais e sombra no chão. Moto vista de cima:
+   guidão, farol, tanque colorido, banco e 2 rodas. */
+function carSVG(c){
+  return '<svg viewBox="0 0 64 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+  +'<ellipse cx="32" cy="99" rx="26" ry="5" fill="rgba(0,0,0,.45)"/>'
+  +'<rect x="2" y="20" width="10" height="22" rx="4" fill="#111827"/>'
+  +'<rect x="52" y="20" width="10" height="22" rx="4" fill="#111827"/>'
+  +'<rect x="2" y="64" width="10" height="22" rx="4" fill="#111827"/>'
+  +'<rect x="52" y="64" width="10" height="22" rx="4" fill="#111827"/>'
+  +'<rect x="10" y="6" width="44" height="92" rx="13" fill="'+c+'" stroke="rgba(0,0,0,.4)" stroke-width="2"/>'
+  +'<rect x="15" y="11" width="34" height="13" rx="6" fill="rgba(255,255,255,.28)"/>'
+  +'<polygon points="19,32 45,32 42,50 22,50" fill="#0f172a"/>'
+  +'<rect x="17" y="53" width="30" height="24" rx="6" fill="rgba(0,0,0,.22)"/>'
+  +'<rect x="20" y="56" width="24" height="18" rx="5" fill="rgba(255,255,255,.14)"/>'
+  +'<polygon points="22,80 42,80 45,90 19,90" fill="#0f172a"/>'
+  +'<circle cx="18" cy="11" r="4" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
+  +'<circle cx="46" cy="11" r="4" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
+  +'<rect x="14" y="93" width="9" height="4" rx="2" fill="#ef4444"/>'
+  +'<rect x="41" y="93" width="9" height="4" rx="2" fill="#ef4444"/>'
+  +'</svg>';
 }
+function motoSVG(c){
+  return '<svg viewBox="0 0 44 104" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+  +'<ellipse cx="22" cy="100" rx="14" ry="5" fill="rgba(0,0,0,.45)"/>'
+  +'<rect x="16" y="2" width="12" height="26" rx="6" fill="#111827"/>'
+  +'<rect x="16" y="76" width="12" height="26" rx="6" fill="#111827"/>'
+  +'<rect x="18" y="6" width="8" height="18" rx="4" fill="#374151"/>'
+  +'<rect x="5" y="27" width="34" height="6" rx="3" fill="#1f2937"/>'
+  +'<circle cx="5" cy="30" r="4" fill="#111827"/><circle cx="39" cy="30" r="4" fill="#111827"/>'
+  +'<circle cx="22" cy="32" r="4.5" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
+  +'<rect x="13" y="36" width="18" height="30" rx="9" fill="'+c+'" stroke="rgba(0,0,0,.4)" stroke-width="2"/>'
+  +'<rect x="17" y="40" width="10" height="12" rx="5" fill="rgba(255,255,255,.3)"/>'
+  +'<rect x="14" y="66" width="16" height="16" rx="7" fill="#111827"/>'
+  +'<rect x="18" y="80" width="8" height="16" rx="4" fill="#374151"/>'
+  +'</svg>';
+}
+function vehicleSVG(r){return r.type==="moto"?motoSVG(r.color):carSVG(r.color);}
+/* ---------- corredor: veículo na largada, embaixo da pista ---------- */
 function addRacer(e,type){
   let r=racers.get(e.user);
   if(r&&r.el)return r;
@@ -209,9 +294,9 @@ function addRacer(e,type){
   r=r||{user:e.user,nick:e.nick||e.user,pic:"",type:type||"carro",pos:0};
   r.nick=e.nick||r.nick;r.pic=e.pic||r.pic;r.type=type||r.type||"carro";
   r.color=(r.type==="moto"?MOTO_COLORS:CAR_COLORS)[idx%6];
-  r.shieldUntil=0;r.turboUntil=0;
+  r.shieldUntil=0;r.turboUntil=0;r.giftTurboUntil=0;
   const el=document.createElement("div");el.className="racer";
-  el.innerHTML='<div class="veh" style="background:'+r.color+'">'+vehicleEmoji(r)+'</div><div class="rname">'+esc(r.nick)+'</div><div class="rpos">0%</div>';
+  el.innerHTML='<div class="veh '+r.type+'">'+vehicleSVG(r)+'</div><div class="rname">'+esc(r.nick)+'</div><div class="rpos">0%</div>';
   $("track").appendChild(el);
   r.el=el;r.vehEl=el.querySelector(".veh");r.nameEl=el.querySelector(".rname");r.posEl=el.querySelector(".rpos");
   racers.set(r.user,r);
@@ -240,19 +325,22 @@ function toastEnter(r,txt){
 }
 function burstConfetti(n){const c=$("confetti");if(!c)return;const cols=["#ffc83d","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff9f43"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
 /* Posição na pista: cada corredor tem sua faixa (coluna); a altura é a
-   posição na corrida (0% = largada embaixo, 100% = chegada no topo). */
+   posição na corrida (0% = largada embaixo, 100% = chegada no topo).
+   O centro do veículo vai de 88% (largada) a 12% (chegada) para o
+   carrinho inteiro ficar visível dentro da pista. */
+function trackTop(p){return (88-Math.max(0,Math.min(100,p))*0.76)+"%";}
 function layoutRacers(){
   const list=[...racers.values()];
   const n=Math.max(1,list.length);
   list.forEach((r,i)=>{
     r.lane=(i+0.5)/n*100;
     r.el.style.left=r.lane+"%";
-    r.el.style.top=(100-r.pos)+"%";
+    r.el.style.top=trackTop(r.pos);
   });
 }
 function placeRacer(r){
   if(!r.el)return;
-  r.el.style.top=(100-Math.max(0,Math.min(100,r.pos)))+"%";
+  r.el.style.top=trackTop(r.pos);
   r.posEl.textContent=Math.floor(Math.max(0,Math.min(100,r.pos)))+"%";
   r.el.classList.toggle("leader",r.user===leaderId);
 }
@@ -277,11 +365,11 @@ function onComment(e){
     r=addRacer(e,type||"carro");
     if(!r)return;
   }else if(type&&r.type!==type){
-    // Trocou de veículo no meio da corrida: muda o emoji e a cor.
+    // Trocou de veículo no meio da corrida: muda o SVG e a cor.
     r.type=type;
     r.color=(type==="moto"?MOTO_COLORS:CAR_COLORS)[[...racers.values()].indexOf(r)%6];
-    r.vehEl.textContent=vehicleEmoji(r);
-    r.vehEl.style.background=r.color;
+    r.vehEl.innerHTML=vehicleSVG(r);
+    r.vehEl.className="veh "+r.type;
   }
   // Curtida: cada comentário soma 1 coração na barra.
   addLike(1);
@@ -309,13 +397,17 @@ function addLike(n){
    Quem deu presente ganha turbo (+12% na hora) e escudo por 8s, e
    joga óleo no líder: o líder escorrega e volta 5%. Se quem deu o
    presente É o líder, o óleo cai no 2º colocado. Com escudo, o óleo
-   não pega. A voz agradece na hora com prioridade MÁXIMA. */
+   não pega. A voz agradece na hora com prioridade MÁXIMA.
+   O ANEL dourado ao redor do carro (classe .turbo) só aparece para
+   quem ganhou turbo POR PRESENTE (giftTurboUntil) e some quando o
+   turbo acaba — o turbo geral da meta de curtidas não mostra o anel. */
 function onGift(e){
   const r=addRacer(e,null);
   if(!r)return;
   const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
   p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10;
   r.turboUntil=Date.now()+2000;
+  r.giftTurboUntil=r.turboUntil;
   r.shieldUntil=Date.now()+SHIELD_MS;
   addLike(10);
   let oilVictim=null,oilMsg="";
@@ -362,7 +454,7 @@ function startCountdown(){
   phase="lobby";cdLeft=COUNTDOWN_S;raceLeftMs=RACE_MS;
   $("countdown").hidden=false;$("countdown").classList.remove("gone");
   $("cdnum").textContent=cdLeft;
-  $("cdsub").textContent="LARGADA EM "+cdLeft+"… comente !carro ou !moto";
+  $("cdsub").innerHTML="LARGADA EM "+cdLeft+"… comente <b>!carro</b> ou <b>!moto</b>";
   $("timer").textContent=fmtTime(RACE_MS);
   $("msg").textContent="🏁 LARGADA EM "+cdLeft+"! COMENTE !carro OU !moto PARA ENTRAR! 🏁";
   speak("A corrida vai começar! Comente carro ou moto para entrar na pista!");
@@ -412,16 +504,17 @@ function finishByTime(){
 }
 /* ---------- ranking / HUD / líder (coroa) ---------- */
 function updateHud(){
-  $("num").textContent=racers.size;
   const top=sortedRacers()[0];
   const newLeader=top?top.user:"";
   if(newLeader!==leaderId){
     leaderId=newLeader;
     for(const r of racers.values())placeRacer(r);
   }
-  $("leader").textContent=top?clean(top.nick).slice(0,12):"—";
   for(const r of racers.values()){
     if(!r.el)continue;
+    // Anel de turbo: SÓ para quem ganhou turbo por presente, e só
+    // enquanto o turbo durar. Some sozinho quando acaba.
+    r.el.classList.toggle("turbo",Date.now()<(r.giftTurboUntil||0));
     let sh=r.vehEl.querySelector(".sh");
     if(Date.now()<r.shieldUntil&&!sh){sh=document.createElement("span");sh.className="sh";sh.textContent="🛡️";r.vehEl.appendChild(sh);}
     if(Date.now()>=r.shieldUntil&&sh)sh.remove();
@@ -445,7 +538,7 @@ setInterval(()=>{
     cdLeft--;
     if(cdLeft<=0){startRace();return;}
     $("cdnum").textContent=cdLeft;
-    $("cdsub").textContent="LARGADA EM "+cdLeft+"… comente !carro ou !moto";
+    $("cdsub").innerHTML="LARGADA EM "+cdLeft+"… comente <b>!carro</b> ou <b>!moto</b>";
     if(cdLeft<=3)$("msg").textContent="🏁 LARGADA EM "+cdLeft+"! COMENTE !carro OU !moto! 🏁";
   }else if(phase==="race"){
     raceLeftMs-=1000;
@@ -523,7 +616,7 @@ $("rst").onclick=()=>{
 startCountdown();
 updateHud();
 /* Gancho de teste local (não afeta o jogo): */
-window.__corridaTest={racers,players,handle,onComment,onGift,onJoin,addRacer,parseVehicle,accelerate,finishRace,startRace,startCountdown,updateHud,fmtTime,CAR_STEP,MOTO_STEP,TURBO_STEP,OIL_BACK,LIKES_GOAL,RACE_MS,get phase(){return phase;},get likes(){return likes;},get raceNum(){return raceNum;}};
+window.__corridaTest={racers,players,handle,onComment,onGift,onJoin,addRacer,parseVehicle,accelerate,finishRace,startRace,startCountdown,updateHud,fmtTime,carSVG,motoSVG,vehicleSVG,trackTop,CAR_STEP,MOTO_STEP,TURBO_STEP,OIL_BACK,LIKES_GOAL,RACE_MS,get phase(){return phase;},get likes(){return likes;},get raceNum(){return raceNum;}};
 </script>
 </body>
 </html>
@@ -535,7 +628,7 @@ REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
   já entra. Depois vem o "VAI!" e a corrida começa. Tempo da corrida: 03:54.
 - ENTRAR: "!carro" entra de carro, "!moto" entra de moto; comentário comum
   também entra (carro por padrão). Trocar de veículo no meio da corrida muda
-  o emoji e a cor do veículo.
+  o SVG e a cor do veículo.
 - ACELERAR: cada comentário move o veículo pra frente — carro +2,2% da pista,
   moto +2,8% (um pouco mais rápida). Máx. 12 veículos na pista; se lotar, o
   último colocado sai para o novo entrar.
@@ -552,6 +645,10 @@ REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
   o óleo cai no 2º colocado; com escudo, o óleo não pega. A voz agradece na
   hora com prioridade MÁXIMA — interrompe qualquer fala, sem fila, sem 30s,
   mesmo com a corrida rolando.
+- ANEL DE TURBO: o círculo/anel dourado ao redor do carro só aparece para
+  quem ganhou turbo POR PRESENTE, e some quando o turbo acaba. Não fica em
+  todo mundo o tempo todo, e o turbo geral da meta de curtidas não mostra
+  o anel.
 - NOVO SEGUIDOR: o evento de entrada do TikTok coloca a pessoa na corrida de
   carro e mostra o aviso "🆕 NOVO SEGUIDOR ... entrou na corrida!".
 - RANKING: top 5 por pontos acumulados na live (persiste por sala no

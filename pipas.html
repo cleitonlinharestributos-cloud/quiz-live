@@ -7,43 +7,66 @@
 <style>
 :root{--gold:#ffc83d;--ok:#22c55e;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#2b0a3d}
+html,body{margin:0;height:100%;overflow:hidden;background:#12061f}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-/* Céu ao pôr do sol: laranja/rosa/roxo, sol baixo, nuvens */
-.stage{position:fixed;inset:0;z-index:0;background:
- radial-gradient(circle at 50% 88%,rgba(255,214,64,.95) 0 34px,rgba(255,170,40,.75) 34px 60px,transparent 62px),
- radial-gradient(ellipse at 20% 20%,rgba(255,255,255,.35) 0%,transparent 55%),
- radial-gradient(ellipse at 80% 30%,rgba(255,255,255,.28) 0%,transparent 50%),
- linear-gradient(#ff7a18 0%,#ff5e62 34%,#c026d3 62%,#3b0764 100%)}
-.stage::before{content:"☁️ ☁️ ☁️";position:absolute;left:0;right:0;top:12%;text-align:center;font-size:22px;letter-spacing:26px;opacity:.55}
-.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14%;background:linear-gradient(transparent,rgba(20,2,40,.75))}
+/* Fundo escuro roxo (a moldura do jogo fica por cima) */
+.stage{position:fixed;inset:0;z-index:0;background:radial-gradient(120% 90% at 50% 0%,#2a1155 0%,#1a0b33 55%,#0d0419 100%)}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
- width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
- display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
+ width:min(calc(100vw - 10px),calc((100dvh - 10px)*9/16));height:min(calc(100dvh - 10px),calc((100vw - 10px)*16/9));
+ display:flex;flex-direction:column;gap:8px;padding:12px 12px 48px;overflow:hidden;
+ background:linear-gradient(180deg,#2b1155 0%,#1c0b38 45%,#14082a 100%);
+ border:3px solid rgba(255,200,61,.9);border-radius:22px;
+ box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 42px rgba(0,0,0,.65),0 0 26px rgba(255,200,61,.18)}
 .game>*{flex:0 0 auto;min-height:0}
-.topbar{background:linear-gradient(90deg,#ff7a18,#ff2d95,#7c3aed);border:2px solid rgba(255,255,255,.65);border-radius:99px;
- text-align:center;font-weight:900;font-size:2.3cqh;letter-spacing:.02em;padding:.7cqh 1cqw;color:#fff;
- text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,122,24,.65)}
-.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
-.chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
-.chip b{font-size:2cqh;color:var(--gold)}
-.status{text-align:center;font-weight:700;font-size:1.7cqh;color:#ffe9a8;min-height:2.1cqh}
-.sky{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.8);border-radius:1.8cqh;
- background:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/100% 25%,
- linear-gradient(180deg,rgba(255,122,24,.12),rgba(124,58,237,.28) 70%,rgba(20,2,40,.5));
- box-shadow:inset 0 0 40px rgba(255,122,24,.35)}
-.sky .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.9;font-size:2cqh;font-weight:700;padding:2cqh}
-/* Pipa: losango colorido + rabiola, nome/@ em cima */
+/* Título grande: branco com amarelo, centralizado */
+.title{margin:0;text-align:center;font-weight:900;font-size:4.4cqh;line-height:1.05;letter-spacing:.02em;color:#fff;
+ text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(255,200,61,.35)}
+.title span{color:var(--gold)}
+/* Faixa de informação em pílula escura com borda dourada */
+.topbar{background:rgba(8,3,24,.92);border:2px solid var(--gold);border-radius:99px;
+ text-align:center;font-weight:900;font-size:2cqh;letter-spacing:.02em;padding:.8cqh 2cqw;color:#fff;
+ box-shadow:0 0 18px rgba(255,200,61,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{text-align:center;font-weight:700;font-size:1.6cqh;color:#e6d9ff;min-height:2cqh}
+/* Céu ao pôr do sol — GRANDE, ocupa a maior parte da tela: sol em cima à
+   direita, nuvens no alto, prédios SÓ no rodapé do céu */
+.sky{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.85);border-radius:18px;
+ background:
+ radial-gradient(circle at 82% 12%,rgba(255,240,170,.9) 0 26px,rgba(255,205,60,.55) 26px 44px,rgba(255,180,40,.18) 44px 70px,transparent 72px),
+ linear-gradient(180deg,#2a1155 0%,#7c2d9e 24%,#e14e7a 48%,#ff7a3d 68%,#ffb347 84%,#3b0764 100%);
+ box-shadow:inset 0 0 46px rgba(255,122,24,.35),0 4px 20px rgba(0,0,0,.4)}
+.sun{position:absolute;top:5%;right:7%;width:62px;height:62px;border-radius:50%;z-index:1;
+ background:radial-gradient(circle at 50% 42%,#fffbe0 0%,#ffe14d 48%,#ffb52e 78%,rgba(255,181,46,0) 100%);
+ box-shadow:0 0 34px 16px rgba(255,200,60,.5)}
+.cloud{position:absolute;z-index:1;border-radius:50%;
+ background:radial-gradient(ellipse at center,rgba(255,255,255,.92) 0%,rgba(255,255,255,.5) 45%,transparent 72%);
+ animation:drift 16s ease-in-out infinite alternate}
+.cloud.c1{width:120px;height:44px;top:11%;left:5%}
+.cloud.c2{width:88px;height:32px;top:24%;right:14%;animation-delay:-5s}
+.cloud.c3{width:150px;height:52px;top:36%;left:20%;opacity:.65;animation-delay:-9s}
+.cloud.c4{width:76px;height:28px;top:7%;left:44%;animation-delay:-3s}
+@keyframes drift{from{transform:translateX(-12px)}to{transform:translateX(14px)}}
+.city{position:absolute;left:0;right:0;bottom:0;height:12%;z-index:1;display:flex;align-items:flex-end}
+.bldg{position:relative;background:#120826;flex:1 1 0}
+.bldg::after{content:"";position:absolute;inset:5px 3px;
+ background-image:radial-gradient(rgba(255,210,80,.9) 1.6px,transparent 2.3px);background-size:12px 13px}
+.sky .empty{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:2;text-align:center;opacity:.95;
+ font-size:2cqh;font-weight:700;padding:2cqh;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+/* Pipa: losango colorido com iniciais no círculo branco, rabiola e linha
+   tracejada descendo até o chão + nome/@ em cima */
 .kite{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-100%);will-change:transform;pointer-events:none}
-.klabel{display:inline-block;background:rgba(0,0,0,.72);border-radius:99px;padding:1px 8px;font-size:1.5cqh;font-weight:800;white-space:nowrap;max-width:26cqw;overflow:hidden;text-overflow:ellipsis}
-.kbody{width:34px;height:34px;margin:2px auto 0;background:var(--c,#ff2d95);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);box-shadow:0 0 14px rgba(255,255,255,.5);position:relative}
-.kbody::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:100%;background:rgba(255,255,255,.7);transform:translate(-50%,-50%) rotate(45deg)}
-.ktail{width:2px;height:26px;margin:0 auto;background:rgba(255,255,255,.85)}
-.ktail i{display:block;width:7px;height:7px;border-radius:50%;background:var(--c,#ff2d95);margin:5px auto 0}
+.kite::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:80cqh;margin-left:-1px;pointer-events:none;
+ background:repeating-linear-gradient(180deg,rgba(255,224,102,.95) 0 7px,transparent 7px 14px)}
+.klabel{display:inline-block;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.35);border-radius:99px;
+ padding:2px 9px;font-size:1.6cqh;font-weight:800;white-space:nowrap;max-width:30cqw;overflow:hidden;text-overflow:ellipsis}
+.kbody{width:40px;height:40px;margin:3px auto 0;background:var(--c,#ff2d95);
+ clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);box-shadow:0 0 16px rgba(255,255,255,.45);display:grid;place-items:center}
+.kini{width:22px;height:22px;border-radius:50%;background:#fff;color:var(--c,#ff2d95);font-size:12px;font-weight:900;
+ display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.ktail{width:2px;height:30px;margin:0 auto;background:rgba(255,255,255,.85)}
+.ktail i{display:block;width:8px;height:8px;border-radius:50%;background:var(--c,#ff2d95);margin:6px auto 0;box-shadow:0 0 6px rgba(255,255,255,.4)}
 .kite.cut{animation:cutFall .6s ease-in forwards}
-@keyframes cutFall{0%{opacity:1}100%{opacity:.35;transform:translate(-50%,-100%) rotate(40deg)}}
-.kite.turbo .kbody{box-shadow:0 0 0 3px rgba(255,200,61,.9),0 0 22px rgba(255,200,61,.95)}
+@keyframes cutFall{0%{opacity:1;rotate:0deg}100%{opacity:.35;rotate:40deg}}
+.kite.turbo .kbody{box-shadow:0 0 0 3px rgba(255,200,61,.95),0 0 24px rgba(255,200,61,.95)}
 .floater{position:absolute;z-index:5;font-weight:900;font-size:2.4cqh;color:#ffe14d;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 3px #000;pointer-events:none;animation:floatUp .9s ease-out forwards}
 .floater.bad{color:#ff5b5b}
 .floater.gain{color:#22ff88}
@@ -52,25 +75,30 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
  padding:3px 12px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 @keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
-.msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
-.cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
-.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
-.ranktabs{display:flex;gap:6px;justify-content:center}
-.ranktabs button{background:rgba(0,0,0,.45);color:#ffe9a8;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:.4cqh 14px;font:inherit;font-size:1.6cqh;font-weight:800}
-.ranktabs button.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300;border-color:#fff}
-.rank{flex:0 0 auto!important;max-height:22cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(255,200,61,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
-.rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
-.rank h3 span{opacity:.7;color:#fff}
-.row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
+/* Aviso do jogo: barrinha sobre o rodapé do céu, por cima dos prédios */
+.msg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;max-width:94%;
+ text-align:center;font-weight:800;font-size:1.9cqh;line-height:1.25;color:var(--gold);
+ background:rgba(8,3,24,.78);border:1.5px solid rgba(255,200,61,.7);border-radius:99px;padding:6px 14px;
+ text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* Dois quadros lado a lado embaixo do céu */
+.panels{display:flex;gap:10px}
+.panel{flex:1 1 0;min-width:0;background:rgba(8,3,24,.88);border:2px solid rgba(255,200,61,.75);border-radius:16px;
+ padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+.panel h3{margin:0 0 4px;font-size:1.75cqh;letter-spacing:.05em;color:var(--gold);
+ display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap}
+.panel h3 .sub{font-size:1.35cqh;color:#fff;opacity:.75;letter-spacing:0}
+.row{display:flex;align-items:center;gap:2cqw;padding:.32cqh 0;border-top:1px solid rgba(255,255,255,.07)}
 .row:first-of-type{border-top:0}
-.pos{width:5cqw;text-align:center;font-weight:900;color:var(--gold);font-size:2cqh}
-.av{position:relative;width:4cqh;height:4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.7cqh;overflow:hidden}
+.pos{width:4.6cqw;text-align:center;font-weight:900;color:var(--gold);font-size:1.9cqh}
+.av{position:relative;width:3.4cqh;height:3.4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;
+ font-weight:800;font-size:1.6cqh;overflow:hidden;box-shadow:0 0 0 2px rgba(255,200,61,.35)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
-.pt{font-weight:900;color:var(--gold);font-size:2cqh}
-.altbar{width:14cqw;height:6px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden;flex:none}
-.altbar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#ffc83d)}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:1.85cqh}
+.pt{font-weight:900;color:var(--gold);font-size:1.85cqh;white-space:nowrap}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
+/* Rodapé neutro, sem marca de terceiros */
+.footer{background:rgba(8,3,24,.92);border:2px solid var(--gold);border-radius:14px;text-align:center;
+ padding:.9cqh 8px;font-weight:900;font-size:2cqh;color:#ffe9a8;box-shadow:0 0 18px rgba(255,200,61,.22)}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 #voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
@@ -85,21 +113,22 @@ body.clean .tools{display:none}
 <div class="stage"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <div class="game">
+ <h1 class="title">🪁 DUELO DE <span>PIPAS</span></h1>
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
- <div class="hud">
-  <div class="chip"><small>NO CÉU</small><b id="num">0</b></div>
-  <div class="chip"><small>CORTES</small><b id="cnum">0</b></div>
-  <div class="chip"><small>👑 LÍDER</small><b id="leader">—</b></div>
- </div>
- <div class="status" id="status">Duelo de Pipas pronto — comente para entrar!</div>
+ <div class="status" id="status">Conectando com a live...</div>
  <div class="sky" id="sky">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+  <div class="city"><span class="bldg" style="height:55%"></span><span class="bldg" style="height:72%"></span><span class="bldg" style="height:48%"></span><span class="bldg" style="height:92%"></span><span class="bldg" style="height:64%"></span><span class="bldg" style="height:80%"></span><span class="bldg" style="height:58%"></span></div>
   <div id="toasts"></div>
   <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
+  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
  </div>
- <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
- <div class="cmds"><span>Comentar = subir</span><span>Encostar = cortar ✂️</span><span>🎁 presente = turbo de subida</span></div>
- <div class="ranktabs"><button id="tabLive" class="on" type="button">🏆 Ranking da live</button><button id="tabWeek" type="button">📅 Ranking da semana</button></div>
- <div class="rank"><h3 id="rankTitle">🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem subir e cortar pipas ganha pontos aqui!</div></div></div>
+ <div class="panels">
+  <div class="panel"><h3><span>🏆 RANKING DA SEMANA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
+  <div class="panel"><h3><span>🪁 NO CÉU (<span id="skyCount">0</span>)</span><span class="sub" id="cuts">✂️ 0</span></h3><div id="skyList"><div class="empty">Ninguém no céu ainda — comente para entrar!</div></div></div>
+ </div>
+ <div class="footer">🎮 Jogos interativos nesta live</div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
 <button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
@@ -122,7 +151,7 @@ const GIFT_PTS=50;         // presente: +50 pts
 const TURBO_MS=10000;      // turbo dura 10s: comentário sobe o dobro
 const COLORS=["#ff2d95","#22d3ee","#ffc83d","#22c55e","#a855f7","#f97316","#ef4444","#ec4899","#3b82f6","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8","#ff7a18"];
 const DEMO_NAMES=["ana_b","pdr0.xd","duda.silva","leo.mtt","marina.lu","rafael_07","bia.costa","joao.pedro"];
-let voiceOn=P.get("voice")==="1",phase="countdown",countLeft=COUNTDOWN_S,cuts=0,rankTab="live",lastLeaderSay=0,lastGreetVoice=0;
+let voiceOn=P.get("voice")==="1",phase="countdown",countLeft=COUNTDOWN_S,cuts=0,lastGreetVoice=0;
 const kites=new Map();     // user -> {user,nick,pic,pts,alt,x,phaseX,speed,color,el,turboUntil,lastAct,cutBy}
 const pairCut=new Map();   // "a|b" -> último instante do corte entre o par
 let weekPts={};            // ranking da semana, persistido por sala
@@ -131,6 +160,11 @@ function saveWeek(){try{localStorage.setItem("pipas_week_"+(room||"demo"),JSON.s
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
 function skyW(){return $("sky").clientWidth||320;}
 function skyH(){return $("sky").clientHeight||400;}
+/* Posição vertical da pipa no céu: altitude 0 já fica acima dos prédios
+   (78% da altura do céu) e altitude 100 chega perto do topo (10%). Assim
+   as pipas voam LÁ EM CIMA, no céu grande — quem comenta sobe de verdade,
+   em vez de ficar só embaixo. Só muda o desenho; as regras não mudam. */
+function kiteY(alt){return skyH()*(0.78-(alt/100)*0.68);}
 /* ---------- voz: jogo tem prioridade; presente tem prioridade MÁXIMA ---------- */
 let speaking=false,speakingKind="";
 function speak(t,kind){
@@ -159,8 +193,9 @@ function addKite(e){
   k.alt=phase==="countdown"?8+Math.random()*7:10;
   k.x=8+Math.random()*84;k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
   k.turboUntil=0;k.lastAct=Date.now();k.cutBy=0;
+  const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
   const el=document.createElement("div");el.className="kite";
-  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kbody" style="--c:'+k.color+'"></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i></div>';
+  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kbody" style="--c:'+k.color+'"><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i></div>';
   $("sky").appendChild(el);
   k.el=el;
   kites.set(k.user,k);
@@ -193,7 +228,7 @@ function onComment(e){
   weekPts[e.user]=(weekPts[e.user]||0)+PTS_PER_COMMENT;
   k.lastAct=Date.now();
   saveWeek();
-  if(k.alt>=100){k.pts+=10;weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),skyH()-k.alt/100*skyH(),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
+  if(k.alt>=100){k.pts+=10;weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),kiteY(k.alt),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
   checkCuts();
   updateHud();
 }
@@ -206,7 +241,7 @@ function onGift(e){
   k.turboUntil=Date.now()+TURBO_MS;   // turbo de subida por 10s
   k.lastAct=Date.now();
   saveWeek();
-  floater(k.x/100*skyW(),skyH()-k.alt/100*skyH(),"+50 🎁 TURBO!","gain");
+  floater(k.x/100*skyW(),kiteY(k.alt),"+50 🎁 TURBO!","gain");
   $("msg").textContent="🎁 @"+clean(k.nick)+" mandou presente: TURBO de subida por 10s!";
   /* Presente: voz agradece na hora, em qualquer situação, mesmo com o
      jogo rolando — fura a fila, interrompe o que estiver tocando, sem
@@ -234,39 +269,35 @@ function checkCuts(){
     victim.cutBy=Date.now();
     cuts++;
     if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");setTimeout(()=>victim.el&&victim.el.classList.remove("cut"),650);}
-    floater(cutter.x/100*skyW(),skyH()-cutter.alt/100*skyH(),"✂️ +"+CUT_PTS,"");
-    floater(victim.x/100*skyW(),skyH()-victim.alt/100*skyH(),"✂️ CORTADA!","bad");
+    floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
+    floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
     $("msg").textContent="✂️ @"+clean(cutter.nick)+" CORTOU a pipa de @"+clean(victim.nick)+"! +"+CUT_PTS+" pts";
     speak("@"+clean(cutter.nick)+" cortou a pipa de @"+clean(victim.nick)+"!","game");
     if(victim.alt<=0)$("msg").textContent+=" @"+clean(victim.nick)+" caiu — comente para subir de novo!";
     updateHud();
   }
 }
-/* ---------- ranking (live / semana) + NO CÉU ---------- */
+/* ---------- rankings: semana (esquerda) + NO CÉU (direita, live) ---------- */
 function sortedLive(){return [...kites.values()].sort((a,b)=>b.pts-a.pts);}
 function sortedWeek(){
   return Object.entries(weekPts).map(([user,pts])=>({user,nick:(kites.get(user)||{}).nick||user,pic:(kites.get(user)||{}).pic||"",pts,alt:(kites.get(user)||{}).alt||0})).sort((a,b)=>b.pts-a.pts);
 }
+function rowHtml(q,k){
+  const ini=(clean(q.nick)||"?")[0].toUpperCase();
+  return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
+}
 function updateHud(){
-  $("num").textContent=kites.size;
-  $("cnum").textContent=cuts;
-  const top=sortedLive()[0];
-  $("leader").textContent=top?clean(top.nick).slice(0,12):"—";
-  if(top&&Date.now()-lastLeaderSay>20000){lastLeaderSay=Date.now();/* líder só é falado na troca, não a cada update */}
-  const arr=rankTab==="week"?sortedWeek():sortedLive();
-  $("rankTitle").firstChild.textContent=rankTab==="week"?"📅 RANKING DA SEMANA ":"🏆 RANKING DA LIVE ";
-  $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,5).map((q,k)=>{
-    const ini=(clean(q.nick)||"?")[0].toUpperCase();
-    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+esc(q.nick)+'</span><span class="altbar"><i style="width:'+Math.round(q.alt||0)+'%"></i></span><span class="pt">'+fmt(q.pts)+' pts</span></div>';
-  }).join(""):'<div class="empty">Quem subir e cortar pipas ganha pontos aqui!</div>';
-  /* Lista NO CÉU (N): quem tá no céu, com altitude — no título do ranking
-     da live o contador já mostra N; a lista completa é o próprio ranking. */
+  const live=sortedLive(),week=sortedWeek();
+  $("skyCount").textContent=kites.size;
+  $("cuts").textContent="✂️ "+cuts;
+  $("weekCount").textContent=week.length?week.length+" jogadores":"";
+  $("skyList").innerHTML=live.length?live.slice(0,5).map(rowHtml).join(""):'<div class="empty">Ninguém no céu ainda — comente para entrar!</div>';
+  $("rankWeek").innerHTML=week.length?week.slice(0,5).map(rowHtml).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
   document.title="Duelo de Pipas · NO CÉU ("+kites.size+")";
 }
 function updateTopbar(){
   if(phase==="countdown")$("topbar").textContent="🪁 COMEÇA EM "+countLeft+"s · "+kites.size+"/"+MAX_KITES+" PIPAS";
-  else $("topbar").textContent="🪁 NO CÉU ("+kites.size+") · "+kites.size+"/"+MAX_KITES+" PIPAS · COMENTE PARA SUBIR!";
+  else $("topbar").textContent="🪁 NO CÉU ("+kites.size+") · "+kites.size+"/"+MAX_KITES+" PIPAS";
 }
 /* ---------- contagem 22s, depois o céu abre ---------- */
 let cdTimer=null;
@@ -295,8 +326,8 @@ function tick(ts){
     k.phaseX+=k.speed*dt;
     const drift=Math.sin(k.phaseX)*6;
     const xPx=(k.x/100)*W+drift;
-    const yPx=H-(k.alt/100)*H;
-    k.el.style.transform="translate("+(xPx-17)+"px,"+(yPx-34)+"px)";
+    const yPx=kiteY(k.alt);
+    k.el.style.transform="translate("+(xPx-20)+"px,"+(yPx-40)+"px)";
     k.el.classList.toggle("turbo",Date.now()<k.turboUntil);
   }
   if(phase==="flying")checkCuts();
@@ -347,8 +378,6 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const k=R(arr);onGift({user:k.user,nick:k.nick,pic:k.pic});
 };
-$("tabLive").onclick=()=>{rankTab="live";$("tabLive").classList.add("on");$("tabWeek").classList.remove("on");updateHud();};
-$("tabWeek").onclick=()=>{rankTab="week";$("tabWeek").classList.add("on");$("tabLive").classList.remove("on");updateHud();};
 /* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
@@ -367,7 +396,25 @@ window.__pipasTest={kites,addKite,handle,onComment,onGift,checkCuts,updateHud,MA
 </body>
 </html>
 <!--
-REGRAS DO DUELO DE PIPAS (implementadas neste arquivo):
+FORMATO DO DUELO DE PIPAS (ajustado para ficar igual ao de referência,
+simples MAS bonito e acabado — sem copiar marca de terceiros):
+- 9:16 tela cheia, moldura dourada arredondada, fundo roxo escuro com
+  gradiente, título "DUELO DE PIPAS" grande (branco + amarelo), pílula
+  escura com borda dourada "COMEÇA EM 22s · N/30 PIPAS".
+- CÉU GRANDE no meio, ocupando a maior parte da tela: pôr do sol
+  (roxo/rosa/laranja), sol brilhando em cima à direita, nuvens brancas
+  flutuando, prédios com janelinhas acesas SÓ no rodapé do céu.
+- PIPAS LÁ EM CIMA: kiteY() mapeia altitude 0 -> 78% da altura do céu
+  (já acima dos prédios) e 100 -> 10% (perto do topo). Cada comentário
+  sobe a pipa ~5% da altura do céu — dá pra ver ela subindo. A linha
+  tracejada da pipa desce até o chão. Pipa com iniciais no círculo
+  branco, rabiola e nome/@ em cima. Aviso do jogo numa barrinha sobre
+  os prédios, no rodapé do céu.
+- EMBAIXO, dois quadros lado a lado com borda dourada: RANKING DA
+  SEMANA à esquerda e NO CÉU (N) à direita (top 5 da live, com pontos
+  e ✂️ total de cortes). Rodapé neutro "🎮 Jogos interativos nesta live".
+
+REGRAS DO DUELO DE PIPAS (implementadas neste arquivo, sem mudança):
 - CÉU AO PÔR DO SOL: gradiente laranja/rosa/roxo, sol baixo, nuvens; cada pipa
   é um losango colorido com rabiola e o nome/@ da pessoa em cima.
 - COMEÇA EM 22s · N/30 PIPAS: contagem de 22s no topo; comentar durante a
@@ -378,8 +425,8 @@ REGRAS DO DUELO DE PIPAS (implementadas neste arquivo):
 - CORTAR: quando duas pipas encostam/cruzam (diferença <9 em x e altitude),
   a que comentou por último (ou a mais alta, em empate) corta a outra:
   +25 pts para quem corta, a cortada cai 40 de altitude. Pausa de 3s por par.
-- RANKING: top 5 da live e top 5 da semana (botões para trocar; semana
-  persistida em localStorage por sala). Lista NO CÉU (N) no topo e no título.
+- RANKING: top 5 da live (quadro NO CÉU) e top 5 da semana (quadro da
+  esquerda; semana persistida em localStorage por sala).
 - PRESENTE: +30 de altitude +50 pts + turbo de subida por 10s (comentário
   sobe o dobro). Voz agradece na hora com prioridade máxima: interrompe
   qualquer fala, sem fila e sem regra de 30s.
