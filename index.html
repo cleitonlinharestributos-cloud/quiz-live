@@ -134,9 +134,11 @@ nav button.on{color:var(--ora)}
 .userline{font-size:14px;color:var(--mut);line-height:1.6;white-space:pre-line}
 /* ---------- logo LIVE INTERATIVA TTK ---------- */
 .brand{margin:2px 0 14px}
-.brand img{width:min(340px,100%);height:auto;display:block;border-radius:16px}
+.brand img{width:180px;max-width:45%;height:auto;display:block;margin:0 auto;border-radius:16px}
+@media(min-width:700px){.brand img{width:260px;max-width:60%}}
 .gate-logo{display:flex;justify-content:center;margin:8px 0 2px}
-.gate-logo img{width:min(320px,92%);height:auto;border-radius:16px}
+.gate-logo img{width:180px;max-width:45%;height:auto;border-radius:16px}
+@media(min-width:700px){.gate-logo img{width:260px;max-width:60%}}
 /* ---------- tela de login na entrada ---------- */
 #loginGate{display:none;max-width:640px;margin:0 auto;padding:26px 16px 40px}
 body.locked #loginGate{display:block}
