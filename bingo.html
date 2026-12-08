@@ -48,6 +48,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
 .tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
 .msg{text-align:center;font-weight:800;font-size:2.3cqh;line-height:1.2;min-height:2.8cqh;color:var(--gold)}
+.pot{text-align:center;font-weight:900;font-size:2.2cqh;color:#3b2300;background:linear-gradient(#ffe27a,var(--gold2));border-radius:99px;padding:.5cqh 3cqw;margin:.2cqh 0;box-shadow:0 0 14px rgba(255,200,61,.5)}
 .rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
 .rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
@@ -140,8 +141,9 @@ body.clean .tools{display:none}
  <div class="tbar" id="tbar"><i id="tfill"></i></div>
  <div class="glabel" id="grid75label">BOLAS SORTEADAS · 1 A 75</div>
  <div class="grid75" id="grid75"></div>
- <div class="glabel">CARTELA DA LIVE · COMPLETE UMA LINHA E GRITE BINGO!</div>
+ <div class="glabel">CARTELA DA LIVE · COMPLETE UMA LINHA (NA HORIZONTAL OU NA VERTICAL) E GRITE BINGO!</div>
  <div class="card5" id="card5"></div>
+ <div class="pot" id="pot">🏆 POTE DO BINGO: 0 pts</div>
  <div class="msg" id="msg">DIGITE BINGO NO CHAT QUANDO COMPLETAR!</div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem gritar BINGO ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
@@ -156,7 +158,7 @@ const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo"),GAP=DEMO?10:15;
 const LETTERS=["B","I","N","G","O"];
 function letterFor(n){return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";}
-let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")==="1",askId=0,lastGift=0;
+let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=P.get("voice")==="1",askId=0,lastGift=0,pot=0,fullCard=false;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rkb_"+room)||"{}"));}catch(_){}
 
@@ -255,16 +257,54 @@ const LINES=[
  {name:"a diagonal",cells:[[0,0],[1,1],[2,2],[3,3],[4,4]]},
  {name:"a diagonal",cells:[[0,4],[1,3],[2,2],[3,1],[4,0]]}
 ];
+/* ---------- pote do Bingo ----------
+   Uma cartela só para todos (coletiva, na tela): o servidor não tem
+   como saber a cartela de cada espectador. Cada linha completa —
+   na horizontal, na vertical ou na diagonal — soma +20 pts no pote.
+   Quem gritar BINGO depois de pelo menos uma linha completa ganha
+   o pote (mínimo 100). Cartela toda completa = BINGO automático. */
+function drawPot(){
+  const el=$("pot");if(el)el.textContent="🏆 POTE DO BINGO: "+pot+" pts";
+}
+function isFullCard(){
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(!isMarked(r,c))return false;
+  return true;
+}
+/* Validação do BINGO: só vale se tiver uma fileira inteira verdinha
+   na cartela coletiva — linha, coluna ou diagonal com todas as
+   células marcadas em verde (o centro livre ★ conta como marcado).
+   A checagem é feita na hora, direto nas células da cartela, e não
+   só numa flag: se não houver nenhuma fileira verdinha completa,
+   gritar BINGO não ganha, mesmo que já tenham saído 5 bolas. */
+function hasCompleteGreenLine(){
+  return LINES.some(ln=>ln.cells.every(([r,c])=>isMarked(r,c)));
+}
 function checkLines(){
   LINES.forEach((ln,k)=>{
     if(linesDone.has(k))return;
     if(ln.cells.every(([r,c])=>isMarked(r,c))){
       linesDone.add(k);lineCompleted=true;
-      $("msg").textContent="🎉 LINHA COMPLETA NA CARTELA DA LIVE!";
-      sayGame("Atenção! A cartela da live completou "+ln.name+"! Quem completou a sua cartela, grite bingo no chat!");
+      pot+=20;drawPot();
+      $("msg").textContent="🎉 LINHA COMPLETA! +20 PTS NO POTE · POTE: "+pot+" PTS";
+      sayGame("Atenção! A cartela da live completou "+ln.name+"! Mais vinte pontos no pote do bingo, que agora está com "+pot+" pontos! Quem completou a sua linha, grite bingo no chat!");
       if(DEMO&&bingoAt===null)bingoAt=drawn.size+2;
     }
   });
+  /* Cartela toda completa: BINGO automático. Quem gritar BINGO
+     ganha o pote + 100 de bônus; se ninguém gritar em 10s, o pote
+     vai para o líder do ranking. */
+  if(!fullCard&&isFullCard()){
+    fullCard=true;burstConfetti(24);
+    $("msg").textContent="🎉 CARTELA CHEIA! GRITE BINGO! POTE: "+pot+" PTS + 100 DE BÔNUS";
+    sayGame("Cartela cheia! A cartela da live completou todinha! Grite bingo no chat agora! Quem gritar ganha o pote de "+pot+" pontos, mais cem de bônus!");
+    setTimeout(()=>{
+      if(phase!=="play"&&phase!=="reading")return;
+      if(winner||!fullCard)return;
+      const top=sorted()[0];
+      if(top)endBingo(top,pot+100,true);
+      else endNoBingo();
+    },10000);
+  }
 }
 
 /* ---------- voz ---------- */
@@ -368,7 +408,7 @@ function start(){
   round++;drawn=new Set();drawOrder=[];remaining=[];
   for(let n=1;n<=75;n++)remaining.push(n);
   remaining.sort(()=>Math.random()-.5);
-  newCard();linesDone=new Set();lineCompleted=false;bingoAt=null;winner=null;
+  newCard();linesDone=new Set();lineCompleted=false;bingoAt=null;winner=null;pot=0;fullCard=false;drawPot();
   /* Narração primeiro, sorteio depois: a voz fala que o bingo vai
      começar, espera terminar, fala "vamos lá, galera, para a primeira
      bola", e só aí a primeira bola é sorteada e anunciada. Antes o
@@ -421,14 +461,15 @@ function drawNext(){
     setTimeout(()=>{if(phase==="play"&&!winner)endNoBingo();},10000);
   }
 }
-function endBingo(p){
+function endBingo(p,award,isFull){
   clearInterval(timer);
   const my=askId;phase="reveal";winner=p;
-  p.pts+=100;drawRank();burstConfetti(36);
+  if(award==null)award=Math.max(pot,100);
+  p.pts+=award;drawRank();burstConfetti(36);
   $("hint").textContent="🎉 BINGO!";
-  $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" GRITOU BINGO! +100 PTS";
-  toastChip(p,(clean(p.nick)||"Alguém")+" gritou BINGO! +100");
-  sayGame("Bingo! "+(clean(p.nick)||"Alguém")+" gritou bingo primeiro e ganhou cem pontos! Parabéns!"+leader()+" Nova partida já já!",()=>{
+  $("msg").textContent=(clean(p.nick)||"ALGUÉM").toUpperCase()+" GRITOU BINGO! +"+award+" PTS";
+  toastChip(p,(clean(p.nick)||"Alguém")+" gritou BINGO! +"+award);
+  sayGame("Bingo! "+(clean(p.nick)||"Alguém")+" gritou bingo primeiro e ganhou "+award+" pontos!"+(isFull?" Cartela cheia, com bônus!":"")+" Parabéns!"+leader()+" Nova partida já já!",()=>{
     if(my!==askId)return;
     ended();
   },3500);
@@ -467,10 +508,23 @@ function handle(e){
   if(!text)return;
   const p=info(e);
   if(isBingo(text)){
-    if(drawn.size<5){feed(p,"BINGO cedo demais! Espere sair 5 bolas.",false);return;}
+    if(drawn.size<5){
+      $("msg").textContent="⚠️ BINGO CEDO DEMAIS! ESPERE SAIR 5 BOLAS.";
+      sayGame("Bingo cedo demais! Esperem sair cinco bolas para gritar bingo!");
+      feed(p,"BINGO cedo demais! Espere sair 5 bolas.",false);return;
+    }
+    /* BUG corrigido: BINGO valia cedo demais — com só 2 bolas marcadas,
+       gritar BINGO já ganhava. Agora só vale com uma fileira inteira
+       verdinha na cartela coletiva; sem isso, não ganha e avisa. */
+    if(!hasCompleteGreenLine()){
+      $("msg").textContent="⚠️ AINDA NÃO COMPLETOU NENHUMA LINHA! CONTINUE JOGANDO!";
+      sayGame("Ainda não completou nenhuma linha, continue jogando!");
+      feed(p,"Ainda sem linha completa! Continue jogando.",false);return;
+    }
     if(winner)return;
-    feed(p,"🎉 BINGO! +100",true);
-    endBingo(p);
+    const award=fullCard?pot+100:Math.max(pot,100);
+    feed(p,"🎉 BINGO! +"+award,true);
+    endBingo(p,award,fullCard);
   }
 }
 window.handleTikTokEvent=handle;

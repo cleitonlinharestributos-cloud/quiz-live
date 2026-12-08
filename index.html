@@ -60,6 +60,14 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .t6{background:linear-gradient(135deg,#b45309,#451a03)}
 .t7{background:linear-gradient(135deg,#4a2c14,#1a0d02)}
 .t8{background:linear-gradient(135deg,#ff2d95,#7c3aed 50%,#22d3ee)}
+/* cartelinha de bingo no thumb do card do Bingo (menu) — não é bola 8 */
+.mini-card{background:linear-gradient(#fffdf4,#ffe9b0);border:2px solid #ffc83d;border-radius:10px;padding:6px 7px 7px;width:66%;font-size:11px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.mc-h{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-weight:900;font-size:14px;margin-bottom:4px}
+.mc-h .b{color:#0284c7}.mc-h .i{color:#db2777}.mc-h .n{color:#16a34a}.mc-h .g{color:#ea580c}.mc-h .o{color:#7c3aed}
+.mc-g{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.mc-g i{display:grid;place-items:center;height:16px;background:#fff;border:1px solid #e5c97a;border-radius:3px;color:#1a1a2e;font-style:normal;font-weight:800;font-size:10px}
+.mc-g i.hit{background:linear-gradient(#27d36d,#13903f);color:#fff;border-color:#9bffc4}
+.mc-g i.free{background:linear-gradient(#ffd34d,#ff9d00);color:#3b2300;font-size:12px}
 .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .name{display:flex;align-items:center;justify-content:center;height:22px;margin-top:8px;font-weight:700;font-size:14px;text-align:center}
 .name small{color:var(--mut);font-weight:700;font-size:14px;white-space:nowrap}
@@ -144,7 +152,7 @@ nav button.on{color:var(--ora)}
    </div>
    <div class="card" data-c="bingo" data-n="bingo da live bolas cartela">
     <button class="card" id="cardBingo">
-     <div class="thumb t5"><span class="tag">NOVO</span>🎱<em>BINGO DA LIVE</em></div>
+     <div class="thumb t5"><span class="tag">NOVO</span><div class="mini-card" aria-label="Cartela de bingo"><div class="mc-h"><span class="b">B</span><span class="i">I</span><span class="n">N</span><span class="g">G</span><span class="o">O</span></div><div class="mc-g"><i>7</i><i>22</i><i class="hit">34</i><i>48</i><i>63</i><i>12</i><i class="hit">18</i><i>40</i><i>55</i><i>71</i><i>3</i><i>27</i><i class="free">★</i><i>51</i><i>66</i><i>9</i><i>25</i><i>38</i><i class="hit">59</i><i>74</i><i>14</i><i>30</i><i>44</i><i>52</i><i>69</i></div></div><em>BINGO DA LIVE</em></div>
      <div class="name"><small>Chat vs Bingo</small></div>
     </button>
     <button class="test" id="cardBingoTest">▶ Ver teste</button>
