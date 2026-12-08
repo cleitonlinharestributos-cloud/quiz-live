@@ -169,14 +169,14 @@ const roadTex = canvasTex(128, 256, (g,w,h)=>{
   g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
   for(let i=0;i<8;i++){ g.beginPath(); g.moveTo(Math.random()*w,0); g.lineTo(Math.random()*w,h); g.stroke(); }
   g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);
-}, 1, 14);
+}, 1, 2.8);
 const walkTex = canvasTex(128, 256, (g,w,h)=>{
   g.fillStyle='#d8cfc0'; g.fillRect(0,0,w,h);
   speckles(g,w,h,300,['#c4b9a4','#e8e0d0','#b3a88f'],0.5,2);
   g.strokeStyle='rgba(90,80,60,.5)'; g.lineWidth=2;
   for(let y=0;y<=h;y+=64){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
   g.beginPath(); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke();
-}, 1, 18);
+}, 1, 3);
 const groundTex = canvasTex(256, 256, (g,w,h)=>{
   g.fillStyle='#b98a56'; g.fillRect(0,0,w,h);
   speckles(g,w,h,500,['#a1763f','#c99a63','#8f6a3d','#d9b078'],1,4);
@@ -298,22 +298,16 @@ function curlPoints(x0,y0,z0, len, turns, coilR, driftX=0, driftZ=0, phase0=0){
   return pts;
 }
 
-/* ============ CIDADE (geometria mesclada = poucos draw calls) ============ */
-const ROAD_W = 7, CITY_LEN = 100;
+/* ============ BECO DA BOQUENILCE — rua estreita, infinita, 3D real ============
+   Segmentos de 20 m gerados proceduralmente à frente e reciclados atrás:
+   a Boquenilce avança de verdade, sem fim. Nada de esteira visual, nada de
+   textura de asfalto se movendo, nada de vídeo em loop, nada de painel 2D.
+   Tudo é geometria 3D com volume: paredes com laterais, telhados de duas
+   águas, calçadas com desnível e meio-fio, árvores com tronco e galhos,
+   postes com fios, placas 3D, carros e motos 3D completos. */
+const ROAD_W = 4.0, WALK_W = 1.3, SEG_LEN = 20, SEG_COUNT = 5;
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), Mtex('ground', groundTex, 1));
-ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
-
-const roadMat = Mtex('road', roadTex, 0.95);
-const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), roadMat);
-road.rotation.x = -Math.PI/2; road.receiveShadow = true; scene.add(road);
-
-const walkMat = Mtex('walk', walkTex, 0.95);
-for(const s of [-1, 1]){
-  const calc = new THREE.Mesh(new THREE.PlaneGeometry(2.6, CITY_LEN), walkMat);
-  calc.rotation.x = -Math.PI/2; calc.position.set(s*(ROAD_W/2+1.3), 0.06, 0); calc.receiveShadow = true; scene.add(calc);
-  pushStatic(M(0x8f8578), GEO.box, s*(ROAD_W/2+0.05), 0.07, 0, 0,0,0, 0.25,0.14,CITY_LEN);
-}
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
 function textSprite(text, bg, fg, w=4, h=1){
   const cv = document.createElement('canvas'); cv.width=512; cv.height=128;
@@ -325,130 +319,223 @@ function textSprite(text, bg, fg, w=4, h=1){
   return new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
 }
 
-// casas
-const houseColors = ['#ffd166','#ef8354','#ffffff','#7fb5d5','#f4a7b9','#ffe29a','#9ed6a5','#ff9f68'];
-const roofColors  = [0xb5542d, 0x8c4a2f, 0x6b3f2a, 0xa8442e];
+/* Mescla por material DENTRO de um segmento (1 draw call por material/segmento) */
+function segPush(buckets, material, geo, x=0,y=0,z=0, rx=0,ry=0,rz=0, sx=1,sy=1,sz=1){
+  // mergeGeometries exige atributos compatíveis: normaliza tudo para
+  // não-indexado (ExtrudeGeometry já é; Box/Cone/Cylinder/Tube/Icosaedro não)
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  g.applyMatrix4(new THREE.Matrix4().compose(
+    new THREE.Vector3(x,y,z),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),
+    new THREE.Vector3(sx,sy,sz)));
+  if(!buckets.has(material)) buckets.set(material, []);
+  buckets.get(material).push(g);
+}
+function segFlush(group, buckets){
+  for(const [material, geos] of buckets){
+    const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+    m.castShadow = false; m.receiveShadow = true;
+    group.add(m);
+  }
+  buckets.clear();
+}
+/* Telhado de duas águas com volume real (prisma triangular extrudado) */
+function gableRoofGeo(w, rh, d){
+  const s = new THREE.Shape();
+  s.moveTo(-w/2, 0); s.lineTo(w/2, 0); s.lineTo(0, rh); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, {depth: d, bevelEnabled:false});
+  g.translate(0, 0, -d/2);
+  return g;
+}
+/* Placa 3D: caixa com volume + frente com texto (o plano fica colado na caixa) */
+function sign3D(buckets, extras, text, bg, fg, x, y, z, ry, w=4, h=1){
+  const cv = document.createElement('canvas'); cv.width=512; cv.height=128;
+  const g = cv.getContext('2d');
+  g.fillStyle=bg; g.fillRect(0,0,512,128);
+  g.fillStyle=fg; g.font='900 60px Arial'; g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(text, 256, 68);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex}));
+  plane.position.set(x, y, z); plane.rotation.y = ry;
+  plane.translateZ(0.09); // frente da placa, para fora da caixa
+  extras.push(plane);
+  segPush(buckets, M(0x2b2b2b, 0.8), GEO.box, x, y, z, 0, ry, 0, 0.16, h, w);
+}
+
+/* --- materiais compartilhados da cidade --- */
+const roadMat = Mtex('road', roadTex, 0.95);
+const walkMat = Mtex('walk', walkTex, 0.95);
 const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
 const roofGeo = new THREE.ConeGeometry(1, 1, 8);
-let hi = 0;
-for(const s of [-1, 1]){
-  for(let z=-46; z<=46; z+=9){
-    if(Math.abs(z+20) < 7 && s===1) continue;
-    if(Math.abs(z-14) < 6 && s===-1) continue;
-    const w = 5 + Math.random()*1.5, h = 2.6 + Math.random()*1.2, d = 4.5;
-    const x = s*(ROAD_W/2 + 2.6 + d/2 + 0.6);
-    const wallMat = Mtex('wall'+(hi%houseColors.length), wallTex(houseColors[hi%houseColors.length]), 0.9);
-    pushStatic(wallMat, GEO.box, x, h/2+0.06, z, 0,0,0, w,h,d);
-    pushStatic(M(roofColors[hi%roofColors.length], 0.9), roofGeo, x, h+0.06+0.7, z, 0,Math.PI/8,0, Math.max(w,d)*0.72, 1.4, Math.max(w,d)*0.72);
-    pushStatic(M(0xf5efe0, 0.9), GEO.cyl, x, h+0.06, z, 0,0,0, Math.max(w,d)*0.60, 0.12, Math.max(w,d)*0.60);
-    const dx = s>0 ? -1 : 1;
-    pushStatic(doorMat, GEO.box, x + dx*(d/2+0.03), 0.81, z-0.8, 0,0,0, 0.1,1.5,0.9);
-    for(const wz of [1.0, -2.2]){
-      pushStatic(winFrameMat, GEO.box, x + dx*(d/2+0.02), 1.5, wz, 0,0,0, 0.06,0.95,1.0);
-      pushStatic(winMat, GEO.box, x + dx*(d/2+0.04), 1.5, wz, 0,0,0, 0.08,0.8,0.9);
-      pushStatic(winFrameMat, GEO.box, x + dx*(d/2+0.03), 0.98, wz, 0,0,0, 0.1,0.06,1.1);
-    }
-    pushStatic(M(0xe8e0d0), GEO.box, s*(ROAD_W/2+2.6+0.2), 0.5, z, 0,0,0, 0.15,0.9,4.5);
-    hi++;
-  }
-}
-
-// faixas de pedestre a cada 12 m — a rua passa de verdade quando ela caminha
-for(let z=-36; z<=36; z+=12){
-  for(let i=0;i<5;i++){
-    pushStatic(M(0xf5f5f5, 0.9), GEO.box, -2.4+i*1.2, 0.03, z, 0,0,0, 0.6,0.02,1.6);
-  }
-}
-
-// mercadinho
-{
-  const x = -(ROAD_W/2 + 2.6 + 2.6);
-  pushStatic(Mtex('wallMerc', wallTex('#fff3d6'), 0.9), GEO.box, x, 1.76, 14, 0,0,0, 6,3.4,6);
-  pushStatic(M(0x2e7d32, 0.9), GEO.cone, x, 4.2, 14, 0,Math.PI/4,0, 5.2,1.5,5.2);
-  const sign = textSprite('MERCADINHO', '#2e7d32', '#ffffff', 5, 1.1);
-  sign.position.set(x+3.05, 2.6, 14); sign.rotation.y = Math.PI/2; scene.add(sign);
-  pushStatic(doorMat, GEO.box, x+3.05, 0.96, 12.6, 0,0,0, 0.1,1.8,1.2);
-  pushStatic(M(0xff8c1a), GEO.box, x+3.4, 0.31, 15.6, 0,0,0, 0.9,0.5,0.9);
-  pushStatic(M(0x7cb342), GEO.box, x+3.4, 0.31, 17.0, 0,0,0, 0.9,0.5,0.9);
-}
-
-// árvores — definidas ANTES de qualquer uso (sem TDZ)
+const lampMat = M(0x3c3c3c, 0.7);
+const lampBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // acende amarelo à noite
 const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
 const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);
 const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
-const crownPink = M(0xe85a9b, 1);   // ipê rosa das referências (flores rosas)
-function treeAt(x, z, s=1){
-  // ~1 em cada 3 árvores é ipê rosa, como nas fotos da rua
-  const cm = Math.random()<0.33 ? crownPink : (Math.random()<0.5?crownMat:crownMat2);
-  pushStatic(trunkMat, trunkGeo, x, 0.9*s, z, 0,0,0, s,s,s);
-  pushStatic(trunkMat, trunkGeo, x+0.25*s, 1.5*s, z, 0,0,0.5, s*0.5,s*0.7,s*0.5);
-  pushStatic(cm, crownGeo, x, 2.3*s, z, 0,0,0, s, s*0.85, s);
-  pushStatic(cm, crownGeo, x+0.55*s, 1.9*s, z+0.2*s, 0,0,0, s*0.62, s*0.55, s*0.62);
-  pushStatic(cm, crownGeo, x-0.5*s, 1.95*s, z-0.25*s, 0,0,0, s*0.55, s*0.5, s*0.55);
+const crownPink = M(0xe85a9b, 1);   // ipê rosa das referências
+const wallMats = {};
+function wallMat(color){
+  if(!wallMats[color]) wallMats[color] = Mtex('wall'+color, wallTex(color), 0.9);
+  return wallMats[color];
 }
-for(let z=-44; z<=46; z+=13){
-  for(const s of [-1,1]){
-    if(Math.abs(z+20)<7 && s===1) continue;
-    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
-  }
+function treeAtSeg(buckets, x, z, s, rng){
+  const cm = rng()<0.33 ? crownPink : (rng()<0.5 ? crownMat : crownMat2);
+  segPush(buckets, trunkMat, trunkGeo, x, 0.9*s, z, 0,0,0, s,s,s);
+  segPush(buckets, trunkMat, trunkGeo, x+0.25*s, 1.5*s, z, 0,0,0.5, s*0.5,s*0.7,s*0.5); // galho
+  segPush(buckets, cm, crownGeo, x, 2.3*s, z, 0,0,0, s, s*0.85, s);
+  segPush(buckets, cm, crownGeo, x+0.55*s, 1.9*s, z+0.2*s, 0,0,0, s*0.62, s*0.55, s*0.62);
+  segPush(buckets, cm, crownGeo, x-0.5*s, 1.95*s, z-0.25*s, 0,0,0, s*0.55, s*0.5, s*0.55);
 }
-// praça
-{
-  const px = ROAD_W/2 + 2.6 + 4;
-  pushStatic(M(0x6faf4e, 1), new THREE.CircleGeometry(6.5, 24), px, 0.08, -20, -Math.PI/2,0,0);
-  const sign = textSprite('PRAÇA', '#ff2e88', '#ffffff', 3.4, 0.8);
-  sign.position.set(px, 2.4, -13.6); scene.add(sign);
-  pushStatic(M(0x555555), GEO.cyl, px, 1.2, -13.6, 0,0,0, 0.12,2.4,0.12);
-  for(const [tx,tz] of [[px-3,-22],[px+3,-18],[px-2,-16.5],[px+3.5,-23]]){
-    treeAt(tx, tz, 1.15);
-  }
-  for(const [bx,bz] of [[px-2,-19],[px+1,-22.5]]){
-    pushStatic(M(0x8c5a2b), GEO.box, bx, 0.5, bz, 0,0,0, 1.8,0.12,0.5);
-  }
-}
-// arbustos
-for(let z=-40; z<=44; z+=17){
-  pushStatic(crownMat, crownGeo, (z%2? -1:1)*(ROAD_W/2+2.4), 0.35, z, 0,0,0, 0.65,0.42,0.65);
-}
-// postes
-const lampMat = M(0x3c3c3c);
-const lampBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // acende amarelo à noite
-for(let z=-45; z<=45; z+=15){
-  for(const s of [-1,1]){
-    const x = s*(ROAD_W/2+2.5);   // na borda externa da calçada, fora da linha da câmera
-    pushStatic(lampMat, GEO.cyl, x, 2.2, z, 0,0,0, 0.14,4.4,0.14);
-    pushStatic(lampMat, GEO.box, x - s*0.5, 4.35, z, 0,0,0, 0.08,0.08,1.1);
-    pushStatic(lampBulbMat, GEO.sphLow, x - s*1.0, 4.3, z, 0,0,0, 0.22,0.13,0.22);
-  }
-}
-// prédios distantes
-for(const [x,z,h] of [[-22,-40,9],[-24,10,12],[22,-35,10],[24,20,8],[-20,45,9],[20,-48,11]]){
-  pushStatic(M(0x9a8fb0, 1), GEO.box, x, h/2, z, 0,0,0, 7,h,7);
-}
-// igreja com duas torres ao fundo da rua (referência: fim da rua, ao longe)
-{
-  const cx = -14, cz = -47;
-  const churchMat = Mtex('wallChurch', wallTex('#fff2cc'), 0.9);
-  pushStatic(churchMat, GEO.box, cx, 3.2, cz, 0,0,0, 10,6.4,7);
-  pushStatic(M(0xb5542d, 0.9), roofGeo, cx, 7.2, cz, 0,Math.PI/8,0, 7.2,2.0,7.2);
-  for(const ts of [-1,1]){
-    const tx = cx + ts*6.2;
-    pushStatic(churchMat, GEO.box, tx, 6, cz, 0,0,0, 2.6,12,2.6);
-    pushStatic(M(0xb5542d, 0.9), roofGeo, tx, 12.6, cz, 0,Math.PI/4,0, 2.2,2.2,2.2);
-    pushStatic(M(0xd4a017, 0.5), GEO.box, tx, 14.6, cz, 0,0,0, 0.18,1.4,0.18);
-    pushStatic(M(0xd4a017, 0.5), GEO.box, tx, 14.3, cz, 0,0,0, 0.9,0.18,0.18);
-    pushStatic(winMat, GEO.box, tx, 9.5, cz+1.35, 0,0,0, 0.7,1.6,0.1);
-  }
-  pushStatic(winMat, GEO.box, cx, 2.0, cz+3.55, 0,0,0, 1.6,3.2,0.1);
-}
-flushStatic();
 
-// placas das lojas da referência (na fachada das casas, sem mudar a cidade)
-{
-  const pad = textSprite('PADARIA', '#fff3d6', '#7a4a12', 4.4, 1.0);
-  pad.position.set(-6.75, 2.7, -30); pad.rotation.y = Math.PI/2; scene.add(pad);
-  const farm = textSprite('✚ FARMÁCIA', '#1e5fd6', '#ffffff', 4.6, 1.0);
-  farm.position.set(6.75, 2.7, 28); farm.rotation.y = -Math.PI/2; scene.add(farm);
+/* --- chão que acompanha a personagem (o beco não tem fim) --- */
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 220), Mtex('ground', groundTex, 1));
+ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
+
+const WALL_COLORS = ['#ffd166','#7fb5d5','#9ed6a5','#f4a7b9','#ffffff','#ff9f68','#ffe29a'];
+const ROOF_COLORS = [0xb5542d, 0x8c4a2f, 0xa8442e];
+const SHOPS = [['MERCADINHO','#2e7d32','#ffffff'],['PADARIA','#fff3d6','#7a4a12'],['FARMÁCIA','#1e5fd6','#ffffff'],['OFICINA','#37474f','#ffca28'],['BAR','#6d28d9','#ffffff'],['LANCHONETE','#e11d48','#ffffff']];
+
+function buildSegment(group, index){
+  // limpa geometrias antigas (materiais são compartilhados — não descartar)
+  while(group.children.length){
+    const c = group.children.pop();
+    c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+  }
+  const rng = mulberry32((index*2654435761)|0);
+  const pick = a => a[(rng()*a.length)|0];
+  const buckets = new Map(); const extras = [];
+
+  // --- asfalto do trecho + faixa central tracejada + faixa de pedestre ---
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, SEG_LEN), roadMat);
+  road.rotation.x = -Math.PI/2; road.position.set(0, 0, SEG_LEN/2); road.receiveShadow = true;
+  extras.push(road);
+  for(let z=2; z<SEG_LEN; z+=4){
+    segPush(buckets, M(0xffd23e, 0.9), GEO.box, 0, 0.02, z, 0,0,0, 0.12,0.02,1.4);
+  }
+  for(let i=0;i<4;i++){
+    segPush(buckets, M(0xf5f5f5, 0.9), GEO.box, -1.5+i*1.0, 0.02, 1.2, 0,0,0, 0.55,0.02,1.4);
+  }
+  // --- calçadas estreitas com desnível + meio-fio com altura ---
+  for(const s of [-1,1]){
+    segPush(buckets, walkMat, GEO.box, s*(ROAD_W/2+WALK_W/2), 0.07, SEG_LEN/2, 0,0,0, WALK_W,0.14,SEG_LEN);
+    segPush(buckets, M(0x8f8578, 0.9), GEO.box, s*(ROAD_W/2+0.06), 0.08, SEG_LEN/2, 0,0,0, 0.14,0.16,SEG_LEN);
+  }
+
+  // --- lotes dos dois lados: casas coladas, comércios e (raro) igreja ---
+  for(const s of [-1,1]){
+    const frontX = s*(ROAD_W/2+WALK_W); // face da fachada voltada para a rua
+    if(rng() < 0.08){
+      // igreja ocupa o lado inteiro do trecho: nave + 2 torres 3D + cruzes
+      const cx = s*(ROAD_W/2+WALK_W+0.15+3.5), cz = SEG_LEN/2;
+      const cm = wallMat('#fff2cc');
+      segPush(buckets, cm, GEO.box, cx, 3.0, cz, 0,0,0, 7,6,12);
+      segPush(buckets, M(0xb5542d, 0.9), gableRoofGeo(7.6, 2.0, 12.6), cx, 6.0, cz);
+      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, 6.05, cz, 0,0,0, 7.8,0.12,12.8);
+      for(const tz of [-1,1]){
+        const tx = frontX + s*1.4, tzz = cz + tz*4.6;
+        segPush(buckets, cm, GEO.box, tx, 5.5, tzz, 0,0,0, 2.4,11,2.4);
+        segPush(buckets, M(0xb5542d, 0.9), roofGeo, tx, 11.6, tzz, 0,Math.PI/4,0, 2.0,2.2,2.0);
+        segPush(buckets, M(0xd4a017, 0.5), GEO.box, tx, 13.4, tzz, 0,0,0, 0.16,1.3,0.16);
+        segPush(buckets, M(0xd4a017, 0.5), GEO.box, tx, 13.1, tzz, 0,0,0, 0.85,0.16,0.16);
+        segPush(buckets, winMat, GEO.box, tx - s*1.25, 8.6, tzz, 0,0,0, 0.1,1.5,0.7);
+      }
+      segPush(buckets, winMat, GEO.box, frontX+0.05, 2.2, cz, 0,0,0, 0.1,3.0,1.6);
+      segPush(buckets, doorMat, GEO.box, frontX+0.05, 1.1, cz, 0,0,0, 0.12,2.2,1.2);
+      continue;
+    }
+    let z = 0.8 + rng()*1.2;
+    while(z < SEG_LEN - 1){
+      const plotW = 5 + rng()*2.5;
+      const cz = z + plotW/2;
+      if(cz + plotW/2 > SEG_LEN) break;
+      const isShop = rng() < 0.32;
+      const d = 3.5 + rng()*1.5, h = 2.8 + rng()*1.6;
+      const cx = s*(ROAD_W/2+WALK_W+0.15+d/2);
+      const wm = wallMat(isShop ? pick(['#fff3d6','#e3f2fd','#ffffff','#fde7e9']) : pick(WALL_COLORS));
+      // paredes com volume (caixa com frente + laterais + fundo)
+      segPush(buckets, wm, GEO.box, cx, h/2+0.14, cz, 0,0,0, d, h, plotW);
+      // telhado de duas águas com volume + beiral
+      const rh = 0.9 + rng()*0.8;
+      segPush(buckets, M(pick(ROOF_COLORS), 0.9), gableRoofGeo(d+0.9, rh, plotW+0.7), cx, h+0.14, cz);
+      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, h+0.10, cz, 0,0,0, d+1.0,0.12,plotW+0.8);
+      const fx = cx - s*(d/2+0.02); // face da fachada
+      // porta de madeira com batente
+      segPush(buckets, winFrameMat, GEO.box, fx, 0.95, cz-plotW*0.22, 0,0,0, 0.08,1.7,1.05);
+      segPush(buckets, doorMat, GEO.box, fx - s*0.02, 0.9, cz-plotW*0.22, 0,0,0, 0.1,1.55,0.9);
+      // janelas com batente, vidro e grades (algumas)
+      const nWin = 1 + ((rng()*2)|0);
+      for(let wi=0; wi<nWin; wi++){
+        const wz = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
+        segPush(buckets, winFrameMat, GEO.box, fx, 1.6, wz, 0,0,0, 0.08,1.05,1.05);
+        segPush(buckets, winMat, GEO.box, fx - s*0.02, 1.6, wz, 0,0,0, 0.1,0.9,0.9);
+        if(rng()<0.5){
+          for(let b=-1;b<=1;b++){
+            segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.08, 1.6, wz + b*0.3, 0,0,0, 0.02,1.0,0.02);
+          }
+        }
+      }
+      if(isShop){
+        const [name, bg, fg] = pick(SHOPS);
+        // toldo com volume, inclinado para a rua
+        segPush(buckets, M(pick([0xe11d48,0x2e7d32,0x1e5fd6,0xff8c1a]), 0.85), GEO.box, fx - s*0.55, 2.55, cz, 0,0,s*0.35, 1.1,0.1,plotW*0.55);
+        sign3D(buckets, extras, name, bg, fg, fx - s*0.15, h+0.75, cz, s>0 ? -Math.PI/2 : Math.PI/2, 4.2, 0.95);
+        // vitrine
+        segPush(buckets, winMat, GEO.box, fx - s*0.02, 1.35, cz+plotW*0.28, 0,0,0, 0.1,1.5,1.4);
+      } else if(rng()<0.4){
+        // muro baixo + portão + vaso de planta no jardim
+        segPush(buckets, wm, GEO.box, frontX + s*0.3, 0.6, cz+plotW*0.3, 0,0,0, 0.25,0.9,1.6);
+        segPush(buckets, M(0x4a3220, 0.8), GEO.box, frontX + s*0.35, 0.75, cz+plotW*0.3, 0,0,0, 0.08,1.3,1.4);
+        segPush(buckets, M(0xb5542d, 0.9), GEO.cyl, frontX + s*0.55, 0.35, cz-plotW*0.32, 0,0,0, 0.22,0.45,0.22);
+        segPush(buckets, crownMat, crownGeo, frontX + s*0.55, 0.75, cz-plotW*0.32, 0,0,0, 0.35,0.3,0.35);
+      }
+      z += plotW + 0.4;
+    }
+    // árvore no passeio (ipê rosa em ~1 de cada 3)
+    if(rng()<0.7){
+      treeAtSeg(buckets, s*(ROAD_W/2+WALK_W-0.35), 3+rng()*14, 0.9+rng()*0.3, rng);
+    }
+  }
+
+  // --- postes dos dois lados + fios catenários atravessando o beco ---
+  for(const s of [-1,1]){
+    const px = s*(ROAD_W/2+WALK_W-0.25);
+    segPush(buckets, lampMat, GEO.cyl, px, 2.2, 10, 0,0,0, 0.14,4.4,0.14);
+    segPush(buckets, lampMat, GEO.box, px - s*0.5, 4.35, 10, 0,0,0, 0.08,0.08,1.1);
+    segPush(buckets, lampBulbMat, GEO.sphLow, px - s*1.0, 4.3, 10, 0,0,0, 0.22,0.13,0.22);
+  }
+  const wireMat = M(0x1a1a1a, 0.9);
+  for(const wz of [4, 16]){
+    const wc = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-(ROAD_W/2+WALK_W-0.25), 4.3, wz),
+      new THREE.Vector3(0, 3.8, wz),
+      new THREE.Vector3((ROAD_W/2+WALK_W-0.25), 4.3, wz));
+    segPush(buckets, wireMat, new THREE.TubeGeometry(wc, 8, 0.02, 5), 0,0,0);
+  }
+
+  segFlush(group, buckets);
+  for(const m of extras) group.add(m);
+}
+
+/* --- segmentos: 5 trechos cobrindo ~100 m ao redor da personagem --- */
+const segments = [];
+function rebuildSegment(seg, index){
+  seg.index = index;
+  seg.group.position.z = index*SEG_LEN;
+  buildSegment(seg.group, index);
+}
+for(let i=-2;i<=2;i++){
+  const g = new THREE.Group(); scene.add(g);
+  const seg = {group:g, index:i};
+  buildSegment(g, i);
+  segments.push(seg);
+}
+function ensureSegments(){
+  // recicla o trecho mais atrasado para a frente — sem cortes perceptíveis
+  let minSeg = segments[0], maxIdx = segments[0].index;
+  for(const s of segments){ if(s.index<minSeg.index) minSeg=s; if(s.index>maxIdx) maxIdx=s.index; }
+  if(minSeg.index*SEG_LEN + SEG_LEN < boqZ - 40){
+    rebuildSegment(minSeg, maxIdx+1);
+  }
 }
 
 /* ============ BOQUENILCE — modelo refeito (original = referência principal) ============ */
@@ -468,20 +555,25 @@ const glbLoader = new GLTFLoader();
 glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
 glbLoader.load('boquenilce.glb', (gltf)=>{
   const model = gltf.scene;
-  // Normaliza pela bounding box: ~2,2 m de altura, pés em y=0, centrada em x/z
-  const box = new THREE.Box3().setFromObject(model);
-  const size = new THREE.Vector3(); box.getSize(size);
-  const center = new THREE.Vector3(); box.getCenter(center);
-  const s = 2.2 / Math.max(size.y, 0.001);
+  // ORIENTAÇÃO: o GLB olha para +x (de lado para a câmera frontal). Girar
+  // -90° em Y para ele olhar para +z, de frente para a câmera e para quem assiste.
+  // (Verificado em captura: +90° deixava ela de costas; -90° é o certo.)
+  model.rotation.y = -Math.PI/2;
+  // Normaliza pela bounding box (medida DEPOIS da rotação): ~2,2 m de altura,
+  // pés em y=0, centrada em x/z
+  const s = 2.2 / new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
   model.scale.setScalar(s);
-  model.position.set(-center.x*s, -box.min.y*s, -center.z*s);
   model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
   glbGroup.add(model);
+  glbGroup.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  model.position.set(-center.x, -box.min.y, -center.z);
   // Esconde a personagem procedural e mostra o GLB
   boq.children.forEach((c)=>{ if(c !== glbGroup) c.visible = false; });
   glbGroup.visible = true;
   glbActive = true;
-  console.log('[mundo3d] GLB da Boquenilce carregado (altura original ' + size.y.toFixed(2) + ' m, escala ' + s.toFixed(2) + ')');
+  console.log('[mundo3d] GLB da Boquenilce carregado (escala ' + s.toFixed(2) + ', rotação Y 90° — de frente para a câmera)');
 }, undefined, (err)=>{
   console.warn('[mundo3d] GLB não carregou, usando modelo procedural:', err && err.message);
 });
@@ -832,11 +924,11 @@ function makeMoto(color){
 }
 const carColors = [0xd62828, 0x2a6fdb, 0xf4d35e, 0xeeeeee, 0x2ec4b6];
 for(let i=0;i<5;i++){
-  const lane = i%2===0 ? -1.8 : 1.8;
+  const lane = i%2===0 ? -1.15 : 1.15; // faixas do beco estreito
   const dir = lane<0 ? 1 : -1;
   const isMoto = i>=3;
   const v = isMoto ? makeMoto([0xd62828,0x2a6fdb][i-3]) : makeCar(carColors[i]);
-  v.position.set(lane, 0, -45 + i*19);
+  v.position.set(lane, 0, -45 + i*19); v.scale.setScalar(isMoto ? 0.9 : 0.85); // carros pequenos do beco
   if(dir<0) v.rotation.y = Math.PI;
   vehicles.push({g:v, speed:(isMoto?7:4.5) + Math.random()*3, dir, lane});
 }
@@ -844,9 +936,9 @@ for(let i=0;i<5;i++){
 /* ============ ESTADO / ANIMAÇÃO ============ */
 const BOQ_X = 0; // Boquenilce anda no MEIO da rua (referência: centro da via, carros passam dos dois lados)
 let paused = false, speedMul = 1, camMode = 'front';
-let boqZ = -30, boqDir = 1, phase = 0;
+let boqZ = 0, phase = 0; // avenida infinita: ela avança sempre, sem virar no fim
 let state = 'walk', stateT = 0, walkT = 0;
-let distM = 0, turnFrom = 0, turnTo = 0;  // distância real percorrida + virada suave
+let distM = 0;  // distância real percorrida
 const stateTxt = document.getElementById('stateTxt');
 function setState(s, txt){ state = s; stateT = 0; stateTxt.textContent = txt; }
 
@@ -918,6 +1010,7 @@ window.__mundo3d = {
   get distM(){ return distM; },
   get boqZ(){ return boqZ; },
   get state(){ return state; },
+  get segCount(){ return segments.length; },
 };
 const fpsEl = document.getElementById('fps');
 const camTarget = new THREE.Vector3();
@@ -939,25 +1032,10 @@ function animate(){
     if(state==='walk'){
       walkT += dt;
       const step = 1.6 * speedMul * dt;   // velocidade casada com a frequência dos passos (sem deslizar)
-      boqZ += boqDir * step;
+      boqZ += step;
       distM += step;
       phase += dt * 6.5 * speedMul;
-      if(boqZ > 38 || boqZ < -38){
-        boqZ = THREE.MathUtils.clamp(boqZ, -38, 38);
-        turnFrom = boq.rotation.y; turnTo = boqDir>0 ? Math.PI : 0;
-        setState('turn', 'Boquenilce virando pra voltar…');
-      }
       if(walkT > 9 + Math.random()*4){ setState('stop', 'Boquenilce parou e olhou pra câmera…'); walkT = 0; }
-    } else if(state==='turn'){
-      // virada suave de 0,9 s — nada de giro instantâneo em torno do pé
-      const f = Math.min(stateT/0.9, 1);
-      const s = f*f*(3-2*f);
-      let d = turnTo - turnFrom;
-      while(d > Math.PI) d -= Math.PI*2;
-      while(d < -Math.PI) d += Math.PI*2;
-      boq.rotation.y = turnFrom + d*s;
-      phase *= 0.9;
-      if(f >= 1){ boqDir *= -1; boq.rotation.y = turnTo; setState('walk', 'Boquenilce caminhando…'); walkT = 0; }
     } else if(state==='stop'){
       phase *= 0.85;
       if(stateT > 1.6) setState('wave', 'Oxente! Oi, minha gente! 👋');
@@ -968,13 +1046,12 @@ function animate(){
 
   const swing = Math.sin(phase), swing2 = Math.sin(phase + Math.PI);
   if(glbActive){
-    // GLB estático, sem rig: pernas não dobram. Balanço corporal suave
-    // sincronizado com o deslocamento, para não parecer estátua deslizando:
-    // balanço lateral + leve inclinação, com o bob vertical do grupo `boq`.
+    // GLB estático, sem rig: pernas não dobram. SEM bob vertical — os pés
+    // ficam no chão, sem pulo: só balanço lateral bem leve + inclinação mínima.
     const walking = (state==='walk' && !paused && !preview) ? 1 : 0;
-    glbGroup.rotation.z = swing * 0.035 * walking;
-    glbGroup.rotation.x = 0.045 * walking;
-    glbGroup.position.y = Math.abs(Math.cos(phase)) * 0.03 * walking;
+    glbGroup.rotation.z = swing * 0.02 * walking;
+    glbGroup.rotation.x = 0.02 * walking;
+    glbGroup.position.y = 0;
   } else {
   const amp = state==='walk' ? 0.62 : 0.06;
   legL.rotation.x = swing * amp;
@@ -995,31 +1072,39 @@ function animate(){
   }
   }
   if(!preview){
-    boq.position.set(BOQ_X, Math.abs(Math.cos(phase))*0.05*(state==='walk'?1:0), boqZ);
-    if(state!=='turn') boq.rotation.y = boqDir>0 ? 0 : Math.PI;
+    boq.position.set(BOQ_X, 0, boqZ); // pés sempre no chão — sem bob vertical, sem pulo
+    boq.rotation.y = 0; // sempre de frente para a câmera
     // inclinação leve pra frente e balanço do quadril na caminhada
-    boq.rotation.x = state==='walk' ? 0.05 : 0;
-    boq.rotation.z = state==='walk' ? Math.sin(phase)*0.03 : 0;
+    boq.rotation.x = state==='walk' ? 0.02 : 0;
+    boq.rotation.z = state==='walk' ? Math.sin(phase)*0.015 : 0;
   }
   const leafSway = Math.sin(t*2.2)*0.02;
   if(!glbActive) head.rotation.z = preview ? 0 : leafSway*0.3;
 
   for(const v of vehicles){
     if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
-    if(v.g.position.z > 52) v.g.position.z = -52;
-    if(v.g.position.z < -52) v.g.position.z = 52;
+    if(v.g.position.z > boqZ + 55) v.g.position.z = boqZ - 55;
+    if(v.g.position.z < boqZ - 55) v.g.position.z = boqZ + 55;
     v.g.position.x = v.lane;
   }
   // luz dos postes acompanha a Boquenilce pela rua (só acesa à noite)
   lampLight1.position.set(BOQ_X - 3.4, 4.3, boqZ + 6);
   lampLight2.position.set(BOQ_X + 3.4, 4.3, boqZ - 6);
 
+  // céu, lua, estrelas, chão e trechos acompanham a Boquenilce no beco infinito
+  sunDisc.position.set(16, 27, boqZ - 42);
+  moonDisc.position.set(-15, 25, boqZ - 42);
+  moonCrater.position.set(-15.5, 25.5, boqZ - 41.9);
+  stars.position.z = boqZ;
+  ground.position.z = boqZ;
+  ensureSegments();
+
   const headY = 1.9;
   if(preview){
     camPos.set(BOQ_X, 1.30, boqZ + 2.9);
     camTarget.set(BOQ_X, 1.15, boqZ);
   } else if(camMode==='front'){
-    camPos.set(BOQ_X + boqDir*0.4, headY+0.15, boqZ + boqDir*4.0);
+    camPos.set(BOQ_X, headY+0.15, boqZ + 4.0);
     camTarget.set(BOQ_X, headY-0.15, boqZ);
   } else {
     camPos.set(BOQ_X + 3.6, headY+0.3, boqZ + 1.6);
