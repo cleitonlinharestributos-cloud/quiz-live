@@ -399,6 +399,17 @@ const server = http.createServer((req, res) => {
   } else if (p === "/logo.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "logo.png")).pipe(res);
+  } else if (p === "/boquenilce.glb") {
+    // Modelo 3D da Boquenilce (GLB do imageto3d/Tripo, 45,6 MB): servido
+    // direto para o mundo3d.html carregar com GLTFLoader. Arquivo pesado
+    // e ignorado no git (.gitignore) — nunca subir para o GitHub.
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce.glb")).pipe(res);
+  } else if (p === "/boquenilce-alt.glb") {
+    // Modelo alternativo da Boquenilce (outra versão do imageto3d/Tripo):
+    // pronto para trocar, se o Cleiton não gostar da primeira versão.
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-alt.glb")).pipe(res);
   } else if (p === "/health") {
     res.writeHead(200).end("ok");
   } else if (p === "/diag") {

@@ -41,6 +41,7 @@
   <button id="btnCam" class="alt">🎥 Câmera: Frente</button>
   <button id="btnSpeed" class="alt">⚡ Velocidade: 1×</button>
   <button id="btnPreview">👤 Prévia do modelo</button>
+  <button id="btnDayNight" class="alt">🌙 Noite</button>
   <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
 </div>
 
@@ -53,6 +54,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 window.addEventListener('error', (e)=>{
   const el = document.getElementById('loadErr');
@@ -91,11 +94,35 @@ sun.shadow.camera.left=-18; sun.shadow.camera.right=18;
 sun.shadow.camera.top=18; sun.shadow.camera.bottom=-18;
 sun.shadow.camera.far=80; sun.shadow.bias=-0.002;
 scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.0));
+const hemi = new THREE.HemisphereLight(0xbfe3ff, 0xc98a4b, 1.0);
+scene.add(hemi);
 const fill = new THREE.DirectionalLight(0xffe0f0, 0.4);
 fill.position.set(-6, 8, 20); scene.add(fill);
 const rim = new THREE.DirectionalLight(0x9db8ff, 0.55);   // contorno frio por trás
 rim.position.set(-10, 12, -18); scene.add(rim);
+
+/* Sol e lua no céu + estrelas + luz dos postes (modo Noite) */
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({color:0xffe27a, fog:false}));
+sunDisc.position.set(16, 27, -42); scene.add(sunDisc);
+const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(2.0, 24), new THREE.MeshBasicMaterial({color:0xe8eefc, fog:false}));
+moonDisc.position.set(-15, 25, -42); moonDisc.visible = false; scene.add(moonDisc);
+const moonCrater = new THREE.Mesh(new THREE.CircleGeometry(0.5, 12), new THREE.MeshBasicMaterial({color:0xc9d2e8, fog:false}));
+moonCrater.position.set(-15.5, 25.5, -41.9); moonCrater.visible = false; scene.add(moonCrater);
+{
+  const starPos = [];
+  for(let i=0;i<260;i++){
+    const a = Math.random()*Math.PI*2, r = 60 + Math.random()*40;
+    starPos.push(Math.cos(a)*r, 18 + Math.random()*45, -20 - Math.random()*60);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color:0xffffff, size:0.35, fog:false}));
+  stars.visible = false; scene.add(stars);
+}
+/* Luz amarelada dos postes que acompanha a Boquenilce (só à noite) */
+const lampLight1 = new THREE.PointLight(0xffc46b, 0, 16, 1.5);
+const lampLight2 = new THREE.PointLight(0xffc46b, 0, 16, 1.5);
+scene.add(lampLight1); scene.add(lampLight2);
 
 /* ============ TEXTURAS PROCEDURAIS (canvas, leves) ============ */
 function canvasTex(w, h, draw, rx=1, ry=1){
@@ -277,7 +304,8 @@ const ROAD_W = 7, CITY_LEN = 100;
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 160), Mtex('ground', groundTex, 1));
 ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 
-const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), Mtex('road', roadTex, 0.95));
+const roadMat = Mtex('road', roadTex, 0.95);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, CITY_LEN), roadMat);
 road.rotation.x = -Math.PI/2; road.receiveShadow = true; scene.add(road);
 
 const walkMat = Mtex('walk', walkTex, 0.95);
@@ -348,8 +376,10 @@ for(let z=-36; z<=36; z+=12){
 const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
 const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);
 const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
+const crownPink = M(0xe85a9b, 1);   // ipê rosa das referências (flores rosas)
 function treeAt(x, z, s=1){
-  const cm = Math.random()<0.5?crownMat:crownMat2;
+  // ~1 em cada 3 árvores é ipê rosa, como nas fotos da rua
+  const cm = Math.random()<0.33 ? crownPink : (Math.random()<0.5?crownMat:crownMat2);
   pushStatic(trunkMat, trunkGeo, x, 0.9*s, z, 0,0,0, s,s,s);
   pushStatic(trunkMat, trunkGeo, x+0.25*s, 1.5*s, z, 0,0,0.5, s*0.5,s*0.7,s*0.5);
   pushStatic(cm, crownGeo, x, 2.3*s, z, 0,0,0, s, s*0.85, s);
@@ -382,23 +412,79 @@ for(let z=-40; z<=44; z+=17){
 }
 // postes
 const lampMat = M(0x3c3c3c);
+const lampBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // acende amarelo à noite
 for(let z=-45; z<=45; z+=15){
   for(const s of [-1,1]){
     const x = s*(ROAD_W/2+2.5);   // na borda externa da calçada, fora da linha da câmera
     pushStatic(lampMat, GEO.cyl, x, 2.2, z, 0,0,0, 0.14,4.4,0.14);
     pushStatic(lampMat, GEO.box, x - s*0.5, 4.35, z, 0,0,0, 0.08,0.08,1.1);
-    pushStatic(M(0xffe9a8, 0.5), GEO.sphLow, x - s*1.0, 4.3, z, 0,0,0, 0.22,0.13,0.22);
+    pushStatic(lampBulbMat, GEO.sphLow, x - s*1.0, 4.3, z, 0,0,0, 0.22,0.13,0.22);
   }
 }
 // prédios distantes
 for(const [x,z,h] of [[-22,-40,9],[-24,10,12],[22,-35,10],[24,20,8],[-20,45,9],[20,-48,11]]){
   pushStatic(M(0x9a8fb0, 1), GEO.box, x, h/2, z, 0,0,0, 7,h,7);
 }
+// igreja com duas torres ao fundo da rua (referência: fim da rua, ao longe)
+{
+  const cx = -14, cz = -47;
+  const churchMat = Mtex('wallChurch', wallTex('#fff2cc'), 0.9);
+  pushStatic(churchMat, GEO.box, cx, 3.2, cz, 0,0,0, 10,6.4,7);
+  pushStatic(M(0xb5542d, 0.9), roofGeo, cx, 7.2, cz, 0,Math.PI/8,0, 7.2,2.0,7.2);
+  for(const ts of [-1,1]){
+    const tx = cx + ts*6.2;
+    pushStatic(churchMat, GEO.box, tx, 6, cz, 0,0,0, 2.6,12,2.6);
+    pushStatic(M(0xb5542d, 0.9), roofGeo, tx, 12.6, cz, 0,Math.PI/4,0, 2.2,2.2,2.2);
+    pushStatic(M(0xd4a017, 0.5), GEO.box, tx, 14.6, cz, 0,0,0, 0.18,1.4,0.18);
+    pushStatic(M(0xd4a017, 0.5), GEO.box, tx, 14.3, cz, 0,0,0, 0.9,0.18,0.18);
+    pushStatic(winMat, GEO.box, tx, 9.5, cz+1.35, 0,0,0, 0.7,1.6,0.1);
+  }
+  pushStatic(winMat, GEO.box, cx, 2.0, cz+3.55, 0,0,0, 1.6,3.2,0.1);
+}
 flushStatic();
+
+// placas das lojas da referência (na fachada das casas, sem mudar a cidade)
+{
+  const pad = textSprite('PADARIA', '#fff3d6', '#7a4a12', 4.4, 1.0);
+  pad.position.set(-6.75, 2.7, -30); pad.rotation.y = Math.PI/2; scene.add(pad);
+  const farm = textSprite('✚ FARMÁCIA', '#1e5fd6', '#ffffff', 4.6, 1.0);
+  farm.position.set(6.75, 2.7, 28); farm.rotation.y = -Math.PI/2; scene.add(farm);
+}
 
 /* ============ BOQUENILCE — modelo refeito (original = referência principal) ============ */
 const boq = new THREE.Group();
 scene.add(boq);
+
+/* --- GLB da Boquenilce (imageto3d/Tripo, otimizado de 45,6 MB para 2,3 MB
+   com texturas WebP 1024 + compressão meshopt, 1 mesh, SEM rig e SEM
+   animações: modelo estático). Carrega dentro do grupo `boq`, no lugar da
+   personagem procedural, mantendo cidade, câmera e caminhada intactas.
+   Se o GLB falhar, a personagem procedural continua (fallback). --- */
+let glbActive = false;
+const glbGroup = new THREE.Group();
+glbGroup.visible = false;
+boq.add(glbGroup);
+const glbLoader = new GLTFLoader();
+glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
+glbLoader.load('boquenilce.glb', (gltf)=>{
+  const model = gltf.scene;
+  // Normaliza pela bounding box: ~2,2 m de altura, pés em y=0, centrada em x/z
+  const box = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const center = new THREE.Vector3(); box.getCenter(center);
+  const s = 2.2 / Math.max(size.y, 0.001);
+  model.scale.setScalar(s);
+  model.position.set(-center.x*s, -box.min.y*s, -center.z*s);
+  model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
+  glbGroup.add(model);
+  // Esconde a personagem procedural e mostra o GLB
+  boq.children.forEach((c)=>{ if(c !== glbGroup) c.visible = false; });
+  glbGroup.visible = true;
+  glbActive = true;
+  console.log('[mundo3d] GLB da Boquenilce carregado (altura original ' + size.y.toFixed(2) + ' m, escala ' + s.toFixed(2) + ')');
+}, undefined, (err)=>{
+  console.warn('[mundo3d] GLB não carregou, usando modelo procedural:', err && err.message);
+});
 const SKIN = 0xf59a1b, HAIR = 0x6b3a1e, HAIR_D = 0x4e2a14, HAIR_L = 0x8a5a30;
 const GREEN = 0x8ed60a, GREEN_D = 0x6db30a;
 const LIP = 0xf2699e, LIP_D = 0xd94f83;
@@ -678,6 +764,17 @@ const wheelMat = M(0x111111,0.9);
 const carBodyGeo = new THREE.BoxGeometry(1.7,0.55,3.2);
 const carCabGeo = new THREE.BoxGeometry(1.5,0.5,1.6);
 const lightMat = new THREE.MeshBasicMaterial({color:0xfff2a8});
+const tailMat = new THREE.MeshBasicMaterial({color:0xff2a2a});
+/* Feixe do farol: cone translúcido (mais forte à noite, visível de dia também) */
+const headConeMat = new THREE.MeshBasicMaterial({color:0xfff6c0, transparent:true, opacity:0.16, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide});
+const headConeGeo = new THREE.ConeGeometry(0.55, 2.6, 12, 1, true);
+function headlightCones(g, xs, zFront){
+  const parts = [];
+  for(const x of xs){
+    parts.push({geo: headConeGeo, p:[x, 0.6, zFront + 1.3], r:[-Math.PI/2, 0, 0]});
+  }
+  mergeParts(g, headConeMat, parts, false);
+}
 function makeCar(color){
   const g = new THREE.Group();
   // carroceria arredondada: caixa + nariz e traseira em meia-esfera
@@ -701,6 +798,11 @@ function makeCar(color){
     {geo: GEO.box, p:[-0.6, 0.6, 1.62], s:[0.25, 0.12, 0.05]},
     {geo: GEO.box, p:[0.6, 0.6, 1.62], s:[0.25, 0.12, 0.05]},
   ], false);
+  mergeParts(g, tailMat, [
+    {geo: GEO.box, p:[-0.6, 0.6, -1.62], s:[0.25, 0.12, 0.05]},
+    {geo: GEO.box, p:[0.6, 0.6, -1.62], s:[0.25, 0.12, 0.05]},
+  ], false);
+  headlightCones(g, [-0.6, 0.6], 1.62);
   scene.add(g); return g;
 }
 const motoBodyGeo = new THREE.BoxGeometry(0.5,0.35,1.7);
@@ -719,6 +821,13 @@ function makeMoto(color){
   const rider = mesh(new THREE.CapsuleGeometry(0.22,0.5,3,8), M(0xdddddd,0.8), 0, 1.0, -0.1, g);
   rider.castShadow = true;
   mesh(GEO.sphLow, M(0xff2e88,0.5), 0, 1.45, -0.05, g, false).scale.setScalar(0.2);
+  mergeParts(g, lightMat, [
+    {geo: GEO.box, p:[0, 0.65, 0.88], s:[0.16, 0.1, 0.05]},
+  ], false);
+  mergeParts(g, tailMat, [
+    {geo: GEO.box, p:[0, 0.65, -0.88], s:[0.16, 0.1, 0.05]},
+  ], false);
+  headlightCones(g, [0], 0.88);
   scene.add(g); return g;
 }
 const carColors = [0xd62828, 0x2a6fdb, 0xf4d35e, 0xeeeeee, 0x2ec4b6];
@@ -733,7 +842,7 @@ for(let i=0;i<5;i++){
 }
 
 /* ============ ESTADO / ANIMAÇÃO ============ */
-const SIDEWALK_X = 4.8;
+const BOQ_X = 0; // Boquenilce anda no MEIO da rua (referência: centro da via, carros passam dos dois lados)
 let paused = false, speedMul = 1, camMode = 'front';
 let boqZ = -30, boqDir = 1, phase = 0;
 let state = 'walk', stateT = 0, walkT = 0;
@@ -772,8 +881,44 @@ btnQuality.onclick = () => {
   btnQuality.textContent = '✨ Qualidade: ' + (highQ ? 'Alta' : 'Econômica');
 };
 
+/* ============ MODO DIA / NOITE (escolha do dono da live, salva no aparelho) ============ */
+const DAY_CFG = { sky:0x8ec8ee, sun:0xffe9bb, sunI:2.6, hemiSky:0xbfe3ff, hemiGround:0xc98a4b, hemiI:1.0, fillI:0.4, rimI:0.55, exposure:1.15, fogNear:45, fogFar:110 };
+const NIGHT_CFG = { sky:0x0b1e3a, sun:0x8fb4ff, sunI:0.55, hemiSky:0x2a3f5f, hemiGround:0x14100c, hemiI:0.35, fillI:0.08, rimI:0.25, exposure:1.0, fogNear:30, fogFar:90 };
+let dayNight = 'dia';
+try { dayNight = localStorage.getItem('mundo3d-modo') || 'dia'; } catch(_) {}
+const btnDayNight = document.getElementById('btnDayNight');
+function applyMode(mode){
+  dayNight = mode;
+  try { localStorage.setItem('mundo3d-modo', mode); } catch(_) {}
+  const night = mode === 'noite';
+  const c = night ? NIGHT_CFG : DAY_CFG;
+  scene.background.set(c.sky);
+  scene.fog.color.set(c.sky); scene.fog.near = c.fogNear; scene.fog.far = c.fogFar;
+  sun.color.set(c.sun); sun.intensity = c.sunI;
+  hemi.color.set(c.hemiSky); hemi.groundColor.set(c.hemiGround); hemi.intensity = c.hemiI;
+  fill.intensity = c.fillI; rim.intensity = c.rimI;
+  renderer.toneMappingExposure = c.exposure;
+  sunDisc.visible = !night; moonDisc.visible = night; moonCrater.visible = night; stars.visible = night;
+  lampLight1.intensity = night ? 40 : 0; lampLight2.intensity = night ? 40 : 0;
+  lampBulbMat.color.set(night ? 0xffd23e : 0xffe9a8);
+  winMat.emissive.setHex(0xffb347); winMat.emissiveIntensity = night ? 0.9 : 0; // vitrines acesas
+  roadMat.roughness = night ? 0.4 : 0.95; roadMat.metalness = night ? 0.15 : 0; // asfalto com reflexo
+  headConeMat.opacity = night ? 0.38 : 0.16; // faróis mais fortes à noite
+  btnDayNight.textContent = night ? '☀️ Dia' : '🌙 Noite';
+}
+btnDayNight.onclick = () => applyMode(dayNight === 'dia' ? 'noite' : 'dia');
+applyMode(dayNight);
+
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsN = 0, fpsT = 0;
+/* Hook de depuração (só leitura): permite conferir em teste se o GLB
+   carregou e se a personagem está avançando pela rua. */
+window.__mundo3d = {
+  get glbActive(){ return glbActive; },
+  get distM(){ return distM; },
+  get boqZ(){ return boqZ; },
+  get state(){ return state; },
+};
 const fpsEl = document.getElementById('fps');
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
@@ -788,9 +933,8 @@ function animate(){
   if(preview){
     previewAngle += dt * 0.55;
     boq.rotation.y = previewAngle;
-    legL.rotation.x = 0; legR.rotation.x = 0;
-    armL.rotation.x = 0; armR.rotation.x = 0;
-    boq.position.set(SIDEWALK_X, 0, boqZ);
+    if(!glbActive){ legL.rotation.x = 0; legR.rotation.x = 0; armL.rotation.x = 0; armR.rotation.x = 0; }
+    boq.position.set(BOQ_X, 0, boqZ);
   } else if(!paused){
     if(state==='walk'){
       walkT += dt;
@@ -823,6 +967,15 @@ function animate(){
   }
 
   const swing = Math.sin(phase), swing2 = Math.sin(phase + Math.PI);
+  if(glbActive){
+    // GLB estático, sem rig: pernas não dobram. Balanço corporal suave
+    // sincronizado com o deslocamento, para não parecer estátua deslizando:
+    // balanço lateral + leve inclinação, com o bob vertical do grupo `boq`.
+    const walking = (state==='walk' && !paused && !preview) ? 1 : 0;
+    glbGroup.rotation.z = swing * 0.035 * walking;
+    glbGroup.rotation.x = 0.045 * walking;
+    glbGroup.position.y = Math.abs(Math.cos(phase)) * 0.03 * walking;
+  } else {
   const amp = state==='walk' ? 0.62 : 0.06;
   legL.rotation.x = swing * amp;
   legR.rotation.x = swing2 * amp;
@@ -840,15 +993,16 @@ function animate(){
     legL.rotation.x *= 0.9; legR.rotation.x *= 0.9;
     armL.rotation.x *= 0.9; armR.rotation.x *= 0.9;
   }
+  }
   if(!preview){
-    boq.position.set(SIDEWALK_X, Math.abs(Math.cos(phase))*0.05*(state==='walk'?1:0), boqZ);
+    boq.position.set(BOQ_X, Math.abs(Math.cos(phase))*0.05*(state==='walk'?1:0), boqZ);
     if(state!=='turn') boq.rotation.y = boqDir>0 ? 0 : Math.PI;
     // inclinação leve pra frente e balanço do quadril na caminhada
     boq.rotation.x = state==='walk' ? 0.05 : 0;
     boq.rotation.z = state==='walk' ? Math.sin(phase)*0.03 : 0;
   }
   const leafSway = Math.sin(t*2.2)*0.02;
-  head.rotation.z = preview ? 0 : leafSway*0.3;
+  if(!glbActive) head.rotation.z = preview ? 0 : leafSway*0.3;
 
   for(const v of vehicles){
     if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
@@ -856,17 +1010,20 @@ function animate(){
     if(v.g.position.z < -52) v.g.position.z = 52;
     v.g.position.x = v.lane;
   }
+  // luz dos postes acompanha a Boquenilce pela rua (só acesa à noite)
+  lampLight1.position.set(BOQ_X - 3.4, 4.3, boqZ + 6);
+  lampLight2.position.set(BOQ_X + 3.4, 4.3, boqZ - 6);
 
   const headY = 1.9;
   if(preview){
-    camPos.set(SIDEWALK_X, 1.30, boqZ + 2.9);
-    camTarget.set(SIDEWALK_X, 1.15, boqZ);
+    camPos.set(BOQ_X, 1.30, boqZ + 2.9);
+    camTarget.set(BOQ_X, 1.15, boqZ);
   } else if(camMode==='front'){
-    camPos.set(SIDEWALK_X + boqDir*0.4, headY+0.15, boqZ + boqDir*4.0);
-    camTarget.set(SIDEWALK_X, headY-0.15, boqZ);
+    camPos.set(BOQ_X + boqDir*0.4, headY+0.15, boqZ + boqDir*4.0);
+    camTarget.set(BOQ_X, headY-0.15, boqZ);
   } else {
-    camPos.set(SIDEWALK_X + 3.6, headY+0.3, boqZ + 1.6);
-    camTarget.set(SIDEWALK_X, headY-0.3, boqZ);
+    camPos.set(BOQ_X + 3.6, headY+0.3, boqZ + 1.6);
+    camTarget.set(BOQ_X, headY-0.3, boqZ);
   }
   camera.position.lerp(camPos, 1 - Math.pow(0.001, dt));
   camera.lookAt(camTarget);
