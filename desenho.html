@@ -16,7 +16,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100vh*9/16));height:min(100vh,calc(100vw*16/9));
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
- display:flex;flex-direction:column;gap:.9vh;padding:6px 10px;overflow:hidden}
+ display:flex;flex-direction:column;gap:.6vh;padding:2px 10px 36px;overflow:hidden}
 .game>*{flex:0 0 auto;min-height:0}
 .hud{display:flex;align-items:center;justify-content:space-between;height:10.5cqh}
 .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:1.6cqh;padding:.7cqh 2.4cqw;text-align:center;min-width:18cqw}
@@ -53,14 +53,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffe9a8;opacity:.95;min-height:1.9cqh;line-height:1.2}
 .votes{text-align:center;font-weight:800;letter-spacing:.06em;opacity:.9;font-size:1.6cqh}
 .rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
-.feed{flex:0 0 auto;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.7cqh 3cqw;margin-bottom:.9cqh}
-.feed h3{margin:0 0 .3cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold)}
-.feed .flines{overflow:hidden}
-.fline{display:flex;gap:1.6cqw;padding:.2cqh 0;font-size:1.7cqh;line-height:1.25;white-space:nowrap;overflow:hidden}
-.fline .fn{flex:none;font-weight:800;color:var(--gold);max-width:36%;overflow:hidden;text-overflow:ellipsis}
-.fline .ft{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.fline.good .ft{color:#7dff9e;font-weight:700}
-.fempty{opacity:.65;font-size:1.7cqh;padding:.2cqh 0}
 .rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
 .row{display:flex;align-items:center;gap:2.4cqw;padding:.3cqh 0;border-top:1px solid rgba(255,255,255,.07)}
@@ -108,7 +100,6 @@ body.clean .tools{display:none}
  <div class="pattern" id="pattern"></div>
  <div class="msg" id="msg">DIGITE NO CHAT O QUE É O DESENHO!</div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs · último: —</div>
- <div class="feed"><h3>💬 CHAT DA LIVE</h3><div class="flines" id="feed"><div class="fempty">Os comentários da live aparecem aqui!</div></div></div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -185,15 +176,14 @@ function toastChip(p,txt){
   d.innerHTML=av(p)+"<span>"+esc(txt)+"</span>";
   $("welcome").appendChild(d);setTimeout(()=>d.remove(),4200);
 }
-/* ---------- feed de comentários (acima do ranking) ---------- */
-function feed(p,text,good){
-  const box=$("feed");if(!box)return;
-  const em=box.querySelector(".fempty");if(em)em.remove();
-  const d=document.createElement("div");d.className="fline"+(good?" good":"");
-  d.innerHTML='<span class="fn">'+esc(clean(p&&p.nick)||"Alguém")+'</span><span class="ft">'+esc(text)+'</span>';
-  box.appendChild(d);
-  while(box.children.length>6)box.removeChild(box.firstChild);
-}function pattern(d){
+/* ---------- chat na tela removido ----------
+   A caixinha "CHAT DA LIVE" saiu da tela a pedido do usuário: só o
+   ranking fica visível. A interação do TikTok continua igual — votos,
+   palpites, BINGO, GIRA, comandos e presentes seguem chegando e
+   contando. feed() virou no-op para as chamadas existentes não
+   quebrarem; nada da lógica do jogo mudou. */
+function feed(p,text,good){/* chat na tela removido; interação do TikTok intacta */}
+function pattern(d){
   const chars=[...d.w.toUpperCase()];
   const out=chars.map((c,k)=>(c===" "||c==="-")?c:(shown.has(k)?c:"_")).join(" ");
   const n=chars.filter(c=>/\p{L}/u.test(c)).length;
@@ -264,6 +254,7 @@ function voiceSpeakNow(text,kind,cb,silentMs){
   }catch(_){fin();}
 }
 function sayGame(text,cb,silentMs){
+  try{greetQ.length=0;greetVoice=null;}catch(_){} /* jogo falou: saudação pendente descartada, não enfileirada */
   if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
   if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
   voiceSpeakNow(text,"game",cb,silentMs);
@@ -273,7 +264,6 @@ function sayGreet(text){
   if(!voiceOn||!("speechSynthesis" in window))return;
   if(voiceActive||voicePending.length)return;
   if(!voiceIdlePhase())return;
-  if(Date.now()-lastGameSayAt<30000)return;
   if(Date.now()-lastGreetVoice<30000)return;
   lastGreetVoice=Date.now();
   voiceSpeakNow(text,"greet",null,0);
@@ -339,7 +329,7 @@ function finish(){
 }
 
 /* ---------- eventos da live ---------- */
-const greetQ=[];let lastGreet=0;
+const greetQ=[];let lastGreet=0;let greetVoice=null; /* saudação por voz: 1 pendente no máximo, sem fila */
 function handle(e){
   if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
   /* Diagnóstico visível na tela: conta TODA mensagem de chat recebida do
@@ -373,12 +363,18 @@ window.__desenhoState=()=>({word:seq[r]?seq[r].w:null,phase,hits,round:r+1,chatM
 /* Saudação: 1 pessoa por vez, no máximo 1 vez a cada 30 s, sem acumular fila.
    Voz SÓ quando o jogo está ocioso; durante o desenho, só o toast visual. */
 setInterval(()=>{
-  if(!greetQ.length)return;
-  if(Date.now()-lastGreet<30000){greetQ.length=0;return;}
-  const u=greetQ.shift();greetQ.length=0;lastGreet=Date.now();
-  const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
-  if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"!");
-  if(phase==="idle")sayGreet("Olá, "+nm+"! Seja bem-vindo! Digite no chat o que você acha que é o desenho!");
+  if(!greetQ.length&&!greetVoice)return;
+  if(Date.now()-lastGreet<30000){greetQ.length=0;greetVoice=null;return;} /* máx. 1 saudação falada a cada 30 s */
+  if(greetQ.length){
+    const u=greetQ.shift();greetQ.length=0;
+    const nm=clean(players[u]&&players[u].nick)||clean(u)||"amigo";
+    if(players[u])toastChip(players[u],"Bem-vindo, "+players[u].nick+"!");
+    greetVoice={nm:nm,at:Date.now()};
+  }
+  if(!greetVoice)return;
+  if(Date.now()-greetVoice.at>60000){greetVoice=null;return;} /* saudação velha demais: descarta */
+  /* Voz SÓ quando o jogo está parado; se o jogo falar, sayGame() descarta o pendente. */
+  if(phase==="idle"){lastGreet=Date.now();const nm=greetVoice.nm;greetVoice=null;sayGreet("Olá, "+nm+"! Seja bem-vindo! Digite no chat o que você acha que é o desenho!");}
 },2000);
 
 /* ---------- diagnóstico visível na tela ---------- */
