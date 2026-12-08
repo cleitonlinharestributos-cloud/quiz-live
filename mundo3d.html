@@ -231,6 +231,21 @@ for(const s of [-1, 1]){
   boxAt(0.9,0.5,0.9, M(0x7cb342), x+3.4, 0.31, 17.0);
 }
 
+// árvores (geometrias compartilhadas, menos objetos)
+const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
+const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);   // low-poly, mais barato que esfera
+const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
+function treeAt(x, z, s=1){
+  const t = mesh(trunkGeo, trunkMat, x, 0.9*s, z); t.scale.setScalar(s);
+  const c = mesh(crownGeo, Math.random()<0.5?crownMat:crownMat2, x, 2.3*s, z);
+  c.scale.set(s, s*0.85, s);
+}
+for(let z=-44; z<=46; z+=13){
+  for(const s of [-1,1]){
+    if(Math.abs(z+20)<7 && s===1) continue;
+    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
+  }
+}
 // praça
 {
   const px = ROAD_W/2 + 2.6 + 4;
@@ -247,21 +262,6 @@ for(const s of [-1, 1]){
   }
 }
 
-// árvores (geometrias compartilhadas, menos objetos)
-const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
-const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);   // low-poly, mais barato que esfera
-const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
-function treeAt(x, z, s=1){
-  const t = mesh(trunkGeo, trunkMat, x, 0.9*s, z); t.scale.setScalar(s);
-  const c = mesh(crownGeo, Math.random()<0.5?crownMat:crownMat2, x, 2.3*s, z);
-  c.scale.set(s, s*0.85, s);
-}
-for(let z=-44; z<=46; z+=13){
-  for(const s of [-1,1]){
-    if(Math.abs(z+20)<7 && s===1) continue;
-    treeAt(s*(ROAD_W/2+2.6), z+4, 0.95);
-  }
-}
 // arbustos nas calçadas
 for(let z=-40; z<=44; z+=17){
   const b = mesh(GEO.sphLow, crownMat, (z%2? -1:1)*(ROAD_W/2+2.4), 0.35, z, scene, false);
