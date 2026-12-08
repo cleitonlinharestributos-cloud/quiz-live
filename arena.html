@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arena da Treta · Quem comenta entra na treta!</title>
 <style>
-:root{--gold:#ffc83d;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;color-scheme:dark}
+:root{--gold:#ff2e88;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#05010f}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 /* Céu espacial neon: nebulosa roxa/rosa/azul + estrelas */
 .stage{position:fixed;inset:0;z-index:0;background:
@@ -27,16 +27,16 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  display:flex;flex-direction:column;gap:.5vh;padding:2px 10px 36px;overflow:hidden}
 .game>*{flex:0 0 auto;min-height:0}
 /* Banner do topo, igual ao print: COMENTE para entrar na treta! */
-.topbar{background:linear-gradient(90deg,#ff2d95,#ff7a18,#ffc83d);border:2px solid rgba(255,255,255,.65);border-radius:99px;
+.topbar{background:linear-gradient(90deg,#ff2d95,#a855f7,#ff2e88);border:2px solid rgba(255,255,255,.65);border-radius:99px;
  text-align:center;font-weight:900;font-size:2.4cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
  text-shadow:0 2px 6px rgba(0,0,0,.55);box-shadow:0 0 22px rgba(255,45,149,.65);animation:topGlow 1.6s ease-in-out infinite}
-@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(255,45,149,.5)}50%{box-shadow:0 0 30px rgba(255,200,61,.85)}}
-.furybar{background:linear-gradient(90deg,#7c3aed,#a855f7,#ec4899);border:2px solid #ffc83d;border-radius:99px;
- text-align:center;font-weight:900;font-size:1.9cqh;padding:.5cqh 1cqw;color:#ffe9a8;position:relative;overflow:hidden}
-.furybar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,200,61,.55),rgba(255,45,149,.55));width:0%;transition:width .3s}
+@keyframes topGlow{0%,100%{box-shadow:0 0 14px rgba(255,45,149,.5)}50%{box-shadow:0 0 30px rgba(255,46,136,.85)}}
+.furybar{background:linear-gradient(90deg,#7c3aed,#a855f7,#ec4899);border:2px solid #ff2e88;border-radius:99px;
+ text-align:center;font-weight:900;font-size:1.9cqh;padding:.5cqh 1cqw;color:#ffd6ea;position:relative;overflow:hidden}
+.furybar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,46,136,.55),rgba(255,45,149,.55));width:0%;transition:width .3s}
 .furybar span{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .furybar.fury{animation:furyFlash .5s ease-in-out infinite}
-@keyframes furyFlash{0%,100%{background:linear-gradient(90deg,#ff2d95,#ff7a18)}50%{background:linear-gradient(90deg,#ffc83d,#ff2d95)}}
+@keyframes furyFlash{0%,100%{background:linear-gradient(90deg,#ff2d95,#a855f7)}50%{background:linear-gradient(90deg,#ff2e88,#ff2d95)}}
 .hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .chip{background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.25);border-radius:1.4cqh;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw}
 .chip small{display:block;font-size:1.15cqh;letter-spacing:.08em;opacity:.75}
@@ -57,7 +57,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .floor .empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;text-align:center;opacity:.8;font-size:2cqh;font-weight:700;padding:2cqh}
 /* Avisos de entrada, como no print: "Abraham entrou na treta" */
 #toasts{position:absolute;left:6px;top:6px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:75%}
-.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,46,136,.6);border-radius:99px;
  padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 .toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
 .toast .tav img{width:100%;height:100%;object-fit:cover}
@@ -65,28 +65,28 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 @keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
 /* Lutador: número em cima, círculo com a foto, nome embaixo — como no print */
 .fighter{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:transform;pointer-events:none}
-.fpts{font-weight:900;font-size:2.5cqh;line-height:1;color:#fff;text-shadow:0 0 8px rgba(255,200,61,.9),0 2px 4px rgba(0,0,0,.8)}
-.fpts.crit{color:#ffe14d}
-.fcrown{position:absolute;left:50%;top:-1.6cqh;transform:translateX(-50%);font-size:2.6cqh;z-index:2;filter:drop-shadow(0 0 6px rgba(255,200,61,.9));animation:crownBob 1s ease-in-out infinite}
+.fpts{font-weight:900;font-size:2.5cqh;line-height:1;color:#fff;text-shadow:0 0 8px rgba(255,46,136,.9),0 2px 4px rgba(0,0,0,.8)}
+.fpts.crit{color:#ff7ab8}
+.fcrown{position:absolute;left:50%;top:-1.6cqh;transform:translateX(-50%);font-size:2.6cqh;z-index:2;filter:drop-shadow(0 0 6px rgba(255,46,136,.9));animation:crownBob 1s ease-in-out infinite}
 @keyframes crownBob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
 .fav{position:relative;margin:2px auto 1px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:900;color:#fff;
  background:#33409e;border:3px solid var(--pink);box-shadow:0 0 14px rgba(255,45,149,.8)}
 .fav img{width:100%;height:100%;object-fit:cover}
-.fav.leader{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,200,61,.5),0 0 24px rgba(255,200,61,.95)}
+.fav.leader{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,46,136,.5),0 0 24px rgba(255,46,136,.95)}
 .fav.shield{box-shadow:0 0 0 3px rgba(34,211,238,.9),0 0 20px rgba(34,211,238,.9)}
 .fav .fsh{position:absolute;inset:0;display:grid;place-items:center;font-size:2.4cqh;background:rgba(34,211,238,.35)}
-.fav .fgf{position:absolute;right:-6px;top:-6px;font-size:1.9cqh;z-index:2;filter:drop-shadow(0 0 4px rgba(255,200,61,.9))}
+.fav .fgf{position:absolute;right:-6px;top:-6px;font-size:1.9cqh;z-index:2;filter:drop-shadow(0 0 4px rgba(255,46,136,.9))}
 .fname{display:inline-block;background:rgba(0,0,0,.75);border-radius:99px;padding:1px 8px;font-size:1.5cqh;font-weight:800;white-space:nowrap;max-width:22cqw;overflow:hidden;text-overflow:ellipsis}
 .fighter.ko{animation:koOut .5s ease-in forwards}
 @keyframes koOut{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8) rotate(20deg)}}
 /* Dano flutuando: -4, -5, CRIT -11 */
 .floater{position:absolute;z-index:5;font-weight:900;font-size:2.4cqh;color:#ff5b5b;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 3px #000;pointer-events:none;animation:floatUp .9s ease-out forwards}
-.floater.crit{color:#ffe14d;font-size:3cqh}
+.floater.crit{color:#ff7ab8;font-size:3cqh}
 .floater.gain{color:#22ff88}
 @keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1.25)}}
 .msg{text-align:center;font-weight:800;font-size:2cqh;line-height:1.2;min-height:2.5cqh;color:var(--gold)}
 .cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
-.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.cmds span{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffd6ea}
 .rank{flex:0 0 auto!important;max-height:24cqh;overflow:hidden;background:rgba(0,0,0,.45);border:1px solid rgba(168,85,247,.6);border-radius:1.8cqh;padding:.7cqh 3cqw}
 .rank h3{margin:0 0 .4cqh;font-size:1.45cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
@@ -99,7 +99,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .pt{font-weight:900;color:var(--gold);font-size:2cqh}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}

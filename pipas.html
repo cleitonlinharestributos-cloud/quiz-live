@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Duelo de Pipas · Quem comenta, sobe!</title>
 <style>
-:root{--gold:#ffc83d;--ok:#22c55e;color-scheme:dark}
+:root{--gold:#ff2e88;--ok:#22c55e;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#12061f}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 /* Fundo escuro roxo (a moldura do jogo fica por cima) */
 .stage{position:fixed;inset:0;z-index:0;background:radial-gradient(120% 90% at 50% 0%,#2a1155 0%,#1a0b33 55%,#0d0419 100%)}
@@ -15,27 +15,27 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  width:min(calc(100vw - 10px),calc((100dvh - 10px)*9/16));height:min(calc(100dvh - 10px),calc((100vw - 10px)*16/9));
  display:flex;flex-direction:column;gap:8px;padding:12px 12px 48px;overflow:hidden;
  background:linear-gradient(180deg,#2b1155 0%,#1c0b38 45%,#14082a 100%);
- border:3px solid rgba(255,200,61,.9);border-radius:22px;
- box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 42px rgba(0,0,0,.65),0 0 26px rgba(255,200,61,.18)}
+ border:3px solid rgba(255,46,136,.9);border-radius:22px;
+ box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 42px rgba(0,0,0,.65),0 0 26px rgba(255,46,136,.18)}
 .game>*{flex:0 0 auto;min-height:0}
 /* Título grande: branco com amarelo, centralizado */
 .title{margin:0;text-align:center;font-weight:900;font-size:4.4cqh;line-height:1.05;letter-spacing:.02em;color:#fff;
- text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(255,200,61,.35)}
+ text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(255,46,136,.35)}
 .title span{color:var(--gold)}
 /* Faixa de informação em pílula escura com borda dourada */
 .topbar{background:rgba(8,3,24,.92);border:2px solid var(--gold);border-radius:99px;
  text-align:center;font-weight:900;font-size:2cqh;letter-spacing:.02em;padding:.8cqh 2cqw;color:#fff;
- box-shadow:0 0 18px rgba(255,200,61,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ box-shadow:0 0 18px rgba(255,46,136,.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{text-align:center;font-weight:700;font-size:1.6cqh;color:#e6d9ff;min-height:2cqh}
 /* Céu ao pôr do sol — GRANDE, ocupa a maior parte da tela: sol em cima à
    direita, nuvens no alto, prédios SÓ no rodapé do céu */
-.sky{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,200,61,.85);border-radius:18px;
+.sky{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:2px solid rgba(255,46,136,.85);border-radius:18px;
  background:
  radial-gradient(circle at 82% 12%,rgba(255,240,170,.9) 0 26px,rgba(255,205,60,.55) 26px 44px,rgba(255,180,40,.18) 44px 70px,transparent 72px),
  linear-gradient(180deg,#2a1155 0%,#7c2d9e 24%,#e14e7a 48%,#ff7a3d 68%,#ffb347 84%,#3b0764 100%);
  box-shadow:inset 0 0 46px rgba(255,122,24,.35),0 4px 20px rgba(0,0,0,.4)}
 .sun{position:absolute;top:4%;right:7%;width:72px;height:72px;border-radius:50%;z-index:1;
- background:radial-gradient(circle at 50% 38%,#fffdf0 0%,#ffe98a 32%,#ffc93d 58%,#ff9d2e 82%,rgba(255,140,30,.9) 100%);
+ background:radial-gradient(circle at 50% 38%,#fffdf0 0%,#ff7ab8 32%,#ff2e88 58%,#ff9d2e 82%,rgba(255,140,30,.9) 100%);
  box-shadow:0 0 24px 12px rgba(255,190,60,.75),0 0 70px 34px rgba(255,150,40,.42),0 0 130px 70px rgba(255,120,40,.18);
  animation:sunpulse 4s ease-in-out infinite alternate}
 @keyframes sunpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
@@ -75,13 +75,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .ktail i{display:block;width:8px;height:8px;border-radius:50%;background:var(--c,#ff2d95);margin:6px auto 0;box-shadow:0 0 6px rgba(255,255,255,.4)}
 .kite.cut{animation:cutFall .6s ease-in forwards}
 @keyframes cutFall{0%{opacity:1;rotate:0deg}100%{opacity:.35;rotate:40deg}}
-.kite.turbo .kbody{box-shadow:0 0 0 3px rgba(255,200,61,.95),0 0 24px rgba(255,200,61,.95)}
-.floater{position:absolute;z-index:5;font-weight:900;font-size:2.4cqh;color:#ffe14d;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 3px #000;pointer-events:none;animation:floatUp .9s ease-out forwards}
+.kite.turbo .kbody{box-shadow:0 0 0 3px rgba(255,46,136,.95),0 0 24px rgba(255,46,136,.95)}
+.floater{position:absolute;z-index:5;font-weight:900;font-size:2.4cqh;color:#ff7ab8;text-shadow:0 0 6px rgba(0,0,0,.9),0 2px 3px #000;pointer-events:none;animation:floatUp .9s ease-out forwards}
 .floater.bad{color:#ff5b5b}
 .floater.gain{color:#22ff88}
 @keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-34px) scale(1.25)}}
 #toasts{position:absolute;left:6px;top:6px;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
-.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.65);border:1px solid rgba(255,46,136,.6);border-radius:99px;
  padding:3px 12px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 @keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
 /* Aviso do jogo (corte, topo, presente): barrinha pequena no canto
@@ -89,11 +89,11 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
    visão das pipas. Uma linha só, com reticências se for longa. */
 .msg{align-self:flex-start;max-width:100%;
  text-align:left;font-weight:800;font-size:1.7cqh;line-height:1.25;color:var(--gold);
- background:rgba(8,3,24,.92);border:1.5px solid rgba(255,200,61,.7);border-radius:99px;padding:5px 14px;
+ background:rgba(8,3,24,.92);border:1.5px solid rgba(255,46,136,.7);border-radius:99px;padding:5px 14px;
  text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Dois quadros lado a lado embaixo do céu */
 .panels{display:flex;gap:10px}
-.panel{flex:1 1 0;min-width:0;background:rgba(8,3,24,.88);border:2px solid rgba(255,200,61,.75);border-radius:16px;
+.panel{flex:1 1 0;min-width:0;background:rgba(8,3,24,.88);border:2px solid rgba(255,46,136,.75);border-radius:16px;
  padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45)}
 .panel h3{margin:0 0 4px;font-size:1.75cqh;letter-spacing:.05em;color:var(--gold);
  display:flex;justify-content:space-between;align-items:baseline;gap:6px;white-space:nowrap}
@@ -102,16 +102,16 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .row:first-of-type{border-top:0}
 .pos{width:4.6cqw;text-align:center;font-weight:900;color:var(--gold);font-size:1.9cqh}
 .av{position:relative;width:3.4cqh;height:3.4cqh;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;
- font-weight:800;font-size:1.6cqh;overflow:hidden;box-shadow:0 0 0 2px rgba(255,200,61,.35)}
+ font-weight:800;font-size:1.6cqh;overflow:hidden;box-shadow:0 0 0 2px rgba(255,46,136,.35)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:1.85cqh}
 .pt{font-weight:900;color:var(--gold);font-size:1.85cqh;white-space:nowrap}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
 /* Rodapé neutro, sem marca de terceiros */
 .footer{background:rgba(8,3,24,.92);border:2px solid var(--gold);border-radius:14px;text-align:center;
- padding:.9cqh 8px;font-weight:900;font-size:2cqh;color:#ffe9a8;box-shadow:0 0 18px rgba(255,200,61,.22)}
+ padding:.9cqh 8px;font-weight:900;font-size:2cqh;color:#ffd6ea;box-shadow:0 0 18px rgba(255,46,136,.22)}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -161,7 +161,7 @@ const CUT_FALL=40;         // a cortada cai 40 de altitude
 const GIFT_RISE=30;        // presente: +30 de altitude (turbo)
 const GIFT_PTS=50;         // presente: +50 pts
 const TURBO_MS=10000;      // turbo dura 10s: comentário sobe o dobro
-const COLORS=["#ff2d95","#22d3ee","#ffc83d","#22c55e","#a855f7","#f97316","#ef4444","#ec4899","#3b82f6","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8","#ff7a18"];
+const COLORS=["#ff2d95","#22d3ee","#ff2e88","#22c55e","#a855f7","#f97316","#ef4444","#ec4899","#3b82f6","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8","#a855f7"];
 const DEMO_NAMES=["ana_b","pdr0.xd","duda.silva","leo.mtt","marina.lu","rafael_07","bia.costa","joao.pedro"];
 let voiceOn=P.get("voice")==="1",phase="countdown",countLeft=COUNTDOWN_S,cuts=0,lastGreetVoice=0;
 const kites=new Map();     // user -> {user,nick,pic,pts,alt,x,phaseX,speed,color,el,turboUntil,lastAct,cutBy}

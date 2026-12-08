@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Corrida do Chat · Comente e acelere!</title>
 <style>
-:root{--gold:#ffc83d;--gold2:#ffb300;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;--red:#ef4444;color-scheme:dark}
+:root{--gold:#ff2e88;--gold2:#a855f7;--pink:#ff2d95;--cyan:#22d3ee;--purp:#a855f7;--ok:#22c55e;--red:#ef4444;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#0d0118}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 /* Fundo: roxo escuro com gradiente + estrelas + brilho neon */
 .stage{position:fixed;inset:0;z-index:0;background:
@@ -19,22 +19,22 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  radial-gradient(ellipse at 50% 0%,rgba(168,85,247,.45) 0%,transparent 55%),
  radial-gradient(ellipse at 15% 40%,rgba(255,45,149,.35) 0%,transparent 55%),
  radial-gradient(ellipse at 85% 60%,rgba(34,211,238,.28) 0%,transparent 55%),
- linear-gradient(#160a2e 0%,#2a0a4a 45%,#1b0047 75%,#0d0118 100%)}
+ linear-gradient(#160a2e 0%,#2a0a4a 45%,#1b0047 75%,#0a0018 100%)}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
  display:flex;flex-direction:column;gap:.6cqh;padding:6px 10px 48px;overflow:hidden;
  background:linear-gradient(180deg,#20093f 0%,#17042e 55%,#0e011d 100%);
- border:2px solid rgba(255,200,61,.9);border-radius:20px;
+ border:2px solid rgba(255,46,136,.9);border-radius:20px;
  box-shadow:0 0 34px rgba(168,85,247,.5),inset 0 0 44px rgba(0,0,0,.55)}
 .game>*{flex:0 0 auto;min-height:0}
 /* Topo: título dourado + # da corrida + cidade + tempo */
 .topbar{display:flex;align-items:center;gap:1.6cqw;background:linear-gradient(90deg,#2a0a4a,#3b0764 55%,#2a0a4a);
  border:2px solid var(--gold);border-radius:14px;padding:.6cqh 2.4cqw;
- box-shadow:0 0 18px rgba(255,200,61,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+ box-shadow:0 0 18px rgba(255,46,136,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 .topbar .tt{flex:1;font-weight:900;font-size:2.35cqh;letter-spacing:.02em;color:#fff;
- text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(255,200,61,.45);white-space:nowrap}
+ text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(255,46,136,.45);white-space:nowrap}
 .topbar .tt b{color:var(--gold)}
-.tbadge{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300;font-weight:900;font-size:2cqh;
+.tbadge{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff;font-weight:900;font-size:2cqh;
  border-radius:99px;padding:.3cqh 2.4cqw;box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
 .tchip{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.28);border-radius:99px;
  padding:.35cqh 2.2cqw;font-weight:800;font-size:1.8cqh;color:#e9d5ff;white-space:nowrap}
@@ -43,14 +43,14 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .likebar{background:rgba(0,0,0,.55);border:2px solid #ff2d95;border-radius:99px;
  text-align:center;font-weight:900;font-size:1.9cqh;padding:.55cqh 1cqw;color:#ffb3d1;position:relative;overflow:hidden;
  box-shadow:0 0 14px rgba(255,45,149,.4)}
-.likebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,45,149,.65),rgba(255,200,61,.65));width:0%;transition:width .3s}
+.likebar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,45,149,.65),rgba(255,46,136,.65));width:0%;transition:width .3s}
 .likebar span{position:relative;z-index:1;text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .status{text-align:center;font-weight:700;font-size:1.7cqh;color:#c4b5fd;min-height:2.1cqh}
 .status b{color:var(--ok)}
 /* A PISTA: vertical, asfalto cinza, faixa tracejada, largada embaixo, chegada quadriculada no topo */
-.track{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:3px solid rgba(255,200,61,.95);border-radius:18px;
+.track{flex:1 1 0!important;min-height:0;overflow:hidden;position:relative;border:3px solid rgba(255,46,136,.95);border-radius:18px;
  background:linear-gradient(#434a58,#333945 50%,#2c313d);
- box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 0 24px rgba(255,200,61,.3)}
+ box-shadow:inset 0 0 40px rgba(0,0,0,.6),0 0 24px rgba(255,46,136,.3)}
 .finish{position:absolute;left:0;right:0;top:0;height:5cqh;z-index:2;
  background:repeating-conic-gradient(#fff 0% 25%,#111 0% 50%) 0 0/26px 26px;
  border-bottom:3px solid var(--gold);display:grid;place-items:center}
@@ -72,13 +72,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 /* Contagem regressiva da largada: painel dourado no meio da pista */
 .countdown{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:5;text-align:center;pointer-events:none;
  background:rgba(12,2,32,.9);border:3px solid var(--gold);border-radius:20px;
- padding:1.2cqh 6cqw 1.6cqh;box-shadow:0 0 32px rgba(255,200,61,.55);min-width:62%}
-.countdown .big{font-size:11cqh;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 0 24px rgba(255,200,61,.9),0 4px 0 rgba(0,0,0,.6);animation:cdPop .9s ease-in-out infinite}
+ padding:1.2cqh 6cqw 1.6cqh;box-shadow:0 0 32px rgba(255,46,136,.55);min-width:62%}
+.countdown .big{font-size:11cqh;font-weight:900;color:var(--gold);line-height:1;text-shadow:0 0 24px rgba(255,46,136,.9),0 4px 0 rgba(0,0,0,.6);animation:cdPop .9s ease-in-out infinite}
 .countdown .sub{font-size:2.3cqh;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.8);margin-top:.6cqh}
 .countdown .sub b{color:var(--gold)}
 @keyframes cdPop{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 .countdown.gone .big{animation:goFlash .5s ease-in-out infinite}
-@keyframes goFlash{0%,100%{color:var(--ok);text-shadow:0 0 30px rgba(34,197,94,.95)}50%{color:#fff;text-shadow:0 0 30px rgba(255,200,61,.95)}}
+@keyframes goFlash{0%,100%{color:var(--ok);text-shadow:0 0 30px rgba(34,197,94,.95)}50%{color:#fff;text-shadow:0 0 30px rgba(255,46,136,.95)}}
 /* Corredor: carrinho/moto em SVG visto de cima + nome + posição */
 .racer{position:absolute;left:0;top:0;z-index:3;text-align:center;transform:translate(-50%,-50%);will-change:top,left;pointer-events:none;transition:top .45s ease-out,left .45s ease-out}
 .veh{position:relative;margin:0 auto;width:5.8cqh;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));
@@ -100,7 +100,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 @keyframes turboPulse{from{opacity:.75;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1.05)}}
 .rname{display:inline-block;background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:1px 8px;font-size:1.55cqh;font-weight:800;white-space:nowrap;max-width:26cqw;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .rpos{font-size:1.4cqh;font-weight:900;color:var(--gold);text-shadow:0 1px 3px #000;line-height:1.1}
-.racer.leader .veh{filter:drop-shadow(0 0 9px rgba(255,200,61,.95)) drop-shadow(0 5px 6px rgba(0,0,0,.55))}
+.racer.leader .veh{filter:drop-shadow(0 0 9px rgba(255,46,136,.95)) drop-shadow(0 5px 6px rgba(0,0,0,.55))}
 .racer.leader .rname{color:var(--gold);border-color:var(--gold)}
 .racer.slip{animation:slip .6s ease-in-out}
 @keyframes slip{0%,100%{transform:translate(-50%,-50%) rotate(0)}25%{transform:translate(-50%,-50%) rotate(-14deg) translateX(-6px)}75%{transform:translate(-50%,-50%) rotate(12deg) translateX(6px)}}
@@ -108,7 +108,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 @keyframes winBounce{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.15)}}
 /* Avisos de entrada / novo seguidor no topo da pista */
 #toasts{position:absolute;left:26px;top:5.8cqh;z-index:6;display:flex;flex-direction:column;gap:4px;pointer-events:none;max-width:78%}
-.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);border:1px solid rgba(255,200,61,.6);border-radius:99px;
+.toast{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.7);border:1px solid rgba(255,46,136,.6);border-radius:99px;
  padding:3px 12px 3px 3px;font-weight:800;font-size:1.6cqh;color:#fff;animation:toastIn 4s forwards;white-space:nowrap;max-width:100%;overflow:hidden}
 .toast .tav{width:22px;height:22px;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-size:11px;font-weight:900;overflow:hidden}
 .toast .tav img{width:100%;height:100%;object-fit:cover}
@@ -119,13 +119,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 #confetti .cf{position:absolute;top:-14px;width:10px;height:14px;border-radius:3px;animation:cfFall 1.4s ease-in forwards}
 @keyframes cfFall{to{transform:translateY(110cqh) rotate(720deg);opacity:.85}}
 .msg{text-align:center;font-weight:800;font-size:1.9cqh;line-height:1.25;min-height:2.6cqh;color:var(--gold);
- background:linear-gradient(90deg,#3b0764,#7c2d12);border:2px solid rgba(255,200,61,.7);border-radius:99px;padding:.55cqh 2cqw;
+ background:linear-gradient(90deg,#3b0764,#7c2d12);border:2px solid rgba(255,46,136,.7);border-radius:99px;padding:.55cqh 2cqw;
  text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .cmds{display:flex;flex-wrap:wrap;gap:.6cqw;justify-content:center}
-.cmds span{background:rgba(255,200,61,.12);border:1px solid rgba(255,200,61,.55);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffe9a8}
+.cmds span{background:rgba(255,46,136,.12);border:1px solid rgba(255,46,136,.55);border-radius:99px;padding:.45cqh 2cqw;font-size:1.55cqh;font-weight:800;color:#ffd6ea}
 /* Embaixo: ranking + quadro de presente, lado a lado */
 .bottom{display:grid;grid-template-columns:1.55fr 1fr;gap:8px;align-items:stretch}
-.rank{background:linear-gradient(180deg,rgba(42,10,74,.92),rgba(13,1,24,.92));border:2px solid rgba(255,200,61,.75);border-radius:16px;padding:.7cqh 3cqw;
+.rank{background:linear-gradient(180deg,rgba(42,10,74,.92),rgba(13,1,24,.92));border:2px solid rgba(255,46,136,.75);border-radius:16px;padding:.7cqh 3cqw;
  box-shadow:0 0 16px rgba(168,85,247,.35)}
 .rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
@@ -146,13 +146,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .giftbox .g1{font-size:3.2cqh;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
 .giftbox b{font-size:1.95cqh;color:#fff;line-height:1.2}
 .giftbox b i{color:var(--gold);font-style:normal}
-.giftbox span{font-size:1.45cqh;font-weight:800;color:#ffe9a8;line-height:1.25}
+.giftbox span{font-size:1.45cqh;font-weight:800;color:#ffd6ea;line-height:1.25}
 /* Rodapé amarelo neutro — sem marca de terceiros */
-.footer{background:linear-gradient(90deg,#ffd34d,#ffb300);color:#3b2300;border-radius:14px;text-align:center;
+.footer{background:linear-gradient(90deg,#ff7ab8,#a855f7);color:#ffffff;border-radius:14px;text-align:center;
  font-weight:900;font-size:2cqh;padding:.65cqh 2cqw;box-shadow:0 4px 16px rgba(255,180,0,.4);line-height:1.2}
 .footer small{display:block;font-size:1.4cqh;font-weight:800;opacity:.85}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ffe27a,#ff9d00);color:#3b2300}
+#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -208,8 +208,8 @@ const SHIELD_MS=8000;      // escudo do presente dura 8s (protege do óleo)
 const LIKES_GOAL=300;      // meta de curtidas: turbo geral para todo mundo
 const MAX_RACERS=12;       // teto de veículos na pista
 const WIN_PTS=[100,60,40];// pontos do pódio: 1º, 2º, 3º
-const CAR_COLORS=["#22c55e","#facc15","#ec4899","#f97316","#3b82f6","#8b5cf6"];
-const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#facc15","#38bdf8"];
+const CAR_COLORS=["#22c55e","#ff2e88","#ec4899","#f97316","#3b82f6","#8b5cf6"];
+const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#ff2e88","#38bdf8"];
 const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplays","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel"];
 let voiceOn=P.get("voice")==="1",raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
 const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil,giftTurboUntil}
@@ -263,8 +263,8 @@ function carSVG(c){
   +'<rect x="17" y="53" width="30" height="24" rx="6" fill="rgba(0,0,0,.22)"/>'
   +'<rect x="20" y="56" width="24" height="18" rx="5" fill="rgba(255,255,255,.14)"/>'
   +'<polygon points="22,80 42,80 45,90 19,90" fill="#0f172a"/>'
-  +'<circle cx="18" cy="11" r="4" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
-  +'<circle cx="46" cy="11" r="4" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
+  +'<circle cx="18" cy="11" r="4" fill="#fef9c3" stroke="#ff2e88" stroke-width="1.5"/>'
+  +'<circle cx="46" cy="11" r="4" fill="#fef9c3" stroke="#ff2e88" stroke-width="1.5"/>'
   +'<rect x="14" y="93" width="9" height="4" rx="2" fill="#ef4444"/>'
   +'<rect x="41" y="93" width="9" height="4" rx="2" fill="#ef4444"/>'
   +'</svg>';
@@ -277,7 +277,7 @@ function motoSVG(c){
   +'<rect x="18" y="6" width="8" height="18" rx="4" fill="#374151"/>'
   +'<rect x="5" y="27" width="34" height="6" rx="3" fill="#1f2937"/>'
   +'<circle cx="5" cy="30" r="4" fill="#111827"/><circle cx="39" cy="30" r="4" fill="#111827"/>'
-  +'<circle cx="22" cy="32" r="4.5" fill="#fef9c3" stroke="#facc15" stroke-width="1.5"/>'
+  +'<circle cx="22" cy="32" r="4.5" fill="#fef9c3" stroke="#ff2e88" stroke-width="1.5"/>'
   +'<rect x="13" y="36" width="18" height="30" rx="9" fill="'+c+'" stroke="rgba(0,0,0,.4)" stroke-width="2"/>'
   +'<rect x="17" y="40" width="10" height="12" rx="5" fill="rgba(255,255,255,.3)"/>'
   +'<rect x="14" y="66" width="16" height="16" rx="7" fill="#111827"/>'
@@ -328,7 +328,7 @@ function toastEnter(r,txt){
   while(box.children.length>3)box.firstChild.remove();
   setTimeout(()=>d.remove(),4100);
 }
-function burstConfetti(n){const c=$("confetti");if(!c)return;const cols=["#ffc83d","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff9f43"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
+function burstConfetti(n){const c=$("confetti");if(!c)return;const cols=["#ff2e88","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff2e88"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
 /* Posição na pista: cada corredor tem sua faixa (coluna); a altura é a
    posição na corrida (0% = largada embaixo, 100% = chegada no topo).
    O centro do veículo vai de 88% (largada) a 12% (chegada) para o

@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quiz do Milhão · Live</title>
-<style>:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
+<style>:root{--gold:#ff2e88;--gold2:#a855f7;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#070b2b}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .stage{position:fixed;inset:0;z-index:0;background:
  radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,107,157,.45),transparent 70%),
  radial-gradient(ellipse 55% 38% at 88% 8%,rgba(56,189,248,.45),transparent 70%),
  radial-gradient(ellipse 50% 35% at 50% 100%,rgba(167,139,250,.35),transparent 70%),
  radial-gradient(ellipse 60% 40% at 15% 0,rgba(120,140,255,.28),transparent 70%),
- radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,200,61,.18),transparent 70%),
- linear-gradient(160deg,#1b0f4a,#0c1450 45%,#070b2b 80%);
+ radial-gradient(ellipse 60% 40% at 85% 0,rgba(255,46,136,.18),transparent 70%),
+ linear-gradient(160deg,#1b0f4a,#0c1450 45%,#0a0018 80%);
  background-size:130% 130%;animation:bgFloat 14s ease-in-out infinite alternate}
-.stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1.5px,transparent 1.5px),radial-gradient(rgba(255,200,61,.5) 2px,transparent 2px);background-size:90px 90px,140px 140px;background-position:0 0,40px 60px;opacity:.35;animation:drift 22s linear infinite}
+.stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1.5px,transparent 1.5px),radial-gradient(rgba(255,46,136,.5) 2px,transparent 2px);background-size:90px 90px,140px 140px;background-position:0 0,40px 60px;opacity:.35;animation:drift 22s linear infinite}
 .stage::after{content:"✨ 🎉 ⭐ 💛 💙 💜";position:absolute;left:0;right:0;top:6%;text-align:center;font-size:22px;letter-spacing:18px;opacity:.28;animation:floaty 4s ease-in-out infinite}
 @keyframes bgFloat{from{background-position:0% 0%}to{background-position:100% 100%}}
 @keyframes drift{from{background-position:0 0,40px 60px}to{background-position:90px 90px,180px 200px}}
 @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 @keyframes popIn{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
-@keyframes glowPulse{0%,100%{box-shadow:0 0 12px rgba(255,200,61,.35)}50%{box-shadow:0 0 28px rgba(255,200,61,.75)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 12px rgba(255,46,136,.35)}50%{box-shadow:0 0 28px rgba(255,46,136,.75)}}
 @keyframes cfFall{to{transform:translateY(110cqh) rotate(720deg);opacity:.85}}
 @keyframes wiggle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
 #confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
@@ -45,8 +45,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:4.2cqh;font-weight:800}
 .prize{display:flex;flex-direction:column;align-items:center}
 .prize .lv{font-size:1.25cqh;letter-spacing:.14em;opacity:.8}
-.diamond{clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300;font-weight:900;font-size:4cqh;line-height:1.2;padding:.4cqh 10cqw}
-.hint{text-align:center;font-weight:700;color:#ffe9a8;font-size:2cqh;line-height:1.2;min-height:2.4cqh}
+.diamond{clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%);background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff;font-weight:900;font-size:4cqh;line-height:1.2;padding:.4cqh 10cqw}
+.hint{text-align:center;font-weight:700;color:#ffd6ea;font-size:2cqh;line-height:1.2;min-height:2.4cqh}
 .tbar{height:1.1cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .tbar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:99px;transition:width 1s linear,background .3s}
 .tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
@@ -64,13 +64,13 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .diamond{animation:glowPulse 2.2s ease-in-out infinite}
 .hud .chip:nth-child(1){background:linear-gradient(135deg,rgba(255,107,157,.35),rgba(255,255,255,.08));border-color:rgba(255,107,157,.6)}
 .hud .chip:nth-child(3){background:linear-gradient(135deg,rgba(56,189,248,.35),rgba(255,255,255,.08));border-color:rgba(56,189,248,.6)}
-.ring .fg{filter:drop-shadow(0 0 6px rgba(255,200,61,.8))}
+.ring .fg{filter:drop-shadow(0 0 6px rgba(255,46,136,.8))}
 .opts{display:flex;flex-direction:column;gap:.9cqh}
 .o{position:relative;overflow:hidden;display:flex;align-items:center;gap:2.5cqw;height:7cqh;padding:0 4cqw 0 1.2cqw;
  background:linear-gradient(#27329f,#18207a);border:2px solid rgba(255,255,255,.28);
  clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%);font-size:2.4cqh;font-weight:700;transition:background .25s}
-.o .fill{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,200,61,.28);transition:width .5s}
-.o .L{position:relative;flex:none;width:5cqh;height:5cqh;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#3b2300;font-weight:900;font-size:2.4cqh}
+.o .fill{position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,46,136,.28);transition:width .5s}
+.o .L{position:relative;flex:none;width:5cqh;height:5cqh;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#ffffff;font-weight:900;font-size:2.4cqh}
 .o .tx{position:relative;flex:1;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .o .pc{position:relative;text-align:right;font-size:2.2cqh;line-height:1}
 .o .pc small{display:block;font-size:1.2cqh;opacity:.7;font-weight:600}
@@ -79,7 +79,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .o.dim{opacity:.55}
 .msg{text-align:center;font-weight:800;font-size:2.3cqh;line-height:1.2;min-height:2.8cqh;color:var(--gold)}
 .votes{text-align:center;font-weight:800;letter-spacing:.06em;opacity:.9;font-size:1.6cqh}
-.diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffe9a8;opacity:.95;min-height:1.9cqh;line-height:1.2}
+.diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffd6ea;opacity:.95;min-height:1.9cqh;line-height:1.2}
 .rank{flex:1 1 0!important;min-height:0;overflow:hidden;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);border-radius:1.8cqh;padding:.8cqh 3cqw}
 .rank h3{margin:0 0 .4cqh;font-size:1.5cqh;letter-spacing:.12em;color:var(--gold);display:flex;justify-content:space-between}
 .rank h3 span{opacity:.7;color:#fff}
@@ -93,11 +93,11 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .empty{opacity:.65;font-size:1.8cqh;padding:.4cqh 0}
 /* avisos e botões fora da tela 9:16 */
 #welcome{position:fixed;left:12px;right:12px;top:8px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
-.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
+.wl{background:rgba(255,46,136,.95);color:#ffffff;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300}
+#voiceBtn.on{background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -356,7 +356,7 @@ const say=sayGame;
 
 /* ---------- jogo ---------- */
 /* confete colorido quando alguém acerta — só visual, não mexe no jogo */
-function burstConfetti(n){const c=document.getElementById("confetti");if(!c)return;const cols=["#ffc83d","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff9f43"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
+function burstConfetti(n){const c=document.getElementById("confetti");if(!c)return;const cols=["#ff2e88","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff2e88"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
 
 function start(){askId++;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();build();i=0;ask();}
 function ask(){

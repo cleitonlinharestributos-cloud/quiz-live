@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LIVE INTERATIVA TTK — Jogos para Live</title>
+<link rel="icon" href="/logo.png">
 <style>
-:root{--bg:#0b0d14;--card:#151826;--line:rgba(255,255,255,.1);--txt:#fff;--mut:#9aa1b8;--gold:#ffc83d;--ora:#ff8a1f;--ok:#22c55e;color-scheme:dark;box-sizing:border-box}
+:root{--bg:#0a0018;--card:#1a0b2e;--line:rgba(255,255,255,.12);--txt:#fff;--mut:#c9a8e8;--gold:#ff2e88;--ora:#a855f7;--cyan:#00d4ff;--ok:#22c55e;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:linear-gradient(160deg,#1b0f4a,#0b0d14 45%,#042f2e);background-attachment:fixed;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+body{background:radial-gradient(circle at 85% 0%,rgba(255,46,136,.30),transparent 45%),radial-gradient(circle at 0% 100%,rgba(0,212,255,.18),transparent 45%),linear-gradient(160deg,#2a0a4a,#0a0018 55%,#1a0033);background-attachment:fixed;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
  padding:env(safe-area-inset-top,0px) 0 calc(78px + env(safe-area-inset-bottom,0px))}
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(11,13,20,.95);border-bottom:1px solid var(--line);
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(10,0,24,.95);border-bottom:1px solid var(--line);
  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
 .sess{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px;min-width:0}
 .sess span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19,22 +20,22 @@ body{background:linear-gradient(160deg,#1b0f4a,#0b0d14 45%,#042f2e);background-a
 .chipbtn{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px}
 main{max-width:640px;margin:0 auto;padding:16px}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 20px;min-height:230px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;transition:background .5s;
- background:radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)}
+ background:radial-gradient(circle at 85% 20%,rgba(255,46,136,.6),transparent 45%),radial-gradient(circle at 15% 90%,rgba(0,212,255,.35),transparent 50%),linear-gradient(135deg,#7c1d8f,#2a0a4a 60%,#12002b 100%)}
 .dots{display:flex;gap:8px;margin-top:6px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);cursor:pointer}.dots i.on{background:#fff;width:22px;border-radius:99px}
 .hero .big{position:absolute;right:14px;top:6px;font-size:96px;opacity:.9;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4));animation:floaty 3s ease-in-out infinite}
 @keyframes floaty{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
 .hero{animation:heroGlow 3s ease-in-out infinite}
-@keyframes heroGlow{0%,100%{box-shadow:0 0 0 rgba(255,200,61,0)}50%{box-shadow:0 0 34px rgba(255,200,61,.35)}}
+@keyframes heroGlow{0%,100%{box-shadow:0 0 0 rgba(255,46,136,0)}50%{box-shadow:0 0 34px rgba(255,46,136,.45)}}
 .thumb{transition:transform .25s}
 .card:hover .thumb,.card:active .thumb{transform:scale(1.04) rotate(-1deg)}
-.chip.on{background:linear-gradient(135deg,#ff8a1f,#ff3d81);border-color:#fff}
-nav button.on{color:#ff9d3d}
+.chip.on{background:linear-gradient(135deg,#a855f7,#ff2e88);border-color:#fff}
+nav button.on{color:#ff2e88}
 .badge{align-self:flex-start;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.12em}
 .hero h2{margin:0;font-size:28px;line-height:1.1}
 .hero p{margin:0;color:#dfe3ff;font-size:15px;line-height:1.4;max-width:80%}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
-.play{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(#ff9d3d,var(--ora));color:#fff;border:0;border-radius:99px;padding:8px 22px 8px 8px;font:inherit;font-size:17px;font-weight:800}
-.play i{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--ora);display:grid;place-items:center;font-style:normal;font-size:16px}
+.play{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff;border:0;border-radius:99px;padding:8px 22px 8px 8px;font:inherit;font-size:17px;font-weight:800}
+.play i{width:38px;height:38px;border-radius:50%;background:#fff;color:#ff2e88;display:grid;place-items:center;font-style:normal;font-size:16px}
 .ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:99px;padding:0 20px;font:inherit;font-size:16px;font-weight:700;min-height:54px}
 .search{margin:18px 0 12px;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:0 18px}
 .search input{flex:1;background:none;border:0;outline:0;color:#fff;font:inherit;font-size:16px;padding:16px 0}
@@ -52,22 +53,22 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .card[hidden]{display:none}
 .thumb{position:relative;aspect-ratio:3/2;border-radius:18px;overflow:hidden;display:grid;place-items:center;font-size:64px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .thumb em{position:absolute;left:6px;right:6px;bottom:8px;text-align:center;font-style:normal;font-size:13px;font-weight:900;letter-spacing:.04em;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.t1{background:radial-gradient(circle at 70% 25%,rgba(255,200,61,.7),transparent 50%),linear-gradient(135deg,#f59e0b,#7c3aed 55%,#2563eb)}
+.t1{background:radial-gradient(circle at 70% 25%,rgba(255,46,136,.7),transparent 50%),linear-gradient(135deg,#ff2e88,#7c3aed 55%,#00d4ff)}
 .t2{background:linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)}
 .t3{background:linear-gradient(135deg,#8a2a9a,#3a0f4a)}
-.t4{background:linear-gradient(135deg,#b4531a,#4a1d08)}
-.t5{background:linear-gradient(135deg,#0f766e,#042f2e)}
-.t6{background:linear-gradient(135deg,#b45309,#451a03)}
-.t7{background:linear-gradient(135deg,#4a2c14,#1a0d02)}
+.t4{background:linear-gradient(135deg,#ff2e88,#4a0a2e)}
+.t5{background:linear-gradient(135deg,#00d4ff,#7c3aed)}
+.t6{background:linear-gradient(135deg,#ff2e88,#2a0a4a)}
+.t7{background:linear-gradient(135deg,#a855f7,#12002b)}
 .t8{background:linear-gradient(135deg,#ff2d95,#7c3aed 50%,#22d3ee)}
 /* cartelinha de bingo no thumb do card do Bingo (menu) — não é bola 8 */
-.mini-card{background:linear-gradient(#fffdf4,#ffe9b0);border:2px solid #ffc83d;border-radius:10px;padding:6px 7px 7px;width:66%;font-size:11px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.mini-card{background:linear-gradient(#fffdf4,#ffd6ea);border:2px solid #ff2e88;border-radius:10px;padding:6px 7px 7px;width:66%;font-size:11px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 .mc-h{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-weight:900;font-size:14px;margin-bottom:4px}
 .mc-h .b{color:#0284c7}.mc-h .i{color:#db2777}.mc-h .n{color:#16a34a}.mc-h .g{color:#ea580c}.mc-h .o{color:#7c3aed}
 .mc-g{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
-.mc-g i{display:grid;place-items:center;height:16px;background:#fff;border:1px solid #e5c97a;border-radius:3px;color:#1a1a2e;font-style:normal;font-weight:800;font-size:10px}
+.mc-g i{display:grid;place-items:center;height:16px;background:#fff;border:1px solid #f0a6c8;border-radius:3px;color:#1a1a2e;font-style:normal;font-weight:800;font-size:10px}
 .mc-g i.hit{background:linear-gradient(#27d36d,#13903f);color:#fff;border-color:#9bffc4}
-.mc-g i.free{background:linear-gradient(#ffd34d,#ff9d00);color:#3b2300;font-size:12px}
+.mc-g i.free{background:linear-gradient(#ff2e88,#a855f7);color:#fff;font-size:12px}
 .tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .name{display:flex;align-items:center;justify-content:center;height:22px;margin-top:8px;font-weight:700;font-size:14px;text-align:center}
 .name small{color:var(--mut);font-weight:700;font-size:14px;white-space:nowrap}
@@ -78,7 +79,7 @@ h3.sec small{margin-left:auto;color:var(--mut);font-weight:500;font-size:14px}
 .panel p{color:var(--mut);line-height:1.45}
 label{display:block;margin:18px 0 6px;font-weight:700}
 .in{width:100%;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff}
-.go{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:800;padding:15px;border:0;border-radius:12px;background:var(--gold);color:#111}
+.go{width:100%;margin-top:12px;font:inherit;font-size:18px;font-weight:800;padding:15px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff}
 /* 3 botões da aba Conexão: Conectar / Jogar / Abrir TikTok, lado a lado, menores */
 .conn-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .conn-actions button{flex:1 1 0;min-width:92px;min-height:44px;padding:10px 6px;font:inherit;font-size:15px;font-weight:800;border:0;border-radius:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -95,7 +96,7 @@ label{display:block;margin:18px 0 6px;font-weight:700}
 ol{line-height:1.7;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 14px 36px;margin-top:22px;color:#dfe3ff}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 /* barra de baixo */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(15,17,27,.97);border-top:1px solid var(--line);display:flex;
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(10,0,24,.97);border-top:1px solid var(--line);display:flex;
  padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
 nav button span{font-size:24px}
@@ -107,7 +108,7 @@ nav button.on{color:var(--ora)}
 .planwrap p{color:var(--mut);line-height:1.45;margin:6px 0}
 .plans{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
 @media(min-width:560px){.plans{grid-template-columns:1fr 1.12fr 1fr;align-items:stretch}}
-.plan{position:relative;background:#0b0d14;border:2px solid var(--line);border-radius:18px;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.plan{position:relative;background:#0a0018;border:2px solid var(--line);border-radius:18px;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:6px}
 .plan b{display:block;font-size:17px}
 .plan .tagline{color:var(--mut);font-size:13px;line-height:1.35}
 .plan .pr{font-size:34px;font-weight:900;color:var(--gold);margin:4px 0 0;line-height:1}
@@ -117,25 +118,25 @@ nav button.on{color:var(--ora)}
 .plan-feats{list-style:none;margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line);text-align:left}
 .plan-feats li{font-size:13px;line-height:1.4;color:#dfe3ff;padding:4px 0 4px 24px;position:relative}
 .plan-feats li::before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:900}
-.plan button{width:100%;margin-top:auto;background:var(--gold);border:0;border-radius:12px;padding:12px 8px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;color:#111}
-.plan.hot{border:2px solid var(--gold);background:linear-gradient(170deg,#2a1e05,#0b0d14 55%);box-shadow:0 0 0 3px rgba(255,200,61,.18),0 10px 28px rgba(255,200,61,.22);z-index:1}
+.plan button{width:100%;margin-top:auto;background:linear-gradient(135deg,#ff2e88,#a855f7);border:0;color:#fff;border-radius:12px;padding:12px 8px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;color:#111}
+.plan.hot{border:2px solid var(--gold);background:linear-gradient(170deg,#3a0a3a,#0a0018 55%);box-shadow:0 0 0 3px rgba(255,46,136,.25),0 10px 28px rgba(255,46,136,.3);z-index:1}
 @media(min-width:560px){.plan.hot{transform:scale(1.05)}}
-.plan.hot button{background:linear-gradient(135deg,#ffc83d,#ff8a1f);box-shadow:0 4px 14px rgba(255,138,31,.4)}
-.plan .rec{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ffc83d,#ff8a1f);color:#111;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.plan.hot button{background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 14px rgba(255,46,136,.45)}
+.plan .rec{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .qrbox{text-align:center;margin-top:12px}
 .qrbox img{width:220px;height:220px;background:#fff;border-radius:12px;padding:8px}
-.copybox{width:100%;font:inherit;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b0d14;color:#fff;word-break:break-all}
+.copybox{width:100%;font:inherit;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a0018;color:#fff;word-break:break-all}
 .authrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .authrow button{flex:1;min-width:120px;padding:12px;border:0;border-radius:12px;font:inherit;font-weight:800;cursor:pointer}
-.btn-gold{background:var(--gold);color:#111}
+.btn-gold{background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff}
 .btn-dark{background:#22263a;color:#fff;border:1px solid var(--line)}
 .btn-google{background:#fff;color:#111}
 .userline{font-size:14px;color:var(--mut);line-height:1.6;white-space:pre-line}
 /* ---------- logo LIVE INTERATIVA TTK ---------- */
 .brand{margin:2px 0 14px}
-.brand svg{width:min(340px,100%);height:auto;display:block}
+.brand img{width:min(340px,100%);height:auto;display:block;border-radius:16px}
 .gate-logo{display:flex;justify-content:center;margin:8px 0 2px}
-.gate-logo svg{width:min(320px,92%);height:auto}
+.gate-logo img{width:min(320px,92%);height:auto;border-radius:16px}
 /* ---------- tela de login na entrada ---------- */
 #loginGate{display:none;max-width:640px;margin:0 auto;padding:26px 16px 40px}
 body.locked #loginGate{display:block}
@@ -149,23 +150,10 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 </style>
 </head>
 <body class="locked">
-<!-- Logo LIVE INTERATIVA TTK (SVG, mesmo desenho do arquivo logo.svg) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="litIcon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#4c1d95"/><stop offset="1" stop-color="#1b0f4a"/></linearGradient>
-<linearGradient id="litGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc83d"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
-<symbol id="logoLIT" viewBox="0 0 640 160">
-<rect x="22" y="22" width="116" height="116" rx="28" fill="url(#litIcon)" stroke="#ffc83d" stroke-width="3"/>
-<path d="M62 50 L104 80 L62 110 Z" fill="url(#litGold)"/>
-<circle cx="122" cy="38" r="11" fill="#ff3b30" stroke="#fff" stroke-width="3"/>
-<text x="156" y="76" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="46" font-weight="900" fill="#ffffff" letter-spacing="1">LIVE INTERATIVA</text>
-<text x="156" y="124" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="34" font-weight="900" fill="#ffc83d" letter-spacing="6">TTK</text>
-<text x="256" y="124" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="700" fill="#9aa1b8" letter-spacing="3">• JOGOS AO VIVO</text>
-</symbol>
-</defs></svg>
 
 <!-- Tela de login na entrada: aparece primeiro; só depois de entrar a pessoa vê os jogos -->
 <section id="loginGate">
- <div class="gate-logo"><svg viewBox="0 0 640 160" role="img" aria-label="LIVE INTERATIVA TTK"><use href="#logoLIT"/></svg></div>
+ <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
   <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 9 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
@@ -193,7 +181,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
 <main>
  <section id="tab-games">
-  <div class="brand"><svg viewBox="0 0 640 160" role="img" aria-label="LIVE INTERATIVA TTK"><use href="#logoLIT"/></svg></div>
+  <div class="brand"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
   <div class="hero" id="hero">
    <div class="big" id="heroBig">💰</div>
    <div class="badge" id="heroBadge">NOVO JOGO</div>

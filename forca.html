@@ -5,32 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forca do Chat · Live</title>
 <style>
-:root{--gold:#ffc83d;--gold2:#ff9d00;--ok:#22c55e;--bad:#e53935;--cyan:#22d3ee;color-scheme:dark}
+:root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--bad:#e53935;--cyan:#22d3ee;color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#0a0618}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
 body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .stage{position:fixed;inset:0;z-index:0;background:
- radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,200,61,.35),transparent 70%),
+ radial-gradient(ellipse 55% 38% at 12% 0,rgba(255,46,136,.35),transparent 70%),
  radial-gradient(ellipse 55% 38% at 88% 8%,rgba(34,211,238,.35),transparent 70%),
  radial-gradient(ellipse 50% 35% at 50% 100%,rgba(168,85,247,.4),transparent 70%),
- linear-gradient(160deg,#2a0a4a,#0c1450 45%,#0a0618 80%)}
+ linear-gradient(160deg,#2a0a4a,#0c1450 45%,#0a0018 80%)}
 .game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;container-type:size;
  width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));
  display:flex;flex-direction:column;gap:.6cqh;padding:1.2cqh 3cqw 6.8cqh;overflow:hidden;
  background:linear-gradient(180deg,rgba(64,18,118,.6),rgba(18,9,52,.78) 55%,rgba(10,6,24,.88));
- border:2px solid rgba(255,200,61,.65);border-radius:3cqh;
- box-shadow:0 0 0 4px rgba(255,200,61,.12),0 0 42px rgba(0,0,0,.65),inset 0 0 60px rgba(124,58,237,.28)}
+ border:2px solid rgba(255,46,136,.65);border-radius:3cqh;
+ box-shadow:0 0 0 4px rgba(255,46,136,.12),0 0 42px rgba(0,0,0,.65),inset 0 0 60px rgba(124,58,237,.28)}
 .game>*{flex:0 0 auto;min-height:0}
 /* Título grande: branco + amarelo, com sombra */
 .title{text-align:center;font-weight:900;font-size:4.8cqh;line-height:1.05;letter-spacing:.02em;white-space:nowrap;
- text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 24px rgba(255,200,61,.4)}
+ text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 24px rgba(255,46,136,.4)}
 .title .y{color:var(--gold)}
-.title .rbadge{display:inline-block;vertical-align:middle;margin-left:1.6cqw;background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300;
+.title .rbadge{display:inline-block;vertical-align:middle;margin-left:1.6cqw;background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff;
  font-size:1.6cqh;letter-spacing:.06em;border-radius:99px;padding:.45cqh 2cqw;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 .title .rbadge b{font-size:1.8cqh}
 /* Pílulas de informação embaixo do título */
 .pills{display:flex;gap:1.6cqw}
-.pill{flex:1;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,200,61,.55);border-radius:1.6cqh;
+.pill{flex:1;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,46,136,.55);border-radius:1.6cqh;
  padding:.5cqh 1cqw;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.4);min-width:0}
 .pill small{display:block;font-size:1.25cqh;letter-spacing:.1em;opacity:.75;font-weight:800}
 .pill b{font-size:2.1cqh;font-weight:900}
@@ -45,7 +45,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .tbar.low i{background:linear-gradient(90deg,#ff3d3d,#ff7a3d)}
 /* Quadros com borda dourada e sombra */
 .panel{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.35));
- border:2px solid rgba(255,200,61,.5);border-radius:2cqh;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);
+ border:2px solid rgba(255,46,136,.5);border-radius:2cqh;box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);
  padding:.8cqh 2.5cqw}
 .ptitle{text-align:center;font-weight:900;font-size:1.9cqh;letter-spacing:.12em;color:var(--gold);margin-bottom:.5cqh}
 /* Meio do jogo: forca à esquerda, votação à direita */
@@ -61,14 +61,14 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .gallows .part.on{visibility:visible}
 .vote-panel{display:flex;flex-direction:column}
 .bigletter{flex:0 0 5.6cqh;height:5.6cqh;min-height:0;display:grid;place-items:center;font-size:4.3cqh;font-weight:900;color:var(--gold);
- background:rgba(0,0,0,.35);border:2px dashed rgba(255,200,61,.65);border-radius:1.6cqh;overflow:hidden;
+ background:rgba(0,0,0,.35);border:2px dashed rgba(255,46,136,.65);border-radius:1.6cqh;overflow:hidden;
  text-shadow:0 4px 0 rgba(0,0,0,.5);margin-bottom:.5cqh}
 .lead{text-align:center;font-size:1.7cqh;font-weight:800;line-height:1.25;min-height:4.2cqh}
 .lead b{color:var(--gold);font-size:2cqh}
 .lead small{opacity:.75;font-weight:600;font-size:1.35cqh}
 .bar{height:.9cqh;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--gold));transition:width .5s linear}
-.vhint{text-align:center;font-size:1.7cqh;font-weight:800;color:#ffe9a8;margin-top:.4cqh}
+.vhint{text-align:center;font-size:1.7cqh;font-weight:800;color:#ffd6ea;margin-top:.4cqh}
 .word{display:flex;justify-content:center;gap:1cqw;flex-wrap:wrap;min-height:4.3cqh;padding:.3cqh 0}
 .slot{width:6.2cqw;min-width:24px;height:3.9cqh;border-bottom:4px solid var(--gold);display:grid;place-items:end center;
  font-size:2.9cqh;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
@@ -80,7 +80,7 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .key{position:relative;height:4.3cqh;border-radius:1cqh;border:2px solid rgba(255,255,255,.28);background:linear-gradient(#2b35a8,#18207a);
  display:grid;place-items:center;font-size:2.1cqh;font-weight:900;color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 .key .n{position:absolute;right:2px;top:0;font-size:1.3cqh;font-weight:900;color:var(--gold);background:rgba(0,0,0,.55);border-radius:99px;padding:0 4px}
-.key.top{border-color:var(--gold);box-shadow:0 0 12px rgba(255,200,61,.8)}
+.key.top{border-color:var(--gold);box-shadow:0 0 12px rgba(255,46,136,.8)}
 .key.ok{background:linear-gradient(#27d36d,#13903f);border-color:#9bffc4}
 .key.bad{background:linear-gradient(#f0504d,#a92522);border-color:#ffb3b0;opacity:.55}
 .msg{text-align:center;font-weight:800;font-size:2.1cqh;line-height:1.2;min-height:2.6cqh;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.4)}
@@ -100,23 +100,23 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .pt{font-weight:900;color:var(--gold);font-size:1.8cqh}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
 .sidecol{flex:1;display:flex;flex-direction:column;gap:.7cqh;min-width:0}
-.giftbox{background:linear-gradient(180deg,#ffd34d,#ffb700);color:#3b2300;border-radius:1.8cqh;
+.giftbox{background:linear-gradient(180deg,#ff7ab8,#ff2e88);color:#ffffff;border-radius:1.8cqh;
  padding:.9cqh 2.5cqw;font-weight:900;font-size:1.85cqh;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .giftbox>div{padding:.1cqh .8cqw}
 .giftbox .shieldOn{background:rgba(34,211,238,.45);border-radius:1cqh;box-shadow:0 0 10px rgba(34,211,238,.7)}
 .round-panel{flex:1}
 #roundInfo{flex:1;min-height:0;display:grid;place-items:center;text-align:center;font-size:1.85cqh;font-weight:800;line-height:1.3}
 /* Rodapé amarelo neutro */
-.footer{background:linear-gradient(90deg,#ffd34d,#ffbe00);color:#3b2300;text-align:center;
+.footer{background:linear-gradient(90deg,#ff7ab8,#ff2e88);color:#ffffff;text-align:center;
  font-weight:900;font-size:2.1cqh;border-radius:99px;padding:.7cqh 2cqw;
- border:2px solid #fff3c4;box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 18px rgba(255,200,61,.35)}
-.diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffe9a8;opacity:.95;min-height:1.9cqh;line-height:1.2}
+ border:2px solid #fff3c4;box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 18px rgba(255,46,136,.35)}
+.diag{text-align:center;font-weight:700;font-size:1.45cqh;color:#ffd6ea;opacity:.95;min-height:1.9cqh;line-height:1.2}
 #welcome{position:fixed;left:12px;right:12px;top:8px;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
-.wl{background:rgba(255,200,61,.95);color:#3b2300;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
+.wl{background:rgba(255,46,136,.95);color:#ffffff;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
 #voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ffe27a,var(--gold2));color:#3b2300}
+#voiceBtn.on{background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -147,7 +147,7 @@ body.clean .tools{display:none}
    <line x1="45" y1="180" x2="45" y2="10" stroke="#8d6e63" stroke-width="8" stroke-linecap="round"/>
    <line x1="45" y1="10" x2="140" y2="10" stroke="#8d6e63" stroke-width="8" stroke-linecap="round"/>
    <line x1="45" y1="40" x2="75" y2="10" stroke="#8d6e63" stroke-width="6" stroke-linecap="round"/>
-   <line x1="140" y1="10" x2="140" y2="38" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/>
+   <line x1="140" y1="10" x2="140" y2="38" stroke="#ff7ab8" stroke-width="4" stroke-linecap="round"/>
    <!-- boneco: 1 parte por erro, 6 erros = enforcado -->
    <circle id="p1" class="part" cx="140" cy="55" r="17" fill="none" stroke="#fff" stroke-width="5"/>
    <line id="p2" class="part" x1="140" y1="72" x2="140" y2="120" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
