@@ -384,7 +384,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/mundo3d": "mundo3d.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (p === "/auth/google") { handleGoogleStart(req, res); return; }
