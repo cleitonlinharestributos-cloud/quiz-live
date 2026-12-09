@@ -683,7 +683,7 @@ function createRoom(name) {
     // mostrou 0: o "B" morreu dentro do onChat, que lia d.comment e
     // d.user.uniqueId — campos que não existem no proto cru (é
     // d.content e d.user.displayId). Ver who()/onChat() abaixo.
-    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
     watchdogTimer: null,
   };
   rooms.set(name, room);
@@ -790,6 +790,10 @@ function connectRoom(room) {
   conn.on(WebcastEvent.CHAT, (d) => onChat(room, d));
   conn.on(WebcastEvent.GIFT, (d) => onGift(room, d));
   conn.on(WebcastEvent.MEMBER, (d) => onJoin(room, d));
+  // ETAPA 6 (Mundo 3D): curtidas chegam como WebcastLikeMessage (só de
+  // vez em quando, não a cada curtida — o contador do mundo3d soma o que
+  // chega, por isso é aproximado, não o total exato do TikTok).
+  conn.on(WebcastEvent.LIKE, (d) => onLike(room, d));
   // ANTES: na desconexão só agendava o retry e o status ficava em
   // "connected" para sempre — a tela mentia "ao vivo ✅ conectado" com o
   // websocket morto. AGORA: avisa na tela e no log, com o motivo.
@@ -981,21 +985,57 @@ function onJoin(room, d) {
 // {type:"gift"} chega em todos os jogos abertos da live), então cada
 // jogo aplica a sua vantagem — Quiz +10s, Desenho +1 pt, Bingo bola
 // extra, Arena +50/CRIT — e a voz agradece na hora.
+// ETAPA 6 (Mundo 3D): o repasse agora inclui a IDENTIFICAÇÃO do presente
+// (giftId numérico e giftName como vem do TikTok), porque o mundo3d
+// precisa saber QUAL presente foi enviado para escolher a animação.
+// Campos no proto cru (tiktok-live-proto v2/v3): WebcastGiftMessage tem
+// giftId, giftDetails: Gift { id, giftName, giftType, diamondCount },
+// repeatEnd (0/1) e repeatCount. Os fallbacks legados (d.gift.*) ficam
+// só por segurança — o formato que vale é o do proto.
 function onGift(room, d) {
   room.stats.gift++;
-  // Proto cru: o tipo do presente está em d.gift.type (ou
-  // d.giftDetails.giftType no formato antigo); repeatEnd é número 0/1.
+  const giftId = Number(d.giftId ?? d.giftDetails?.id ?? d.gift?.id ?? NaN);
+  const giftName = String(d.giftDetails?.giftName ?? d.gift?.giftName ?? d.gift?.name ?? "");
   const giftType = Number(d.giftType ?? d.giftDetails?.giftType ?? d.gift?.type ?? NaN);
   const repeatEnd = !!(d.repeatEnd ?? d.gift?.repeatEnd);
-  // presentes em sequência: só conta quando a sequência termina
-  if (giftType === 1 && !repeatEnd) return;
+  const repeatCount = Number(d.repeatCount ?? 0);
+  // Presentes em sequência (streak): o TikTok manda um evento por
+  // repetição (repeatCount 1..N, repeatEnd=0) e só no fim repeatEnd=1.
+  // Repassar cada repetição encheria a fila do mundo3d com o mesmo
+  // presente várias vezes — só conta quando a sequência termina (ou
+  // quando é presente único). A intenção já existia (giftType===1), mas
+  // com o campo errado ela nunca disparava no proto cru.
+  if (!repeatEnd && (giftType === 1 || repeatCount > 1)) return;
   const w = who(d);
   if (!w.id) return;
   // Valor do presente em moedas (diamondCount no proto cru): os jogos
   // novos usam as faixas 30+ / 300+ moedas (Forca revela letra/escudo,
   // Stop ponto em dobro/STOP!). Sem valor, o jogo usa só o caso base.
-  const coins = Number(d.diamondCount ?? d.gift?.diamondCount ?? d.giftDetails?.diamondCount ?? d.gift?.diamond_count ?? NaN);
-  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, ...(Number.isFinite(coins) ? { coins } : {}) });
+  // O mundo3d soma esse valor no Apoio quando ele vem.
+  const coins = Number(d.diamondCount ?? d.giftDetails?.diamondCount ?? d.gift?.diamondCount ?? d.gift?.diamond_count ?? NaN);
+  // Registro dos presentes que REALMENTE chegaram (para o /diag e para
+  // afinar a tabela do mundo3d): giftId → nome e quantidade. Limitado a
+  // 50 ids para o /diag não crescer sem fim. Os 10 primeiros também vão
+  // para o log do Render, com nome e valor, para conferir na live real.
+  if (Number.isFinite(giftId)) {
+    const seen = room.stats.giftSeen;
+    if (!seen[giftId] && Object.keys(seen).length < 50) seen[giftId] = { name: giftName || "", n: 0 };
+    if (seen[giftId]) {
+      seen[giftId].n++;
+      if (seen[giftId].n <= 10) console.log(`[${room.name}] presente: giftId=${giftId} giftName=${giftName || "(vazio)"} coins=${Number.isFinite(coins) ? coins : "?"} de ${w.nick}`);
+    }
+  }
+  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
+}
+
+// Curtida (ETAPA 6 — Mundo 3D): repassa quantas curtidas vieram neste
+// evento (likeCount; o TikTok só manda o evento de vez em quando). Os
+// jogos ignoram este tipo; o mundo3d soma no contador de curtidas.
+function onLike(room, d) {
+  room.stats.like++;
+  const w = who(d);
+  const n = Math.max(1, Number(d.likeCount ?? 1) || 1);
+  broadcast(room, { type: "like", user: w.id, nick: w.nick, count: n });
 }
 
 // ---------- utilidades ----------
@@ -1022,4 +1062,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, findUserByToken };
+module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, findUserByToken };
