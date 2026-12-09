@@ -17,6 +17,53 @@
   #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
   #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
+  /* Painel "Mande um presente" (lado direito, igual aos vídeos de referência
+     da live "Boquenilce Lives"): lista cada presente e a reação dele. Os
+     presentes entram na fila (ver GIFT_TABLE) e disparam a ação da
+     personagem, um por vez. pointer-events:none para nunca bloquear a engrenagem. */
+  #giftPanel{position:fixed;right:10px;top:30%;z-index:5;pointer-events:none;max-width:168px;background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
+  #giftPanel b{display:block;color:#ffd23e;font-size:12px;margin-bottom:4px}
+  #giftPanel ul{list-style:none}
+  #giftPanel li{font-size:11px;line-height:1.55;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+  /* ETAPA 7 — elementos da transmissão (só do jogo; a interface oficial do
+     TikTok NÃO é falsificada aqui — ela aparece pela própria plataforma).
+     Nada disso cobre o rosto/corpo dela: o alerta fica no topo, acima da
+     cabeça; TOP 3 e contadores ficam nas bordas, fora do centro. */
+  #giftAlert{position:fixed;top:clamp(8px, calc(16.5vh - 60px), 58px);left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:92vw;background:rgba(10,0,24,.82);border:1px solid #ffd23e;border-radius:14px;padding:8px 14px;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35;box-shadow:0 0 18px rgba(255,210,62,.35)}
+  #giftAlert small{display:block;font-size:11px;font-weight:600;color:#ffd7ea}
+  #topSupporters{position:fixed;right:10px;top:52%;z-index:5;pointer-events:none;max-width:168px;background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
+  #topSupporters b{display:block;color:#ffd23e;font-size:11px;margin-bottom:4px}
+  #topSupporters ol{list-style:none}
+  #topSupporters li{font-size:11px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #topSupporters li.empty{color:#c9b8ff;white-space:normal;overflow:visible}
+  #liveCounters{position:fixed;left:10px;bottom:12px;z-index:5;pointer-events:none;background:rgba(10,0,24,.55);border-radius:10px;padding:6px 10px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.8);max-width:calc(100vw - 80px)}
+  /* ALINHAMENTO (protótipo live-prototipo.html) — FEED DE COMENTÁRIOS
+     DEMONSTRATIVOS: coluna persistente no canto inferior esquerdo, ~48%
+     da largura, acima dos contadores e do rodapé de teste; nunca cobre o
+     rosto/corpo dela (ela está no centro). Os comentários são só
+     demonstração/simulação — não há chat real (LiveConnector desconectado).
+     Uma linha por comentário (ellipsis) para a altura ficar previsível:
+     no máximo 4 visíveis, o mais antigo sai quando entra um novo. */
+  #commentFeed{position:fixed;left:10px;bottom:76px;z-index:5;pointer-events:none;width:48%;max-width:340px;display:flex;flex-direction:column;gap:4px}
+  #commentFeed .feedLabel{font-size:10px;font-weight:700;color:#ffd23e;text-shadow:0 1px 3px rgba(0,0,0,.8);letter-spacing:.3px}
+  #commentList{display:flex;flex-direction:column;gap:4px}
+  #commentList .comment{background:rgba(10,0,24,.55);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:5px 8px;color:#fff;font-size:11px;line-height:1.35;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #commentList .comment b{color:#ffd36a}
+  /* ALINHAMENTO (protótipo) — RODAPÉ DE MODO DE TESTE: linha pequena e
+     discreta na parte inferior, entre os contadores (bottom:12) e o feed
+     (bottom:76); não cobre o rosto/corpo dela nem a engrenagem. */
+  #testFooter{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:5;pointer-events:none;color:rgba(255,255,255,.65);font-size:10px;text-align:center;max-width:92vw;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+  @media (max-width:550px){
+    #commentFeed{bottom:76px}
+    #commentFeed .comment{font-size:10px}
+    #testFooter{bottom:42px;white-space:normal;line-height:1.3}
+  }
+  /* ETAPA 5 — modo de teste (SIMULAÇÃO) dentro da engrenagem */
+  #settingsPanel .testSection{margin-top:12px;border-top:1px dashed rgba(255,255,255,.3);padding-top:10px}
+  #settingsPanel .testSection b{color:#ffd23e;font-size:13px}
+  #settingsPanel .testSection .panelBtns{margin-top:8px}
+  #settingsPanel .testSection button{flex:1 1 30%;max-width:none;font-size:12px;padding:10px 6px}
+  #liveStatus{color:#ffb3c8;font-size:12px;margin-top:10px;text-align:center}
   /* Tela da live limpa: nenhum botão à vista. Só uma engrenagem pequena
      no canto; as opções ficam dentro do painel de configurações. */
   #btnGear{position:fixed;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,0,24,.55);color:#fff;font-size:20px;z-index:6;cursor:pointer;opacity:.75}
@@ -44,6 +91,34 @@
   <div id="fps">— FPS</div>
 </div>
 <div id="state" style="display:none"><span class="dot"></span><span id="stateTxt">Boquenilce caminhando…</span></div>
+<!-- Painel "Mande um presente" — lista informativa, igual aos vídeos de
+     referência. A lista é preenchida pelo script a partir de GIFT_TABLE;
+     cada presente recebido entra na fila e dispara a ação da personagem. -->
+<div id="giftPanel" style="display:none" aria-label="Mande um presente — lista de presentes e reações"><b>Mande um presente</b><ul id="giftList"></ul></div>
+<!-- ETAPA 7 — elementos da transmissão (só do jogo, sem falsificar a UI do
+     TikTok; o chat da live NÃO aparece dentro do jogo — o TikTok mostra o
+     chat). O alerta anuncia o presente recebido; o TOP 3 lista os maiores
+     apoiadores por nº de presentes (o valor em moedas só virá da integração
+     real). Contadores discretos no canto inferior esquerdo. O alerta usa
+     top em clamp() para nunca descer até a cabeça dela: a cabeça começa em
+     ~16,5% da altura da tela (câmera a 3,2 m, FOV 58°) e o alerta tem ~60 px
+     de altura — em telas baixas ele sobe para caber acima dela. -->
+<div id="giftAlert" style="display:none" role="status"></div>
+<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>TOP 3 · APOIADORES</b><ol id="topList"><li class="empty">Envie um presente para entrar no TOP 3</li></ol></div>
+<div id="liveCounters" style="display:none">🎁 <span id="cntGifts">0</span> presentes · ❤️ <span id="cntLikes">0</span> curtidas · 👥 <span id="cntViewers">0</span> na live · ⭐ Apoio: <span id="cntSupport">0</span></div>
+<!-- ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: começa
+     com 2 comentários de exemplo; cada comentário simulado entra aqui
+     (máx. 4 visíveis, o mais antigo sai). Marcado como simulação: não é
+     chat real, não há conexão com o TikTok. -->
+<div id="commentFeed" style="display:none" aria-label="Comentários demonstrativos — simulação">
+  <div class="feedLabel">💬 Comentários · simulação</div>
+  <div id="commentList">
+    <div class="comment"><b>@maria:</b> Boquenilce, manda um abraço!</div>
+    <div class="comment"><b>@joao:</b> Oxente, que beco bonito!</div>
+  </div>
+</div>
+<!-- ALINHAMENTO (protótipo) — RODAPÉ DE MODO DE TESTE -->
+<div id="testFooter" style="display:none">MODO DE TESTE • Presentes simulados — ainda não conectado ao TikTok LIVE</div>
 <button id="btnGear" style="display:none" aria-label="Configurações do jogo">⚙️</button>
 <div id="settingsPanel" style="display:none">
   <div class="panelHead"><b>⚙️ Configurações do jogo</b><button id="btnCloseSettings" aria-label="Fechar configurações">✕</button></div>
@@ -56,6 +131,21 @@
     <button id="btnDayNight" class="alt">🌙 Noite</button>
     <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
   </div>
+  <!-- ETAPA 5 — MODO DE TESTE: SIMULAÇÃO, sem LIVE. Os botões de presente
+       entram na mesma fila que os presentes reais vão usar (via
+       LiveConnector.onGift), para testar cada animação. Nada aqui é live real. -->
+  <div class="testSection">
+    <b>🧪 Modo de teste — SIMULAÇÃO (não é live real)</b>
+    <p class="panelHint">Simula presentes e eventos sem precisar de LIVE. Um botão por presente; cada um entra na fila e executa um por vez.</p>
+    <div class="panelBtns" id="testGiftBtns"></div>
+    <div class="panelBtns">
+      <button id="btnTestJoin" class="alt">👋 Simular entrada</button>
+      <button id="btnTestComment" class="alt">💬 Simular comentário</button>
+      <button id="btnTestRandom" class="alt">🎲 Presente aleatório</button>
+    </div>
+  </div>
+  <!-- ETAPA 6 — status da integração real (sempre visível e honesto) -->
+  <p id="liveStatus">🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste acima).</p>
 </div>
 
 <script type="importmap">
@@ -633,22 +723,36 @@ function ensureSegments(){
 const boq = new THREE.Group();
 scene.add(boq);
 
-/* --- GLB da Boquenilce (imageto3d/Tripo, otimizado de 45,6 MB para 2,3 MB
-   com texturas WebP 1024 + compressão meshopt, 1 mesh, SEM rig e SEM
-   animações: modelo estático). Carrega dentro do grupo `boq`, no lugar da
-   personagem procedural, mantendo cidade, câmera e caminhada intactas.
-   Se o GLB falhar, a personagem procedural continua (fallback). --- */
+/* --- GLB da Boquenilce RIGADO (boquenilce-rigged-opt.glb, 4,24 MB:
+   mesmo modelo Tripo, com esqueleto de 21 juntas e 9 clipes Mixamo,
+   texturas WebP + compressão meshopt; o GLB antigo (boquenilce.glb,
+   estático) continua intacto no projeto, sem uso). Carrega dentro do
+   grupo `boq`, no lugar da personagem procedural, mantendo cidade,
+   câmera e caminhada intactas. Se o GLB falhar, a personagem
+   procedural continua (fallback). --- */
 let glbActive = false;
+/* RIG — estado do AnimationMixer (ver ETAPA 3): mixer/clipes são
+   preenchidos no callback de carregamento abaixo. */
+let mixer = null, rigActive = false, rigClips = {}, rigAction = null, rigActionName = null;
+let footLJoint = null, footRJoint = null, hipsJoint = null;
+let glbModel = null, rigCentered = false;
+/* Comprimento do passo medido nos clipes com sampleClip (13 amostras por
+   clipe, pés no mundo): Walk 0,77/0,62 m (média 0,69), Run 0,88/0,72 m
+   (média 0,80); o menor Y do tornozelo é 0,13 m (Walk) e 0,20 m (Run) —
+   a sola fica no chão. O timeScale do Walk/Run é ajustado a cada quadro
+   para casar a frequência dos passos com a velocidade no chão (1,6 m/s). */
+let strideWalk = 0.69, strideRun = 0.80;
 const glbGroup = new THREE.Group();
 glbGroup.visible = false;
 boq.add(glbGroup);
 const glbLoader = new GLTFLoader();
 glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
-glbLoader.load('boquenilce.glb', (gltf)=>{
+glbLoader.load('boquenilce-rigged-opt.glb', (gltf)=>{
   const model = gltf.scene;
-  // ORIENTAÇÃO: o GLB olha para +x (de lado para a câmera frontal). Girar
-  // -90° em Y para ele olhar para +z, de frente para a câmera e para quem assiste.
-  // (Verificado em captura: +90° deixava ela de costas; -90° é o certo.)
+  glbModel = model;
+  // ORIENTAÇÃO: o GLB rigado olha para +x (igual ao GLB antigo, de lado
+  // para a câmera frontal). Girar -90° em Y para ele olhar para +z, de
+  // frente para a câmera e para quem assiste. (Verificado em captura.)
   model.rotation.y = -Math.PI/2;
   // Normaliza pela bounding box (medida DEPOIS da rotação): ~2,2 m de altura,
   // pés em y=0, centrada em x/z
@@ -657,14 +761,57 @@ glbLoader.load('boquenilce.glb', (gltf)=>{
   model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
   glbGroup.add(model);
   glbGroup.updateMatrixWorld(true);
+  // A caixa e o quadril são medidos em ESPAÇO DO MUNDO (incluem boqZ, que
+  // já avançou enquanto o GLB baixava); model.position vive no espaço do
+  // glbGroup (relativo a boq), então traz tudo para o espaço local antes
+  // de centralizar — senão, com o GLB demorando para baixar, ela nasceria
+  // metros atrás de boqZ e só o auto-centro a traria de volta.
   const box = new THREE.Box3().setFromObject(model);
-  const center = new THREE.Vector3(); box.getCenter(center);
-  model.position.set(-center.x, -box.min.y, -center.z);
+  box.translate(new THREE.Vector3(-BOQ_X, 0, -boqZ));
+  // CENTRALIZAÇÃO NO QUADRIL (Hips), não no centro da bounding box: o
+  // cabelo/bolsa estendem a caixa ~1 m para trás e o centro da caixa
+  // deixava ela 1 m atrás de boqZ (pequena demais no quadro, ~50% em vez
+  // de ~63%). Pés em y=0 pela caixa (vértice mais baixo, pose de repouso).
+  const hipsJ0 = model.getObjectByName('Hips');
+  const hipsW = new THREE.Vector3();
+  if(hipsJ0){ hipsJ0.getWorldPosition(hipsW); hipsW.sub(boq.position); }
+  model.position.set(-hipsW.x, -box.min.y, -hipsW.z);
+  const fmt = v => '[' + v.toArray().map(x=>x.toFixed(2)).join(', ') + ']';
+  const hipsW2 = new THREE.Vector3();
+  if(hipsJ0){ hipsJ0.getWorldPosition(hipsW2); hipsW2.sub(boq.position); }
+  console.log('[mundo3d] RIG centro: boxMin ' + fmt(box.min) + ' boxMax ' + fmt(box.max) + ' boxCenter ' + fmt(new THREE.Vector3().addVectors(box.min, box.max).multiplyScalar(0.5)) + ' hipsAntes ' + fmt(hipsW) + ' hipsDepois ' + fmt(hipsW2) + ' modelPos ' + fmt(model.position));
+  // RIG: mixer + clipes (nomes exatos do GLB). Sem mexer na boca/rosto:
+  // os clipes só movem o esqueleto do corpo.
+  mixer = new THREE.AnimationMixer(model);
+  for(const c of gltf.animations) rigClips[c.name] = c;
+  footLJoint = model.getObjectByName('Foot_L');
+  footRJoint = model.getObjectByName('Foot_R');
+  hipsJoint = model.getObjectByName('Hips');
+  rigActive = Object.keys(rigClips).length > 0;
+  // A duração da ação passa a ser a duração do clipe (clipes de uma vez
+  // só: aceno, comemoração, surpresa, agradecimento, especial). Os clipes
+  // em loop (dança, corrida) mantêm a duração antiga e repetem.
+  if(typeof ACTIONS !== 'undefined'){
+    const ONE_SHOT = { aceno:'Wave', comemoracao:'Celebrate', surpresa:'Surprise', agradecimento:'Thanks', especial:'Vaqueira' };
+    for(const [k, clipName] of Object.entries(ONE_SHOT)){
+      const c = rigClips[clipName];
+      if(c && ACTIONS[k]) ACTIONS[k].dur = c.duration;
+    }
+  }
+  // AUTO-CENTRO: os clipes DEVEM deixar o quadril sobre boqZ; se algum
+  // re-export do GLB introduzir um deslocamento constante do quadril, o
+  // animate() mede e compensa (ver lá). No GLB atual o deslocamento é
+  // ~-0,06 m (residual, não corrige — abaixo do guarda de 0,1 m).
+  // Histórico: nas primeiras medições o quadril parecia 1,02 m atrás de
+  // boqZ em TODOS os clipes — mas era a centralização medida em espaço
+  // do mundo (com boqZ incluído), não um defeito dos clipes; corrigido
+  // acima trazendo caixa/quadril para o espaço local antes de centralizar.
   // Esconde a personagem procedural e mostra o GLB
   boq.children.forEach((c)=>{ if(c !== glbGroup) c.visible = false; });
   glbGroup.visible = true;
   glbActive = true;
-  console.log('[mundo3d] GLB da Boquenilce carregado (escala ' + s.toFixed(2) + ', rotação Y 90° — de frente para a câmera)');
+  console.log('[mundo3d] GLB rigado da Boquenilce carregado (escala ' + s.toFixed(2) + ', rotação Y 90° — de frente para a câmera)');
+  console.log('[mundo3d] RIG clipes: ' + Object.keys(rigClips).map(n => n + ' ' + rigClips[n].duration.toFixed(2) + 's').join(', '));
 }, undefined, (err)=>{
   console.warn('[mundo3d] GLB não carregou, usando modelo procedural:', err && err.message);
 });
@@ -1159,8 +1306,8 @@ document.getElementById('btnCloseSettings').onclick = () => { settingsPanel.styl
 /* ============ MODO DIA / NOITE (escolha do dono da live, salva no aparelho) ============ */
 const DAY_CFG = { sky:0x8ec8ee, sun:0xffe9bb, sunI:2.6, hemiSky:0xbfe3ff, hemiGround:0xc98a4b, hemiI:1.0, fillI:0.4, rimI:0.55, exposure:1.15, fogNear:45, fogFar:110 };
 const NIGHT_CFG = { sky:0x0b1e3a, sun:0x8fb4ff, sunI:0.55, hemiSky:0x2a3f5f, hemiGround:0x14100c, hemiI:0.35, fillI:0.08, rimI:0.25, exposure:1.0, fogNear:30, fogFar:90 };
-let dayNight = 'dia';
-try { dayNight = localStorage.getItem('mundo3d-modo') || 'dia'; } catch(_) {}
+let dayNight = 'noite'; // padrão inicial: NOITE (céu escuro, postes e janelas acesos),
+try { dayNight = localStorage.getItem('mundo3d-modo') || 'noite'; } catch(_) {} // como nos vídeos de referência; a escolha continua salva e pode ser trocada na engrenagem
 const btnDayNight = document.getElementById('btnDayNight');
 function applyMode(mode){
   dayNight = mode;
@@ -1185,16 +1332,449 @@ function applyMode(mode){
 btnDayNight.onclick = () => applyMode(dayNight === 'dia' ? 'noite' : 'dia');
 applyMode(dayNight);
 
+/* ============================================================================
+   ETAPA 4 — SISTEMA DE PRESENTES · TABELA EDITÁVEL (presente → ação)
+   ----------------------------------------------------------------------------
+   Para mudar o que um presente faz, EDITE SÓ ESTA TABELA (não precisa mexer
+   no resto do código):
+   - gift:     nome do presente como vem do TikTok
+   - icon:     emoji do botão de teste / alerta
+   - action:   estado da personagem (ver ACTIONS, ETAPA 3): idle, aceno,
+               comemoracao, danca, surpresa, agradecimento, corrida, especial
+   - reaction: texto que aparece no painel "Mande um presente" (igual aos
+               vídeos de referência) e no alerta
+   - alert:    frase do alerta quando o presente chega
+   - priority: prioridade na fila (3 = maior; Galáxia passa na frente)
+   - effect:   efeito visual extra ('fogos' = fogos de artifício; null = nenhum)
+   O painel "Mande um presente" é preenchido a partir desta tabela, então a
+   lista da tela e a lógica nunca divergem.
+   ========================================================================== */
+const GIFT_TABLE = [
+  { gift:'Rosa',            icon:'🌹', action:'agradecimento', reaction:'agradecimento',         alert:'Boquenilce agradece com um gesto', priority:1, effect:null },
+  { gift:'Bom Jogo',        icon:'👏', action:'comemoracao',   reaction:'aplausos',              alert:'Boquenilce comemora!',            priority:1, effect:null },
+  { gift:'Mini Dino',       icon:'🦕', action:'surpresa',      reaction:'corre de susto',        alert:'Boquenilce levou um susto!',      priority:1, effect:null },
+  { gift:'Donut',           icon:'🍩', action:'danca',         reaction:'canta Peteco',          alert:'Boquenilce dança!',               priority:1, effect:null },
+  { gift:'Chapéu e Bigode', icon:'🤠', action:'especial',      reaction:'entrada de vaqueira',   alert:'Entrada de vaqueira!',            priority:2, effect:null },
+  { gift:'Superpoder',      icon:'⚡', action:'especial',      reaction:'passeio de moto',       alert:'Passeio de moto!',                priority:2, effect:null },
+  { gift:'Galáxia',         icon:'🌌', action:'comemoracao',   reaction:'fogos',                 alert:'CHUVA DE FOGOS! 🎆',              priority:3, effect:'fogos' },
+];
+document.getElementById('giftList').innerHTML =
+  GIFT_TABLE.map(g => `<li>${g.gift} → ${g.reaction}</li>`).join('');
+
+/* ============ ETAPA 3 — MÁQUINA DE ESTADOS DA PERSONAGEM ============
+   Estados: idle, aceno, comemoracao, danca, surpresa, agradecimento,
+   corrida, especial. UM estado de ação por vez (sem sobreposição): enquanto
+   uma ação roda, a fila espera; ao terminar, volta ao normal (caminhada).
+   RIG (2026-12-09): o GLB rigado anima cada estado com o clipe esquelético
+   (AnimationMixer + crossfade de 0,25 s) — ver RIG_CLIP_MAP e playRigClip().
+   O mapeamento por rotação do grupo só existe como fallback, caso o GLB
+   carregue sem clipes (ou falhe e caia no modelo procedural).
+   NADA aqui mexe na boca, no rosto ou na roupa dela, e os pés ficam no chão
+   (sem pulo, sem deslizar). A guarda holdWalk continua valendo: durante a
+   ação ela não avança; só a corrida (holdWalk:false) continua andando. */
+const ACTIONS = {
+  idle:          { label:'Parada (respirando)',   dur:3.0, holdWalk:true  },
+  aceno:         { label:'Aceno',                 dur:2.4, holdWalk:true  },
+  comemoracao:   { label:'Comemoração',           dur:3.0, holdWalk:true  },
+  danca:         { label:'Dança',                 dur:4.0, holdWalk:true  },
+  surpresa:      { label:'Surpresa',              dur:2.0, holdWalk:true  },
+  agradecimento: { label:'Agradecimento',         dur:2.5, holdWalk:true  },
+  corrida:       { label:'Corrida',               dur:3.0, holdWalk:false },
+  especial:      { label:'Interação especial',    dur:3.5, holdWalk:true  },
+};
+let currentAction = null; // {key, t, dur, gift, from} ou null = sem ação (caminhada normal)
+function triggerAction(key, opts={}){
+  if(!ACTIONS[key]){ console.warn('[mundo3d] ação desconhecida:', key); return false; }
+  if(currentAction || preview) return false; // uma ação por vez; nunca na prévia
+  currentAction = { key, t:0, dur:ACTIONS[key].dur, holdWalk:ACTIONS[key].holdWalk, gift:opts.gift||null, from:opts.from||null };
+  stateTxt.textContent = (opts.gift ? '🎁 ' + opts.gift + ' — ' : '') + ACTIONS[key].label + '…';
+  return true;
+}
+function endAction(){
+  currentAction = null;
+  setState('walk', 'Boquenilce caminhando…');
+}
+/* ============ RIG — clipes do GLB rigado (AnimationMixer + crossfade) ============
+   Mapeamento estado → clipe (nomes exatos do GLB rigado):
+   - caminhada (walk) → Walk · parada → Idle · agradecimento → Thanks
+   - dança → Dance · corrida → Run · aceno → Wave · comemoração → Celebrate
+   - surpresa → Surprise · especial (Chapéu e Bigode) → Vaqueira
+   - especial (Superpoder) → Run: NÃO há moto no modelo; a corrida é a
+     aproximação do passeio de moto (decisão registrada no relatório).
+   Clipes em loop: Walk, Idle, Dance, Run. Os demais rodam uma vez e travam
+   na pose final (LoopOnce + clampWhenFinished) até a ação terminar e o
+   crossfade voltar para a caminhada. Uma ação por vez, sem sobreposição. */
+const RIG_CLIP_MAP = {
+  walk:'Walk', idle:'Idle', aceno:'Wave', comemoracao:'Celebrate',
+  danca:'Dance', surpresa:'Surprise', agradecimento:'Thanks',
+  corrida:'Run', especial:'Vaqueira',
+};
+const RIG_LOOP = { Walk:true, Idle:true, Dance:true, Run:true };
+function playRigClip(name){
+  if(!mixer || !rigClips[name]) return false;
+  if(rigActionName === name && rigAction) return true;
+  const next = mixer.clipAction(rigClips[name]);
+  next.reset();
+  next.setLoop(RIG_LOOP[name] ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
+  next.clampWhenFinished = !RIG_LOOP[name];
+  next.timeScale = 1;
+  if(rigAction && rigAction !== next) rigAction.fadeOut(0.25);
+  next.fadeIn(0.25);
+  next.play();
+  rigAction = next;
+  rigActionName = name;
+  return true;
+}
+/* Qual clipe deve tocar agora: prévia → Idle (respirando, girando);
+   ação → clipe do estado (Superpoder usa Run); caminhada → Walk;
+   parada/saudação (stop/wave) → Idle/Wave. */
+function rigDesiredClip(){
+  if(preview) return 'Idle';
+  if(currentAction){
+    if(currentAction.key === 'especial' && currentAction.gift === 'Superpoder') return 'Run';
+    return RIG_CLIP_MAP[currentAction.key] || 'Idle';
+  }
+  if(state === 'walk') return 'Walk';
+  if(state === 'wave') return 'Wave';
+  return 'Idle';
+}
+/* Velocidade no chão neste quadro (m/s): a mesma que move boqZ em
+   animate() — 1,6 m/s na caminhada (× speedMul), 2,2× na corrida, 0
+   parada ou durante ação com holdWalk. */
+function rigGroundSpeed(){
+  if(preview || paused) return 0;
+  if(currentAction) return currentAction.key === 'corrida' ? 1.6 * speedMul * 2.2 : 0;
+  return state === 'walk' ? 1.6 * speedMul : 0;
+}
+/* Casa a frequência dos passos do clipe com a velocidade no chão, para os
+   pés não deslizarem: passos/s = velocidade / comprimento do passo;
+   timeScale = passos/s ÷ (2 passos por ciclo / duração do ciclo). */
+function syncRigLocomotion(){
+  if(!rigAction || !rigClips[rigActionName]) return;
+  if(rigActionName === 'Walk' || rigActionName === 'Run'){
+    const v = rigGroundSpeed();
+    const stride = rigActionName === 'Walk' ? strideWalk : strideRun;
+    const clip = rigClips[rigActionName];
+    rigAction.timeScale = v > 0 ? (v / stride) * (clip.duration / 2) : 1;
+  } else {
+    rigAction.timeScale = 1;
+  }
+}
+/* Pose de cada estado, aplicada POR CIMA da pose base a cada quadro.
+   RIG: com o GLB rigado ativo, o clipe esquelético já anima o corpo —
+   esta função não gira mais o grupo (o giro antigo brigaria com o clipe
+   e viraria ela de lado). O bloco do GLB abaixo só existe como fallback
+   caso o GLB carregue sem clipes; o bloco procedural continua valendo
+   quando o GLB falha. */
+function applyActionPose(t){
+  if(!currentAction) return;
+  const { key } = currentAction;
+  const k = Math.min(currentAction.t / currentAction.dur, 1); // 0→1
+  if(glbActive){
+    if(rigActive) return; // clipe esquelético no comando
+    // GLB sem rig (fallback): só rotação/inclinação do grupo inteiro (pés no chão).
+    if(key==='idle'){ glbGroup.rotation.z = Math.sin(t*1.5)*0.012; glbGroup.rotation.x = 0.015 + Math.sin(t*1.5)*0.008; }
+    else if(key==='aceno'){ glbGroup.rotation.z = Math.sin(t*8)*0.05; glbGroup.rotation.x = 0.02; }
+    else if(key==='comemoracao'){ glbGroup.rotation.z = Math.sin(t*5)*0.07; glbGroup.rotation.x = -0.03; }
+    else if(key==='danca'){ glbGroup.rotation.z = Math.sin(t*6)*0.09; glbGroup.rotation.y = Math.sin(t*3)*0.12; glbGroup.rotation.x = 0.03; }
+    else if(key==='surpresa'){ glbGroup.rotation.x = -0.09 * Math.sin(Math.min(k*3,1)*Math.PI/2); glbGroup.rotation.z = Math.sin(t*20)*0.015*(k<0.3?1:0); }
+    else if(key==='agradecimento'){ glbGroup.rotation.x = 0.14 * Math.sin(k*Math.PI); glbGroup.rotation.z = 0; }
+    else if(key==='corrida'){ glbGroup.rotation.x = 0.08; glbGroup.rotation.z = Math.sin(phase)*0.05; }
+    else if(key==='especial'){ glbGroup.rotation.x = 0.07; glbGroup.rotation.z = Math.sin(t*4)*0.03; }
+  } else {
+    // Modelo procedural (fallback): braços, cabeça e tronco de verdade.
+    if(key==='idle'){ armL.rotation.x = Math.sin(t*1.5)*0.04; armR.rotation.x = Math.sin(t*1.5)*0.04; head.rotation.z = Math.sin(t*1.5)*0.02; }
+    else if(key==='aceno'){ armR.rotation.x = -2.4 + Math.sin(t*8)*0.35; armR.rotation.z = -0.4; head.rotation.y = Math.sin(t*2)*0.15; }
+    else if(key==='comemoracao'){ armL.rotation.x = -2.6; armR.rotation.x = -2.6; boq.rotation.z = Math.sin(t*5)*0.06; }
+    else if(key==='danca'){ armL.rotation.x = -1.2 + Math.sin(t*6)*0.5; armR.rotation.x = -1.2 + Math.sin(t*6+Math.PI)*0.5; boq.rotation.z = Math.sin(t*6)*0.08; head.rotation.z = Math.sin(t*6)*0.06; }
+    else if(key==='surpresa'){ armL.rotation.x = -2.2; armR.rotation.x = -2.2; head.rotation.x = -0.2; boq.rotation.x = -0.06; }
+    else if(key==='agradecimento'){ boq.rotation.x = 0.18 * Math.sin(k*Math.PI); armR.rotation.x = -0.8; }
+    else if(key==='corrida'){ const a=0.9; legL.rotation.x = Math.sin(phase)*a; legR.rotation.x = Math.sin(phase+Math.PI)*a; armL.rotation.x = Math.sin(phase+Math.PI)*0.8; armR.rotation.x = Math.sin(phase)*0.8; boq.rotation.x = 0.08; }
+    else if(key==='especial'){ armL.rotation.x = -1.2; armR.rotation.x = -1.2; boq.rotation.x = 0.06; boq.rotation.z = Math.sin(t*4)*0.03; }
+  }
+}
+
+/* ============ ETAPA 4/8 — FOGOS DE ARTIFÍCIO (Galáxia) ============
+   UM único sistema de partículas reaproveitado (pool fixo de 240 partículas,
+   sem alocar nada por explosão e sem recarregar modelo nenhum). As partículas
+   apagadas ficam escondidas em y=-100. Explosões sempre no céu atrás/ao lado
+   dela, nunca na frente do rosto. */
+const FIREWORK_MAX = 240;
+const fwGeo = new THREE.BufferGeometry();
+const fwPos = new Float32Array(FIREWORK_MAX*3);
+const fwCol = new Float32Array(FIREWORK_MAX*3);
+for(let p=0;p<FIREWORK_MAX;p++) fwPos[p*3+1] = -100; // tudo escondido no início
+fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
+fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
+const fireworks = new THREE.Points(fwGeo, new THREE.PointsMaterial({size:0.18, vertexColors:true, transparent:true, opacity:0.95, depthWrite:false}));
+fireworks.frustumCulled = false;
+scene.add(fireworks);
+const fwVel = new Float32Array(FIREWORK_MAX*3);
+const fwLife = new Float32Array(FIREWORK_MAX); // 0 = apagada
+let fwCursor = 0;
+function spawnFirework(){
+  // Explosão no céu ACIMA e ATRÁS dela, DENTRO do quadro: a câmera mira
+  // y=1,15 a partir de y=1,95 com FOV vertical de 58° (borda superior a
+  // ~+15° da horizontal) — por isso as explosões ficam entre y 3,2–4,5 e
+  // 4–8 m atrás dela (antes estavam em y 4,5–6,5 e até 12 m atrás, acima
+  // da borda superior, e não apareciam no vídeo).
+  const cx = (Math.random()*4-2), cy = 3.2+Math.random()*1.3, cz = boqZ - 4 - Math.random()*4;
+  const palette = [[1,0.85,0.2],[1,0.3,0.5],[0.4,0.8,1],[0.6,1,0.4],[1,0.6,0.2]];
+  const c = palette[(Math.random()*palette.length)|0];
+  for(let i=0;i<48;i++){
+    const p = fwCursor; fwCursor = (fwCursor+1)%FIREWORK_MAX;
+    fwPos[p*3]=cx; fwPos[p*3+1]=cy; fwPos[p*3+2]=cz;
+    const a=Math.random()*Math.PI*2, e=Math.random()*Math.PI-Math.PI/2, sp=2+Math.random()*3.5;
+    fwVel[p*3]=Math.cos(a)*Math.cos(e)*sp; fwVel[p*3+1]=Math.sin(e)*sp; fwVel[p*3+2]=Math.sin(a)*Math.cos(e)*sp;
+    fwCol[p*3]=c[0]; fwCol[p*3+1]=c[1]; fwCol[p*3+2]=c[2];
+    fwLife[p]=1.2+Math.random()*0.6;
+  }
+  fwGeo.attributes.position.needsUpdate = true;
+  fwGeo.attributes.color.needsUpdate = true;
+}
+function updateFireworks(dt){
+  let any = false;
+  for(let p=0;p<FIREWORK_MAX;p++){
+    if(fwLife[p]<=0) continue;
+    any = true;
+    fwLife[p] -= dt;
+    fwVel[p*3+1] -= 3.5*dt; // gravidade leve
+    fwPos[p*3] += fwVel[p*3]*dt; fwPos[p*3+1] += fwVel[p*3+1]*dt; fwPos[p*3+2] += fwVel[p*3+2]*dt;
+    if(fwLife[p]<=0) fwPos[p*3+1] = -100;
+  }
+  if(any) fwGeo.attributes.position.needsUpdate = true;
+}
+
+/* ============ ETAPA 4 — FILA DE PRESENTES (um por vez, com prioridade) ============
+   Sem animações simultâneas: o presente entra na fila, executa sozinho e,
+   ao terminar, o próximo começa. Prioridade maior passa na frente (Galáxia
+   3 > Chapéu/Superpoder 2 > demais 1), mantendo FIFO dentro da prioridade.
+   Fila limitada a 20 (ETAPA 8): presente além do limite é descartado com
+   aviso no console, para rajadas não travarem a live. */
+const giftQueue = [];
+const MAX_QUEUE = 20;
+function enqueueGift(giftName, from, opts={}){
+  const g = GIFT_TABLE.find(x => x.gift === giftName);
+  if(!g){ console.warn('[mundo3d] presente desconhecido:', giftName); return false; }
+  if(giftQueue.length >= MAX_QUEUE){ console.warn('[mundo3d] fila de presentes cheia — descartado:', giftName); return false; }
+  const ev = { gift:g, from:from||'alguém', simulated:!!opts.simulated };
+  let i = giftQueue.length;
+  while(i>0 && giftQueue[i-1].gift.priority < g.priority) i--;
+  giftQueue.splice(i, 0, ev);
+  totalGifts++;
+  totalSupport += (g.gift === 'Galáxia' ? 100 : 1); // Apoio (protótipo): Galáxia +100, demais +1 — NÃO é "moedas"; o valor em moedas só virá da integração real
+  addSupporter(ev.from);
+  renderCounters();
+  console.log('[mundo3d] presente na fila: ' + g.gift + ' de ' + ev.from + (ev.simulated ? ' (simulação)' : '') + ' — posição ' + (i+1) + '/' + giftQueue.length);
+  pumpGiftQueue();
+  return true;
+}
+function pumpGiftQueue(){
+  if(currentAction || preview || paused || !giftQueue.length) return;
+  const ev = giftQueue.shift();
+  showGiftAlert(ev);
+  if(ev.gift.effect==='fogos'){ spawnFirework(); spawnFirework(); spawnFirework(); } // salva de 3 explosões
+  triggerAction(ev.gift.action, { gift:ev.gift.gift, from:ev.from });
+}
+/* Ponto de entrada dos presentes (usado pela fila, pelo modo de teste e,
+   depois, pela integração real via LiveConnector.onGift). */
+function onGiftReact(giftName, from, opts={}){
+  return enqueueGift(giftName, from, opts);
+}
+
+/* ============ ETAPA 7 — ALERTAS, TOP 3 E CONTADORES ============ */
+const giftAlertEl = document.getElementById('giftAlert');
+let bannerTimer = 0;
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showBanner(html, ms){
+  giftAlertEl.innerHTML = html;
+  giftAlertEl.style.display = 'block';
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { giftAlertEl.style.display = 'none'; }, ms);
+}
+function showGiftAlert(ev){
+  const g = ev.gift;
+  showBanner(
+    '🎁 <b>' + esc(ev.from) + '</b> enviou <b>' + esc(g.gift) + '</b>!' + (ev.simulated ? ' <small>(simulação)</small>' : '') +
+    '<small>' + esc(g.alert) + ' — Obrigada, ' + esc(ev.from) + '! 💖</small>',
+    (ACTIONS[g.action].dur + 0.6) * 1000);
+}
+let totalGifts = 0, totalLikes = 0, viewers = 0, totalSupport = 0; // Apoio: começa em 0 (não há live real); Galáxia +100, demais presentes +1 (ver enqueueGift)
+const supporters = new Map(); // nome → nº de presentes
+function addSupporter(name){
+  supporters.set(name, (supporters.get(name)||0) + 1);
+  renderTop3();
+}
+function renderTop3(){
+  const top = [...supporters.entries()].sort((a,b) => b[1]-a[1]).slice(0,3);
+  const el = document.getElementById('topList');
+  if(!top.length){ el.innerHTML = '<li class="empty">Envie um presente para entrar no TOP 3</li>'; return; }
+  const medal = ['🥇','🥈','🥉'];
+  el.innerHTML = top.map(([name,n],i) =>
+    '<li>' + medal[i] + ' ' + esc(name) + ' · ' + n + ' presente' + (n>1?'s':'') + '</li>').join('');
+}
+function renderCounters(){
+  document.getElementById('cntGifts').textContent = totalGifts;
+  document.getElementById('cntLikes').textContent = totalLikes;
+  document.getElementById('cntViewers').textContent = viewers;
+  document.getElementById('cntSupport').textContent = totalSupport;
+}
+
+/* ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: cada
+   comentário simulado entra no feed persistente; no máximo 4 visíveis, o
+   mais antigo sai quando entra um novo. Só comentários entram aqui
+   (presentes não — para o teste do 5º comentário ser determinístico). */
+function addFeedComment(user, text){
+  const list = document.getElementById('commentList');
+  const d = document.createElement('div');
+  d.className = 'comment';
+  const b = document.createElement('b');
+  b.textContent = user + ': ';
+  d.append(b, document.createTextNode(text));
+  list.appendChild(d);
+  while(list.children.length > 4) list.firstChild.remove();
+}
+
+/* ============ ETAPA 6 — LiveConnector (conexão real: PREPARADA, NÃO ATIVA) ============
+   Camada SEPARADA para a integração com o TikTok LIVE. Estado atual:
+   DESCONECTADO — a conexão real NÃO existe ainda e a página NÃO afirma que
+   está ao vivo. Para plugar depois: o server.js já usa tiktok-live-connector
+   nos 9 jogos; quando ele expuser um WebSocket de eventos da live, chamar
+   LiveConnector.attachSocket(socket) — os eventos passam a cair nos mesmos
+   onGift/onComment/onJoin/onLike que o modo de teste já usa. */
+const LiveConnector = {
+  status: 'desconectado', // 'desconectado' | 'conectando' | 'conectado'
+  provider: 'tiktok-live-connector via WebSocket do server.js (a configurar)',
+  connect(){
+    console.warn('[mundo3d] LiveConnector.connect(): integração real ainda NÃO configurada — use o modo de teste. Para plugar: expor os eventos da live no server.js e chamar LiveConnector.attachSocket(socket).');
+    setLiveStatus('🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste).');
+    return false;
+  },
+  disconnect(){ this.status = 'desconectado'; setLiveStatus('🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste).'); },
+  attachSocket(socket){
+    // GANCHO: plugar aqui o WebSocket de eventos da live quando existir.
+    // Formato esperado por mensagem: {type:'gift'|'comment'|'join'|'like',
+    //   user, gift?, text?, count?}. Até lá, este método só registra o gancho.
+    this.status = 'conectado';
+    setLiveStatus('🟢 TikTok LIVE: conectado via ' + this.provider);
+    socket.addEventListener('message', (e) => {
+      let d; try { d = JSON.parse(e.data); } catch(_) { return; }
+      if(d.type==='gift') this.onGift(d.gift, d.user);
+      else if(d.type==='comment') this.onComment(d.user, d.text);
+      else if(d.type==='join') this.onJoin(d.user);
+      else if(d.type==='like') this.onLike(d.user, d.count||1);
+    });
+    console.log('[mundo3d] LiveConnector: socket plugado.');
+  },
+  onGift(giftName, from, opts={}){ return onGiftReact(giftName, from, opts); },
+  onComment(user, text, opts={}){
+    addFeedComment(user, text); // entra no feed persistente (simulação)
+    showBanner('💬 <b>' + esc(user) + ':</b> ' + esc(text) + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
+  },
+  onJoin(user, opts={}){
+    viewers++;
+    renderCounters();
+    showBanner('👋 <b>' + esc(user) + '</b> entrou na live! Oi, minha gente! 💖' + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
+    if(!currentAction && !preview && !paused) triggerAction('aceno', {});
+  },
+  onLike(user, n=1){
+    totalLikes += n;
+    renderCounters();
+  },
+};
+function setLiveStatus(txt){
+  const el = document.getElementById('liveStatus');
+  if(el) el.textContent = txt;
+}
+
+/* ============ ETAPA 5 — MODO DE TESTE (SIMULAÇÃO, sem LIVE) ============
+   Botões dentro da engrenagem. Cada presente simulado passa pelo MESMO
+   caminho do presente real (LiveConnector.onGift → fila → ação), só muda
+   a origem: nomes e comentários são inventados, e o alerta marca
+   "(simulação)". Nada aqui toca na conta do TikTok nem afirma live real. */
+const TEST_NAMES = ['@teste123', '@mariazinha', '@joaozinho', '@aninha', '@pedrohenrique'];
+const TEST_COMMENTS = ['Oi Boquenilce! 😍', 'Oxente, que live boa!', 'Manda um beijo pra mim!', 'Boquenilce, tu é demais!', 'Cheguei agora, o que tá rolando?'];
+let testNameI = 0, testCommentI = 0;
+function nextTestName(){ return TEST_NAMES[(testNameI++) % TEST_NAMES.length]; }
+document.getElementById('testGiftBtns').innerHTML =
+  GIFT_TABLE.map(g => '<button data-gift="' + g.gift + '" class="alt">' + g.icon + ' ' + g.gift + '</button>').join('');
+document.querySelectorAll('#testGiftBtns button').forEach(b => {
+  b.onclick = () => LiveConnector.onGift(b.dataset.gift, nextTestName(), { simulated:true });
+});
+document.getElementById('btnTestJoin').onclick = () => LiveConnector.onJoin(nextTestName(), { simulated:true });
+document.getElementById('btnTestComment').onclick = () => LiveConnector.onComment(nextTestName(), TEST_COMMENTS[(testCommentI++) % TEST_COMMENTS.length], { simulated:true });
+document.getElementById('btnTestRandom').onclick = () => {
+  const g = GIFT_TABLE[(Math.random()*GIFT_TABLE.length)|0];
+  LiveConnector.onGift(g.gift, nextTestName(), { simulated:true });
+};
+const btnTestLike = document.createElement('button');
+btnTestLike.id = 'btnTestLike';
+btnTestLike.className = 'alt';
+btnTestLike.textContent = '❤️ Simular curtida';
+btnTestLike.onclick = () => LiveConnector.onLike(nextTestName(), 1 + ((Math.random()*5)|0));
+document.getElementById('btnTestRandom').parentElement.appendChild(btnTestLike);
+
+/* ALINHAMENTO (protótipo) — ATALHOS DE TECLADO (modo de teste): teclas
+   1 a 7 simulam os 7 presentes na ordem da GIFT_TABLE; Espaço pausa /
+   continua a caminhada (mesma ação do botão Pausar da engrenagem).
+   Ignorados quando o foco está num campo de texto ou botão (para não
+   conflitar com digitação nem disparar o botão focado junto). */
+addEventListener('keydown', (e)=>{
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(tag)) return;
+  if(e.code === 'Space'){ e.preventDefault(); btnPause.onclick(); }
+  else if(e.key >= '1' && e.key <= '7'){
+    const g = GIFT_TABLE[+e.key - 1];
+    if(g) LiveConnector.onGift(g.gift, nextTestName(), { simulated:true });
+  }
+});
+
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsN = 0, fpsT = 0;
 /* Hook de depuração (só leitura): permite conferir em teste se o GLB
    carregou e se a personagem está avançando pela rua. */
+/* Posição mundial de uma junta do rig (só leitura, para teste/calibração
+   do passo — ver __mundo3d.footL/footR/hips). */
+function jointPos(j){
+  if(!j) return null;
+  const v = new THREE.Vector3(); j.getWorldPosition(v);
+  return [+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3)];
+}
 window.__mundo3d = {
   get glbActive(){ return glbActive; },
+  get rig(){ return { active: rigActive, clip: rigActionName, clips: Object.keys(rigClips), durations: Object.fromEntries(Object.entries(rigClips).map(([n,c])=>[n, +c.duration.toFixed(3)])) }; },
+  get footL(){ return jointPos(footLJoint); },
+  get footR(){ return jointPos(footRJoint); },
+  get hips(){ return jointPos(hipsJoint); },
+  get modelBox(){ if(!glbGroup.children.length) return null; const b = new THREE.Box3().setFromObject(glbGroup); const c = new THREE.Vector3(); b.getCenter(c); return { min: b.min.toArray().map(v=>+v.toFixed(3)), max: b.max.toArray().map(v=>+v.toFixed(3)), center: c.toArray().map(v=>+v.toFixed(3)) }; },
+  /* Amostra a pose de um clipe num instante t (só leitura, para teste/
+     calibração do passo): fixa a pose sem depender do relógio da página.
+     Pausar a cena antes (botão Pausar), senão o loop sobrescreve a pose;
+     ao retomar, o loop volta ao clipe do estado atual sozinho. */
+  sampleClip(name, t){
+    if(!mixer || !rigClips[name]) return null;
+    const next = mixer.clipAction(rigClips[name]);
+    if(rigAction && rigAction !== next) rigAction.stop();
+    next.reset();
+    next.setLoop(THREE.LoopRepeat, Infinity);
+    next.clampWhenFinished = false;
+    next.weight = 1;
+    next.play();
+    rigAction = next; rigActionName = name;
+    next.time = Math.max(0, Math.min(t, rigClips[name].duration));
+    mixer.update(0.0001); // delta 0 não avalia ação recém-criada (ver auto-centro)
+    return { footL: jointPos(footLJoint), footR: jointPos(footRJoint), hips: jointPos(hipsJoint) };
+  },
   get distM(){ return distM; },
   get boqZ(){ return boqZ; },
   get state(){ return state; },
   get segCount(){ return segments.length; },
+  get gifts(){ return (typeof GIFT_TABLE !== 'undefined') ? GIFT_TABLE.map(g => g.gift + ' → ' + g.reaction + ' (' + g.action + ')') : []; },
+  get action(){ return currentAction ? currentAction.key : null; },
+  get queue(){ return giftQueue.length; },
+  get live(){ return LiveConnector.status; },
+  get counters(){ return { gifts: totalGifts, likes: totalLikes, viewers, support: totalSupport }; },
+  get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
 };
 const fpsEl = document.getElementById('fps');
@@ -1208,18 +1788,28 @@ function animate(){
   const t = clock.elapsedTime;
 
   stateT += dt;
+  // ETAPA 4: a fila de presentes é bombeada a cada quadro — uma ação por vez.
+  pumpGiftQueue();
+  // ETAPA 3: relógio da ação atual; ao terminar, volta ao normal (caminhada).
+  if(currentAction){
+    currentAction.t += dt;
+    if(currentAction.t >= currentAction.dur) endAction();
+  }
   if(preview){
     previewAngle += dt * 0.55;
     boq.rotation.y = previewAngle;
     if(!glbActive){ legL.rotation.x = 0; legR.rotation.x = 0; armL.rotation.x = 0; armR.rotation.x = 0; }
     boq.position.set(BOQ_X, 0, boqZ);
-  } else if(!paused){
+  } else if(!paused && !(currentAction && currentAction.holdWalk)){
+    // ETAPA 3: durante uma ação com holdWalk a personagem PARA (não avança);
+    // a ação 'corrida' (holdWalk:false) continua andando, mais rápido.
     if(state==='walk'){
       walkT += dt;
-      const step = 1.6 * speedMul * dt;   // velocidade casada com a frequência dos passos (sem deslizar)
+      const boost = (currentAction && currentAction.key==='corrida') ? 2.2 : 1; // corrida: 2,2× mais rápido
+      const step = 1.6 * speedMul * boost * dt;   // velocidade casada com a frequência dos passos (sem deslizar)
       boqZ += step;
       distM += step;
-      phase += dt * 6.5 * speedMul;
+      phase += dt * 6.5 * speedMul * boost;
       if(walkT > 9 + Math.random()*4){ setState('stop', 'Boquenilce parou e olhou pra câmera…'); walkT = 0; }
     } else if(state==='stop'){
       phase *= 0.85;
@@ -1231,11 +1821,13 @@ function animate(){
 
   const swing = Math.sin(phase), swing2 = Math.sin(phase + Math.PI);
   if(glbActive){
-    // GLB estático, sem rig: pernas não dobram. SEM bob vertical — os pés
-    // ficam no chão, sem pulo: só balanço lateral bem leve + inclinação mínima.
-    const walking = (state==='walk' && !paused && !preview) ? 1 : 0;
-    glbGroup.rotation.z = swing * 0.02 * walking;
-    glbGroup.rotation.x = 0.02 * walking;
+    // RIG: o clipe esquelético já balança o corpo — não girar o grupo.
+    // O bloco abaixo só vale para GLB sem rig (fallback).
+    if(!rigActive){
+      const walking = (state==='walk' && !paused && !preview) ? 1 : 0;
+      glbGroup.rotation.z = swing * 0.02 * walking;
+      glbGroup.rotation.x = 0.02 * walking;
+    }
     glbGroup.position.y = 0;
   } else {
   const amp = state==='walk' ? 0.62 : 0.06;
@@ -1265,6 +1857,32 @@ function animate(){
   }
   const leafSway = Math.sin(t*2.2)*0.02;
   if(!glbActive) head.rotation.z = preview ? 0 : leafSway*0.3;
+  // RIG: avança o mixer, troca o clipe conforme estado/ação e casa os
+  // passos com a velocidade no chão. Pausado = mixer congelado.
+  if(mixer && !paused){
+    mixer.update(dt);
+    const want = rigDesiredClip();
+    if(want !== rigActionName) playRigClip(want);
+    syncRigLocomotion();
+    // AUTO-CENTRO (ver comentário no carregamento): mede o quadril no
+    // Walk com o crossfade terminado e compensa de uma vez só, caso um
+    // re-export do GLB desloque o quadril. O guarda |off| > 0,1 impede
+    // corrigir com a pose de repouso (off ~0,02) caso a medida caia antes
+    // do clipe estar valendo — tenta de novo no próximo quadro.
+    if(!rigCentered && rigActive && glbModel && hipsJoint && rigActionName === 'Walk' && rigAction && rigAction.getEffectiveWeight() > 0.9){
+      const hv = new THREE.Vector3();
+      hipsJoint.getWorldPosition(hv);
+      const off = hv.z - boqZ; // ~-1,02
+      if(Math.abs(off) > 0.1){
+        glbModel.position.z -= off;
+        rigCentered = true;
+        console.log('[mundo3d] RIG auto-centro: deslocamento do quadril ' + off.toFixed(2) + ' m compensado (modelPos.z agora ' + glbModel.position.z.toFixed(2) + ')');
+      }
+    }
+  }
+  // ETAPA 3: pose da ação atual por cima da pose base (sem sobreposição).
+  // ETAPA 4/8: fogos reaproveitados (pool fixo, sem alocação por explosão).
+  if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
   for(const v of vehicles){
     if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
@@ -1284,13 +1902,26 @@ function animate(){
   ground.position.z = boqZ;
   ensureSegments();
 
+  /* Enquadramento (medido nos frames dos vídeos de referência "Boquenilce
+     Lives": a personagem ocupa ~60% da altura do quadro, de corpo inteiro,
+     grande no centro, com a rua e as casas aparecendo nas laterais atrás
+     dela). Com FOV vertical de 58° e 2,2 m de altura, a distância que dá
+     ~62% da altura do quadro é 3,2 m: altura visível = 2·3,2·tan(29°) ≈
+     3,55 m → 2,2/3,55 ≈ 62%. A 4 m ela ocupava só ~50% e ficava pequena
+     demais; mais perto que 3 m ela passa de 70% e a cabeça/pés encostam
+     nas bordas. A rua aparece nas laterais porque as casas atrás dela
+     estão mais longe da câmera (o campo visível alarga com a distância).
+     A câmera mira o meio do corpo dela (y=1,15) a partir de y=1,95, para
+     ela ficar centrada com o céu acima e um pedaço de rua abaixo dos pés.
+     A lógica frontal não muda: ela continua sempre de frente para a câmera. */
+  const CAM_FRONT_DIST = 3.2;
   const headY = 1.9;
   if(preview){
-    camPos.set(BOQ_X, 1.30, boqZ + 2.9);
+    camPos.set(BOQ_X, 1.35, boqZ + CAM_FRONT_DIST);
     camTarget.set(BOQ_X, 1.15, boqZ);
   } else if(camMode==='front'){
-    camPos.set(BOQ_X, headY+0.15, boqZ + 4.0);
-    camTarget.set(BOQ_X, headY-0.15, boqZ);
+    camPos.set(BOQ_X, headY+0.05, boqZ + CAM_FRONT_DIST);
+    camTarget.set(BOQ_X, 1.15, boqZ);
   } else {
     camPos.set(BOQ_X + 3.6, headY+0.3, boqZ + 1.6);
     camTarget.set(BOQ_X, headY-0.3, boqZ);
@@ -1310,6 +1941,11 @@ function animate(){
     document.getElementById('loading').style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
     document.getElementById('state').style.display = 'block';
+    document.getElementById('giftPanel').style.display = 'block'; // painel "Mande um presente"
+    document.getElementById('topSupporters').style.display = 'block'; // ETAPA 7: TOP 3 apoiadores
+    document.getElementById('liveCounters').style.display = 'block'; // ETAPA 7: contadores
+    document.getElementById('commentFeed').style.display = 'flex'; // ALINHAMENTO: feed de comentários demonstrativos
+    document.getElementById('testFooter').style.display = 'block'; // ALINHAMENTO: rodapé de modo de teste
     document.getElementById('btnGear').style.display = 'block'; // só a engrenagem na tela da live
   }
 }
