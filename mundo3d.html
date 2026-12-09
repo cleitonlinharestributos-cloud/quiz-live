@@ -40,8 +40,8 @@
   /* ALINHAMENTO (protótipo live-prototipo.html) — FEED DE COMENTÁRIOS
      DEMONSTRATIVOS: coluna persistente no canto inferior esquerdo, ~48%
      da largura, acima dos contadores e do rodapé de teste; nunca cobre o
-     rosto/corpo dela (ela está no centro). Os comentários são só
-     demonstração/simulação — não há chat real (LiveConnector desconectado).
+     rosto/corpo dela (ela está no centro). Os comentários entram aqui
+     tanto no modo de teste (simulação) quanto da live real (ETAPA 6).
      Uma linha por comentário (ellipsis) para a altura ficar previsível:
      no máximo 4 visíveis, o mais antigo sai quando entra um novo. */
   #commentFeed{position:fixed;left:10px;bottom:76px;z-index:5;pointer-events:none;width:48%;max-width:340px;display:flex;flex-direction:column;gap:4px}
@@ -145,7 +145,7 @@
     </div>
   </div>
   <!-- ETAPA 6 — status da integração real (sempre visível e honesto) -->
-  <p id="liveStatus">🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste acima).</p>
+  <p id="liveStatus">🔴 TikTok LIVE: não conectado.</p>
 </div>
 
 <script type="importmap">
@@ -1358,6 +1358,41 @@ const GIFT_TABLE = [
   { gift:'Superpoder',      icon:'⚡', action:'especial',      reaction:'passeio de moto',       alert:'Passeio de moto!',                priority:2, effect:null },
   { gift:'Galáxia',         icon:'🌌', action:'comemoracao',   reaction:'fogos',                 alert:'CHUVA DE FOGOS! 🎆',              priority:3, effect:'fogos' },
 ];
+
+/* ETAPA 6 — NOME DO PRESENTE COMO VEM DO TIKTOK: o proto entrega
+   giftName em inglês ("Rose", "Galaxy", "Donut"...) e giftId numérico;
+   a tabela acima usa os nomes em português dos vídeos de referência.
+   A resolução tenta, nesta ordem: giftId (mais confiável — preencher
+   GIFT_ID_MAP com os ids que o log do servidor mostrar na live real),
+   nome exato da tabela, apelido em inglês/português. Presente sem
+   correspondência NÃO entra na fila (aviso no console + registro em
+   seenRealGifts, para afinar a tabela depois). */
+const GIFT_NAME_ALIASES = {
+  'rose':'Rosa', 'rosa':'Rosa',
+  'galaxy':'Galáxia', 'galaxia':'Galáxia',
+  'donut':'Donut',
+  'dino':'Mini Dino', 'mini dino':'Mini Dino',
+  'good game':'Bom Jogo', 'gg':'Bom Jogo', 'bom jogo':'Bom Jogo',
+  'superpower':'Superpoder', 'superpoder':'Superpoder',
+  'cowboy hat':'Chapéu e Bigode', 'hat and mustache':'Chapéu e Bigode',
+  'hat and moustache':'Chapéu e Bigode', 'chapéu e bigode':'Chapéu e Bigode',
+};
+const GIFT_ID_MAP = {}; // giftId (TikTok) → nome da GIFT_TABLE; preencher após a 1ª live real
+const seenRealGifts = []; // presentes reais sem correspondência (máx. 50, só para afinar a tabela)
+function resolveGiftName(d){
+  if(!d) return null;
+  if(d.giftId != null && GIFT_ID_MAP[d.giftId]) return GIFT_ID_MAP[d.giftId];
+  const raw = String(d.giftName || d.gift || '').trim();
+  if(!raw) return null;
+  if(GIFT_TABLE.some(g => g.gift === raw)) return raw;
+  const alias = GIFT_NAME_ALIASES[raw.toLowerCase()];
+  return alias || null;
+}
+function noteUnknownRealGift(d){
+  seenRealGifts.push({ giftId: (d && d.giftId != null) ? d.giftId : null, giftName: (d && (d.giftName || d.gift)) || '', at: new Date().toISOString() });
+  if(seenRealGifts.length > 50) seenRealGifts.shift();
+  console.warn('[mundo3d] presente real sem correspondência na tabela:', d);
+}
 document.getElementById('giftList').innerHTML =
   GIFT_TABLE.map(g => `<li>${g.gift} → ${g.reaction}</li>`).join('');
 
@@ -1557,15 +1592,21 @@ function enqueueGift(giftName, from, opts={}){
   const g = GIFT_TABLE.find(x => x.gift === giftName);
   if(!g){ console.warn('[mundo3d] presente desconhecido:', giftName); return false; }
   if(giftQueue.length >= MAX_QUEUE){ console.warn('[mundo3d] fila de presentes cheia — descartado:', giftName); return false; }
-  const ev = { gift:g, from:from||'alguém', simulated:!!opts.simulated };
+  const simulated = !!opts.simulated;
+  const st = simulated ? testStats : liveStats; // ETAPA 6: contadores separados (real × simulação)
+  const ev = { gift:g, from:from||'alguém', simulated };
   let i = giftQueue.length;
   while(i>0 && giftQueue[i-1].gift.priority < g.priority) i--;
   giftQueue.splice(i, 0, ev);
-  totalGifts++;
-  totalSupport += (g.gift === 'Galáxia' ? 100 : 1); // Apoio (protótipo): Galáxia +100, demais +1 — NÃO é "moedas"; o valor em moedas só virá da integração real
-  addSupporter(ev.from);
+  st.gifts++;
+  // Apoio: quando o presente real traz o valor em moedas (coins), soma o
+  // valor real; sem valor (simulação ou presente sem diamondCount), cai no
+  // fallback de antes — Galáxia +100, demais +1. Nunca é "moedas" inventadas.
+  const coins = Number(opts.coins);
+  st.support += (Number.isFinite(coins) && coins > 0) ? coins : (g.gift === 'Galáxia' ? 100 : 1);
+  addSupporterTo(st, ev.from);
   renderCounters();
-  console.log('[mundo3d] presente na fila: ' + g.gift + ' de ' + ev.from + (ev.simulated ? ' (simulação)' : '') + ' — posição ' + (i+1) + '/' + giftQueue.length);
+  console.log('[mundo3d] presente na fila: ' + g.gift + ' de ' + ev.from + (simulated ? ' (simulação)' : ' (live)') + ' — posição ' + (i+1) + '/' + giftQueue.length);
   pumpGiftQueue();
   return true;
 }
@@ -1599,14 +1640,23 @@ function showGiftAlert(ev){
     '<small>' + esc(g.alert) + ' — Obrigada, ' + esc(ev.from) + '! 💖</small>',
     (ACTIONS[g.action].dur + 0.6) * 1000);
 }
-let totalGifts = 0, totalLikes = 0, viewers = 0, totalSupport = 0; // Apoio: começa em 0 (não há live real); Galáxia +100, demais presentes +1 (ver enqueueGift)
-const supporters = new Map(); // nome → nº de presentes
-function addSupporter(name){
-  supporters.set(name, (supporters.get(name)||0) + 1);
+/* ETAPA 6 — CONTADORES SEPARADOS (real × simulação): o modo de teste e
+   a live real NUNCA se misturam. Cada lado tem seu próprio livro
+   (presentes, curtidas, espectadores, Apoio, TOP 3); a tela mostra o
+   livro da LIVE quando conectada, e o do TESTE quando desconectada.
+   O modo de teste continua funcionando exatamente como antes enquanto
+   não há live — os números que ele somou ficam guardados no livro de
+   teste e reaparecem se a live cair. */
+function newLedger(){ return { gifts:0, likes:0, viewers:0, support:0, supporters:new Map() }; }
+const testStats = newLedger();
+const liveStats = newLedger();
+function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConnector.status === 'conectado') ? liveStats : testStats; }
+function addSupporterTo(st, name){
+  st.supporters.set(name, (st.supporters.get(name)||0) + 1);
   renderTop3();
 }
 function renderTop3(){
-  const top = [...supporters.entries()].sort((a,b) => b[1]-a[1]).slice(0,3);
+  const top = [...activeStats().supporters.entries()].sort((a,b) => b[1]-a[1]).slice(0,3);
   const el = document.getElementById('topList');
   if(!top.length){ el.innerHTML = '<li class="empty">Envie um presente para entrar no TOP 3</li>'; return; }
   const medal = ['🥇','🥈','🥉'];
@@ -1614,10 +1664,11 @@ function renderTop3(){
     '<li>' + medal[i] + ' ' + esc(name) + ' · ' + n + ' presente' + (n>1?'s':'') + '</li>').join('');
 }
 function renderCounters(){
-  document.getElementById('cntGifts').textContent = totalGifts;
-  document.getElementById('cntLikes').textContent = totalLikes;
-  document.getElementById('cntViewers').textContent = viewers;
-  document.getElementById('cntSupport').textContent = totalSupport;
+  const st = activeStats();
+  document.getElementById('cntGifts').textContent = st.gifts;
+  document.getElementById('cntLikes').textContent = st.likes;
+  document.getElementById('cntViewers').textContent = st.viewers;
+  document.getElementById('cntSupport').textContent = st.support;
 }
 
 /* ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: cada
@@ -1635,57 +1686,163 @@ function addFeedComment(user, text){
   while(list.children.length > 4) list.firstChild.remove();
 }
 
-/* ============ ETAPA 6 — LiveConnector (conexão real: PREPARADA, NÃO ATIVA) ============
-   Camada SEPARADA para a integração com o TikTok LIVE. Estado atual:
-   DESCONECTADO — a conexão real NÃO existe ainda e a página NÃO afirma que
-   está ao vivo. Para plugar depois: o server.js já usa tiktok-live-connector
-   nos 9 jogos; quando ele expuser um WebSocket de eventos da live, chamar
-   LiveConnector.attachSocket(socket) — os eventos passam a cair nos mesmos
-   onGift/onComment/onJoin/onLike que o modo de teste já usa. */
+/* ============ ETAPA 6 — LiveConnector (conexão REAL com o TikTok LIVE) ============
+   Camada SEPARADA para a integração com o TikTok LIVE. O server.js já usa
+   tiktok-live-connector nos 9 jogos e expõe os eventos da sala por
+   WebSocket (mesma sala, mesma conexão — o mundo3d entra como mais um
+   cliente da sala, sem abrir outra conexão com o TikTok).
+   Estados: 'desconectado' | 'conectando' | 'conectado' | 'erro'.
+   'conectado' só existe quando o SERVIDOR diz que a sala está connected
+   (live no ar, eventos fluindo); qualquer outro estado NUNCA afirma
+   que está ao vivo. Se o socket cair, reconecta sozinho em 5 s. */
+const LIVE_DEFAULT_ROOM = 'boquenilceoficial.com';
+const GREET_MIN_MS = 30000; // saudação de quem entra: no máximo 1 a cada 30 s (regra da live)
 const LiveConnector = {
-  status: 'desconectado', // 'desconectado' | 'conectando' | 'conectado'
-  provider: 'tiktok-live-connector via WebSocket do server.js (a configurar)',
-  connect(){
-    console.warn('[mundo3d] LiveConnector.connect(): integração real ainda NÃO configurada — use o modo de teste. Para plugar: expor os eventos da live no server.js e chamar LiveConnector.attachSocket(socket).');
-    setLiveStatus('🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste).');
-    return false;
+  status: 'desconectado', // 'desconectado' | 'conectando' | 'conectado' | 'erro'
+  provider: 'tiktok-live-connector via WebSocket do server.js',
+  room: null,
+  _socket: null,
+  _reconnectTimer: null,
+  _manualStop: false,
+  lastGreetAt: 0,
+  connect(room){
+    const q = new URLSearchParams(location.search);
+    const name = String(room || q.get('room') || LIVE_DEFAULT_ROOM).replace(/^@/, '').toLowerCase();
+    if(!/^[a-z0-9_.]{2,24}$/.test(name)){ console.warn('[mundo3d] LiveConnector: sala inválida:', name); setLiveStatus('🔴 TikTok LIVE: conta inválida (?room=).'); return false; }
+    if(this.status === 'conectando' || this.status === 'conectado') return true;
+    if(!/^https?:$/.test(location.protocol) || !location.host){
+      // Teste local por file://: não há host para o WebSocket.
+      setLiveStatus('🔴 TikTok LIVE: não conectado — abra a página pelo site (não por arquivo).');
+      return false;
+    }
+    this._manualStop = false;
+    this.room = name;
+    this.status = 'conectando';
+    clearTimeout(this._reconnectTimer); this._reconnectTimer = null;
+    setLiveStatus('🟡 TikTok LIVE: conectando…');
+    let socket;
+    try {
+      const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      socket = new WebSocket(proto + location.host + '/?room=' + encodeURIComponent(name));
+    } catch(e) {
+      console.warn('[mundo3d] LiveConnector: não consegui abrir o WebSocket:', e && e.message);
+      this.status = 'desconectado';
+      setLiveStatus('🔴 TikTok LIVE: não conectado — erro ao abrir a conexão.');
+      return false;
+    }
+    this.attachSocket(socket);
+    return true;
   },
-  disconnect(){ this.status = 'desconectado'; setLiveStatus('🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste).'); },
+  disconnect(){
+    this._manualStop = true;
+    clearTimeout(this._reconnectTimer); this._reconnectTimer = null;
+    try { this._socket && this._socket.close(); } catch(_) {}
+    this._socket = null;
+    this.status = 'desconectado';
+    setLiveStatus('🔴 TikTok LIVE: não conectado — a configurar (use o modo de teste).');
+    renderCounters(); renderTop3(); // volta a mostrar o livro do teste
+  },
+  _scheduleReconnect(){
+    if(this._manualStop) return;
+    clearTimeout(this._reconnectTimer);
+    this._reconnectTimer = setTimeout(() => { this._reconnectTimer = null; this.connect(this.room); }, 5000);
+  },
+  _onServerStatus(state, message){
+    // O servidor manda o estado REAL da sala logo ao entrar e a cada
+    // mudança. Só 'connected' significa live no ar com eventos fluindo.
+    if(state === 'connected'){
+      this.status = 'conectado';
+      setLiveStatus('🟢 TikTok LIVE: conectado — ao vivo');
+      renderCounters(); renderTop3(); // passa a mostrar o livro da live
+    } else if(state === 'connecting'){
+      this.status = 'conectando';
+      setLiveStatus('🟡 TikTok LIVE: conectando…');
+    } else { // 'error' (live offline, TikTok bloqueou, chave inválida…)
+      this.status = 'erro';
+      setLiveStatus('🔴 TikTok LIVE: ' + (message || 'erro na conexão — tentando de novo…'));
+    }
+  },
   attachSocket(socket){
-    // GANCHO: plugar aqui o WebSocket de eventos da live quando existir.
-    // Formato esperado por mensagem: {type:'gift'|'comment'|'join'|'like',
-    //   user, gift?, text?, count?}. Até lá, este método só registra o gancho.
-    this.status = 'conectado';
-    setLiveStatus('🟢 TikTok LIVE: conectado via ' + this.provider);
+    // Formato por mensagem (o mesmo do server.js para os 9 jogos):
+    // {type:'status', state, message} | {type:'chat', user, nick, comment}
+    // | {type:'gift', user, nick, giftId, giftName, coins}
+    // | {type:'join', user, nick} | {type:'like', user, nick, count}
+    // 'comment' é aceito como apelido de 'chat' (formato antigo do gancho).
+    this._socket = socket;
+    socket.addEventListener('open', () => {
+      console.log('[mundo3d] LiveConnector: WebSocket aberto, aguardando o estado da sala…');
+    });
     socket.addEventListener('message', (e) => {
       let d; try { d = JSON.parse(e.data); } catch(_) { return; }
-      if(d.type==='gift') this.onGift(d.gift, d.user);
-      else if(d.type==='comment') this.onComment(d.user, d.text);
-      else if(d.type==='join') this.onJoin(d.user);
-      else if(d.type==='like') this.onLike(d.user, d.count||1);
+      if(d.type === 'status') return this._onServerStatus(d.state, d.message);
+      if(d.type === 'gift'){
+        const name = resolveGiftName(d);
+        if(!name){ noteUnknownRealGift(d); return; }
+        this.onGift(name, d.nick || d.user, { coins: d.coins });
+      }
+      else if(d.type === 'chat' || d.type === 'comment') this.onComment(d.nick || d.user, d.comment || d.text);
+      else if(d.type === 'join') this.onJoin(d.nick || d.user);
+      else if(d.type === 'like') this.onLike(d.nick || d.user, d.count || 1);
     });
-    console.log('[mundo3d] LiveConnector: socket plugado.');
+    socket.addEventListener('close', () => {
+      if(this._socket !== socket) return; // socket antigo, ignorar
+      this._socket = null;
+      this.status = 'desconectado';
+      setLiveStatus('🔴 TikTok LIVE: conexão caiu — reconectando…');
+      renderCounters(); renderTop3(); // volta a mostrar o livro do teste
+      this._scheduleReconnect();
+    });
+    socket.addEventListener('error', () => {
+      console.warn('[mundo3d] LiveConnector: erro no WebSocket da live.');
+    });
+    console.log('[mundo3d] LiveConnector: socket plugado na sala ' + (this.room || '?') + '.');
   },
   onGift(giftName, from, opts={}){ return onGiftReact(giftName, from, opts); },
   onComment(user, text, opts={}){
-    addFeedComment(user, text); // entra no feed persistente (simulação)
+    addFeedComment(user, text); // entra no feed persistente
     showBanner('💬 <b>' + esc(user) + ':</b> ' + esc(text) + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
   },
   onJoin(user, opts={}){
-    viewers++;
+    const st = opts.simulated ? testStats : liveStats; // ETAPA 6: livro separado
+    st.viewers++;
     renderCounters();
     showBanner('👋 <b>' + esc(user) + '</b> entrou na live! Oi, minha gente! 💖' + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
-    if(!currentAction && !preview && !paused) triggerAction('aceno', {});
+    // Saudação (aceno): no máximo 1 a cada 30 s E nunca interrompendo o
+    // jogo — se já tem ação rolando (presente), a saudação é descartada.
+    // Na simulação o comportamento antigo continua (aceno sempre que livre).
+    if(currentAction || preview || paused) return;
+    if(opts.simulated){ triggerAction('aceno', {}); return; }
+    const now = Date.now();
+    if(now - this.lastGreetAt >= GREET_MIN_MS){ this.lastGreetAt = now; triggerAction('aceno', {}); }
   },
-  onLike(user, n=1){
-    totalLikes += n;
+  onLike(user, n=1, opts={}){
+    const st = opts.simulated ? testStats : liveStats; // ETAPA 6: livro separado
+    st.likes += n;
     renderCounters();
   },
 };
 function setLiveStatus(txt){
   const el = document.getElementById('liveStatus');
   if(el) el.textContent = txt;
+  // O rodapé também diz a verdade: quando a live conecta, ele deixa de
+  // dizer que é só teste; quando cai, volta ao texto de modo de teste.
+  const foot = document.getElementById('testFooter');
+  if(foot) foot.textContent = (LiveConnector.status === 'conectado')
+    ? '🟢 AO VIVO • Presentes e comentários reais do TikTok LIVE'
+    : 'MODO DE TESTE • Presentes simulados — ainda não conectado ao TikTok LIVE';
 }
+
+/* ETAPA 6 — AUTO-CONEXÃO: a página de exibição da live entra na sala
+   sozinha ao abrir (?room=, padrão boquenilceoficial.com; ?live=0
+   desliga). Só em http(s): em file:// (teste local) não há host. */
+(function(){
+  try{
+    const q = new URLSearchParams(location.search);
+    if(q.get('live') === '0') return;
+    if(!/^https?:$/.test(location.protocol) || !location.host) return;
+    LiveConnector.connect();
+  }catch(e){ console.warn('[mundo3d] auto-conexão falhou:', e && e.message); }
+})();
 
 /* ============ ETAPA 5 — MODO DE TESTE (SIMULAÇÃO, sem LIVE) ============
    Botões dentro da engrenagem. Cada presente simulado passa pelo MESMO
@@ -1711,7 +1868,7 @@ const btnTestLike = document.createElement('button');
 btnTestLike.id = 'btnTestLike';
 btnTestLike.className = 'alt';
 btnTestLike.textContent = '❤️ Simular curtida';
-btnTestLike.onclick = () => LiveConnector.onLike(nextTestName(), 1 + ((Math.random()*5)|0));
+btnTestLike.onclick = () => LiveConnector.onLike(nextTestName(), 1 + ((Math.random()*5)|0), { simulated:true });
 document.getElementById('btnTestRandom').parentElement.appendChild(btnTestLike);
 
 /* ALINHAMENTO (protótipo) — ATALHOS DE TECLADO (modo de teste): teclas
@@ -1773,7 +1930,14 @@ window.__mundo3d = {
   get action(){ return currentAction ? currentAction.key : null; },
   get queue(){ return giftQueue.length; },
   get live(){ return LiveConnector.status; },
-  get counters(){ return { gifts: totalGifts, likes: totalLikes, viewers, support: totalSupport }; },
+  get counters(){ const st = activeStats(); return { gifts: st.gifts, likes: st.likes, viewers: st.viewers, support: st.support }; },
+  get liveCounters(){ return { gifts: liveStats.gifts, likes: liveStats.likes, viewers: liveStats.viewers, support: liveStats.support }; },
+  get testCounters(){ return { gifts: testStats.gifts, likes: testStats.likes, viewers: testStats.viewers, support: testStats.support }; },
+  get ledger(){ return LiveConnector.status === 'conectado' ? 'live' : 'test'; },
+  get liveRoom(){ return LiveConnector.room; },
+  get seenGifts(){ return seenRealGifts.slice(); },
+  get liveConnector(){ return LiveConnector; },
+  endActionNow(){ if(currentAction) endAction(); },
   get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
 };
