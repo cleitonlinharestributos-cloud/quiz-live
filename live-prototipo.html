@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Boquenilce — Mundo 3D Live</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a2d;color:white;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}.top,.hud,.tools,.bottom{position:absolute;display:flex;gap:7px}.top{top:10px;left:10px;right:10px;justify-content:space-between}.hud{top:55px;left:10px;flex-direction:column}.tools{right:10px;top:55px;flex-direction:column}.bottom{bottom:10px;left:10px;right:10px;align-items:end;justify-content:space-between}.pill,button,.comment{background:#101727d9;border:1px solid #ffffff38;border-radius:12px;padding:9px 11px;color:white;font-size:12px;backdrop-filter:blur(8px)}button{font-weight:bold;cursor:pointer}.gifts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;width:48%}.gifts button{background:linear-gradient(130deg,#9a286a,#41265f);border-color:#ff8ac3}.comments{width:48%;display:flex;flex-direction:column;gap:5px}.comment{font-size:11px;padding:7px 9px}.comment b{color:#ffd36a}.live{font-weight:bold}.live b{background:#ed355d;padding:3px 6px;border-radius:5px;margin-right:5px}.hint{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:#111b2bdd;border-radius:12px;padding:12px;text-align:center;opacity:0;transition:.25s;pointer-events:none}.hint.show{opacity:1}.foot{position:absolute;bottom:100px;left:0;right:0;text-align:center;color:#ffffffa8;font-size:10px;pointer-events:none}@media(max-width:550px){button,.pill{font-size:10px;padding:8px}.foot{bottom:140px}}
+</style></head><body><div id="game"></div>
+<div class="top"><div class="pill live"><b>● LIVE</b> BOQUENILCE AO VIVO</div><div class="pill">👥 128 espectadores</div></div>
+<div class="hud"><div class="pill">⭐ Apoio: <span id="support">2.450</span></div><div class="pill">🎁 Presentes: <span id="count">0</span></div><div class="pill">🌙 <span id="mode">NOITE</span></div></div>
+<div class="tools"><button id="pause">⏸ Pausar</button><button id="day">☀️ Dia / Noite</button><button id="speed">🚶 Velocidade 1x</button></div>
+<div class="bottom"><div class="comments" id="comments"><div class="comment"><b>@maria:</b> Boquenilce, manda um abraço!</div><div class="comment"><b>@joao:</b> Oxente, que beco bonito!</div></div><div class="gifts"><button data-g="rosa">🌹 Rosa</button><button data-g="dino">🦖 Mini Dino</button><button data-g="donut">🍩 Donut</button><button data-g="galaxia">🌌 Galáxia</button></div></div>
+<div class="foot">MODO DE TESTE • Presentes simulados — ainda não conectado ao TikTok LIVE</div><div class="hint" id="hint"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x111a2c);scene.fog=new THREE.Fog(0x111a2c,24,100);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,160);camera.position.set(0,4.1,12.5);camera.lookAt(0,1.5,-2);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d4ff,0x382b25,1.4));const sun=new THREE.DirectionalLight(0xc2d8ff,2);sun.position.set(-8,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const glow=new THREE.PointLight(0xffbd78,2,30);glow.position.set(0,5,1);scene.add(glow);
+const M=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const asphalt=M(0x292e35),side=M(0x77736b),wood=M(0x68432f),glass=M(0x6397a5,.25),leaf=M(0x315d3c),leaf2=M(0x527b42),white=M(0xe9e4d9),orange=M(0xf18a2d),green=M(0x28764c),denim=M(0x345c9a),pink=M(0xc94d78),hair=M(0x493024);
+function mesh(g,geo,mat,x,y,z){let o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+function box(g,w,h,d,m,x,y,z){return mesh(g,new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+function ball(g,r,m,x,y,z,sx=1,sy=1,sz=1){let o=mesh(g,new THREE.SphereGeometry(r,20,16),m,x,y,z);o.scale.set(sx,sy,sz);return o}
+function cyl(g,a,b,h,m,x,y,z){return mesh(g,new THREE.CylinderGeometry(a,b,h,12),m,x,y,z)}
+// Narrow street and sidewalks
+box(scene,12,.18,130,asphalt,0,-.15,-43);box(scene,1.15,.2,130,side,-5.45,-.02,-43);box(scene,1.15,.2,130,side,5.45,-.02,-43);
+for(let z=3;z>-105;z-=8)box(scene,.07,.015,2.4,M(0x77756e),0,-.05,z);
+const houses=[];
+function house(x,z,i){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let colors=[0xe8c9a0,0x438d83,0xc86c58,0xd5a64f,0x577caa];let w=3.3+(i%3)*.3,d=3.6;
+box(g,w,2.7,d,M(colors[i%5]),0,1.35,0);
+let roof=M([0x874b35,0x984c3e,0x68433c][i%3]);let a=box(g,w*.58,.17,d*1.12,roof,-w*.22,2.82,0);a.rotation.z=-.4;let b=box(g,w*.58,.17,d*1.12,roof,w*.22,2.82,0);b.rotation.z=.4;
+box(g,.78,1.65,.08,wood,-.75,.83,d/2+.05);box(g,.83,.95,.1,white,.58,1.62,d/2+.06);box(g,.67,.78,.12,glass,.58,1.62,d/2+.13);box(g,.07,.9,.13,white,.58,1.62,d/2+.2);box(g,.78,.07,.13,white,.58,1.62,d/2+.2);
+box(g,w+.1,.2,.2,white,0,.12,d/2+.1);if(i%2===0){box(g,w*.7,.68,.13,white,0,.34,d/2+.3);for(let k=-2;k<=2;k++)box(g,.07,.8,.15,wood,k*.4,.4,d/2+.35)}
+cyl(g,.22,.26,.32,M(0x985b3e),1.15,.16,d/2+.4);ball(g,.36,leaf,1.15,.6,d/2+.4,.8,1,.8);houses.push(g)}
+function tree(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,.18,.27,2.4,wood,0,1.2,0);for(let i=0;i<8;i++){let a=i*2.4;ball(g,.66,i%2?leaf:leaf2,Math.cos(a)*.4,2.2+(i%3)*.25,Math.sin(a)*.35,1.1,.9,1)}}
+function lamp(x,z){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(g,.05,.08,4.2,M(0x24272c),0,2.1,0);box(g,.8,.07,.07,M(0x24272c),x<0?.3:-.3,4,0);ball(g,.17,M(0xffd89a,.3),x<0?.65:-.65,3.9,0,1,.55,1);let l=new THREE.PointLight(0xffc982,2,10);l.position.set(x<0?.65:-.65,3.8,0);g.add(l)}
+for(let i=0;i<13;i++){let z=4-i*8;house(-7.3,z,i);house(7.3,z,i+2);if(i%2===0){tree(-4.6,z-3);tree(4.6,z-1)}else{lamp(-4.6,z-2);lamp(4.6,z-5)}}
+// simple vehicles
+function car(x,z,color){let g=new THREE.Group();g.position.set(x,.03,z);scene.add(g);box(g,1.5,.5,2.6,M(color,.4),0,.55,0);box(g,1.18,.55,1.3,glass,0,1,-.1);for(let xx of [-.78,.78])for(let zz of [-.82,.82]){let w=cyl(g,.24,.24,.15,M(0x151719),xx,.28,zz);w.rotation.z=Math.PI/2}}
+car(-2.9,-34,0x9c3f38);car(2.8,-72,0x416b8d);
+// Character placeholder rig, rounded rather than block-built
+const avatar=new THREE.Group();avatar.position.set(0,0,2);scene.add(avatar);const torso=new THREE.Group();torso.position.y=1.2;avatar.add(torso);
+ball(torso,.52,green,0,0,0,1,1.15,.7);ball(torso,.25,green,0,.43,.08,1.15,.65,.8);
+const head=new THREE.Group();head.position.set(0,2.45,.03);avatar.add(head);ball(head,.69,orange,0,0,0,1,.98,.8);cyl(head,.07,.09,.25,M(0x547c36),0,.72,0);ball(head,.2,M(0x4f913c),.15,.82,0,1.5,.4,.5);
+for(let x of [-.25,.25]){ball(head,.145,white,x,.13,.59,1,1,.45);ball(head,.075,M(0x542f20),x,.13,.71,1,1,.5);ball(head,.03,white,x-.02,.16,.75);let brow=box(head,.22,.045,.05,hair,x,.36,.62);brow.rotation.z=x<0?.12:-.12}
+ball(head,.08,M(0xd86e35),0,-.03,.68,.85,.65,.5);const mouth=ball(head,.23,pink,0,-.32,.62,1.15,.55,.3);ball(head,.14,M(0x642338),0,-.33,.68,1.1,.5,.15);ball(head,.68,hair,0,.48,-.05,1.08,.55,.95);
+for(let s of [-1,1]){ball(head,.25,hair,s*.57,.35,-.2,.9,1.3,.9);for(let k=0;k<5;k++)ball(head,.13,hair,s*(.62+(k%2)*.08),.12-k*.12,-.18)}
+const limbs=[];function limb(parent,x,y,material,arm){let p=new THREE.Group();p.position.set(x,y,0);parent.add(p);ball(p,arm?.13:.17,material,0,-.27,0,.9,1.8,.9);let knee=new THREE.Group();knee.position.y=-.54;p.add(knee);ball(knee,arm?.11:.14,material,0,-.23,0,.9,1.8,.9);if(!arm)ball(knee,.18,M(0xf2eee3),0,-.58,.12,1.35,.55,1.8);limbs.push({p,knee,arm,side:x<0?-1:1})}
+limb(torso,-.62,.23,green,true);limb(torso,.62,.23,green,true);limb(avatar,-.27,.94,denim,false);limb(avatar,.27,.94,denim,false);
+ball(avatar,.22,M(0x171a20),.58,1.25,-.27,1,1.3,.55);
+let paused=false,night=true,speed=1,t=0,action='walk',until=0,count=0,support=2450;
+const hint=document.querySelector('#hint');function say(s){hint.textContent=s;hint.classList.add('show');clearTimeout(say.timer);say.timer=setTimeout(()=>hint.classList.remove('show'),2200)}
+function comment(user,msg){let d=document.createElement('div');d.className='comment';let b=document.createElement('b');b.textContent=user+': ';d.append(b,document.createTextNode(msg));let c=document.querySelector('#comments');c.append(d);while(c.children.length>4)c.firstChild.remove()}
+function gift(type){let map={rosa:['Obrigada pela rosa! 🌹','thanks'],dino:['Eita, que susto! 🦖','surprise'],donut:['Bora dançar! 🍩','dance'],galaxia:['Comemoração especial! 🌌','celebrate']};let a=map[type];count++;support+=type==='galaxia'?100:1;document.querySelector('#count').textContent=count;document.querySelector('#support').textContent=support.toLocaleString('pt-BR');action=a[1];until=performance.now()+3500;say(a[0]);comment('@espectador',a[0])}
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>gift(b.dataset.g));
+document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'▶ Continuar':'⏸ Pausar';say(paused?'Caminhada pausada':'Caminhada retomada')};
+document.querySelector('#day').onclick=()=>{night=!night;scene.background.set(night?0x111a2c:0x91c9e8);scene.fog.color.set(night?0x111a2c:0x91c9e8);glow.intensity=night?2:.1;sun.intensity=night?2:1.5;document.querySelector('#mode').textContent=night?'NOITE':'DIA';say(night?'Modo noite':'Modo dia')};
+document.querySelector('#speed').onclick=()=>{speed=speed===1?1.5:speed===1.5?.65:1;document.querySelector('#speed').textContent='🚶 Velocidade '+(speed===.65?'0,65x':speed+'x')};
+addEventListener('keydown',e=>{if(e.code==='Space')document.querySelector('#pause').click();if('1234'.includes(e.key))gift(['rosa','dino','donut','galaxia'][+e.key-1])});
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04),now=performance.now();if(!paused){t+=dt*speed;if(now>until)action='walk';let gait=t*7,s=Math.sin(gait);limbs.forEach(l=>{if(l.arm){l.p.rotation.x=action==='dance'?Math.sin(now*.009+l.side)*.9:action==='thanks'?-1.05:-s*.45*l.side;l.p.rotation.z=action==='thanks'?l.side*.35:0}else{l.p.rotation.x=action==='dance'?Math.sin(now*.009+l.side)*.8:s*.55*l.side;l.knee.rotation.x=Math.max(0,Math.sin(gait+(l.side<0?0:Math.PI)))*.75}});avatar.position.y=action==='surprise'?.05+Math.abs(Math.sin(now*.012))*.13:Math.abs(Math.sin(gait*2))*.035;torso.rotation.z=action==='dance'?Math.sin(now*.006)*.12:Math.sin(gait)*.018;head.rotation.z=action==='surprise'?Math.sin(now*.014)*.08:Math.sin(gait*.5)*.02;mouth.scale.y=action==='surprise'?.9:action==='thanks'?.4:.55;camera.position.x=Math.sin(t*.25)*.06;camera.lookAt(0,1.45,-2)}renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});say('Bem-vindo! Toque nos presentes para testar as reações.');
+</script></body></html>
