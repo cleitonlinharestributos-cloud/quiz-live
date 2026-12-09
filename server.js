@@ -410,6 +410,12 @@ const server = http.createServer((req, res) => {
     // pronto para trocar, se o Cleiton não gostar da primeira versão.
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-alt.glb")).pipe(res);
+  } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
+    // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
+    // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb
+    // dentro de assets/ (nada de atravessar diretórios).
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/health") {
     res.writeHead(200).end("ok");
   } else if (p === "/diag") {

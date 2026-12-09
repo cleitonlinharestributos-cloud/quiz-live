@@ -17,10 +17,18 @@
   #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
   #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
-  #controls{position:fixed;left:0;right:0;bottom:0;padding:12px;display:flex;gap:8px;justify-content:center;z-index:6;flex-wrap:wrap}
-  #controls button{flex:1;max-width:150px;border:0;border-radius:14px;padding:13px 8px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 16px rgba(255,46,136,.5);cursor:pointer}
-  #controls button.alt{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);box-shadow:none}
-  #controls button:active{transform:scale(.96)}
+  /* Tela da live limpa: nenhum botão à vista. Só uma engrenagem pequena
+     no canto; as opções ficam dentro do painel de configurações. */
+  #btnGear{position:fixed;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,0,24,.55);color:#fff;font-size:20px;z-index:6;cursor:pointer;opacity:.75}
+  #btnGear:active{transform:scale(.94)}
+  #settingsPanel{position:fixed;left:0;right:0;bottom:0;padding:14px 12px 18px;background:rgba(10,0,24,.94);border-top:1px solid #ff2e88;z-index:7}
+  #settingsPanel .panelHead{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:15px;margin-bottom:4px}
+  #settingsPanel .panelHead button{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:10px;width:32px;height:32px;font-size:15px;cursor:pointer}
+  #settingsPanel .panelHint{color:#c9b8ff;font-size:12px;margin-bottom:10px}
+  #settingsPanel .panelBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  #settingsPanel button{flex:1;max-width:150px;border:0;border-radius:14px;padding:13px 8px;font-size:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 16px rgba(255,46,136,.5);cursor:pointer}
+  #settingsPanel button.alt{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);box-shadow:none}
+  #settingsPanel button:active{transform:scale(.96)}
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#0a0018;color:#fff;z-index:10;text-align:center;padding:20px}
   #loading .logo{font-size:26px;font-weight:900}
   #loading .logo span{color:#ff2e88}
@@ -36,13 +44,18 @@
   <div id="fps">— FPS</div>
 </div>
 <div id="state" style="display:none"><span class="dot"></span><span id="stateTxt">Boquenilce caminhando…</span></div>
-<div id="controls" style="display:none">
-  <button id="btnPause">⏸ Pausar</button>
-  <button id="btnCam" class="alt">🎥 Câmera: Frente</button>
-  <button id="btnSpeed" class="alt">⚡ Velocidade: 1×</button>
-  <button id="btnPreview">👤 Prévia do modelo</button>
-  <button id="btnDayNight" class="alt">🌙 Noite</button>
-  <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
+<button id="btnGear" style="display:none" aria-label="Configurações do jogo">⚙️</button>
+<div id="settingsPanel" style="display:none">
+  <div class="panelHead"><b>⚙️ Configurações do jogo</b><button id="btnCloseSettings" aria-label="Fechar configurações">✕</button></div>
+  <p class="panelHint">A tela da live fica limpa — só a engrenagem aparece. Configure aqui antes de entrar ao vivo (o modo Dia/Noite fica salvo no aparelho).</p>
+  <div class="panelBtns">
+    <button id="btnPause">⏸ Pausar</button>
+    <button id="btnCam" class="alt">🎥 Câmera: Frente</button>
+    <button id="btnSpeed" class="alt">⚡ Velocidade: 1×</button>
+    <button id="btnPreview">👤 Prévia do modelo</button>
+    <button id="btnDayNight" class="alt">🌙 Noite</button>
+    <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
+  </div>
 </div>
 
 <script type="importmap">
@@ -204,6 +217,34 @@ const hoodieTex = canvasTex(128, 128, (g,w,h)=>{
   for(let y=0;y<h;y+=4){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
   for(let x=0;x<w;x+=4){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
 });
+function shade(hex, f){ // clareia (f>1) ou escurece (f<1) uma cor
+  const r=Math.min(255, ((hex>>16)&255)*f)|0, g=Math.min(255, ((hex>>8)&255)*f)|0, b=Math.min(255, (hex&255)*f)|0;
+  return `rgb(${r},${g},${b})`;
+}
+// Telhas de barro: fileiras de arcos (telha de capa) com sombreamento
+function roofTileTexFor(base){
+  return canvasTex(256, 256, (g,w,h)=>{
+    g.fillStyle=shade(base, 0.85); g.fillRect(0,0,w,h);
+    const rows = 8, cols = 8;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const x = c*(w/cols) + (r%2 ? w/cols/2 : 0), y = r*(h/rows);
+        const grad = g.createLinearGradient(x, y, x+w/cols, y);
+        grad.addColorStop(0, shade(base, 0.65));
+        grad.addColorStop(0.5, shade(base, 1.2));
+        grad.addColorStop(1, shade(base, 0.6));
+        g.fillStyle=grad;
+        g.beginPath(); g.arc(x+w/cols/2, y+h/rows, w/cols/2, Math.PI, 0); g.fill();
+        g.fillStyle='rgba(0,0,0,.22)'; g.fillRect(x, y+h/rows-2, w/cols, 3);
+      }
+    }
+  }, 0.6, 0.6);
+}
+const roofMats = {};
+function roofMat(color){
+  if(!roofMats[color]) roofMats[color] = new THREE.MeshStandardMaterial({map:roofTileTexFor(color), roughness:0.9, metalness:0});
+  return roofMats[color];
+}
 
 /* ============ MATERIAIS / GEOMETRIAS ============ */
 const matCache = new Map();
@@ -305,7 +346,13 @@ function curlPoints(x0,y0,z0, len, turns, coilR, driftX=0, driftZ=0, phase0=0){
    Tudo é geometria 3D com volume: paredes com laterais, telhados de duas
    águas, calçadas com desnível e meio-fio, árvores com tronco e galhos,
    postes com fios, placas 3D, carros e motos 3D completos. */
-const ROAD_W = 4.0, WALK_W = 1.3, SEG_LEN = 20, SEG_COUNT = 5;
+const ROAD_W = 4.0, WALK_W = 1.3, SEG_LEN = 20, SEG_COUNT = 8;
+
+/* Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
+   declarados aqui, antes dos trechos, porque buildSegment() já os consulta
+   no primeiro carregamento; o carregamento em si fica no bloco do loader,
+   depois do GLB da Boquenilce. Começam nulos = fallback procedural. */
+const scenarioAssets = { car: null, lamp: null, tree: null };
 
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
@@ -359,7 +406,12 @@ function sign3D(buckets, extras, text, bg, fg, x, y, z, ry, w=4, h=1){
   plane.position.set(x, y, z); plane.rotation.y = ry;
   plane.translateZ(0.09); // frente da placa, para fora da caixa
   extras.push(plane);
-  segPush(buckets, M(0x2b2b2b, 0.8), GEO.box, x, y, z, 0, ry, 0, 0.16, h, w);
+  // caixa na MESMA orientação da placa: comprimento (w) ao longo da rua e
+  // 0,16 m de espessura para fora da fachada. Antes sx/sz estavam trocados
+  // e a caixa virava uma barra preta de 4,2 m atravessando a rua — era o
+  // "retângulo preto flutuando" que aparecia na câmera frontal. A caixa
+  // usa a cor de fundo da placa, para parecer uma única placa.
+  segPush(buckets, M(parseInt(bg.slice(1),16), 0.8), GEO.box, x, y, z, 0, ry, 0, w, h, 0.16);
 }
 
 /* --- materiais compartilhados da cidade --- */
@@ -369,6 +421,7 @@ const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x
 const roofGeo = new THREE.ConeGeometry(1, 1, 8);
 const lampMat = M(0x3c3c3c, 0.7);
 const lampBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // acende amarelo à noite
+const glbBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // lâmpada do poste GLB
 const trunkGeo = new THREE.CylinderGeometry(0.12,0.17,1.7,8);
 const crownGeo = new THREE.IcosahedronGeometry(1.05, 0);
 const trunkMat = M(0x6b4226), crownMat = M(0x4e8c3a, 1), crownMat2 = M(0x3e7d32, 1);
@@ -388,7 +441,7 @@ function treeAtSeg(buckets, x, z, s, rng){
 }
 
 /* --- chão que acompanha a personagem (o beco não tem fim) --- */
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 220), Mtex('ground', groundTex, 1));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 300), Mtex('ground', groundTex, 1));
 ground.rotation.x = -Math.PI/2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
 
 const WALL_COLORS = ['#ffd166','#7fb5d5','#9ed6a5','#f4a7b9','#ffffff','#ff9f68','#ffe29a'];
@@ -396,10 +449,12 @@ const ROOF_COLORS = [0xb5542d, 0x8c4a2f, 0xa8442e];
 const SHOPS = [['MERCADINHO','#2e7d32','#ffffff'],['PADARIA','#fff3d6','#7a4a12'],['FARMÁCIA','#1e5fd6','#ffffff'],['OFICINA','#37474f','#ffca28'],['BAR','#6d28d9','#ffffff'],['LANCHONETE','#e11d48','#ffffff']];
 
 function buildSegment(group, index){
-  // limpa geometrias antigas (materiais são compartilhados — não descartar)
+  // limpa geometrias antigas (materiais são compartilhados — não descartar;
+  // geometrias de clones GLB também são compartilhadas com o modelo-base —
+  // marcadas com userData.noDispose — e NÃO podem ser descartadas)
   while(group.children.length){
     const c = group.children.pop();
-    c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); });
+    c.traverse(o=>{ if(o.geometry && !o.userData.noDispose) o.geometry.dispose(); });
   }
   const rng = mulberry32((index*2654435761)|0);
   const pick = a => a[(rng()*a.length)|0];
@@ -429,7 +484,7 @@ function buildSegment(group, index){
       const cx = s*(ROAD_W/2+WALK_W+0.15+3.5), cz = SEG_LEN/2;
       const cm = wallMat('#fff2cc');
       segPush(buckets, cm, GEO.box, cx, 3.0, cz, 0,0,0, 7,6,12);
-      segPush(buckets, M(0xb5542d, 0.9), gableRoofGeo(7.6, 2.0, 12.6), cx, 6.0, cz);
+      segPush(buckets, roofMat(0xb5542d), gableRoofGeo(7.6, 2.0, 12.6), cx, 6.0, cz);
       segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, 6.05, cz, 0,0,0, 7.8,0.12,12.8);
       for(const tz of [-1,1]){
         const tx = frontX + s*1.4, tzz = cz + tz*4.6;
@@ -454,10 +509,21 @@ function buildSegment(group, index){
       const wm = wallMat(isShop ? pick(['#fff3d6','#e3f2fd','#ffffff','#fde7e9']) : pick(WALL_COLORS));
       // paredes com volume (caixa com frente + laterais + fundo)
       segPush(buckets, wm, GEO.box, cx, h/2+0.14, cz, 0,0,0, d, h, plotW);
-      // telhado de duas águas com volume + beiral
+      // telhado de duas águas com TELHAS DE BARRO + beiral + cumeeira
       const rh = 0.9 + rng()*0.8;
-      segPush(buckets, M(pick(ROOF_COLORS), 0.9), gableRoofGeo(d+0.9, rh, plotW+0.7), cx, h+0.14, cz);
+      segPush(buckets, roofMat(pick(ROOF_COLORS)), gableRoofGeo(d+0.9, rh, plotW+0.7), cx, h+0.14, cz);
       segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, h+0.10, cz, 0,0,0, d+1.0,0.12,plotW+0.8);
+      segPush(buckets, M(0x7e3018, 0.9), GEO.cyl, cx, h+0.14+rh, cz, Math.PI/2,0,0, 0.14,plotW+0.7,0.14); // cumeeira
+      // cornija (faixa branca sob o beiral, na fachada)
+      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx - s*(d/2+0.02), h+0.02, cz, 0,0,0, 0.1,0.12,plotW);
+      // caixa d'água no telhado (muito nordestina) e ar-condicionado na fachada
+      if(rng()<0.3){
+        segPush(buckets, M(0x1e5fd6, 0.7), GEO.cyl, cx, h+0.14+rh+0.35, cz-plotW*0.25, 0,0,0, 0.35,0.7,0.35);
+        segPush(buckets, M(0x174a8a, 0.7), GEO.cyl, cx, h+0.14+rh+0.72, cz-plotW*0.25, 0,0,0, 0.38,0.08,0.38);
+      }
+      if(rng()<0.25){
+        segPush(buckets, M(0xe8e8e8, 0.7), GEO.box, cx - s*(d/2+0.14), 2.3, cz+plotW*0.32, 0,0,0, 0.22,0.35,0.6);
+      }
       const fx = cx - s*(d/2+0.02); // face da fachada
       // porta de madeira com batente
       segPush(buckets, winFrameMat, GEO.box, fx, 0.95, cz-plotW*0.22, 0,0,0, 0.08,1.7,1.05);
@@ -468,6 +534,9 @@ function buildSegment(group, index){
         const wz = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
         segPush(buckets, winFrameMat, GEO.box, fx, 1.6, wz, 0,0,0, 0.08,1.05,1.05);
         segPush(buckets, winMat, GEO.box, fx - s*0.02, 1.6, wz, 0,0,0, 0.1,0.9,0.9);
+        // persianas de madeira abertas dos dois lados da janela
+        segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz-0.68, 0,0,0, 0.06,1.0,0.32);
+        segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz+0.68, 0,0,0, 0.06,1.0,0.32);
         if(rng()<0.5){
           for(let b=-1;b<=1;b++){
             segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.08, 1.6, wz + b*0.3, 0,0,0, 0.02,1.0,0.02);
@@ -490,18 +559,36 @@ function buildSegment(group, index){
       }
       z += plotW + 0.4;
     }
-    // árvore no passeio (ipê rosa em ~1 de cada 3)
+    // árvore no passeio: jacarandá GLB em ~1 de cada 2 árvores (o resto, ipê procedural)
+    const tx = s*(ROAD_W/2+WALK_W-0.35), tz = 3+rng()*14;
     if(rng()<0.7){
-      treeAtSeg(buckets, s*(ROAD_W/2+WALK_W-0.35), 3+rng()*14, 0.9+rng()*0.3, rng);
+      if(scenarioAssets.tree && rng()<0.5){
+        const tree = cloneAsset(scenarioAssets.tree, 3.2 + rng()*0.8);
+        tree.position.set(tx, 0, tz);
+        tree.rotation.y = rng()*Math.PI*2;
+        extras.push(tree);
+      } else {
+        treeAtSeg(buckets, tx, tz, 0.9+rng()*0.3, rng);
+      }
     }
   }
 
   // --- postes dos dois lados + fios catenários atravessando o beco ---
   for(const s of [-1,1]){
     const px = s*(ROAD_W/2+WALK_W-0.25);
-    segPush(buckets, lampMat, GEO.cyl, px, 2.2, 10, 0,0,0, 0.14,4.4,0.14);
-    segPush(buckets, lampMat, GEO.box, px - s*0.5, 4.35, 10, 0,0,0, 0.08,0.08,1.1);
-    segPush(buckets, lampBulbMat, GEO.sphLow, px - s*1.0, 4.3, 10, 0,0,0, 0.22,0.13,0.22);
+    if(scenarioAssets.lamp){
+      // poste GLB (Poly Haven, CC0) com lâmpada que acende à noite
+      const lamp = cloneAsset(scenarioAssets.lamp, 4.0);
+      lamp.position.set(px, 0, 10);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), glbBulbMat);
+      bulb.position.set(0, 3.6, 0); // dentro da luminária, no topo do poste
+      lamp.add(bulb);
+      extras.push(lamp);
+    } else {
+      segPush(buckets, lampMat, GEO.cyl, px, 2.2, 10, 0,0,0, 0.14,4.4,0.14);
+      segPush(buckets, lampMat, GEO.box, px - s*0.5, 4.35, 10, 0,0,0, 0.08,0.08,1.1);
+      segPush(buckets, lampBulbMat, GEO.sphLow, px - s*1.0, 4.3, 10, 0,0,0, 0.22,0.13,0.22);
+    }
   }
   const wireMat = M(0x1a1a1a, 0.9);
   for(const wz of [4, 16]){
@@ -516,14 +603,18 @@ function buildSegment(group, index){
   for(const m of extras) group.add(m);
 }
 
-/* --- segmentos: 5 trechos cobrindo ~100 m ao redor da personagem --- */
+/* --- segmentos: 8 trechos cobrindo ~160 m ao redor da personagem ---
+   A câmera frontal olha para -z (o fundo visível fica ATRÁS dela, até o
+   nevoeiro a ~110 m). Antes eram só 5 trechos (100 m): o fundo distante
+   ficava sem construção e aparecia como terreno arenoso vazio. Agora os
+   trechos cobrem de boqZ-130 até boqZ+30, sem buraco no campo de visão. */
 const segments = [];
 function rebuildSegment(seg, index){
   seg.index = index;
   seg.group.position.z = index*SEG_LEN;
   buildSegment(seg.group, index);
 }
-for(let i=-2;i<=2;i++){
+for(let i=-6;i<=1;i++){
   const g = new THREE.Group(); scene.add(g);
   const seg = {group:g, index:i};
   buildSegment(g, i);
@@ -533,7 +624,7 @@ function ensureSegments(){
   // recicla o trecho mais atrasado para a frente — sem cortes perceptíveis
   let minSeg = segments[0], maxIdx = segments[0].index;
   for(const s of segments){ if(s.index<minSeg.index) minSeg=s; if(s.index>maxIdx) maxIdx=s.index; }
-  if(minSeg.index*SEG_LEN + SEG_LEN < boqZ - 40){
+  if(minSeg.index*SEG_LEN + SEG_LEN < boqZ - 130){
     rebuildSegment(minSeg, maxIdx+1);
   }
 }
@@ -577,6 +668,67 @@ glbLoader.load('boquenilce.glb', (gltf)=>{
 }, undefined, (err)=>{
   console.warn('[mundo3d] GLB não carregou, usando modelo procedural:', err && err.message);
 });
+
+/* ============ MODELOS GLB DO CENÁRIO (importação externa) ============
+   Reutiliza o mesmo GLTFLoader + MeshoptDecoder da Boquenilce: cada GLB é
+   carregado UMA vez, guardado como modelo-base e CLONADO nas posições do
+   beco — geometria e materiais são compartilhados entre os clones (1 único
+   upload de GPU por modelo). Se um GLB falhar, o cenário usa a geometria
+   procedural atual (fallback) — a página nunca fica vazia.
+   Fontes e licenças: ver assets/ASSETS.md
+   - car.glb: ToyCar (Khronos glTF-Sample-Models, CC0)
+   - lamp.glb: street_lamp_01 (Poly Haven, CC0)
+   - tree.glb: jacaranda_tree (Poly Haven, CC0) */
+const SCENARIO_DEFS = [
+  { key: 'car', url: 'assets/car.glb' },
+  { key: 'lamp', url: 'assets/lamp.glb' },
+  { key: 'tree', url: 'assets/tree.glb' },
+];
+const scenarioReady = Promise.all(SCENARIO_DEFS.map(d =>
+  glbLoader.loadAsync(d.url).then(gltf => {
+    const model = gltf.scene;
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.noDispose = true; } });
+    scenarioAssets[d.key] = model;
+    console.log('[mundo3d] cenário GLB carregado:', d.key);
+  }).catch(err => {
+    console.warn('[mundo3d] cenário GLB não carregou, usando procedural:', d.key, err && err.message);
+    scenarioAssets[d.key] = null;
+  })
+));
+/* Clona um modelo-base normalizado pela bounding box: altura alvo, pés em
+   y=0, centrado em x/z. Devolve um Group pronto para posicionar. */
+function cloneAsset(template, targetH, opts = {}) {
+  if (!template) return null;
+  const c = template.clone(true);
+  if (opts.removeName) {
+    const doomed = [];
+    c.traverse(o => { if (o.name === opts.removeName) doomed.push(o); });
+    for (const o of doomed) if (o.parent) o.parent.remove(o);
+  }
+  const box = new THREE.Box3().setFromObject(c);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const s = targetH / Math.max(size.y, 0.001);
+  c.scale.setScalar(s);
+  c.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(c);
+  const ctr = new THREE.Vector3(); b2.getCenter(ctr);
+  const holder = new THREE.Group();
+  c.position.set(-ctr.x, -b2.min.y, -ctr.z);
+  holder.add(c);
+  return holder;
+}
+// Quando os GLBs do cenário terminarem de carregar, reconstrói os trechos
+// (os iniciais são montados antes, com o fallback procedural) e troca os
+// carros procedurais pelos GLB. Um trecho por quadro, sem travar a tela.
+scenarioReady.then(() => {
+  let i = 0;
+  const step = () => {
+    if (i < segments.length) { rebuildSegment(segments[i], segments[i].index); i++; requestAnimationFrame(step); }
+  };
+  step();
+  swapCarsToGLB();
+});
+
 const SKIN = 0xf59a1b, HAIR = 0x6b3a1e, HAIR_D = 0x4e2a14, HAIR_L = 0x8a5a30;
 const GREEN = 0x8ed60a, GREEN_D = 0x6db30a;
 const LIP = 0xf2699e, LIP_D = 0xd94f83;
@@ -930,7 +1082,28 @@ for(let i=0;i<5;i++){
   const v = isMoto ? makeMoto([0xd62828,0x2a6fdb][i-3]) : makeCar(carColors[i]);
   v.position.set(lane, 0, -45 + i*19); v.scale.setScalar(isMoto ? 0.9 : 0.85); // carros pequenos do beco
   if(dir<0) v.rotation.y = Math.PI;
-  vehicles.push({g:v, speed:(isMoto?7:4.5) + Math.random()*3, dir, lane});
+  vehicles.push({g:v, speed:(isMoto?7:4.5) + Math.random()*3, dir, lane, isMoto});
+}
+/* Troca os carros procedurais pelo carro GLB (ToyCar, CC0) quando o modelo
+   termina de carregar. As motos continuam procedurais (não foi encontrado
+   GLB gratuito de moto sem conta — ver assets/ASSETS.md). */
+let carsAreGLB = false;
+function swapCarsToGLB(){
+  if (carsAreGLB || !scenarioAssets.car) return;
+  carsAreGLB = true;
+  for (const v of vehicles){
+    if (v.isMoto) continue;
+    while (v.g.children.length) v.g.remove(v.g.children[0]);
+    const car = cloneAsset(scenarioAssets.car, 1.15, {removeName: 'Fabric'});
+    if (!car) continue;
+    // o modelo olha para +z: de frente para o sentido do movimento
+    car.rotation.y = v.dir < 0 ? Math.PI : 0;
+    v.g.rotation.y = 0;
+    v.g.scale.setScalar(1);
+    headlightCones(car, [-0.42, 0.42], 1.3); // faróis acesos
+    v.g.add(car);
+  }
+  console.log('[mundo3d] carros trocados pelo GLB');
 }
 
 /* ============ ESTADO / ANIMAÇÃO ============ */
@@ -973,6 +1146,16 @@ btnQuality.onclick = () => {
   btnQuality.textContent = '✨ Qualidade: ' + (highQ ? 'Alta' : 'Econômica');
 };
 
+/* Engrenagem de configurações: a tela da live fica limpa; as opções
+   (pausar, câmera, velocidade, prévia, dia/noite, qualidade) ficam no painel. */
+const btnGear = document.getElementById('btnGear');
+const settingsPanel = document.getElementById('settingsPanel');
+btnGear.onclick = () => {
+  const open = settingsPanel.style.display === 'block';
+  settingsPanel.style.display = open ? 'none' : 'block';
+};
+document.getElementById('btnCloseSettings').onclick = () => { settingsPanel.style.display = 'none'; };
+
 /* ============ MODO DIA / NOITE (escolha do dono da live, salva no aparelho) ============ */
 const DAY_CFG = { sky:0x8ec8ee, sun:0xffe9bb, sunI:2.6, hemiSky:0xbfe3ff, hemiGround:0xc98a4b, hemiI:1.0, fillI:0.4, rimI:0.55, exposure:1.15, fogNear:45, fogFar:110 };
 const NIGHT_CFG = { sky:0x0b1e3a, sun:0x8fb4ff, sunI:0.55, hemiSky:0x2a3f5f, hemiGround:0x14100c, hemiI:0.35, fillI:0.08, rimI:0.25, exposure:1.0, fogNear:30, fogFar:90 };
@@ -993,6 +1176,7 @@ function applyMode(mode){
   sunDisc.visible = !night; moonDisc.visible = night; moonCrater.visible = night; stars.visible = night;
   lampLight1.intensity = night ? 40 : 0; lampLight2.intensity = night ? 40 : 0;
   lampBulbMat.color.set(night ? 0xffd23e : 0xffe9a8);
+  glbBulbMat.color.set(night ? 0xffd23e : 0xffe9a8); // lâmpada do poste GLB
   winMat.emissive.setHex(0xffb347); winMat.emissiveIntensity = night ? 0.9 : 0; // vitrines acesas
   roadMat.roughness = night ? 0.4 : 0.95; roadMat.metalness = night ? 0.15 : 0; // asfalto com reflexo
   headConeMat.opacity = night ? 0.38 : 0.16; // faróis mais fortes à noite
@@ -1011,6 +1195,7 @@ window.__mundo3d = {
   get boqZ(){ return boqZ; },
   get state(){ return state; },
   get segCount(){ return segments.length; },
+  get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
 };
 const fpsEl = document.getElementById('fps');
 const camTarget = new THREE.Vector3();
@@ -1125,7 +1310,7 @@ function animate(){
     document.getElementById('loading').style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
     document.getElementById('state').style.display = 'block';
-    document.getElementById('controls').style.display = 'flex';
+    document.getElementById('btnGear').style.display = 'block'; // só a engrenagem na tela da live
   }
 }
 
