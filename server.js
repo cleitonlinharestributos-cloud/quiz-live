@@ -410,6 +410,12 @@ const server = http.createServer((req, res) => {
     // pronto para trocar, se o Cleiton não gostar da primeira versão.
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-alt.glb")).pipe(res);
+  } else if (p === "/boquenilce-rigged-opt.glb") {
+    // Modelo rigado da Boquenilce (esqueleto + 9 clipes, 4,24 MB, otimizado):
+    // usado pelo mundo3d.html desde 2026-12-09. Subido ao GitHub pelo fluxo
+    // do navegador, como o boquenilce.glb.
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb
