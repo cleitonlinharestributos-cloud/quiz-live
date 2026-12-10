@@ -431,6 +431,15 @@ const server = http.createServer((req, res) => {
     // compressão boquenilce-frente-rigged.glb, 11,78 MB).
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-frente-rigged-opt.glb")).pipe(res);
+  } else if (p === "/boquenilce-neutra-rigged-opt.glb") {
+    // Modelo NOVO de pose neutra, rigado no Blender (esqueleto 21 juntas
+    // + os mesmos 9 clipes, 3,14 MB, otimizado, pernas simétricas e
+    // caminhada/corrida recriadas por IK — sem o arrastar de perna do
+    // modelo de frente): usado pelo mundo3d.html desde 2026-12-10.
+    // Subir ao GitHub pelo fluxo do navegador (NÃO subir o .glb sem
+    // compressão boquenilce-neutra-rigged.glb, 11,51 MB).
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-neutra-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb

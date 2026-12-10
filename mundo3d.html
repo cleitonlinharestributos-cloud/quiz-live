@@ -804,17 +804,27 @@ function ensureSegments(){
 const boq = new THREE.Group();
 scene.add(boq);
 
-/* --- GLB da Boquenilce RIGADO, MODELO NOVO DE FRENTE, BRAÇOS PRA BAIXO
-   (boquenilce-frente-rigged-opt.glb, 3,26 MB: modelo 3D Valley da imagem
-   da Boquenilce de frente com os braços pra baixo, rigado no Blender com
-   esqueleto de 21 juntas + neutral_bone e os mesmos 9 clipes, texturas
-   WebP + compressão meshopt; laje ZERO nos clipes de braço levantado,
-   verificado no headless em 2026-12-10. O GLB anterior da pose T
-   (boquenilce-tpose-rigged-opt.glb, 3,47 MB) continua intacto no projeto,
-   sem uso, e a rota dele continua servindo no server.js. Carrega dentro
-   do grupo `boq`, no lugar da personagem procedural, mantendo cidade,
-   câmera e caminhada intactas. Se o GLB falhar, a personagem
-   procedural continua (fallback). --- */
+/* --- GLB da Boquenilce RIGADO, MODELO NOVO DE POSE NEUTRA, BRAÇOS
+   LEVEMENTE AFASTADOS (boquenilce-neutra-rigged-opt.glb, 3,14 MB: modelo
+   3D Valley da imagem da Boquenilce parada, de frente, simétrica, pés no
+   chão, rigado no Blender com esqueleto de 21 juntas e os mesmos 9
+   clipes, texturas WebP + compressão meshopt; caminhada e corrida
+   RECRIADAS por IK — a causa do "arrastar uma perna" era um erro de
+   autoria no Walk antigo: as curvas das coxas eram idênticas e a perna
+   direita mal levantava; stride da ponta do pé Walk L 0,294 = R 0,294 m
+   (dif. 0,000), Run L 0,334 = R 0,334 m, medido no Blender em 2026-12-10;
+   min-z Walk −0,502 (2 mm de afundamento), Run −0,501 (1 mm) — o
+   afundamento de ~3 cm no toe-off foi corrigido; laje ZERO nos clipes de
+   braço levantado. Resíduos documentados: Vaqueira com 0,5 cm de
+   afundamento num pé; triângulos esticados na axila nos clipes de braço
+   levantado (sem rasgo visível nos renders); braços um pouco mais finos
+   que os do modelo da frente; o GLB contém uma malha extra inofensiva de
+   42 vértices ("Icosphere", forma de osso exportada). O GLB anterior de
+   frente (boquenilce-frente-rigged-opt.glb, 3,26 MB) continua intacto no
+   projeto, sem uso, e a rota dele continua servindo no server.js.
+   Carrega dentro do grupo `boq`, no lugar da personagem procedural,
+   mantendo cidade, câmera e caminhada intactas. Se o GLB falhar, a
+   personagem procedural continua (fallback). --- */
 let glbActive = false;
 /* RIG — estado do AnimationMixer (ver ETAPA 3): mixer/clipes são
    preenchidos no callback de carregamento abaixo. */
@@ -822,34 +832,52 @@ let mixer = null, rigActive = false, rigClips = {}, rigAction = null, rigActionN
 let footLJoint = null, footRJoint = null, hipsJoint = null;
 let glbModel = null, rigCentered = false;
 /* Comprimento do passo medido nos clipes com sampleClip (13 amostras por
-   clipe, pés no mundo), modelo novo de frente, braços pra baixo, medido no
-   headless em 2026-12-10: Walk 0,704/0,599 m (média 0,65), Run 0,798/0,682 m
-   (média 0,74). Medição offline pelo mesmo método nos dois rigs (amplitude
-   da junta Toe_R em relação ao quadril, espaço glTF sem escala, escala 2,20
-   no mundo): pose T Walk 0,367 / Run 0,442 m; frente Walk 0,351 / Run
-   0,412 m — a passada do modelo novo é ~4% menor no Walk e ~7% menor no
-   Run, e os valores no mundo (0,65/0,74) confirmam contra os antigos da
-   pose T (Walk 0,69, Run 0,80). O menor Y do tornozelo é 0,108 m (Walk)
-   e 0,163 m (Run) — a sola fica no chão, sem afundar. O timeScale do
+   clipe, pés no mundo), modelo novo de pose neutra, medido no headless em
+   2026-12-10, DEPOIS da correção do updateMatrixWorld (ver carregamento
+   do GLB): Walk 0,525/0,525 m (L=R, dif. 0,000), Run 0,594/0,594 m
+   (L=R, dif. 0,000) — passada SIMÉTRICA, sem arrastar: no modelo de
+   frente a passada era assimétrica (Walk 0,704/0,599 m, Run 0,798/
+   0,682 m) e era o sintoma do "arrastar uma perna". A passada do modelo
+   novo é ~19% menor no Walk e ~20% menor no Run que a da frente, por
+   isso strideWalk/strideRun MUDARAM (eram 0,65/0,74). Medição offline
+   pelo mesmo método nos dois rigs (amplitude da junta Toe_R em relação
+   ao quadril, espaço glTF sem escala, escala 2,20 no mundo): pose T
+   Walk 0,367 / Run 0,442 m; frente Walk 0,351 / Run 0,412 m. O menor Y
+   da junta do tornozelo é 0,138 m (Walk) e 0,136 m (Run) — a sola fica
+   no chão, sem afundar; o pé levanta até 0,30 m (Walk) e 0,37 m (Run)
+   no balanço. Nos demais clipes o menor Y do tornozelo fica entre
+   0,136 m e 0,157 m — pés no chão em todos. O quadril não deriva em Z
+   durante os clipes (hips_z_amp ≤ 0,001 m no Walk/Run). O timeScale do
    Walk/Run é ajustado a cada quadro para casar a frequência dos passos
    com a velocidade no chão (1,6 m/s). Ressalva herdada do rig anterior:
    a ponta do pé traseiro mergulha ~5 cm abaixo do chão no toe-off
    (Walk min-z -0,548, Run -0,534); no modelo antigo era pior (Walk -0,538
    com 3.382 vértices afetados, contra 688 no novo) — é o pitch do pé do
    clipe original, não um erro do rig. */
-let strideWalk = 0.65, strideRun = 0.74;
+let strideWalk = 0.525, strideRun = 0.594;
 const glbGroup = new THREE.Group();
 glbGroup.visible = false;
 boq.add(glbGroup);
 const glbLoader = new GLTFLoader();
 glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
-glbLoader.load('boquenilce-frente-rigged-opt.glb', (gltf)=>{
+glbLoader.load('boquenilce-neutra-rigged-opt.glb', (gltf)=>{
   const model = gltf.scene;
   glbModel = model;
   // ORIENTAÇÃO: o GLB rigado olha para +x (igual ao GLB antigo, de lado
   // para a câmera frontal). Girar -90° em Y para ele olhar para +z, de
   // frente para a câmera e para quem assiste. (Verificado em captura.)
   model.rotation.y = -Math.PI/2;
+  // ATUALIZAR AS MATRIZES ANTES DE MEDIR A CAIXA (obrigatório para
+  // SkinnedMesh): Box3.setFromObject usa SkinnedMesh.computeBoundingBox,
+  // que aplica o skinning com bindMatrixInverse — e esse só é atualizado
+  // em SkinnedMesh.updateMatrixWorld (o updateWorldMatrix interno do
+  // Box3 NÃO o atualiza). Sem esta linha, a caixa sai errada no modelo
+  // neutro (altura 0,39 m em vez de 1,00 m → escala 5,63 em vez de 2,20,
+  // personagem 2,56× maior que o certo, pés 1,95 m abaixo do chão).
+  // O modelo da frente era imune por coincidência dos dados dele; o
+  // neutro não é. Verificado no headless em 2026-12-10: sem a linha,
+  // s=5,63; com a linha, s=2,20 (igual ao Node e ao .glb sem compressão).
+  model.updateMatrixWorld(true);
   // Normaliza pela bounding box (medida DEPOIS da rotação): ~2,2 m de altura,
   // pés em y=0, centrada em x/z
   const s = 2.2 / new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
