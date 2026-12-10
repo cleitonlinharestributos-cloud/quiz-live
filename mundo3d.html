@@ -723,12 +723,14 @@ function ensureSegments(){
 const boq = new THREE.Group();
 scene.add(boq);
 
-/* --- GLB da Boquenilce RIGADO, MODELO NOVO DA POSE T (boquenilce-tpose-rigged-opt.glb,
-   3,47 MB: modelo 3D Valley da imagem da pose T, rigado no Blender com
-   esqueleto de 21 juntas e os mesmos 9 clipes, texturas WebP + compressão
-   meshopt; SEM o defeito da "laje" do modelo anterior, porque os braços
-   estão longe do corpo na pose T. O GLB antigo (boquenilce-rigged-opt.glb,
-   4,24 MB, com laje) continua intacto no projeto, sem uso). Carrega dentro
+/* --- GLB da Boquenilce RIGADO, MODELO NOVO DE FRENTE, BRAÇOS PRA BAIXO
+   (boquenilce-frente-rigged-opt.glb, 3,26 MB: modelo 3D Valley da imagem
+   da Boquenilce de frente com os braços pra baixo, rigado no Blender com
+   esqueleto de 21 juntas + neutral_bone e os mesmos 9 clipes, texturas
+   WebP + compressão meshopt; laje ZERO nos clipes de braço levantado,
+   verificado no headless em 2026-12-10. O GLB anterior da pose T
+   (boquenilce-tpose-rigged-opt.glb, 3,47 MB) continua intacto no projeto,
+   sem uso, e a rota dele continua servindo no server.js. Carrega dentro
    do grupo `boq`, no lugar da personagem procedural, mantendo cidade,
    câmera e caminhada intactas. Se o GLB falhar, a personagem
    procedural continua (fallback). --- */
@@ -739,22 +741,28 @@ let mixer = null, rigActive = false, rigClips = {}, rigAction = null, rigActionN
 let footLJoint = null, footRJoint = null, hipsJoint = null;
 let glbModel = null, rigCentered = false;
 /* Comprimento do passo medido nos clipes com sampleClip (13 amostras por
-   clipe, pés no mundo), modelo novo da pose T: Walk 0,74/0,61 m (média 0,68),
-   Run 0,78 m (média); os valores antigos (Walk 0,69, Run 0,80) continuam
-   válidos dentro do arredondamento. O menor Y do tornozelo é 0,13 m (Walk)
-   e 0,20 m (Run) — a sola fica no chão. O timeScale do Walk/Run é ajustado
-   a cada quadro para casar a frequência dos passos com a velocidade no chão
-   (1,6 m/s). Ressalva herdada do rig anterior: a ponta do pé traseiro
-   mergulha ~5 cm abaixo do chão no toe-off (Walk min-z -0,548, Run -0,534);
-   no modelo antigo era pior (Walk -0,538 com 3.382 vértices afetados, contra
-   688 no novo) — é o pitch do pé do clipe original, não um erro do rig. */
-let strideWalk = 0.69, strideRun = 0.80;
+   clipe, pés no mundo), modelo novo de frente, braços pra baixo, medido no
+   headless em 2026-12-10: Walk 0,704/0,599 m (média 0,65), Run 0,798/0,682 m
+   (média 0,74). Medição offline pelo mesmo método nos dois rigs (amplitude
+   da junta Toe_R em relação ao quadril, espaço glTF sem escala, escala 2,20
+   no mundo): pose T Walk 0,367 / Run 0,442 m; frente Walk 0,351 / Run
+   0,412 m — a passada do modelo novo é ~4% menor no Walk e ~7% menor no
+   Run, e os valores no mundo (0,65/0,74) confirmam contra os antigos da
+   pose T (Walk 0,69, Run 0,80). O menor Y do tornozelo é 0,108 m (Walk)
+   e 0,163 m (Run) — a sola fica no chão, sem afundar. O timeScale do
+   Walk/Run é ajustado a cada quadro para casar a frequência dos passos
+   com a velocidade no chão (1,6 m/s). Ressalva herdada do rig anterior:
+   a ponta do pé traseiro mergulha ~5 cm abaixo do chão no toe-off
+   (Walk min-z -0,548, Run -0,534); no modelo antigo era pior (Walk -0,538
+   com 3.382 vértices afetados, contra 688 no novo) — é o pitch do pé do
+   clipe original, não um erro do rig. */
+let strideWalk = 0.65, strideRun = 0.74;
 const glbGroup = new THREE.Group();
 glbGroup.visible = false;
 boq.add(glbGroup);
 const glbLoader = new GLTFLoader();
 glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
-glbLoader.load('boquenilce-tpose-rigged-opt.glb', (gltf)=>{
+glbLoader.load('boquenilce-frente-rigged-opt.glb', (gltf)=>{
   const model = gltf.scene;
   glbModel = model;
   // ORIENTAÇÃO: o GLB rigado olha para +x (igual ao GLB antigo, de lado

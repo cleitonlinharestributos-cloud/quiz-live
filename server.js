@@ -419,9 +419,18 @@ const server = http.createServer((req, res) => {
   } else if (p === "/boquenilce-tpose-rigged-opt.glb") {
     // Modelo NOVO da pose T, rigado no Blender (esqueleto 21 juntas + 9
     // clipes, 3,47 MB, otimizado, SEM a laje do modelo anterior): usado pelo
-    // mundo3d.html desde 2026-12-09. Subir ao GitHub pelo fluxo do navegador.
+    // mundo3d.html desde 2026-12-09 até 2026-12-10. Rota mantida para
+    // compatibilidade; o mundo3d.html atual usa o modelo de frente.
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-tpose-rigged-opt.glb")).pipe(res);
+  } else if (p === "/boquenilce-frente-rigged-opt.glb") {
+    // Modelo NOVO de frente, braços pra baixo, rigado no Blender
+    // (esqueleto 21 juntas + neutral_bone e os mesmos 9 clipes, 3,26 MB,
+    // otimizado, laje ZERO): usado pelo mundo3d.html desde 2026-12-10.
+    // Subir ao GitHub pelo fluxo do navegador (NÃO subir o .glb sem
+    // compressão boquenilce-frente-rigged.glb, 11,78 MB).
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-frente-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb
