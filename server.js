@@ -416,6 +416,12 @@ const server = http.createServer((req, res) => {
     // do navegador, como o boquenilce.glb.
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-rigged-opt.glb")).pipe(res);
+  } else if (p === "/boquenilce-tpose-rigged-opt.glb") {
+    // Modelo NOVO da pose T, rigado no Blender (esqueleto 21 juntas + 9
+    // clipes, 3,47 MB, otimizado, SEM a laje do modelo anterior): usado pelo
+    // mundo3d.html desde 2026-12-09. Subir ao GitHub pelo fluxo do navegador.
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-tpose-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb
