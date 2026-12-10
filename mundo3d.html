@@ -173,9 +173,13 @@ scene.background = new THREE.Color(0x8ec8ee);
 scene.fog = new THREE.Fog(0x8ec8ee, 45, 110);
 const camera = new THREE.PerspectiveCamera(58, 9/16, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({antialias: !IS_MOBILE, powerPreference:'high-performance'});
-const PR_HIGH = IS_MOBILE ? 1.25 : 1.5;
+const PR_HIGH = IS_MOBILE ? 1.0 : 1.5; // celular: 1,0 — 1,25² renderiza 56% mais pixels sem ganho visível em tela pequena
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR_HIGH));
-renderer.shadowMap.enabled = true;
+// Sombras DESLIGADAS por padrão no celular (ver highQ): o passe de sombra
+// re-renderiza os projetores — a Boquenilce sozinha tem ~190 mil triângulos
+// com skinning — e custou ~20% do quadro no teste relativo headless.
+// No desktop segue ligada; o botão de qualidade reativa no celular.
+renderer.shadowMap.enabled = !IS_MOBILE;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -191,7 +195,7 @@ addEventListener('resize', resize); resize();
 /* Luz: sol quente do sertão + céu + preenchimento suave + luz de contorno fria (cinematográfico) */
 const sun = new THREE.DirectionalLight(0xffe9bb, 2.6);
 sun.position.set(18, 30, 12);
-sun.castShadow = true;
+sun.castShadow = !IS_MOBILE; // sombras: ver comentário no renderer (desligadas por padrão no celular)
 sun.shadow.mapSize.set(512, 512);
 sun.shadow.camera.left=-18; sun.shadow.camera.right=18;
 sun.shadow.camera.top=18; sun.shadow.camera.bottom=-18;
@@ -272,6 +276,9 @@ const roadTex = canvasTex(128, 256, (g,w,h)=>{
   g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
   for(let i=0;i<8;i++){ g.beginPath(); g.moveTo(Math.random()*w,0); g.lineTo(Math.random()*w,h); g.stroke(); }
   g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);
+  // guias brancas nas bordas da pista + marcas de pneu (asfalto urbano, GTA)
+  g.fillStyle='rgba(230,230,230,.55)'; g.fillRect(3,0,3,h); g.fillRect(w-6,0,3,h);
+  g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(w*0.28,0,10,h); g.fillRect(w*0.66,0,10,h);
 }, 1, 2.8);
 const walkTex = canvasTex(128, 256, (g,w,h)=>{
   g.fillStyle='#d8cfc0'; g.fillRect(0,0,w,h);
@@ -289,7 +296,22 @@ function wallTex(base){
   return canvasTex(128, 128, (g,w,h)=>{
     g.fillStyle=base; g.fillRect(0,0,w,h);
     speckles(g,w,h,220,['rgba(0,0,0,.12)','rgba(255,255,255,.14)'],0.5,2.5);
-    g.fillStyle='rgba(0,0,0,.10)'; g.fillRect(0,h-10,w,10);
+    // manchas de umidade/reboco escorrendo do beiral: parede vivida, não lisa
+    for(let i=0;i<7;i++){
+      g.fillStyle='rgba(0,0,0,'+(0.05+Math.random()*0.07).toFixed(2)+')';
+      g.fillRect(Math.random()*w, 0, 2+Math.random()*5, 20+Math.random()*60);
+    }
+    // faixa de tijolo aparente na base (16% da altura) + rodapé escuro
+    const n=parseInt(base.slice(1),16);
+    const br='rgb('+(((n>>16)&255)*0.62|0)+','+(((n>>8)&255)*0.45|0)+','+((n&255)*0.4|0)+')';
+    const bh=h*0.16;
+    g.fillStyle=br; g.fillRect(0,h-bh,w,bh);
+    g.strokeStyle='rgba(255,255,255,.18)'; g.lineWidth=1;
+    for(let y=h-bh+5,row=0;y<h;y+=7,row++){
+      g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke();
+      for(let x=(row%2?8:0);x<w;x+=16){ g.beginPath(); g.moveTo(x,y); g.lineTo(x,y+7); g.stroke(); }
+    }
+    g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(0,h-4,w,4);
     g.fillStyle='rgba(255,255,255,.20)'; g.fillRect(0,0,w,4);
   });
 }
@@ -429,14 +451,19 @@ function curlPoints(x0,y0,z0, len, turns, coilR, driftX=0, driftZ=0, phase0=0){
   return pts;
 }
 
-/* ============ BECO DA BOQUENILCE — rua estreita, infinita, 3D real ============
+/* ============ BECO DA BOQUENILCE — rua larga, infinita, 3D real ============
    Segmentos de 20 m gerados proceduralmente à frente e reciclados atrás:
    a Boquenilce avança de verdade, sem fim. Nada de esteira visual, nada de
    textura de asfalto se movendo, nada de vídeo em loop, nada de painel 2D.
    Tudo é geometria 3D com volume: paredes com laterais, telhados de duas
    águas, calçadas com desnível e meio-fio, árvores com tronco e galhos,
    postes com fios, placas 3D, carros e motos 3D completos. */
-const ROAD_W = 4.0, WALK_W = 1.3, SEG_LEN = 20, SEG_COUNT = 8;
+const ROAD_W = 6.5, WALK_W = 1.3, SEG_LEN = 20, SEG_COUNT = IS_MOBILE ? 6 : 8;
+// Rua mais larga (era 4,0): pista de 6,5 m + calçadas de 1,3 m. Quase tudo
+// deriva de ROAD_W/WALK_W; os pontos fixos (faixa de pedestre, faixas dos
+// veículos, luz dos postes) acompanham a nova largura (ver abaixo).
+// Celular usa 6 trechos em vez de 8: o nevoeiro noturno (far 90 m) esconde
+// o fim da rua; de dia, no celular, o horizonte fica um pouco mais vazio.
 
 /* Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
    declarados aqui, antes dos trechos, porque buildSegment() já os consulta
@@ -508,6 +535,8 @@ function sign3D(buckets, extras, text, bg, fg, x, y, z, ry, w=4, h=1){
 const roadMat = Mtex('road', roadTex, 0.95);
 const walkMat = Mtex('walk', walkTex, 0.95);
 const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
+const winDarkMat = M(0x141c26, 0.3); // janela apagada: nem toda janela acende à noite (GTA)
+const haloMat = new THREE.MeshBasicMaterial({color:0xffd23e, transparent:true, opacity:0.3, blending:THREE.AdditiveBlending, depthWrite:false}); // halo do poste (só à noite; opacity zerada no dia)
 const roofGeo = new THREE.ConeGeometry(1, 1, 8);
 const lampMat = M(0x3c3c3c, 0.7);
 const lampBulbMat = new THREE.MeshBasicMaterial({color:0xffe9a8}); // acende amarelo à noite
@@ -557,8 +586,9 @@ function buildSegment(group, index){
   for(let z=2; z<SEG_LEN; z+=4){
     segPush(buckets, M(0xffd23e, 0.9), GEO.box, 0, 0.02, z, 0,0,0, 0.12,0.02,1.4);
   }
-  for(let i=0;i<4;i++){
-    segPush(buckets, M(0xf5f5f5, 0.9), GEO.box, -1.5+i*1.0, 0.02, 1.2, 0,0,0, 0.55,0.02,1.4);
+  const nCross = Math.round(ROAD_W); // faixas cobrem a pista inteira (antes: 4 fixas p/ 4,0 m)
+  for(let i=0;i<nCross;i++){
+    segPush(buckets, M(0xf5f5f5, 0.9), GEO.box, -(nCross-1)/2+i*1.0, 0.02, 1.2, 0,0,0, 0.55,0.02,1.4);
   }
   // --- calçadas estreitas com desnível + meio-fio com altura ---
   for(const s of [-1,1]){
@@ -593,23 +623,37 @@ function buildSegment(group, index){
       const plotW = 5 + rng()*2.5;
       const cz = z + plotW/2;
       if(cz + plotW/2 > SEG_LEN) break;
-      const isShop = rng() < 0.32;
+      const isShop = rng() < 0.38; // mais comércios com letreiro (rua de cidade, GTA)
       const d = 3.5 + rng()*1.5, h = 2.8 + rng()*1.6;
+      // GTA: variação de altura — prédio (3 andares, telhado plano) ou casa
+      // de 2 andares com varanda; o resto segue térreo. Só geometria leve
+      // mesclada em materiais que já existem: +0 draw calls por lote.
+      const kind = isShop ? 'shop' : (rng() < 0.12 ? 'predio' : (rng() < 0.45 ? 'dois' : 'casa'));
+      const h2 = kind==='predio' ? 4.6 : (kind==='dois' ? 2.3 : 0);
+      const hTop = h + h2;
       const cx = s*(ROAD_W/2+WALK_W+0.15+d/2);
       const wm = wallMat(isShop ? pick(['#fff3d6','#e3f2fd','#ffffff','#fde7e9']) : pick(WALL_COLORS));
       // paredes com volume (caixa com frente + laterais + fundo)
       segPush(buckets, wm, GEO.box, cx, h/2+0.14, cz, 0,0,0, d, h, plotW);
+      if(h2 > 0) segPush(buckets, wm, GEO.box, cx, h+0.14+h2/2, cz, 0,0,0, d, h2, plotW); // andar(es) de cima
       // telhado de duas águas com TELHAS DE BARRO + beiral + cumeeira
+      // (prédio: telhado plano + platibanda, sem duas águas)
       const rh = 0.9 + rng()*0.8;
-      segPush(buckets, roofMat(pick(ROOF_COLORS)), gableRoofGeo(d+0.9, rh, plotW+0.7), cx, h+0.14, cz);
-      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, h+0.10, cz, 0,0,0, d+1.0,0.12,plotW+0.8);
-      segPush(buckets, M(0x7e3018, 0.9), GEO.cyl, cx, h+0.14+rh, cz, Math.PI/2,0,0, 0.14,plotW+0.7,0.14); // cumeeira
+      if(kind==='predio'){
+        segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, hTop+0.10, cz, 0,0,0, d+0.6,0.14,plotW+0.5);
+        segPush(buckets, wm, GEO.box, cx - s*(d/2+0.02), hTop+0.45, cz, 0,0,0, 0.12,0.7,plotW);
+      } else {
+        segPush(buckets, roofMat(pick(ROOF_COLORS)), gableRoofGeo(d+0.9, rh, plotW+0.7), cx, hTop+0.14, cz);
+        segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx, hTop+0.10, cz, 0,0,0, d+1.0,0.12,plotW+0.8);
+        segPush(buckets, M(0x7e3018, 0.9), GEO.cyl, cx, hTop+0.14+rh, cz, Math.PI/2,0,0, 0.14,plotW+0.7,0.14); // cumeeira
+      }
       // cornija (faixa branca sob o beiral, na fachada)
-      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx - s*(d/2+0.02), h+0.02, cz, 0,0,0, 0.1,0.12,plotW);
+      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, cx - s*(d/2+0.02), hTop+0.02, cz, 0,0,0, 0.1,0.12,plotW);
       // caixa d'água no telhado (muito nordestina) e ar-condicionado na fachada
       if(rng()<0.3){
-        segPush(buckets, M(0x1e5fd6, 0.7), GEO.cyl, cx, h+0.14+rh+0.35, cz-plotW*0.25, 0,0,0, 0.35,0.7,0.35);
-        segPush(buckets, M(0x174a8a, 0.7), GEO.cyl, cx, h+0.14+rh+0.72, cz-plotW*0.25, 0,0,0, 0.38,0.08,0.38);
+        const tankY = kind==='predio' ? hTop+0.55 : hTop+0.14+rh+0.35;
+        segPush(buckets, M(0x1e5fd6, 0.7), GEO.cyl, cx, tankY, cz-plotW*0.25, 0,0,0, 0.35,0.7,0.35);
+        segPush(buckets, M(0x174a8a, 0.7), GEO.cyl, cx, tankY+0.37, cz-plotW*0.25, 0,0,0, 0.38,0.08,0.38);
       }
       if(rng()<0.25){
         segPush(buckets, M(0xe8e8e8, 0.7), GEO.box, cx - s*(d/2+0.14), 2.3, cz+plotW*0.32, 0,0,0, 0.22,0.35,0.6);
@@ -618,18 +662,43 @@ function buildSegment(group, index){
       // porta de madeira com batente
       segPush(buckets, winFrameMat, GEO.box, fx, 0.95, cz-plotW*0.22, 0,0,0, 0.08,1.7,1.05);
       segPush(buckets, doorMat, GEO.box, fx - s*0.02, 0.9, cz-plotW*0.22, 0,0,0, 0.1,1.55,0.9);
-      // janelas com batente, vidro e grades (algumas)
+      // janelas com batente, vidro e grades (algumas) — ~30% apagadas (GTA)
       const nWin = 1 + ((rng()*2)|0);
       for(let wi=0; wi<nWin; wi++){
         const wz = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
         segPush(buckets, winFrameMat, GEO.box, fx, 1.6, wz, 0,0,0, 0.08,1.05,1.05);
-        segPush(buckets, winMat, GEO.box, fx - s*0.02, 1.6, wz, 0,0,0, 0.1,0.9,0.9);
+        segPush(buckets, rng()<0.3 ? winDarkMat : winMat, GEO.box, fx - s*0.02, 1.6, wz, 0,0,0, 0.1,0.9,0.9);
         // persianas de madeira abertas dos dois lados da janela
         segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz-0.68, 0,0,0, 0.06,1.0,0.32);
         segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz+0.68, 0,0,0, 0.06,1.0,0.32);
         if(rng()<0.5){
           for(let b=-1;b<=1;b++){
             segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.08, 1.6, wz + b*0.3, 0,0,0, 0.02,1.0,0.02);
+          }
+        }
+      }
+      if(kind==='dois'){
+        // janelas do 2º andar (algumas apagadas) + porta da varanda
+        const nWin2 = 1 + ((rng()*2)|0);
+        for(let wi=0; wi<nWin2; wi++){
+          const wz2 = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
+          segPush(buckets, winFrameMat, GEO.box, fx, h+1.5, wz2, 0,0,0, 0.08,1.05,1.05);
+          segPush(buckets, rng()<0.3 ? winDarkMat : winMat, GEO.box, fx - s*0.02, h+1.5, wz2, 0,0,0, 0.1,0.9,0.9);
+        }
+        segPush(buckets, doorMat, GEO.box, fx - s*0.02, h+1.0, cz-plotW*0.1, 0,0,0, 0.1,1.8,0.9);
+        // laje da varanda + grade de ferro (sacada nordestina)
+        segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.45, h+0.08, cz, 0,0,0, 0.9,0.12,plotW*0.55);
+        for(let b=0;b<5;b++){
+          segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.88, h+0.55, cz-plotW*0.24+b*plotW*0.12, 0,0,0, 0.02,0.85,0.02);
+        }
+        segPush(buckets, M(0x333333, 0.7), GEO.box, fx - s*0.88, h+1.0, cz, 0,0,0, 0.06,0.06,plotW*0.55);
+      }
+      if(kind==='predio'){
+        // prédio: 2 fileiras de janelas nos andares de cima (GTA urbano)
+        for(const wy of [h+1.5, h+3.8]){
+          for(const wz3 of [cz-plotW*0.28, cz+plotW*0.25]){
+            segPush(buckets, winFrameMat, GEO.box, fx, wy, wz3, 0,0,0, 0.08,1.05,1.05);
+            segPush(buckets, rng()<0.35 ? winDarkMat : winMat, GEO.box, fx - s*0.02, wy, wz3, 0,0,0, 0.1,0.9,0.9);
           }
         }
       }
@@ -646,6 +715,15 @@ function buildSegment(group, index){
         segPush(buckets, M(0x4a3220, 0.8), GEO.box, frontX + s*0.35, 0.75, cz+plotW*0.3, 0,0,0, 0.08,1.3,1.4);
         segPush(buckets, M(0xb5542d, 0.9), GEO.cyl, frontX + s*0.55, 0.35, cz-plotW*0.32, 0,0,0, 0.22,0.45,0.22);
         segPush(buckets, crownMat, crownGeo, frontX + s*0.55, 0.75, cz-plotW*0.32, 0,0,0, 0.35,0.3,0.35);
+      }
+      if(!isShop && rng()<0.35){
+        // varal com roupas no quintal da frente (vida na rua, nordestino)
+        const vx = frontX + s*0.45, vz = cz+plotW*0.3;
+        segPush(buckets, M(0x333333, 0.7), GEO.cyl, vx, 1.7, vz, Math.PI/2,0,0, 0.015,plotW*0.4,0.015);
+        const clothCols = [crownPink, winFrameMat, crownMat];
+        for(let c=0;c<3;c++){
+          segPush(buckets, clothCols[c%3], GEO.box, vx, 1.42, vz-plotW*0.12+c*plotW*0.1, 0,0,0, 0.03,0.5,0.32);
+        }
       }
       z += plotW + 0.4;
     }
@@ -679,9 +757,12 @@ function buildSegment(group, index){
       segPush(buckets, lampMat, GEO.box, px - s*0.5, 4.35, 10, 0,0,0, 0.08,0.08,1.1);
       segPush(buckets, lampBulbMat, GEO.sphLow, px - s*1.0, 4.3, 10, 0,0,0, 0.22,0.13,0.22);
     }
+    // halo do poste (GTA: luz com brilho à noite) — 1 material mesclado;
+    // a lâmpada GLB fica em (px, 3,6, 10) e a procedural em (px-s, 4,3, 10)
+    segPush(buckets, haloMat, GEO.sphLow, scenarioAssets.lamp ? px : px - s*1.0, scenarioAssets.lamp ? 3.6 : 4.3, 10, 0,0,0, 0.55,0.55,0.55);
   }
   const wireMat = M(0x1a1a1a, 0.9);
-  for(const wz of [4, 16]){
+  for(const wz of [4, 10, 16]){ // +1 fio no meio: rua com cara de rua (GTA)
     const wc = new THREE.QuadraticBezierCurve3(
       new THREE.Vector3(-(ROAD_W/2+WALK_W-0.25), 4.3, wz),
       new THREE.Vector3(0, 3.8, wz),
@@ -693,18 +774,18 @@ function buildSegment(group, index){
   for(const m of extras) group.add(m);
 }
 
-/* --- segmentos: 8 trechos cobrindo ~160 m ao redor da personagem ---
+/* --- segmentos: 8 trechos no desktop (6 no celular) cobrindo ~160 m
+   (~120 m no celular) ao redor da personagem ---
    A câmera frontal olha para -z (o fundo visível fica ATRÁS dela, até o
-   nevoeiro a ~110 m). Antes eram só 5 trechos (100 m): o fundo distante
-   ficava sem construção e aparecia como terreno arenoso vazio. Agora os
-   trechos cobrem de boqZ-130 até boqZ+30, sem buraco no campo de visão. */
+   nevoeiro a ~110 m no dia e ~90 m à noite). Os trechos cobrem de
+   boqZ-(SEG_COUNT*SEG_LEN-30) até boqZ+30, sem buraco no campo de visão. */
 const segments = [];
 function rebuildSegment(seg, index){
   seg.index = index;
   seg.group.position.z = index*SEG_LEN;
   buildSegment(seg.group, index);
 }
-for(let i=-6;i<=1;i++){
+for(let i=-(SEG_COUNT-2);i<=1;i++){
   const g = new THREE.Group(); scene.add(g);
   const seg = {group:g, index:i};
   buildSegment(g, i);
@@ -714,7 +795,7 @@ function ensureSegments(){
   // recicla o trecho mais atrasado para a frente — sem cortes perceptíveis
   let minSeg = segments[0], maxIdx = segments[0].index;
   for(const s of segments){ if(s.index<minSeg.index) minSeg=s; if(s.index>maxIdx) maxIdx=s.index; }
-  if(minSeg.index*SEG_LEN + SEG_LEN < boqZ - 130){
+  if(minSeg.index*SEG_LEN + SEG_LEN < boqZ - (SEG_COUNT*SEG_LEN - 30)){
     rebuildSegment(minSeg, maxIdx+1);
   }
 }
@@ -1238,7 +1319,7 @@ function makeMoto(color){
 }
 const carColors = [0xd62828, 0x2a6fdb, 0xf4d35e, 0xeeeeee, 0x2ec4b6];
 for(let i=0;i<5;i++){
-  const lane = i%2===0 ? -1.15 : 1.15; // faixas do beco estreito
+  const lane = (i%2===0 ? -1 : 1) * ROAD_W/4; // faixas a 1/4 e 3/4 da pista
   const dir = lane<0 ? 1 : -1;
   const isMoto = i>=3;
   const v = isMoto ? makeMoto([0xd62828,0x2a6fdb][i-3]) : makeCar(carColors[i]);
@@ -1297,8 +1378,9 @@ btnPreview.onclick = () => {
   if(preview) stateTxt.textContent = '👤 PRÉVIA DO MODELO — confira rosto, cabelo, roupa e tênis (gira devagar)';
   else setState('walk', 'Boquenilce caminhando…');
 };
-let highQ = true;
+let highQ = !IS_MOBILE; // celular começa em Econômica (sem sombras, PR 1,0); o botão reativa
 const btnQuality = document.getElementById('btnQuality');
+btnQuality.textContent = '✨ Qualidade: ' + (highQ ? 'Alta' : 'Econômica');
 btnQuality.onclick = () => {
   highQ = !highQ;
   renderer.shadowMap.enabled = highQ;
@@ -1340,7 +1422,8 @@ function applyMode(mode){
   lampBulbMat.color.set(night ? 0xffd23e : 0xffe9a8);
   glbBulbMat.color.set(night ? 0xffd23e : 0xffe9a8); // lâmpada do poste GLB
   winMat.emissive.setHex(0xffb347); winMat.emissiveIntensity = night ? 0.9 : 0; // vitrines acesas
-  roadMat.roughness = night ? 0.4 : 0.95; roadMat.metalness = night ? 0.15 : 0; // asfalto com reflexo
+  roadMat.roughness = night ? 0.4 : 0.95; roadMat.metalness = night ? 0.25 : 0; // asfalto com reflexo (GTA: mais marcado à noite)
+  haloMat.opacity = night ? 0.3 : 0; // halo do poste só à noite
   headConeMat.opacity = night ? 0.38 : 0.16; // faróis mais fortes à noite
   btnDayNight.textContent = night ? '☀️ Dia' : '🌙 Noite';
 }
@@ -1938,6 +2021,25 @@ window.__mundo3d = {
     return { footL: jointPos(footLJoint), footR: jointPos(footRJoint), hips: jointPos(hipsJoint) };
   },
   get distM(){ return distM; },
+  /* Diagnóstico de desempenho (só leitura, console): draw calls e
+     triângulos do ÚLTIMO quadro renderizado (inclui o passe de sombra),
+     meshes/luzes da cena. Nada disso aparece na tela. */
+  get renderInfo(){ const r = renderer.info.render, m = renderer.info.memory; return { calls: r.calls, triangles: r.triangles, geometries: m.geometries, textures: m.textures }; },
+  get sceneStats(){ let meshes=0, lights=0, points=0, boqMeshes=0, boqTris=0; scene.traverse(o=>{ if(o.isMesh) meshes++; if(o.isLight) lights++; if(o.isPoints) points++; }); glbGroup.traverse(o=>{ if(o.isMesh){ boqMeshes++; const g=o.geometry; if(g) boqTris += (g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0))/3; } }); return { meshes, lights, points, boqMeshes, boqTris: Math.round(boqTris) }; },
+  /* Checagem estrutural (só leitura, console): largura da pista, faixas dos
+     veículos, posição da luz dos postes, janelas apagadas e halos presentes. */
+  get structure(){
+    let roadPlanes = 0, darkWinMeshes = 0, haloMeshes = 0;
+    scene.traverse(o=>{
+      if(!o.isMesh || !o.geometry) return;
+      const p = o.geometry.parameters;
+      if(o.geometry.type === 'PlaneGeometry' && p && p.width === ROAD_W) roadPlanes++;
+      if(o.material && o.material.color && o.material.color.getHex && o.material.color.getHex() === 0x141c26) darkWinMeshes++;
+      if(o.material && o.material.blending === THREE.AdditiveBlending) haloMeshes++;
+    });
+    const segMeshes = segments.map(sg=>{ let n=0; sg.group.traverse(o=>{ if(o.isMesh) n++; }); return n; });
+    return { roadW: ROAD_W, roadPlanes, lanes: vehicles.map(v=>+v.lane.toFixed(2)), lampX: +Math.abs(lampLight1.position.x).toFixed(2), darkWinMeshes, haloMeshes, segMeshes, segCount: segments.length };
+  },
   get boqZ(){ return boqZ; },
   get state(){ return state; },
   get segCount(){ return segments.length; },
@@ -2070,8 +2172,9 @@ function animate(){
     v.g.position.x = v.lane;
   }
   // luz dos postes acompanha a Boquenilce pela rua (só acesa à noite)
-  lampLight1.position.set(BOQ_X - 3.4, 4.3, boqZ + 6);
-  lampLight2.position.set(BOQ_X + 3.4, 4.3, boqZ - 6);
+  const LAMP_X = ROAD_W/2+WALK_W-0.25; // luz acompanha o poste, na borda da calçada
+  lampLight1.position.set(BOQ_X - LAMP_X, 4.3, boqZ + 6);
+  lampLight2.position.set(BOQ_X + LAMP_X, 4.3, boqZ - 6);
 
   // céu, lua, estrelas, chão e trechos acompanham a Boquenilce no beco infinito
   sunDisc.position.set(16, 27, boqZ - 42);
