@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>BOQUENILCE — MUNDO 3D · ETAPA 1</title>
+<title>BOQUENILCE — MUNDO 3D</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#0a0018;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -14,7 +14,7 @@
   #title b{font-size:15px;letter-spacing:.5px;color:#fff}
   #title b span{color:#ff2e88}
   #title small{display:block;font-size:11px;color:#ffd7ea;margin-top:2px}
-  #fps{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
+  #stats{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
   #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
   /* Painel "Mande um presente" (lado direito, igual aos vídeos de referência
@@ -87,8 +87,8 @@
 <div id="app"></div>
 <div id="loading"><div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div><p>Carregando a cidade…</p><p class="err" id="loadErr"></p></div>
 <div id="hud" style="display:none">
-  <div id="title"><b>BOQUENILCE <span>— MUNDO 3D</span></b><small>ETAPA 1 · PRÉVIA DA IDENTIDADE — aguardando aprovação</small></div>
-  <div id="fps">— FPS</div>
+  <div id="title"><b>BOQUENILCE <span>— MUNDO 3D</span></b><small>O BECO DA BOQUENILCE · AO VIVO</small></div>
+  <div id="stats">0 m caminhados</div>
 </div>
 <div id="state" style="display:none"><span class="dot"></span><span id="stateTxt">Boquenilce caminhando…</span></div>
 <!-- Painel "Mande um presente" — lista informativa, igual aos vídeos de
@@ -1948,7 +1948,7 @@ window.__mundo3d = {
   get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
 };
-const fpsEl = document.getElementById('fps');
+const fpsEl = document.getElementById('stats');
 const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 let firstFrame = false;
@@ -2102,7 +2102,7 @@ function animate(){
 
   fpsAcc += dt; fpsN++; fpsT += dt;
   if(fpsT > 0.5){
-    fpsEl.innerHTML = Math.round(fpsN/fpsAcc) + ' FPS · ' + renderer.info.render.calls + ' chamadas<br>' + Math.round(distM) + ' m caminhados';
+    fpsEl.innerHTML = Math.round(distM) + ' m caminhados';
     fpsAcc=0; fpsN=0; fpsT=0;
   }
 
