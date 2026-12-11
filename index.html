@@ -426,8 +426,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
 <nav>
  <button id="nav-games" class="on"><span>🎮</span>Jogos</button>
- <button id="nav-conn"><span>🔗</span>Conexão</button>
  <button id="nav-plans"><span>💳</span>Planos</button>
+ <button id="nav-install"><span>📲</span>Instalar</button>
 </nav>
 <div id="toast"></div>
 
@@ -461,12 +461,18 @@ try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 /* ---------- abas ---------- */
 function show(tab){
   $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";
-  $("nav-games").classList.toggle("on",tab==="games");$("nav-conn").classList.toggle("on",tab==="conn");$("nav-plans").classList.toggle("on",tab==="plans");
+  $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");
   window.scrollTo(0,0);
 }
 $("nav-games").onclick=()=>show("games");
-$("nav-conn").onclick=()=>show("conn");
 $("nav-plans").onclick=()=>{show("plans");refreshAccess();};
+/* Botao Instalar: aplicativo instalavel (Android e iOS) */
+let installPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
+$("nav-install").onclick=async()=>{
+  if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}
+  toast(/iphone|ipad/i.test(navigator.userAgent)?"No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.":"Abra o menu do navegador (⋮) e toque em Instalar aplicativo.");
+};
 $("linkbtn").onclick=()=>show("conn");
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
