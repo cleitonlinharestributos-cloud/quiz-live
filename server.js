@@ -440,6 +440,17 @@ const server = http.createServer((req, res) => {
     // compressão boquenilce-neutra-rigged.glb, 11,51 MB).
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-neutra-rigged-opt.glb")).pipe(res);
+  } else if (p === "/boquenilce-sem-bolsa-rigged-opt.glb") {
+    // Modelo SEM BOLSA de pose neutra (3D Valley 2026-12-11), rigado no
+    // Blender com o mesmo processo do neutro (esqueleto 21 juntas + os
+    // mesmos 9 clipes, 2,70 MB, otimizado): usado pelo mundo3d.html
+    // desde 2026-12-11. A bolsa foi removida a pedido do Cleiton; o
+    // rasgo do braço no aceno era do skinning (peso do quadril na
+    // mão/manga), corrigido nos pesos — ver fix_weights_sem_bolsa.py.
+    // Subir ao GitHub pelo fluxo do navegador (NÃO subir o .glb sem
+    // compressão boquenilce-sem-bolsa-rigged.glb, 10,82 MB).
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-sem-bolsa-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb

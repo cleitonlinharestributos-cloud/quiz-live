@@ -804,27 +804,27 @@ function ensureSegments(){
 const boq = new THREE.Group();
 scene.add(boq);
 
-/* --- GLB da Boquenilce RIGADO, MODELO NOVO DE POSE NEUTRA, BRAÇOS
-   LEVEMENTE AFASTADOS (boquenilce-neutra-rigged-opt.glb, 3,14 MB: modelo
-   3D Valley da imagem da Boquenilce parada, de frente, simétrica, pés no
-   chão, rigado no Blender com esqueleto de 21 juntas e os mesmos 9
-   clipes, texturas WebP + compressão meshopt; caminhada e corrida
-   RECRIADAS por IK — a causa do "arrastar uma perna" era um erro de
-   autoria no Walk antigo: as curvas das coxas eram idênticas e a perna
-   direita mal levantava; stride da ponta do pé Walk L 0,294 = R 0,294 m
-   (dif. 0,000), Run L 0,334 = R 0,334 m, medido no Blender em 2026-12-10;
-   min-z Walk −0,502 (2 mm de afundamento), Run −0,501 (1 mm) — o
-   afundamento de ~3 cm no toe-off foi corrigido; laje ZERO nos clipes de
-   braço levantado. Resíduos documentados: Vaqueira com 0,5 cm de
-   afundamento num pé; triângulos esticados na axila nos clipes de braço
-   levantado (sem rasgo visível nos renders); braços um pouco mais finos
-   que os do modelo da frente; o GLB contém uma malha extra inofensiva de
-   42 vértices ("Icosphere", forma de osso exportada). O GLB anterior de
-   frente (boquenilce-frente-rigged-opt.glb, 3,26 MB) continua intacto no
-   projeto, sem uso, e a rota dele continua servindo no server.js.
-   Carrega dentro do grupo `boq`, no lugar da personagem procedural,
-   mantendo cidade, câmera e caminhada intactas. Se o GLB falhar, a
-   personagem procedural continua (fallback). --- */
+/* --- GLB da Boquenilce RIGADO, MODELO SEM BOLSA DE POSE NEUTRA
+   (boquenilce-sem-bolsa-rigged-opt.glb, 2,70 MB: modelo 3D Valley da
+   imagem sem a bolsinha preta, gerado em 2026-12-11, rigado no Blender
+   com o mesmo processo do modelo neutro anterior — esqueleto de 21
+   juntas nas mesmas posições e os mesmos 9 clipes, caminhada/corrida
+   recriadas por IK, passada simétrica Walk 0,294 = 0,294 m e Run
+   0,334 = 0,334 m no Blender, laje ZERO; texturas WebP + compressão
+   meshopt). A bolsa foi removida a pedido do Cleiton, que achava que
+   ela rasgava o braço no aceno; o teste mostrou que o rasgo era do
+   skinning (peso do quadril/tronco na mão e na manga, que ficavam
+   presos enquanto o braço levantava) — corrigido em
+   fix_weights_sem_bolsa.py (supressão suave do tronco na região do
+   braço + suavização espacial dos pesos entre as ilhas da malha).
+   Aceno e clipes de braço levantado verificados em renders do
+   Blender em 2026-12-11: braço e mão íntegros, sem tiras. Resíduo:
+   Vaqueira com 0,5 cm de afundamento num pé (herdado). O GLB anterior
+   com bolsa (boquenilce-neutra-rigged-opt.glb, 3,14 MB) continua
+   intacto no projeto, sem uso, e a rota dele continua servindo no
+   server.js. Carrega dentro do grupo `boq`, no lugar da personagem
+   procedural, mantendo cidade, câmera e caminhada intactas. Se o GLB
+   falhar, a personagem procedural continua (fallback). --- */
 let glbActive = false;
 /* RIG — estado do AnimationMixer (ver ETAPA 3): mixer/clipes são
    preenchidos no callback de carregamento abaixo. */
@@ -860,7 +860,7 @@ glbGroup.visible = false;
 boq.add(glbGroup);
 const glbLoader = new GLTFLoader();
 glbLoader.setMeshoptDecoder(MeshoptDecoder); // GLB otimizado usa EXT_meshopt_compression
-glbLoader.load('boquenilce-neutra-rigged-opt.glb', (gltf)=>{
+glbLoader.load('boquenilce-sem-bolsa-rigged-opt.glb', (gltf)=>{
   const model = gltf.scene;
   glbModel = model;
   // ORIENTAÇÃO: o GLB rigado olha para +x (igual ao GLB antigo, de lado
