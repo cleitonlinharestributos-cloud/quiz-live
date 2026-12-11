@@ -57,6 +57,36 @@ const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
 const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
 const BASE_URL = String(process.env.BASE_URL || "").trim();
 function pixKey() { return String(process.env.PIX_KEY || "").trim(); }
+function pushinToken() { return String(process.env.PUSHINPAY_TOKEN || "").trim(); }
+async function pushinApi(method, path2, bodyObj) {
+  const r = await fetch("https://api.pushinpay.com.br" + path2, { method, headers: { Authorization: "Bearer " + pushinToken(), Accept: "application/json", "Content-Type": "application/json" }, body: bodyObj ? JSON.stringify(bodyObj) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("PushinPay " + r.status);
+  return j;
+}
+function aprovarPagamento(pay) {
+  if (!pay || pay.status === "aprovado") return false;
+  const plan = PLANS[pay.plan]; const u = findUserById(pay.accountId);
+  if (!plan || !u) return false;
+  pay.status = "aprovado"; pay.decidedAt = Date.now();
+  u.paidUntil = Math.max(Date.now(), u.paidUntil || 0) + plan.seconds * 1000;
+  u.plan = plan.id; saveAccounts();
+  console.log(`[pagamento] aprovado automatico: ${u.name} - plano ${plan.label}`);
+  return true;
+}
+async function confirmarPushin(pay) {
+  if (!pay || !pay.pushinId || pay.status === "aprovado") return pay && pay.status === "aprovado";
+  if (Date.now() - (pay.lastCheck || 0) < 20000) return false;
+  pay.lastCheck = Date.now();
+  try {
+    const j = await pushinApi("GET", "/api/transactions/" + encodeURIComponent(pay.pushinId));
+    const st = String(j.status || (j.data && j.data.status) || "").toLowerCase();
+    const val = Number(j.value != null ? j.value : (j.data && j.data.value));
+    if (st === "paid" && val === Math.round(pay.amount * 100)) return aprovarPagamento(pay);
+    if (st === "canceled" || st === "expired" || st === "refunded") { pay.status = st === "refunded" ? "estornado" : "expirado"; pay.decidedAt = Date.now(); saveAccounts(); }
+  } catch (e) { console.log("[pushin] confirmar falhou:", e.message); }
+  return false;
+}
 
 // ---------- LOGIN COM GOOGLE (Gmail) — OAuth 2.0 ----------
 // O botão "Entrar com Google (Gmail)" do menu usa isto. Nada de
@@ -687,8 +717,22 @@ async function handleApi(req, res, p) {
     if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
     const plan = PLANS[String(body.plan || "")];
     if (!plan) return sendJson(res, 400, { ok: false, error: "Plano invalido." });
+    if (pushinToken()) {
+      try {
+        const base = BASE_URL || ("https://" + (req.headers.host || ""));
+        const j = await pushinApi("POST", "/api/pix/cashIn", { value: Math.round(plan.price * 100), webhook_url: base + "/api/pay/webhook", description: "Live Interativa TTK - plano " + plan.label, expires_in: 1800 });
+        const d0 = j.data || j;
+        const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0, pushinId: String(d0.id || ""), auto: true };
+        pay.brcode = String(d0.qr_code || d0.qrCode || d0.emv || d0.pix_code || "");
+        accountsData.payments.push(pay); saveAccounts();
+        let qr = String(d0.qr_code_base64 || d0.qrCodeBase64 || "");
+        if (qr && !qr.startsWith("data:")) qr = "data:image/png;base64," + qr;
+        if (!qr && pay.brcode) { try { if (QRCode) qr = await QRCode.toDataURL(pay.brcode, { margin: 1, width: 320 }); } catch (_) {} }
+        return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, brcode: pay.brcode, qr, auto: true } });
+      } catch (e) { console.log("[pushin] criar cobranca falhou:", e.message); }
+    }
     const key = pixKey();
-    if (!key) return sendJson(res, 200, { ok: false, configured: false, error: "Pagamento via Pix ainda nao configurado: o Cleiton precisa colocar a chave Pix na variavel PIX_KEY no Render." });
+    if (!key) return sendJson(res, 200, { ok: false, configured: false, error: "Pagamento via Pix ainda nao configurado." });
     const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0 };
     pay.txid = ("QL" + pay.id.slice(2, 12)).toUpperCase().replace(/[^A-Z0-9]/g, "X");
     pay.brcode = buildPixBRCode(key, plan.price, pay.txid);
@@ -697,12 +741,26 @@ async function handleApi(req, res, p) {
     try { if (QRCode) qr = await QRCode.toDataURL(pay.brcode, { margin: 1, width: 320 }); } catch (_) {}
     return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, brcode: pay.brcode, qr } });
   }
+  if (p === "/api/pay/webhook" && method === "POST") {
+    const d0 = (body && (body.data || body)) || {};
+    const pid = String(d0.id || d0.transaction_id || "");
+    const pay = accountsData.payments.find((x) => x.pushinId && x.pushinId === pid);
+    if (pay) { pay.lastCheck = 0; await confirmarPushin(pay); }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (p === "/api/pay/history") {
+    if (!adminOk(req, body)) return sendJson(res, 401, { ok: false, error: "Chave de admin errada." });
+    const list = accountsData.payments.slice().reverse().map((x) => { const u2 = findUserById(x.accountId); return { id: x.id, plan: x.plan, amount: x.amount, status: x.status, createdAt: x.createdAt, decidedAt: x.decidedAt, auto: !!x.auto, name: u2 ? u2.name : "?", contact: u2 ? u2.contact : "?" }; });
+    const aprovados = list.filter((x) => x.status === "aprovado");
+    return sendJson(res, 200, { ok: true, totalRecebido: aprovados.reduce((a, x) => a + x.amount, 0), aprovados: aprovados.length, pendentes: list.filter((x) => x.status.startsWith("aguardando")).length, recusadosExpirados: list.filter((x) => ["recusado", "expirado", "estornado"].includes(x.status)).length, payments: list });
+  }
   if (p === "/api/pay/status") {
     const u = me();
     const q = new URL(req.url, "http://x").searchParams;
     const pay = accountsData.payments.find((x) => x.id === q.get("id"));
     if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
     if (u && pay.accountId !== u.id && !adminOk(req, body)) return sendJson(res, 403, { ok: false, error: "Sem permissao." });
+    if (pay.auto && pay.status !== "aprovado") await confirmarPushin(pay);
     return sendJson(res, 200, { ok: true, payment: { id: pay.id, plan: pay.plan, amount: pay.amount, status: pay.status } });
   }
   if (p === "/api/pay/paid" && method === "POST") {

@@ -935,7 +935,8 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
     const img=$("payQr");
     if(d.payment.qr){img.src=d.payment.qr;img.hidden=false;}else img.hidden=true;
     $("payBox").hidden=false;
-    $("payMsg").textContent="Pague o Pix e depois toque em “Já paguei”. O Cleiton confere o Pix na conta dele e libera seu acesso.";
+    $("payMsg").textContent=d.payment.auto?"Pague o Pix no app do seu banco. A liberação é automática, em segundos, sem precisar avisar ninguém.":"Pague o Pix e depois toque em “Já paguei”. O Cleiton confere o Pix na conta dele e libera seu acesso.";
+    $("payPaid").hidden=!!d.payment.auto;
     $("payBox").scrollIntoView({behavior:"smooth",block:"start"});
     clearInterval(payTimer);
     payTimer=setInterval(checkPay,6000);
