@@ -154,6 +154,25 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 .gate-card .in{margin-bottom:2px}
 .demo-link{display:block;text-align:center;margin-top:16px;color:var(--gold);font-weight:700;text-decoration:none}
 [hidden]{display:none!important}
+
+/* Ajuste para todos os celulares (2026-12-11): capas ocupam a largura
+   inteira da coluna em qualquer aparelho/DPI. */
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#grid>.card,#grid>.card>button.card{min-width:0}
+.thumb{width:100%}
+.name small{white-space:normal}
+.hero .big img{width:148px;height:196px;object-fit:cover;object-position:top;border-radius:18px;border:3px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(0,0,0,.45);display:block}
+@media (max-width:400px){
+  main{padding:12px}
+  .grid{gap:10px}
+  .hero{padding:18px 16px;min-height:210px}
+  .hero h2{font-size:23px}
+  .hero p{font-size:14px;max-width:72%}
+  .hero .big{right:8px}
+  .hero .big img{width:104px;height:146px}
+  .thumb{font-size:48px}
+  .name small{font-size:13px}
+}
 </style>
 </head>
 <body class="locked">
@@ -655,7 +674,7 @@ function testStop(){want=false;location.href="/stop?demo=1";}
 function testCorrida(){want=false;location.href="/corrida?demo=1";}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
- {emoji:"🍊",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
+ {emoji:"🍊",img:"/boquenilce-foto.jpg",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
@@ -669,7 +688,7 @@ const HERO=[
 let heroIdx=0,heroTimer=null;
 function showHero(i){
   heroIdx=i;const h=HERO[i];
-  $("heroBig").textContent=h.emoji;$("heroBadge").textContent=h.badge;
+  $("heroBig").innerHTML=h.img?'<img src="'+h.img+'" alt="Boquenilce">':h.emoji;$("heroBadge").textContent=h.badge;
   $("heroTitle").textContent=h.title;$("heroDesc").textContent=h.desc;
   $("hero").style.background=h.bg;
   document.querySelectorAll("#heroDots i").forEach((d,k)=>d.classList.toggle("on",k===i));
