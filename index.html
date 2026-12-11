@@ -158,7 +158,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
-  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 9 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
+  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 10 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
   <label for="lgName">Seu nome (só para criar a conta)</label>
   <input class="in" id="lgName" placeholder="Seu nome" autocomplete="name">
   <label for="lgContact">E-mail ou celular</label>
@@ -198,7 +198,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">9</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">10</b></button>
+   <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">1</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎱 Bingo <b id="n-bingo">1</b></button>
@@ -210,8 +211,15 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="chip" data-c="corrida">🏎️ Corrida <b id="n-corrida">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">9 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">10 jogos</small></h3>
   <div class="grid" id="grid">
+   <div class="card" data-c="mundo3d" data-n="boquenilce mundo 3d beco live fala chat presentes">
+    <button class="card" id="cardMundo3d">
+     <div class="thumb t8"><span class="tag">NOVO</span>🍊<em>BOQUENILCE — MUNDO 3D</em></div>
+     <div class="name"><small>Ela fala com o chat</small></div>
+    </button>
+    <button class="test" id="cardMundo3dTest">▶ Ver teste</button>
+   </div>
    <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
     <button class="card" id="cardQuiz">
      <div class="thumb t1"><span class="tag">QUIZ</span>💰<em>QUIZ DO MILHÃO</em></div>
@@ -620,6 +628,7 @@ async function playGame(path){
   want=false;
   location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1";
 }
+const playMundo3d=()=>playGame("/mundo3d");
 const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
@@ -629,6 +638,7 @@ const playCaca=()=>playGame("/caca");
 const playForca=()=>playGame("/forca");
 const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
+function testMundo3d(){want=false;location.href="/mundo3d";}
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 function testDraw(){want=false;location.href="/desenho?demo=1";}
 function testBingo(){want=false;location.href="/bingo?demo=1";}
@@ -640,6 +650,7 @@ function testStop(){want=false;location.href="/stop?demo=1";}
 function testCorrida(){want=false;location.href="/corrida?demo=1";}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
+ {emoji:"🍊",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎱",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
@@ -665,6 +676,8 @@ function heroStart(){
   heroTimer=setInterval(()=>showHero((heroIdx+1)%HERO.length),4000);
 }
 function heroRestart(){clearInterval(heroTimer);heroTimer=setInterval(()=>showHero((heroIdx+1)%HERO.length),4000);}
+$("cardMundo3d").onclick=playMundo3d;
+$("cardMundo3dTest").onclick=testMundo3d;
 $("cardDraw").onclick=playDraw;
 $("cardDrawTest").onclick=testDraw;
 $("cardBingo").onclick=playBingo;
