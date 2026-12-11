@@ -427,7 +427,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 <nav>
  <button id="nav-games" class="on"><span>🎮</span>Jogos</button>
  <button id="nav-plans"><span>💳</span>Planos</button>
- <button id="nav-install"><span>📲</span>Instalar</button>
+ <button id="nav-perfil"><span>👤</span>Perfil</button>
 </nav>
 <div id="toast"></div>
 
@@ -466,13 +466,7 @@ function show(tab){
 }
 $("nav-games").onclick=()=>show("games");
 $("nav-plans").onclick=()=>{show("plans");refreshAccess();};
-/* Botao Instalar: aplicativo instalavel (Android e iOS) */
-let installPrompt=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
-$("nav-install").onclick=async()=>{
-  if(installPrompt){installPrompt.prompt();try{await installPrompt.userChoice;}catch(_){}installPrompt=null;return;}
-  toast(/iphone|ipad/i.test(navigator.userAgent)?"No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início.":"Abra o menu do navegador (⋮) e toque em Instalar aplicativo.");
-};
+$("nav-perfil").onclick=()=>{show("plans");refreshAccess();const b=$("authBox");if(b)b.scrollIntoView({behavior:"smooth"});};
 $("linkbtn").onclick=()=>show("conn");
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
