@@ -802,7 +802,7 @@ function showLoggedOut(){
 function showLoggedIn(d){
   $("authBox").hidden=true;$("loggedBox").hidden=false;
   $("accHello").textContent=d.user.name;
-  $("accInfo").textContent=(d.user.contactType==="email"?"E-mail: ":"Celular: ")+d.user.contact+"\nConta criada em: "+fmtDate(d.user.createdAt)+(d.user.tiktokRoom?"\nTikTok vinculado: @"+d.user.tiktokRoom:"");
+  $("accInfo").textContent="Nome: "+d.user.name+(d.user.tiktokRoom?"\nTikTok: @"+d.user.tiktokRoom:"\nTikTok: ainda não vinculado")+"\nConta criada em: "+fmtDate(d.user.createdAt);
   refreshAccessText(d);fillPerfil(d);
 }
 
