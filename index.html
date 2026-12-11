@@ -930,6 +930,7 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
       $("planMsg").className="st err";$("planMsg").scrollIntoView({behavior:"smooth",block:"center"});return;
     }
     curPay=d.payment;$("planMsg").textContent="";
+    if(d.payment.checkoutUrl){$("planMsg").textContent="Abrindo o pagamento seguro da InfinitePay... Pague o Pix lá e volte pra cá: a liberação é automática.";clearInterval(payTimer);payTimer=setInterval(checkPay,6000);window.open(d.payment.checkoutUrl,"_blank");return;}
     $("payTitle").textContent=d.payment.label+" — R$ "+d.payment.amount.toFixed(2).replace(".",",");
     $("payCode").value=d.payment.brcode;
     const img=$("payQr");

@@ -58,6 +58,16 @@ const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
 const BASE_URL = String(process.env.BASE_URL || "").trim();
 function pixKey() { return String(process.env.PIX_KEY || "").trim(); }
 function pushinToken() { return String(process.env.PUSHINPAY_TOKEN || "").trim(); }
+function infiniteHandle() { return String(process.env.INFINITEPAY_HANDLE || "").trim().replace(/^\$/, ""); }
+async function confirmarInfinite(pay, transactionNsu, slug) {
+  if (!pay || pay.status === "aprovado") return pay && pay.status === "aprovado";
+  try {
+    const r = await fetch("https://api.infinitepay.io/invoices/public/checkout/payment_check", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ handle: infiniteHandle(), order_nsu: pay.id, transaction_nsu: transactionNsu || pay.transactionNsu || "", slug: slug || pay.slug || "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (j && j.paid === true) return aprovarPagamento(pay);
+  } catch (e) { console.log("[infinite] confirmar falhou:", e.message); }
+  return false;
+}
 async function pushinApi(method, path2, bodyObj) {
   const r = await fetch("https://api.pushinpay.com.br" + path2, { method, headers: { Authorization: "Bearer " + pushinToken(), Accept: "application/json", "Content-Type": "application/json" }, body: bodyObj ? JSON.stringify(bodyObj) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -717,6 +727,19 @@ async function handleApi(req, res, p) {
     if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
     const plan = PLANS[String(body.plan || "")];
     if (!plan) return sendJson(res, 400, { ok: false, error: "Plano invalido." });
+    if (infiniteHandle()) {
+      try {
+        const base = BASE_URL || ("https://" + (req.headers.host || ""));
+        const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0, auto: true, infinite: true };
+        const r = await fetch("https://api.checkout.infinitepay.io/links", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ handle: infiniteHandle(), items: [{ description: "Live Interativa TTK - plano " + plan.label, quantity: 1, price: Math.round(plan.price * 100) }], order_nsu: pay.id, redirect_url: base + "/", webhook_url: base + "/api/pay/webhook" }) });
+        const j = await r.json().catch(() => ({}));
+        const url = j.url || j.link || (j.data && j.data.url) || "";
+        if (!r.ok || !url) throw new Error("InfinitePay " + r.status);
+        pay.checkoutUrl = url;
+        accountsData.payments.push(pay); saveAccounts();
+        return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, checkoutUrl: url, auto: true } });
+      } catch (e) { console.log("[infinite] criar link falhou:", e.message); }
+    }
     if (pushinToken()) {
       try {
         const base = BASE_URL || ("https://" + (req.headers.host || ""));
@@ -746,6 +769,9 @@ async function handleApi(req, res, p) {
     const pid = String(d0.id || d0.transaction_id || "");
     const pay = accountsData.payments.find((x) => x.pushinId && x.pushinId === pid);
     if (pay) { pay.lastCheck = 0; await confirmarPushin(pay); }
+    const onsu = String(d0.order_nsu || "");
+    const ipay = onsu && accountsData.payments.find((x) => x.id === onsu && x.infinite);
+    if (ipay) { ipay.transactionNsu = String(d0.transaction_nsu || ""); ipay.slug = String(d0.slug || d0.invoice_slug || ""); saveAccounts(); await confirmarInfinite(ipay, ipay.transactionNsu, ipay.slug); }
     return sendJson(res, 200, { ok: true });
   }
   if (p === "/api/pay/history") {
