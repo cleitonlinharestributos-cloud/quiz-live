@@ -490,8 +490,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    </div>
    <div class="st" id="planMsg"></div>
   </div>
-  <div class="planwrap">
-   <h3>Quem usou e quem pagou</h3>
+  <div class="planwrap" id="adminBox" hidden>
+   <h3>Quem usou e quem pagou (só o Cleiton)</h3>
    <p>Lista de contas gravadas no servidor: nome, e-mail/celular, quanto do teste grátis usou, qual plano pagou e até quando vale. O Cleiton aprova aqui quem avisou que pagou.</p>
    <label for="adminKey">Chave de admin (se tiver uma no Render)</label>
    <input class="in" id="adminKey" placeholder="opcional" autocomplete="off">
@@ -961,8 +961,9 @@ $("payPaid").onclick=async()=>{
   }catch(_){$("payMsg").textContent="Não consegui falar com o servidor.";}
 };
 /* ---------- quem usou / aprovar pagamento (Cleiton) ---------- */
+if(new URLSearchParams(location.search).has("admin")||localStorage.getItem("adminKey"))$("adminBox").hidden=false;
 $("usersBtn").onclick=async()=>{
-  const key=$("adminKey").value.trim();
+  const key=$("adminKey").value.trim();if(key)localStorage.setItem("adminKey",key);
   $("usersList").textContent="Carregando...";
   try{
     const q=key?"?key="+encodeURIComponent(key):"";
