@@ -10,12 +10,15 @@
   #app{position:fixed;inset:0}
   canvas{display:block;width:100%;height:100%}
   #hud{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
+  /* Pedido do Cleiton (2026-12-11): TOP 3 no lugar do título e lista de
+     presentes no lugar dos metros caminhados, os dois no topo. */
+  #title,#stats{display:none}
   #title{background:rgba(10,0,24,.72);border:1px solid #ff2e88;border-radius:14px;padding:8px 12px;color:#fff;box-shadow:0 0 18px rgba(255,46,136,.45)}
   #title b{font-size:15px;letter-spacing:.5px;color:#fff}
   #title b span{color:#ff2e88}
   #title small{display:block;font-size:11px;color:#ffd7ea;margin-top:2px}
   #stats{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
-  #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
+  #state{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
   /* VOZ AUTOMÁTICA — balão de fala dela: fica acima da pílula de estado,
      na altura das pernas/rua, nunca cobrindo o rosto. Some sozinho. */
@@ -26,7 +29,7 @@
      da live "Boquenilce Lives"): lista cada presente e a reação dele. Os
      presentes entram na fila (ver GIFT_TABLE) e disparam a ação da
      personagem, um por vez. pointer-events:none para nunca bloquear a engrenagem. */
-  #giftPanel{position:fixed;right:10px;top:30%;z-index:5;pointer-events:none;max-width:168px;background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
+  #giftPanel{position:fixed;right:10px;top:10px;z-index:5;pointer-events:none;max-width:min(47vw,196px);background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
   #giftPanel b{display:block;color:#ffd23e;font-size:12px;margin-bottom:4px}
   #giftPanel ul{list-style:none}
   #giftPanel li{font-size:11px;line-height:1.55;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
@@ -36,7 +39,7 @@
      cabeça; TOP 3 e contadores ficam nas bordas, fora do centro. */
   #giftAlert{position:fixed;top:clamp(8px, calc(16.5vh - 60px), 58px);left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:92vw;background:rgba(10,0,24,.82);border:1px solid #ffd23e;border-radius:14px;padding:8px 14px;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:1.35;box-shadow:0 0 18px rgba(255,210,62,.35)}
   #giftAlert small{display:block;font-size:11px;font-weight:600;color:#ffd7ea}
-  #topSupporters{position:fixed;right:10px;top:52%;z-index:5;pointer-events:none;max-width:168px;background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
+  #topSupporters{position:fixed;left:10px;top:10px;z-index:5;pointer-events:none;max-width:min(47vw,196px);background:rgba(10,0,24,.55);border-radius:10px;padding:8px 10px;color:#fff}
   #topSupporters b{display:block;color:#ffd23e;font-size:11px;margin-bottom:4px}
   #topSupporters ol{list-style:none}
   #topSupporters li{font-size:11px;line-height:1.55;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -86,6 +89,15 @@
   #loading .logo span{color:#ff2e88}
   #loading p{color:#c9b8ff;font-size:14px}
   #loading .err{color:#ff9db1;font-size:12px;max-width:340px;display:none}
+  /* TELA INICIAL (pedido do Cleiton, 2026-12-11): configurar na
+     engrenagem ANTES de abrir ela; depois de entrar, tela limpa,
+     sem engrenagem e sem balao de estado. */
+  #startScreen{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(10,0,24,.45);color:#fff;text-align:center;padding:20px}
+  #startScreen .logo{font-size:28px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.7)}
+  #startScreen .logo span{color:#ff2e88}
+  #startScreen p{color:#ffd7ea;font-size:14px;max-width:340px;line-height:1.45;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  #btnEnter{border:0;border-radius:16px;padding:16px 42px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 6px 24px rgba(255,46,136,.55);cursor:pointer}
+  #btnEnter:active{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -125,6 +137,11 @@
 </div>
 <!-- ALINHAMENTO (protótipo) — RODAPÉ DE MODO DE TESTE -->
 <div id="testFooter" style="display:none">MODO DE TESTE • Presentes simulados — ainda não conectado ao TikTok LIVE</div>
+<div id="startScreen">
+  <div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div>
+  <p>Configura o jogo na engrenagem ⚙️ aqui embaixo e depois entra. Na live, a tela fica limpa, só ela.</p>
+  <button id="btnEnter">▶ Entrar</button>
+</div>
 <button id="btnGear" style="display:none" aria-label="Configurações do jogo">⚙️</button>
 <div id="settingsPanel" style="display:none">
   <div class="panelHead"><b>⚙️ Configurações do jogo</b><button id="btnCloseSettings" aria-label="Fechar configurações">✕</button></div>
@@ -1676,6 +1693,16 @@ btnGear.onclick = () => {
 };
 document.getElementById('btnCloseSettings').onclick = () => { settingsPanel.style.display = 'none'; };
 
+/* Tela inicial: engrenagem so antes de entrar. Ao entrar, some a
+   tela inicial e a engrenagem, fecha as configuracoes e destrava
+   o som da voz dela com esse toque. */
+document.getElementById('btnEnter').onclick = () => {
+  document.getElementById('startScreen').style.display = 'none';
+  btnGear.style.display = 'none';
+  settingsPanel.style.display = 'none';
+  try{ VozChat._destravarAudio(); }catch(_){}
+};
+
 /* ============ MODO DIA / NOITE (escolha do dono da live, salva no aparelho) ============ */
 const DAY_CFG = { sky:0x8ec8ee, sun:0xffe9bb, sunI:2.6, hemiSky:0xbfe3ff, hemiGround:0xc98a4b, hemiI:1.0, fillI:0.4, rimI:0.55, exposure:1.15, fogNear:45, fogFar:110 };
 const NIGHT_CFG = { sky:0x0b1e3a, sun:0x8fb4ff, sunI:0.55, hemiSky:0x2a3f5f, hemiGround:0x14100c, hemiI:0.35, fillI:0.08, rimI:0.25, exposure:1.0, fogNear:30, fogFar:90 };
@@ -2998,7 +3025,7 @@ function animate(){
     firstFrame = true;
     document.getElementById('loading').style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
-    document.getElementById('state').style.display = 'block';
+    document.getElementById('startScreen').style.display = 'flex'; // configurar antes de abrir ela
     document.getElementById('giftPanel').style.display = 'block'; // painel "Mande um presente"
     document.getElementById('topSupporters').style.display = 'block'; // ETAPA 7: TOP 3 apoiadores
     document.getElementById('liveCounters').style.display = 'block'; // ETAPA 7: contadores
