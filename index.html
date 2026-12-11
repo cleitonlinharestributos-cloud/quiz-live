@@ -421,6 +421,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="pf-item" id="pfDados" type="button">👤 Dados da conta <span>›</span></button>
    <div class="userline" id="accInfo" hidden></div>
    <button class="pf-item" id="pfPlano" type="button">👑 Meu plano <span>›</span></button>
+   <div class="userline" id="pfPlanoBox" hidden></div>
    <button class="pf-item" id="pfHist" type="button">🕐 Histórico de minutos <span>›</span></button>
    <div class="userline" id="pfHistBox" hidden></div>
    <button class="pf-item sair" id="accLogout" type="button">🚪 Sair da conta</button>
@@ -816,6 +817,9 @@ function fillPerfil(d){
   $("pfFreeTxt").textContent=remMin+" / 35 min";
   $("pfFreeUsed").textContent=usedMin+" min utilizados";
   $("pfFreeBar").style.width=(remMin/35*100)+"%";
+  $("pfPlanoBox").innerHTML=paid
+    ? "👑 Plano VIP ativo ("+(d.plan==="1h"?"1 hora":d.plan==="7d"?"7 dias":"30 dias")+"), válido até "+fmtDate(d.paidUntil)+".<br>Você usa todos os jogos sem limite até essa data."
+    : "Você ainda não tem plano. Seus 35 minutos grátis de hoje estão na carteira aí em cima.<br><button class=\"btn-gold\" type=\"button\" onclick=\"document.querySelector('.plans').scrollIntoView({behavior:'smooth'})\">Comprar um plano</button>";
   $("pfHistBox").textContent="Hoje: "+usedMin+" de 35 minutos grátis utilizados. Renova à meia-noite.";
   if(paid){
     const ms=d.paidUntil-Date.now();
@@ -830,7 +834,7 @@ function fillPerfil(d){
 }
 $("pfDados").onclick=()=>{$("accInfo").hidden=!$("accInfo").hidden;};
 $("pfHist").onclick=()=>{$("pfHistBox").hidden=!$("pfHistBox").hidden;};
-$("pfPlano").onclick=()=>{document.querySelector(".plans").scrollIntoView({behavior:"smooth"});};
+$("pfPlano").onclick=()=>{$("pfPlanoBox").hidden=!$("pfPlanoBox").hidden;};
 function refreshAccessText(d){
   if(!d){$("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";return;}
   if(d.status==="paid")$("accStatus").textContent="✅ Plano ativo ("+d.plan+") até "+fmtDate(d.paidUntil)+".\nVocê pode usar todos os jogos até essa data.";
