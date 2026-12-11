@@ -483,6 +483,15 @@ const server = http.createServer((req, res) => {
   } else if (p === "/logo.svg") {
     res.writeHead(200, { "Content-Type": "image/svg+xml; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "logo.svg")).pipe(res);
+  } else if (p === "/manifest.json") {
+    res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });
+    fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);
+  } else if (p === "/sw.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    fs.createReadStream(path.join(__dirname, "sw.js")).pipe(res);
+  } else if (p === "/icon-192.png" || p === "/icon-512.png") {
+    res.writeHead(200, { "Content-Type": "image/png" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/logo.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "logo.png")).pipe(res);

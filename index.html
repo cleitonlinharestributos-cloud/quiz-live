@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LIVE INTERATIVA TTK — Jogos para Live</title>
 <link rel="icon" href="/logo.png">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0a0018">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--bg:#0a0018;--card:#1a0b2e;--line:rgba(255,255,255,.12);--txt:#fff;--mut:#c9a8e8;--gold:#ff2e88;--ora:#a855f7;--cyan:#00d4ff;--ok:#22c55e;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -919,5 +924,6 @@ async function initAuth(){
 }
 initAuth();
 </script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
 </body>
 </html>
