@@ -65,14 +65,14 @@ function pixKey() { return String(process.env.PIX_KEY || "").trim(); }
 // uma página clara de "não configurado" e nada quebra.
 // Redirect URI de produção (tem que ser EXATAMENTE esta no Google
 // Cloud, em "URIs de redirecionamento autorizados"):
-//   https://quiz-live-voyv.onrender.com/auth/google/callback
+//   https://live-interativa-ttk.onrender.com/auth/google/callback
 // Em teste local (localhost) o servidor usa http://localhost:PORT/
 // auth/google/callback — cadastre essa também no Google Cloud se for
 // testar no computador. Não usa nenhuma dependência nova: só o https
 // nativo do Node para trocar o código pelo token e ler o perfil.
 const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
 const GOOGLE_CLIENT_SECRET = String(process.env.GOOGLE_CLIENT_SECRET || "").trim();
-const GOOGLE_REDIRECT_URI = "https://quiz-live-voyv.onrender.com/auth/google/callback";
+const GOOGLE_REDIRECT_URI = "https://live-interativa-ttk.onrender.com/auth/google/callback";
 function googleConfigured() { return !!GOOGLE_CLIENT_ID && !!GOOGLE_CLIENT_SECRET; }
 function googleRedirectUri(req) {
   if (BASE_URL) return BASE_URL.replace(/\/$/, "") + "/auth/google/callback";
@@ -492,6 +492,9 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
+  } else if (p === "/boquenilce-foto.jpg") {
+    res.writeHead(200, { "Content-Type": "image/jpeg" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-foto.jpg")).pipe(res);
   } else if (p === "/logo.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "logo.png")).pipe(res);

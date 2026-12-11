@@ -107,6 +107,7 @@
   #startScreen p{color:#ffd7ea;font-size:14px;max-width:340px;line-height:1.45;text-shadow:0 1px 6px rgba(0,0,0,.8)}
   #btnEnter{border:0;border-radius:16px;padding:16px 42px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 6px 24px rgba(255,46,136,.55);cursor:pointer}
   #btnEnter:active{transform:scale(.96)}
+  #startScreen .foto{width:150px;max-height:38vh;object-fit:cover;object-position:top;border-radius:20px;border:3px solid #ff2e88;box-shadow:0 10px 34px rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -146,8 +147,10 @@
 </div>
 <!-- ALINHAMENTO (protótipo) — RODAPÉ DE MODO DE TESTE -->
 <div id="testFooter" style="display:none">MODO DE TESTE • Presentes simulados — ainda não conectado ao TikTok LIVE</div>
-<div id="siteFooter">quiz-live-voyv.onrender.com</div>
+<div id="siteFooter">live-interativa-ttk.onrender.com</div>
+<script>document.getElementById('siteFooter').textContent=location.host;</script>
 <div id="startScreen">
+  <img class="foto" src="/boquenilce-foto.jpg" alt="Boquenilce">
   <div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div>
   <p>Configura o jogo na engrenagem ⚙️ aqui embaixo e depois entra. Na live, a tela fica limpa, só ela.</p>
   <button id="btnEnter">▶ Entrar</button>
