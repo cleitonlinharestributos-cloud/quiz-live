@@ -187,6 +187,9 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 .hero.claro p{max-width:58%}
 .hero.claro .big img{width:132px;height:182px}
 @media (max-width:400px){.hero.claro h2{font-size:22px;max-width:58%}.hero.claro .big img{width:104px;height:146px}}
+
+.hero.claro .big img{width:168px;height:190px;object-fit:cover;object-position:top;border:0;border-radius:0;box-shadow:none}
+@media (max-width:400px){.hero.claro .big img{width:128px;height:150px}}
 </style>
 </head>
 <body class="locked">
@@ -688,7 +691,7 @@ function testStop(){want=false;location.href="/stop?demo=1";}
 function testCorrida(){want=false;location.href="/corrida?demo=1";}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
- {emoji:"🍊",img:"/boquenilce-foto.jpg",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
+ {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
  {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
