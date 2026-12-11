@@ -190,6 +190,25 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
 .hero.claro .big img{width:168px;height:190px;object-fit:cover;object-position:top;border:0;border-radius:0;box-shadow:none}
 @media (max-width:400px){.hero.claro .big img{width:128px;height:150px}}
+
+.perfil{background:#0d1526;border-color:#1e2a44}
+.pf-head{display:flex;gap:14px;align-items:center}
+.pf-avatar{width:72px;height:72px;border-radius:18px;background:#1c2f4d;display:grid;place-items:center;font-size:36px;flex:none}
+.pf-name{font-size:24px;font-weight:800;color:#fff}
+.pf-room{color:#9fb3cc;font-size:14px;margin:2px 0 6px}
+.pf-vip{background:#123a63;color:#4db2ff;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:700}
+.pf-sec{letter-spacing:.08em;font-size:15px;margin:20px 0 10px}
+.pf-card{background:#16233c;border:1px solid #22345a;border-radius:16px;padding:16px;margin-bottom:12px}
+.pf-row{display:flex;justify-content:space-between;gap:10px;color:#fff}
+.pf-row.small{color:#9fb3cc;font-size:13px;margin-top:8px}
+.pf-bar{height:10px;background:#2a3a5c;border-radius:99px;margin-top:12px;overflow:hidden}
+.pf-bar i{display:block;height:100%;border-radius:99px;width:100%}
+.pf-bar i.green{background:#22c55e}.pf-bar i.purple{background:#a855f7}
+.green-t{color:#22c55e}.purple-t{color:#c084fc}
+.pf-ativo{background:#14532d;color:#4ade80;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:800}
+.pf-days{font-size:28px;font-weight:800;color:#fff;margin-top:10px}
+.pf-item{display:flex;justify-content:space-between;width:100%;background:none;border:0;border-top:1px solid #22345a;color:#fff;font:inherit;font-size:16px;padding:18px 2px;text-align:left;cursor:pointer}
+.pf-item.sair{color:#f87171;justify-content:flex-start;gap:8px}
 </style>
 </head>
 <body class="locked">
@@ -376,14 +395,35 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <div class="authrow"><button class="btn-google" id="accGoogle" type="button">G Entrar com Google (Gmail)</button></div>
    <div class="st" id="accMsg"></div>
   </div>
-  <div class="planwrap" id="loggedBox" hidden>
-   <h3>Olá, <span id="accHello"></span> ✅</h3>
-   <div class="userline" id="accInfo"></div>
-   <div class="authrow"><button class="btn-dark" id="accLogout" type="button">Sair da conta</button></div>
-  </div>
-  <div class="planwrap">
-   <h3>Seu acesso</h3>
-   <div class="userline" id="accStatus">Faça login para ver seu tempo grátis e seus planos.</div>
+  <div class="planwrap perfil" id="loggedBox" hidden>
+   <div class="pf-head">
+    <div class="pf-avatar">👤</div>
+    <div class="pf-id">
+     <div class="pf-name" id="accHello"></div>
+     <div class="pf-room" id="pfRoom"></div>
+     <span class="pf-vip" id="pfVip" hidden>Jogador VIP</span>
+    </div>
+   </div>
+   <h3 class="pf-sec">MINHA CARTEIRA</h3>
+   <div class="pf-card">
+    <div class="pf-row"><b>🎁 Plano gratuito</b><b id="pfFreeTxt">35 / 35 min</b></div>
+    <div class="pf-bar"><i id="pfFreeBar" class="green"></i></div>
+    <div class="pf-row small"><span id="pfFreeUsed">0 min utilizados</span><span class="green-t">Renova à meia-noite</span></div>
+   </div>
+   <div class="pf-card" id="pfVipCard" hidden>
+    <div class="pf-row"><b>👑 Plano VIP</b><span class="pf-ativo">ATIVO</span></div>
+    <div class="pf-days" id="pfVipDays"></div>
+    <div class="pf-bar"><i id="pfVipBar" class="purple"></i></div>
+    <div class="pf-row small"><span id="pfVipUsed"></span><span class="purple-t" id="pfVipPlan"></span></div>
+    <div class="pf-row small"><span id="pfVipEnd"></span></div>
+   </div>
+   <div class="userline" id="accStatus" hidden></div>
+   <button class="pf-item" id="pfDados" type="button">👤 Dados da conta <span>›</span></button>
+   <div class="userline" id="accInfo" hidden></div>
+   <button class="pf-item" id="pfPlano" type="button">👑 Meu plano <span>›</span></button>
+   <button class="pf-item" id="pfHist" type="button">🕐 Histórico de minutos <span>›</span></button>
+   <div class="userline" id="pfHistBox" hidden></div>
+   <button class="pf-item sair" id="accLogout" type="button">🚪 Sair da conta</button>
   </div>
   <div class="planwrap">
    <h3>Planos — Pix direto</h3>
@@ -763,8 +803,34 @@ function showLoggedIn(d){
   $("authBox").hidden=true;$("loggedBox").hidden=false;
   $("accHello").textContent=d.user.name;
   $("accInfo").textContent=(d.user.contactType==="email"?"E-mail: ":"Celular: ")+d.user.contact+"\nConta criada em: "+fmtDate(d.user.createdAt)+(d.user.tiktokRoom?"\nTikTok vinculado: @"+d.user.tiktokRoom:"");
-  refreshAccessText(d);
+  refreshAccessText(d);fillPerfil(d);
 }
+
+function fillPerfil(d){
+  if(!d||!d.user)return;
+  $("pfRoom").textContent=d.user.tiktokRoom?("♪ @"+d.user.tiktokRoom):"";
+  const paid=d.status==="paid";
+  $("pfVip").hidden=!paid;$("pfVipCard").hidden=!paid;
+  const usedMin=Math.floor((d.freeUsedSec||0)/60);
+  const remMin=Math.max(0,35-usedMin);
+  $("pfFreeTxt").textContent=remMin+" / 35 min";
+  $("pfFreeUsed").textContent=usedMin+" min utilizados";
+  $("pfFreeBar").style.width=(remMin/35*100)+"%";
+  $("pfHistBox").textContent="Hoje: "+usedMin+" de 35 minutos grátis utilizados. Renova à meia-noite.";
+  if(paid){
+    const ms=d.paidUntil-Date.now();
+    const days=Math.max(0,Math.ceil(ms/86400000));
+    const total=d.plan==="30d"?30:(d.plan==="7d"?7:1);
+    $("pfVipDays").textContent=days+(days===1?" dia restante":" dias restantes");
+    $("pfVipBar").style.width=Math.min(100,days/total*100)+"%";
+    $("pfVipUsed").textContent=Math.max(0,total-days)+" dias utilizados";
+    $("pfVipPlan").textContent="Plano de "+(d.plan==="1h"?"1 hora":total+" dias");
+    $("pfVipEnd").textContent="Vencimento: "+fmtDate(d.paidUntil);
+  }
+}
+$("pfDados").onclick=()=>{$("accInfo").hidden=!$("accInfo").hidden;};
+$("pfHist").onclick=()=>{$("pfHistBox").hidden=!$("pfHistBox").hidden;};
+$("pfPlano").onclick=()=>{document.querySelector(".plans").scrollIntoView({behavior:"smooth"});};
 function refreshAccessText(d){
   if(!d){$("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";return;}
   if(d.status==="paid")$("accStatus").textContent="✅ Plano ativo ("+d.plan+") até "+fmtDate(d.paidUntil)+".\nVocê pode usar todos os jogos até essa data.";
@@ -773,7 +839,7 @@ function refreshAccessText(d){
 }
 async function refreshAccess(){
   const t=accToken();if(!t){refreshAccessText(null);return;}
-  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);refreshAccessText(d);}}catch(_){}
+  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);refreshAccessText(d);fillPerfil(d);}}catch(_){}
 }
 async function linkAccessRoom(){
   const t=accToken(),sv=savedUser();if(!t||!sv)return;
