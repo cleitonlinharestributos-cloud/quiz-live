@@ -304,8 +304,14 @@ function ensureFreeDay(u) {
   if (u.freeDay !== hoje) { u.freeDay = hoje; u.freeUsedSec = 0; }
   return u;
 }
+const CRIADOR_ROOMS = ["boquenilceoficial.com"];
+const CRIADOR_EMAILS = ["cleitonlinharestributos@gmail.com", "mariamadalenaalvesaraujo71@gmail.com"];
+function ehCriador(u) {
+  return CRIADOR_ROOMS.includes(String(u.tiktokRoom || "").toLowerCase()) || CRIADOR_EMAILS.includes(String(u.contact || "").toLowerCase());
+}
 function accessStatus(u) {
   ensureFreeDay(u);
+  if (ehCriador(u)) return { status: "paid", paidUntil: Date.now() + 3650 * 86400000, plan: "criador", freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
   const now = Date.now();
   if (u.paidUntil && u.paidUntil > now) return { status: "paid", paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
   const rem = Math.max(0, TRIAL_SECONDS - (u.freeUsedSec || 0));
