@@ -51,7 +51,7 @@ const PLANS = {
   "7d":   { id: "7d",   label: "7 dias",  price: 4.99,  seconds: 604800,  days: 7 },
   "30d":  { id: "30d",  label: "30 dias", price: 14.99, seconds: 2592000, days: 30 },
 };
-const TRIAL_SECONDS = Number(process.env.TRIAL_SECONDS || 1200); // 20 min gratis
+const TRIAL_SECONDS = 35 * 60; // 35 min gratis TODO DIA (decisao do Cleiton 2026-12-11), renova a meia-noite
 const ACCESS_TICK_MS = Number(process.env.ACCESS_TICK_MS || 30000);
 const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
 const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
@@ -217,7 +217,7 @@ const SESSION_TTL_MS = 90 * 24 * 3600 * 1000;
 function signSessionToken(user) {
   const secret = sessionSecret();
   if (!secret) return null;
-  const payload = { v: 1, id: user.id, name: user.name, contact: user.contact, contactType: user.contactType || "email", googleId: user.googleId || "", authProvider: user.authProvider || "password", createdAt: user.createdAt || Date.now(), freeUsedSec: user.freeUsedSec || 0, paidUntil: user.paidUntil || 0, plan: user.plan || null, tiktokRoom: user.tiktokRoom || "", salt: user.salt || "", passHash: user.passHash || "", exp: Date.now() + SESSION_TTL_MS };
+  const payload = { v: 1, id: user.id, name: user.name, contact: user.contact, contactType: user.contactType || "email", googleId: user.googleId || "", authProvider: user.authProvider || "password", createdAt: user.createdAt || Date.now(), freeUsedSec: user.freeUsedSec || 0, freeDay: user.freeDay || "", paidUntil: user.paidUntil || 0, plan: user.plan || null, tiktokRoom: user.tiktokRoom || "", salt: user.salt || "", passHash: user.passHash || "", exp: Date.now() + SESSION_TTL_MS };
   const body = b64u(JSON.stringify(payload));
   const sig = b64u(crypto.createHmac("sha256", secret).update(body).digest());
   return "s1." + body + "." + sig;
@@ -271,7 +271,7 @@ function findUserByToken(token) {
     if (!u.tiktokRoom && p.tiktokRoom) u.tiktokRoom = p.tiktokRoom;
     if ((p.freeUsedSec || 0) > (u.freeUsedSec || 0)) u.freeUsedSec = p.freeUsedSec;
   } else {
-    u = { id: p.id, name: p.name, contact: p.contact, contactType: p.contactType || "email", salt: p.salt || "", passHash: p.passHash || "", googleId: p.googleId || "", authProvider: p.authProvider || "password", createdAt: p.createdAt || Date.now(), freeUsedSec: p.freeUsedSec || 0, paidUntil: p.paidUntil || 0, plan: p.plan || null, tiktokRoom: p.tiktokRoom || "", sessions: [] };
+    u = { id: p.id, name: p.name, contact: p.contact, contactType: p.contactType || "email", salt: p.salt || "", passHash: p.passHash || "", googleId: p.googleId || "", authProvider: p.authProvider || "password", createdAt: p.createdAt || Date.now(), freeUsedSec: p.freeUsedSec || 0, freeDay: p.freeDay || "", paidUntil: p.paidUntil || 0, plan: p.plan || null, tiktokRoom: p.tiktokRoom || "", sessions: [] };
     accountsData.users.push(u);
     console.log("[conta] conta reconstruida do token assinado apos perda de accounts.json: " + u.name + " (" + u.contact + ")");
   }
@@ -296,7 +296,16 @@ function newSession(user) {
 function publicUser(u) {
   return { id: u.id, name: u.name, contact: u.contact, contactType: u.contactType, createdAt: u.createdAt, freeUsedSec: u.freeUsedSec || 0, paidUntil: u.paidUntil || 0, plan: u.plan || null, tiktokRoom: u.tiktokRoom || "" };
 }
+function todayBR() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function ensureFreeDay(u) {
+  const hoje = todayBR();
+  if (u.freeDay !== hoje) { u.freeDay = hoje; u.freeUsedSec = 0; }
+  return u;
+}
 function accessStatus(u) {
+  ensureFreeDay(u);
   const now = Date.now();
   if (u.paidUntil && u.paidUntil > now) return { status: "paid", paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
   const rem = Math.max(0, TRIAL_SECONDS - (u.freeUsedSec || 0));
@@ -748,7 +757,7 @@ function countUsageTick() {
     changed = true;
     if (acc.freeUsedSec >= TRIAL_SECONDS) {
       for (const ws of gameClients) {
-        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de 20 minutos acabou. Escolha um plano no menu para continuar." })); } catch (_) {}
+        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de hoje (35 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." })); } catch (_) {}
         setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
       }
       console.log(`[${room.name}] tempo gratis acabou para ${acc.name} - jogo travado (pagamento no menu)`);
@@ -804,7 +813,7 @@ wss.on("connection", (ws, req) => {
       send(ws, { type: "status", state: "error", message: "Faca login no menu e libere o acesso para usar os jogos." });
       setTimeout(() => { try { ws.close(1008, "sem acesso"); } catch (_) {} }, 300);
     } else if (accessStatus(acc).status === "expired") {
-      send(ws, { type: "status", state: "error", message: "Tempo gratis de 20 minutos acabou. Escolha um plano no menu para continuar." });
+      send(ws, { type: "status", state: "error", message: "Tempo gratis de hoje (35 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." });
       setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
     }
   }

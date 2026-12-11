@@ -212,7 +212,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   </div>
   <div class="authrow"><button class="btn-google" id="lgGoogle" type="button">G Entrar com Google (Gmail)</button></div>
   <div class="st" id="lgMsg"></div>
-  <p>Você tem 20 minutos grátis em qualquer jogo. Depois disso, escolha um plano na aba 💳 Planos.</p>
+  <p>Você tem 35 minutos grátis todo dia, em qualquer jogo. Acabou hoje? Amanhã renova — ou escolha um plano na aba 💳 Planos.</p>
  </div>
  <a class="demo-link" href="/jogo?demo=1">▶ Ver demonstração (sem login)</a>
 </section>
@@ -359,7 +359,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
  <section id="tab-plans" class="panel" hidden>
   <h2>Sua conta e planos</h2>
-  <p>Quem usa o sistema para fazer a live entra com uma conta. O teste grátis de 20 minutos e o plano pago ficam guardados na sua conta — quando voltar e entrar de novo, o sistema já reconhece você. Nada disso aparece na tela do jogo que vai para a live.</p>
+  <p>Quem usa o sistema para fazer a live entra com uma conta. Os 35 minutos grátis de todo dia e o plano pago ficam guardados na sua conta — quando voltar e entrar de novo, o sistema já reconhece você. Nada disso aparece na tela do jogo que vai para a live.</p>
   <div class="planwrap" id="authBox">
    <h3>Entrar com e-mail ou celular</h3>
    <p>Use o seu e-mail (o Gmail serve) ou o seu celular com DDD, e crie uma senha. Depois é só entrar com os mesmos dados.</p>
@@ -387,7 +387,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   </div>
   <div class="planwrap">
    <h3>Planos — Pix direto</h3>
-   <p>Depois dos 20 minutos grátis, escolha um plano. Você paga o Pix direto para o Cleiton, sem intermediário, e ele libera seu acesso depois de conferir o pagamento.</p>
+   <p>Depois dos 35 minutos grátis do dia, escolha um plano ou espere renovar amanhã. Você paga o Pix direto para o Cleiton, sem intermediário, e ele libera seu acesso depois de conferir o pagamento.</p>
    <div class="plans">
     <div class="plan">
      <b>🕐 1 hora</b>
@@ -398,7 +398,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <ul class="plan-feats">
       <li>Todos os 9 jogos</li>
       <li>Sem limite de partidas</li>
-      <li>Teste grátis de 20 min já incluso</li>
+      <li>35 min grátis todo dia já incluso</li>
       <li>Acesso imediato após o Pix</li>
      </ul>
      <button data-plan="1h" type="button">Escolher este plano</button>
@@ -413,7 +413,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <ul class="plan-feats">
       <li>Todos os 9 jogos</li>
       <li>Sem limite de partidas</li>
-      <li>Teste grátis de 20 min já incluso</li>
+      <li>35 min grátis todo dia já incluso</li>
       <li>Ideal para a semana toda</li>
      </ul>
      <button data-plan="7d" type="button">Escolher este plano</button>
@@ -429,7 +429,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <ul class="plan-feats">
       <li>Todos os 9 jogos</li>
       <li>Sem limite de partidas</li>
-      <li>Teste grátis de 20 min já incluso</li>
+      <li>35 min grátis todo dia já incluso</li>
       <li>Um mês inteiro de jogos</li>
       <li>O menor preço por dia</li>
      </ul>
@@ -768,8 +768,8 @@ function showLoggedIn(d){
 function refreshAccessText(d){
   if(!d){$("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";return;}
   if(d.status==="paid")$("accStatus").textContent="✅ Plano ativo ("+d.plan+") até "+fmtDate(d.paidUntil)+".\nVocê pode usar todos os jogos até essa data.";
-  else if(d.status==="trial")$("accStatus").textContent="⏳ Teste grátis: restam "+fmtLeft(d.freeRemainingSec)+" de 20 minutos.\nDepois disso, escolha um plano abaixo para continuar usando.";
-  else $("accStatus").textContent="⛔ Seu tempo grátis de 20 minutos acabou.\nEscolha um plano abaixo e pague o Pix para continuar usando.";
+  else if(d.status==="trial")$("accStatus").textContent="⏳ Grátis hoje: restam "+fmtLeft(d.freeRemainingSec)+" de 35 minutos.\nTodo dia renova. Para usar sem limite, escolha um plano abaixo.";
+  else $("accStatus").textContent="⛔ Seus 35 minutos grátis de hoje acabaram.\nAmanhã renova sozinho — ou escolha um plano abaixo para continuar agora.";
 }
 async function refreshAccess(){
   const t=accToken();if(!t){refreshAccessText(null);return;}
@@ -794,7 +794,7 @@ $("accRegister").onclick=async()=>{
   try{
     const d=await apiJson("/api/auth/register",{name,contact,password:pw});
     if(!d.ok){$("accMsg").textContent=d.error||"Não consegui criar a conta.";$("accMsg").className="st err";return;}
-    accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Conta criada! Você tem 20 minutos grátis.");
+    accSetToken(d.token);$("accMsg").textContent="";showLoggedIn(d);linkAccessRoom();toast("Conta criada! Você tem 35 minutos grátis todo dia.");
   }catch(_){$("accMsg").textContent="Não consegui falar com o servidor.";}
 };
 $("accGoogle").onclick=async()=>{
@@ -823,7 +823,7 @@ async function gateAuth(mode){
     const d=await apiJson(mode==="register"?"/api/auth/register":"/api/auth/login",mode==="register"?{name:nm,contact,password:pw,token:accToken()}:{contact,password:pw,token:accToken()});
     if(!d.ok){$("lgMsg").textContent=d.error||"Não consegui entrar.";$("lgMsg").className="st err";return;}
     accSetToken(d.token);$("lgMsg").textContent="";
-    toast(mode==="register"?"Conta criada! Você tem 20 minutos grátis.":"Bem-vindo de volta, "+d.user.name+"!");
+    toast(mode==="register"?"Conta criada! Você tem 35 minutos grátis todo dia.":"Bem-vindo de volta, "+d.user.name+"!");
     unlockApp();
   }catch(_){$("lgMsg").textContent="Não consegui falar com o servidor.";$("lgMsg").className="st err";}
 }
