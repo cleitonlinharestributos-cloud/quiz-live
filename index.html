@@ -541,9 +541,9 @@ function show(tab){
   $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");
   window.scrollTo(0,0);
 }
-$("nav-games").onclick=()=>show("games");
-$("nav-plans").onclick=()=>{show("plans");refreshAccess();const pb=$("pfPlanoBox");if(pb&&!$("loggedBox").hidden){pb.hidden=false;pb.scrollIntoView({behavior:"smooth"});}};
-$("nav-perfil").onclick=()=>{show("plans");refreshAccess();const b=$("authBox");if(b)b.scrollIntoView({behavior:"smooth"});};
+$("nav-games").onclick=()=>{show("games");$("nav-perfil").classList.remove("on");};
+$("nav-plans").onclick=()=>{show("plans");refreshAccess();$("nav-perfil").classList.remove("on");const pb=$("pfPlanoBox");if(pb&&!$("loggedBox").hidden){pb.hidden=false;setTimeout(()=>$("plansWrap").scrollIntoView({behavior:"smooth"}),60);}};
+$("nav-perfil").onclick=()=>{show("plans");refreshAccess();$("nav-plans").classList.remove("on");$("nav-perfil").classList.add("on");const b=$("loggedBox").hidden?$("authBox"):$("loggedBox");setTimeout(()=>b.scrollIntoView({behavior:"smooth"}),60);};
 $("linkbtn").onclick=()=>show("conn");
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
