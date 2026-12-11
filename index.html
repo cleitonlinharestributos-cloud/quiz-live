@@ -542,8 +542,8 @@ function show(tab){
   window.scrollTo(0,0);
 }
 $("nav-games").onclick=()=>{show("games");$("nav-perfil").classList.remove("on");};
-$("nav-plans").onclick=()=>{show("plans");refreshAccess();$("nav-perfil").classList.remove("on");const pb=$("pfPlanoBox");if(pb&&!$("loggedBox").hidden){pb.hidden=false;setTimeout(()=>$("plansWrap").scrollIntoView({behavior:"smooth"}),60);}};
-$("nav-perfil").onclick=()=>{show("plans");refreshAccess();$("nav-plans").classList.remove("on");$("nav-perfil").classList.add("on");const b=$("loggedBox").hidden?$("authBox"):$("loggedBox");setTimeout(()=>b.scrollIntoView({behavior:"smooth"}),60);};
+$("nav-plans").onclick=()=>{show("plans");refreshAccess();$("nav-perfil").classList.remove("on");catalogoPlanos(true);window.scrollTo(0,0);};
+$("nav-perfil").onclick=()=>{show("plans");refreshAccess();$("nav-plans").classList.remove("on");$("nav-perfil").classList.add("on");catalogoPlanos(false);if(accToken()){$("loggedBox").hidden=false;$("authBox").hidden=true;}else{$("authBox").hidden=false;$("loggedBox").hidden=true;}window.scrollTo(0,0);};
 $("linkbtn").onclick=()=>show("conn");
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
@@ -836,6 +836,11 @@ $("pfDados").onclick=()=>{$("accInfo").hidden=!$("accInfo").hidden;};
 $("pfHist").onclick=()=>{$("pfHistBox").hidden=!$("pfHistBox").hidden;};
 $("pfPlano").onclick=()=>{$("pfPlanoBox").hidden=!$("pfPlanoBox").hidden;};
 try{$("pfPlanoBox").appendChild($("plansWrap"));}catch(_){}
+function catalogoPlanos(soCatalogo){
+  const pw=$("plansWrap");
+  if(soCatalogo){$("tab-plans").appendChild(pw);$("loggedBox").hidden=true;$("authBox").hidden=true;}
+  else if(!$("loggedBox").hidden||accToken()){$("pfPlanoBox").appendChild(pw);}
+}
 function refreshAccessText(d){
   if(!d){$("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";return;}
   if(d.status==="paid")$("accStatus").textContent="✅ Plano ativo ("+d.plan+") até "+fmtDate(d.paidUntil)+".\nVocê pode usar todos os jogos até essa data.";
