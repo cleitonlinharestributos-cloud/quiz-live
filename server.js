@@ -81,18 +81,20 @@ function googleRedirectUri(req) {
   if (host) return "https://" + host + "/auth/google/callback";
   return GOOGLE_REDIRECT_URI;
 }
-// Estados anti-CSRF do login com Google (em memória, 10 min cada).
-const googleStates = new Map();
+// Estado anti-CSRF do login com Google ASSINADO (sem memoria): sobrevive
+// a reinicio/deploy do servico no meio do login (bug 2026-12-11).
 function googleStateNew(res) {
-  const state = crypto.randomBytes(16).toString("hex");
-  googleStates.set(state, Date.now());
-  if (googleStates.size > 100) for (const [k, t] of googleStates) if (Date.now() - t > 600000) googleStates.delete(k);
-  return state;
+  const base = Date.now() + "." + crypto.randomBytes(12).toString("hex");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET || GOOGLE_CLIENT_SECRET || "quiz-live").update(base).digest("hex").slice(0, 32);
+  return base + "." + sig;
 }
 function googleStateOk(state) {
-  const t = googleStates.get(state);
-  googleStates.delete(state);
-  return !!t && Date.now() - t < 600000;
+  const parts = String(state || "").split(".");
+  if (parts.length !== 3) return false;
+  const t = Number(parts[0]);
+  if (!t || Date.now() - t > 600000) return false;
+  const sig = crypto.createHmac("sha256", SESSION_SECRET || GOOGLE_CLIENT_SECRET || "quiz-live").update(parts[0] + "." + parts[1]).digest("hex").slice(0, 32);
+  return sig === parts[2];
 }
 function googleCookie(req) {
   const c = String((req && req.headers && req.headers.cookie) || "");
