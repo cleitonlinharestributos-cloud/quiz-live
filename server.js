@@ -412,7 +412,8 @@ function handleVoz(req, res, method, body) {
     up.on("end", () => {
       const buf = Buffer.concat(chunks);
       if (up.statusCode !== 200) {
-        console.error("[voz] ElevenLabs respondeu " + up.statusCode + " (sem audio; pagina fica no balao)");
+        // Loga status + detalhe do erro da ElevenLabs (sem a chave) pra diagnostico.
+        console.error("[voz] ElevenLabs respondeu " + up.statusCode + " " + buf.toString("utf8").slice(0, 300) + " (sem audio; pagina fica no balao)");
         return sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
       }
       if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
