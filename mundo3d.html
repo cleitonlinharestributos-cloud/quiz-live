@@ -270,11 +270,27 @@ const irisTex = canvasTex(128, 128, (g,w,h)=>{
     g.lineTo(64+Math.cos(a)*58, 64+Math.sin(a)*58); g.stroke();
   }
 });
-const roadTex = canvasTex(128, 256, (g,w,h)=>{
+const roadTex = canvasTex(256, 512, (g,w,h)=>{
   g.fillStyle='#3a3a40'; g.fillRect(0,0,w,h);
-  speckles(g,w,h,500,['#55555c','#2c2c31','#6a6a72'],0.5,2);
-  g.strokeStyle='rgba(0,0,0,.25)'; g.lineWidth=1;
-  for(let i=0;i<8;i++){ g.beginPath(); g.moveTo(Math.random()*w,0); g.lineTo(Math.random()*w,h); g.stroke(); }
+  speckles(g,w,h,1600,['#55555c','#2c2c31','#6a6a72','#46464e'],0.5,2.5);
+  // remendos de asfalto (retângulos mais escuros com borda de piche)
+  for(let i=0;i<5;i++){
+    const px=Math.random()*w*0.8, py=Math.random()*h, pw=30+Math.random()*70, ph=40+Math.random()*110;
+    g.fillStyle='rgba(18,18,22,.35)'; g.fillRect(px,py,pw,ph);
+    g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=3; g.strokeRect(px,py,pw,ph);
+  }
+  // manchas de óleo e rachaduras ramificadas
+  for(let i=0;i<7;i++){
+    g.fillStyle='rgba(8,8,12,'+(0.10+Math.random()*0.16).toFixed(2)+')';
+    g.beginPath(); g.ellipse(Math.random()*w, Math.random()*h, 8+Math.random()*26, 5+Math.random()*14, Math.random()*3, 0, 7); g.fill();
+  }
+  g.strokeStyle='rgba(0,0,0,.4)'; g.lineWidth=1.4;
+  for(let i=0;i<10;i++){
+    let x=Math.random()*w, y=Math.random()*h;
+    g.beginPath(); g.moveTo(x,y);
+    for(let k=0;k<6;k++){ x+=(Math.random()-0.5)*36; y+=14+Math.random()*30; g.lineTo(x,y); }
+    g.stroke();
+  }
   g.fillStyle='#ffd23e'; g.fillRect(w/2-4, 20, 8, 90);
   // guias brancas nas bordas da pista + marcas de pneu (asfalto urbano, GTA)
   g.fillStyle='rgba(230,230,230,.55)'; g.fillRect(3,0,3,h); g.fillRect(w-6,0,3,h);
@@ -293,14 +309,35 @@ const groundTex = canvasTex(256, 256, (g,w,h)=>{
   speckles(g,w,h,40,['#7faf4e','#6b9e42'],2,6);
 }, 8, 8);
 function wallTex(base){
-  return canvasTex(128, 128, (g,w,h)=>{
+  return canvasTex(256, 256, (g,w,h)=>{
     g.fillStyle=base; g.fillRect(0,0,w,h);
-    speckles(g,w,h,220,['rgba(0,0,0,.12)','rgba(255,255,255,.14)'],0.5,2.5);
-    // manchas de umidade/reboco escorrendo do beiral: parede vivida, não lisa
-    for(let i=0;i<7;i++){
-      g.fillStyle='rgba(0,0,0,'+(0.05+Math.random()*0.07).toFixed(2)+')';
-      g.fillRect(Math.random()*w, 0, 2+Math.random()*5, 20+Math.random()*60);
+    speckles(g,w,h,900,['rgba(0,0,0,.10)','rgba(255,255,255,.13)','rgba(120,90,60,.10)'],0.5,3);
+    // variação tonal em faixas + remendos de reboco (parede pintada e repintada)
+    for(let i=0;i<6;i++){
+      g.fillStyle='rgba('+(Math.random()<0.5?'0,0,0':'255,255,255')+','+(0.03+Math.random()*0.05).toFixed(2)+')';
+      g.fillRect(0, Math.random()*h, w, 14+Math.random()*44);
     }
+    for(let i=0;i<5;i++){
+      g.fillStyle='rgba(255,255,255,'+(0.05+Math.random()*0.07).toFixed(2)+')';
+      g.fillRect(Math.random()*w*0.85, Math.random()*h*0.7, 22+Math.random()*60, 18+Math.random()*50);
+    }
+    // rachaduras finas no reboco
+    g.strokeStyle='rgba(60,45,30,.35)'; g.lineWidth=1;
+    for(let i=0;i<6;i++){
+      let x=Math.random()*w, y=Math.random()*h*0.6;
+      g.beginPath(); g.moveTo(x,y);
+      for(let k=0;k<5;k++){ x+=(Math.random()-0.5)*22; y+=10+Math.random()*22; g.lineTo(x,y); }
+      g.stroke();
+    }
+    // manchas de umidade/reboco escorrendo do beiral: parede vivida, não lisa
+    for(let i=0;i<9;i++){
+      g.fillStyle='rgba(0,0,0,'+(0.05+Math.random()*0.08).toFixed(2)+')';
+      g.fillRect(Math.random()*w, 0, 3+Math.random()*8, 30+Math.random()*110);
+    }
+    // sujeira subindo da base (poeira e respingo de chuva)
+    const grd=g.createLinearGradient(0,h*0.72,0,h);
+    grd.addColorStop(0,'rgba(70,52,32,0)'); grd.addColorStop(1,'rgba(70,52,32,.28)');
+    g.fillStyle=grd; g.fillRect(0,h*0.72,w,h*0.28);
     // faixa de tijolo aparente na base (16% da altura) + rodapé escuro
     const n=parseInt(base.slice(1),16);
     const br='rgb('+(((n>>16)&255)*0.62|0)+','+(((n>>8)&255)*0.45|0)+','+((n&255)*0.4|0)+')';
@@ -348,6 +385,10 @@ function roofTileTexFor(base){
         g.fillStyle=grad;
         g.beginPath(); g.arc(x+w/cols/2, y+h/rows, w/cols/2, Math.PI, 0); g.fill();
         g.fillStyle='rgba(0,0,0,.22)'; g.fillRect(x, y+h/rows-2, w/cols, 3);
+        // telha quebrada/escurecida ou com musgo, aqui e ali
+        const rv=Math.random();
+        if(rv<0.10){ g.fillStyle='rgba(40,26,18,.45)'; g.beginPath(); g.arc(x+w/cols/2, y+h/rows, w/cols/2.4, Math.PI, 0); g.fill(); }
+        else if(rv<0.18){ g.fillStyle='rgba(74,102,52,.35)'; g.beginPath(); g.arc(x+w/cols/2, y+h/rows, w/cols/2.6, Math.PI, 0); g.fill(); }
       }
     }
   }, 0.6, 0.6);
@@ -534,8 +575,8 @@ function sign3D(buckets, extras, text, bg, fg, x, y, z, ry, w=4, h=1){
 /* --- materiais compartilhados da cidade --- */
 const roadMat = Mtex('road', roadTex, 0.95);
 const walkMat = Mtex('walk', walkTex, 0.95);
-const winMat = M(0x2b4a63, 0.25), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
-const winDarkMat = M(0x141c26, 0.3); // janela apagada: nem toda janela acende à noite (GTA)
+const winMat = mat('winGlass', {color:0x2b4a63, roughness:0.12, metalness:0.45}), winFrameMat = M(0xffffff, 0.6), doorMat = M(0x5b3a1e, 0.8);
+const winDarkMat = mat('winDark', {color:0x141c26, roughness:0.15, metalness:0.4}); // janela apagada: nem toda janela acende à noite (GTA)
 const haloMat = new THREE.MeshBasicMaterial({color:0xffd23e, transparent:true, opacity:0.3, blending:THREE.AdditiveBlending, depthWrite:false}); // halo do poste (só à noite; opacity zerada no dia)
 const roofGeo = new THREE.ConeGeometry(1, 1, 8);
 const lampMat = M(0x3c3c3c, 0.7);
@@ -549,6 +590,21 @@ const wallMats = {};
 function wallMat(color){
   if(!wallMats[color]) wallMats[color] = Mtex('wall'+color, wallTex(color), 0.9);
   return wallMats[color];
+}
+/* Janela detalhada: batente, vidro (aceso ou apagado), caixilhos em cruz,
+   peitoril e verga — tudo em materiais que o trecho já usa (0 draw calls
+   novos, só alguns triângulos a mais por janela). */
+function segWindow(buckets, s, fx, y, wz, rng, shutters){
+  segPush(buckets, winFrameMat, GEO.box, fx, y, wz, 0,0,0, 0.08,1.05,1.05);
+  segPush(buckets, rng()<0.3 ? winDarkMat : winMat, GEO.box, fx - s*0.02, y, wz, 0,0,0, 0.1,0.9,0.9);
+  segPush(buckets, winFrameMat, GEO.box, fx - s*0.06, y, wz, 0,0,0, 0.05,0.9,0.06);   // caixilho vertical
+  segPush(buckets, winFrameMat, GEO.box, fx - s*0.06, y, wz, 0,0,0, 0.05,0.06,0.9);   // caixilho horizontal
+  segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.06, y-0.58, wz, 0,0,0, 0.16,0.07,1.2); // peitoril
+  segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.04, y+0.58, wz, 0,0,0, 0.12,0.08,1.2); // verga
+  if(shutters){
+    segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, y, wz-0.68, 0,0,0, 0.06,1.0,0.32);
+    segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, y, wz+0.68, 0,0,0, 0.06,1.0,0.32);
+  }
 }
 function treeAtSeg(buckets, x, z, s, rng){
   const cm = rng()<0.33 ? crownPink : (rng()<0.5 ? crownMat : crownMat2);
@@ -589,6 +645,15 @@ function buildSegment(group, index){
   const nCross = Math.round(ROAD_W); // faixas cobrem a pista inteira (antes: 4 fixas p/ 4,0 m)
   for(let i=0;i<nCross;i++){
     segPush(buckets, M(0xf5f5f5, 0.9), GEO.box, -(nCross-1)/2+i*1.0, 0.02, 1.2, 0,0,0, 0.55,0.02,1.4);
+  }
+  // tampa de esgoto e grelha de bueiro (detalhe de rua de verdade)
+  if(rng()<0.6){
+    segPush(buckets, M(0x333333, 0.7), GEO.cyl, (rng()<0.5?-1:1)*1.4, 0.015, 4+rng()*12, 0,0,0, 0.34,0.03,0.34);
+  }
+  if(rng()<0.5){
+    const gx = (rng()<0.5?-1:1)*(ROAD_W/2-0.35), gz2 = 3+rng()*14;
+    segPush(buckets, M(0x333333, 0.7), GEO.box, gx, 0.015, gz2, 0,0,0, 0.5,0.03,0.8);
+    for(let b=0;b<4;b++) segPush(buckets, M(0xf5efe0, 0.9), GEO.box, gx-0.18+b*0.12, 0.032, gz2, 0,0,0, 0.04,0.01,0.7);
   }
   // --- calçadas estreitas com desnível + meio-fio com altura ---
   for(const s of [-1,1]){
@@ -659,18 +724,26 @@ function buildSegment(group, index){
         segPush(buckets, M(0xe8e8e8, 0.7), GEO.box, cx - s*(d/2+0.14), 2.3, cz+plotW*0.32, 0,0,0, 0.22,0.35,0.6);
       }
       const fx = cx - s*(d/2+0.02); // face da fachada
-      // porta de madeira com batente
-      segPush(buckets, winFrameMat, GEO.box, fx, 0.95, cz-plotW*0.22, 0,0,0, 0.08,1.7,1.05);
-      segPush(buckets, doorMat, GEO.box, fx - s*0.02, 0.9, cz-plotW*0.22, 0,0,0, 0.1,1.55,0.9);
+      // rodapé escuro na base da fachada + pilastras nos cantos + faixa
+      // entre andares: a casa ganha "arquitetura" sem material novo
+      segPush(buckets, M(0x333333, 0.7), GEO.box, fx - s*0.01, 0.32, cz, 0,0,0, 0.07,0.36,plotW);
+      segPush(buckets, winFrameMat, GEO.box, fx - s*0.01, hTop/2+0.14, cz-plotW/2+0.09, 0,0,0, 0.07,hTop,0.18);
+      segPush(buckets, winFrameMat, GEO.box, fx - s*0.01, hTop/2+0.14, cz+plotW/2-0.09, 0,0,0, 0.07,hTop,0.18);
+      if(h2 > 0) segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.02, h+0.18, cz, 0,0,0, 0.1,0.12,plotW);
+      // porta de madeira com batente, almofadas, maçaneta, degrau e luminária
+      const doorZ = cz-plotW*0.22;
+      segPush(buckets, winFrameMat, GEO.box, fx, 0.95, doorZ, 0,0,0, 0.08,1.7,1.05);
+      segPush(buckets, doorMat, GEO.box, fx - s*0.02, 0.9, doorZ, 0,0,0, 0.1,1.55,0.9);
+      segPush(buckets, doorMat, GEO.box, fx - s*0.08, 1.25, doorZ, 0,0,0, 0.04,0.55,0.62);
+      segPush(buckets, doorMat, GEO.box, fx - s*0.08, 0.55, doorZ, 0,0,0, 0.04,0.55,0.62);
+      segPush(buckets, M(0x333333, 0.7), GEO.sphLow, fx - s*0.1, 0.95, doorZ+0.32, 0,0,0, 0.045,0.045,0.045);
+      segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.22, 0.1, doorZ, 0,0,0, 0.45,0.12,1.2); // degrau
+      segPush(buckets, winMat, GEO.sphLow, fx - s*0.14, 1.95, doorZ, 0,0,0, 0.07,0.07,0.07); // luz da porta (winMat: acende à noite, sem bucket novo)
       // janelas com batente, vidro e grades (algumas) — ~30% apagadas (GTA)
       const nWin = 1 + ((rng()*2)|0);
       for(let wi=0; wi<nWin; wi++){
         const wz = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
-        segPush(buckets, winFrameMat, GEO.box, fx, 1.6, wz, 0,0,0, 0.08,1.05,1.05);
-        segPush(buckets, rng()<0.3 ? winDarkMat : winMat, GEO.box, fx - s*0.02, 1.6, wz, 0,0,0, 0.1,0.9,0.9);
-        // persianas de madeira abertas dos dois lados da janela
-        segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz-0.68, 0,0,0, 0.06,1.0,0.32);
-        segPush(buckets, M(0x2e6b34, 0.85), GEO.box, fx - s*0.02, 1.6, wz+0.68, 0,0,0, 0.06,1.0,0.32);
+        segWindow(buckets, s, fx, 1.6, wz, rng, true);
         if(rng()<0.5){
           for(let b=-1;b<=1;b++){
             segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.08, 1.6, wz + b*0.3, 0,0,0, 0.02,1.0,0.02);
@@ -682,33 +755,42 @@ function buildSegment(group, index){
         const nWin2 = 1 + ((rng()*2)|0);
         for(let wi=0; wi<nWin2; wi++){
           const wz2 = cz + (wi===0 ? plotW*0.25 : -plotW*0.28);
-          segPush(buckets, winFrameMat, GEO.box, fx, h+1.5, wz2, 0,0,0, 0.08,1.05,1.05);
-          segPush(buckets, rng()<0.3 ? winDarkMat : winMat, GEO.box, fx - s*0.02, h+1.5, wz2, 0,0,0, 0.1,0.9,0.9);
+          segWindow(buckets, s, fx, h+1.5, wz2, rng, rng()<0.5);
         }
         segPush(buckets, doorMat, GEO.box, fx - s*0.02, h+1.0, cz-plotW*0.1, 0,0,0, 0.1,1.8,0.9);
         // laje da varanda + grade de ferro (sacada nordestina)
         segPush(buckets, M(0xf5efe0, 0.9), GEO.box, fx - s*0.45, h+0.08, cz, 0,0,0, 0.9,0.12,plotW*0.55);
-        for(let b=0;b<5;b++){
-          segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.88, h+0.55, cz-plotW*0.24+b*plotW*0.12, 0,0,0, 0.02,0.85,0.02);
+        for(let b=0;b<9;b++){
+          segPush(buckets, M(0x333333, 0.7), GEO.cyl, fx - s*0.88, h+0.55, cz-plotW*0.24+b*plotW*0.06, 0,0,0, 0.018,0.85,0.018);
         }
         segPush(buckets, M(0x333333, 0.7), GEO.box, fx - s*0.88, h+1.0, cz, 0,0,0, 0.06,0.06,plotW*0.55);
+        segPush(buckets, M(0x333333, 0.7), GEO.box, fx - s*0.45, h+1.0, cz-plotW*0.275, 0,0,0, 0.9,0.06,0.06);
+        segPush(buckets, M(0x333333, 0.7), GEO.box, fx - s*0.45, h+1.0, cz+plotW*0.275, 0,0,0, 0.9,0.06,0.06);
+        segPush(buckets, doorMat, GEO.cyl, fx - s*0.75, h+0.28, cz+plotW*0.18, 0,0,0, 0.13,0.26,0.13); // vaso na varanda
+        segPush(buckets, crownMat, crownGeo, fx - s*0.75, h+0.52, cz+plotW*0.18, 0,0,0, 0.2,0.17,0.2);
       }
       if(kind==='predio'){
         // prédio: 2 fileiras de janelas nos andares de cima (GTA urbano)
         for(const wy of [h+1.5, h+3.8]){
           for(const wz3 of [cz-plotW*0.28, cz+plotW*0.25]){
-            segPush(buckets, winFrameMat, GEO.box, fx, wy, wz3, 0,0,0, 0.08,1.05,1.05);
-            segPush(buckets, rng()<0.35 ? winDarkMat : winMat, GEO.box, fx - s*0.02, wy, wz3, 0,0,0, 0.1,0.9,0.9);
+            segWindow(buckets, s, fx, wy, wz3, rng, false);
+            if(rng()<0.3) segPush(buckets, winFrameMat, GEO.box, fx - s*0.14, wy-0.85, wz3, 0,0,0, 0.22,0.35,0.6); // ar-condicionado
           }
         }
       }
       if(isShop){
         const [name, bg, fg] = pick(SHOPS);
-        // toldo com volume, inclinado para a rua
-        segPush(buckets, M(pick([0xe11d48,0x2e7d32,0x1e5fd6,0xff8c1a]), 0.85), GEO.box, fx - s*0.55, 2.55, cz, 0,0,s*0.35, 1.1,0.1,plotW*0.55);
+        // toldo com volume, inclinado para a rua, com babado na borda
+        const awnMat = M(pick([0xe11d48,0x2e7d32,0x1e5fd6,0xff8c1a]), 0.85);
+        segPush(buckets, awnMat, GEO.box, fx - s*0.55, 2.55, cz, 0,0,s*0.35, 1.1,0.1,plotW*0.55);
+        segPush(buckets, awnMat, GEO.box, fx - s*1.05, 2.32, cz, 0,0,0, 0.06,0.28,plotW*0.55);
+        segPush(buckets, winFrameMat, GEO.box, fx - s*1.05, 2.2, cz, 0,0,0, 0.07,0.07,plotW*0.55);
         sign3D(buckets, extras, name, bg, fg, fx - s*0.15, h+0.75, cz, s>0 ? -Math.PI/2 : Math.PI/2, 4.2, 0.95);
-        // vitrine
+        // vitrine com caixilhos
+        segPush(buckets, winFrameMat, GEO.box, fx, 1.35, cz+plotW*0.28, 0,0,0, 0.08,1.65,1.55);
         segPush(buckets, winMat, GEO.box, fx - s*0.02, 1.35, cz+plotW*0.28, 0,0,0, 0.1,1.5,1.4);
+        segPush(buckets, winFrameMat, GEO.box, fx - s*0.06, 1.35, cz+plotW*0.28, 0,0,0, 0.05,1.5,0.06);
+        segPush(buckets, winFrameMat, GEO.box, fx - s*0.06, 1.35, cz+plotW*0.28, 0,0,0, 0.05,0.06,1.4);
       } else if(rng()<0.4){
         // muro baixo + portão + vaso de planta no jardim
         segPush(buckets, wm, GEO.box, frontX + s*0.3, 0.6, cz+plotW*0.3, 0,0,0, 0.25,0.9,1.6);
@@ -1320,40 +1402,143 @@ function makeCar(color){
   headlightCones(g, [-0.6, 0.6], 1.62);
   scene.add(g); return g;
 }
-const motoBodyGeo = new THREE.BoxGeometry(0.5,0.35,1.7);
-const motoWheelGeo = new THREE.CylinderGeometry(0.3,0.3,0.12,10);
+/* ============ MOTO DE VERDADE (estilo CG 150 de rua) ============
+   Pedido do Cleiton (2026-12-11): a moto procedural antiga era uma caixa
+   com duas rodas e não parecia moto. Esta é modelada peça a peça —
+   pneus com aro e raios, tanque, banco em dois níveis, guidão com
+   retrovisores, garfo dianteiro inclinado, escapamento cromado, farol
+   redondo, para-lamas, motor, balança traseira e placa — e mesclada por
+   material (1 draw call por material/moto, igual ao resto da cidade).
+   Frente para +z, igual aos carros. Piloto com capacete, braços no
+   guidão e pernas dobradas nos pedais. */
+const motoBlackMat = mat('motoBlack', {color:0x1c1c20, roughness:0.55, metalness:0.15});
+const motoChromeMat = mat('motoChrome', {color:0xd8dde2, roughness:0.22, metalness:0.85});
+const motoEngineMat = mat('motoEngine', {color:0x8a8f96, roughness:0.45, metalness:0.7});
+const MOTO_COLORS = [0xd62828, 0x2a6fdb, 0x222226, 0xf2f2f2, 0x2e9e4f];
+function motoPaintMat(color){
+  return mat('motoPaint'+color, {color, roughness:0.32, metalness:0.25});
+}
+/* Tubo entre dois pontos (quadro, garfo, guidão, balança, escapamento) */
+function tubePart(a, b, r, seg=8){
+  const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+  const dir = new THREE.Vector3().subVectors(vb, va);
+  const len = dir.length();
+  const geo = new THREE.CylinderGeometry(r, r, len, seg);
+  geo.applyMatrix4(new THREE.Matrix4().compose(
+    new THREE.Vector3().addVectors(va, vb).multiplyScalar(0.5),
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize()),
+    new THREE.Vector3(1,1,1)));
+  return {geo};
+}
 function makeMoto(color){
   const g = new THREE.Group();
-  const body = mergeParts(g, M(color,0.45), [
-    {geo: motoBodyGeo, p:[0, 0.6, 0]},
-    {geo: GEO.sph, p:[0, 0.75, 0.3], s:[0.25, 0.2, 0.35]},
-  ]);
-  body.castShadow = true;
-  mergeParts(g, wheelMat, [
-    {geo: motoWheelGeo, p:[0, 0.3, 0.7], r:[0, 0, Math.PI/2]},
-    {geo: motoWheelGeo, p:[0, 0.3, -0.7], r:[0, 0, Math.PI/2]},
-  ], false);
-  const rider = mesh(new THREE.CapsuleGeometry(0.22,0.5,3,8), M(0xdddddd,0.8), 0, 1.0, -0.1, g);
-  rider.castShadow = true;
-  mesh(GEO.sphLow, M(0xff2e88,0.5), 0, 1.45, -0.05, g, false).scale.setScalar(0.2);
+  const paint = [], black = [], chrome = [], engine = [], seat = [], tire = [];
+  const FZ = 0.72, RZ = -0.68, WY = 0.32; // eixos: frente/trás, altura do eixo
+  // --- rodas: pneu (toro), aro, cubo e raios ---
+  for(const wz of [FZ, RZ]){
+    tire.push({geo: new THREE.TorusGeometry(0.245, 0.075, 9, 20), p:[0, WY, wz], r:[0, Math.PI/2, 0]});
+    chrome.push({geo: new THREE.TorusGeometry(0.185, 0.018, 6, 18), p:[0, WY, wz], r:[0, Math.PI/2, 0]});
+    chrome.push({geo: new THREE.CylinderGeometry(0.045, 0.045, 0.09, 10), p:[0, WY, wz], r:[0, 0, Math.PI/2]});
+    for(let i=0;i<6;i++){
+      const a = i*Math.PI/3;
+      chrome.push(tubePart([0, WY, wz], [0, WY+Math.sin(a)*0.18, wz+Math.cos(a)*0.18], 0.008, 5));
+    }
+    // disco de freio dianteiro / tambor traseiro
+    engine.push({geo: new THREE.CylinderGeometry(wz===FZ?0.11:0.09, wz===FZ?0.11:0.09, 0.02, 14), p:[0.045, WY, wz], r:[0, 0, Math.PI/2]});
+  }
+  // --- para-lamas (arco sobre a roda, achatado) ---
+  paint.push({geo: new THREE.TorusGeometry(0.345, 0.045, 6, 12, 1.9), p:[0, WY, FZ], r:[0, Math.PI/2, 0.55], s:[1.6, 1, 1]});
+  paint.push({geo: new THREE.TorusGeometry(0.345, 0.04, 6, 12, 1.6), p:[0, WY, RZ], r:[0, Math.PI/2, 1.15], s:[1.5, 1, 1]});
+  // --- tanque, carenagens laterais, rabeta ---
+  paint.push({geo: GEO.sph, p:[0, 0.86, 0.16], s:[0.19, 0.16, 0.34]});              // tanque
+  paint.push({geo: GEO.sph, p:[0, 0.78, 0.44], s:[0.15, 0.13, 0.16]});              // carenagem do farol
+  paint.push({geo: GEO.box, p:[-0.13, 0.62, -0.18], s:[0.05, 0.2, 0.42], r:[0.1, 0, 0]}); // tampa lateral
+  paint.push({geo: GEO.box, p:[0.13, 0.62, -0.18], s:[0.05, 0.2, 0.42], r:[0.1, 0, 0]});
+  paint.push({geo: GEO.sph, p:[0, 0.82, -0.52], s:[0.13, 0.1, 0.3], r:[-0.18, 0, 0]});    // rabeta
+  // --- banco em dois níveis (piloto + garupa) ---
+  seat.push({geo: GEO.sph, p:[0, 0.84, -0.12], s:[0.16, 0.09, 0.3]});
+  seat.push({geo: GEO.sph, p:[0, 0.9, -0.44], s:[0.15, 0.08, 0.22]});
+  // --- quadro, motor e balança ---
+  black.push(tubePart([0, 0.92, 0.42], [0, 0.55, 0.05], 0.035));                    // tubo frontal do quadro
+  black.push(tubePart([0, 0.55, 0.05], [0, 0.42, -0.05], 0.04));
+  black.push(tubePart([-0.07, 0.45, -0.08], [-0.06, WY, RZ], 0.028));               // balança
+  black.push(tubePart([0.07, 0.45, -0.08], [0.06, WY, RZ], 0.028));
+  black.push(tubePart([-0.09, 0.78, -0.42], [-0.06, WY+0.04, RZ+0.05], 0.03));      // amortecedor
+  black.push(tubePart([0.09, 0.78, -0.42], [0.06, WY+0.04, RZ+0.05], 0.03));
+  engine.push({geo: GEO.box, p:[0, 0.42, 0.02], s:[0.3, 0.3, 0.42]});               // bloco do motor
+  engine.push({geo: new THREE.CylinderGeometry(0.13, 0.13, 0.34, 12), p:[0, 0.38, -0.02], r:[0, 0, Math.PI/2]}); // tampa lateral redonda
+  engine.push(tubePart([0, 0.55, 0.28], [0, 0.72, 0.4], 0.055));                    // cilindro inclinado
+  // --- escapamento: curva saindo do motor + ponteira cromada ---
+  chrome.push(tubePart([0.08, 0.5, 0.3], [0.13, 0.3, 0.12], 0.032));
+  chrome.push(tubePart([0.13, 0.3, 0.12], [0.14, 0.34, -0.25], 0.032));
+  chrome.push({geo: new THREE.CylinderGeometry(0.055, 0.065, 0.52, 12), p:[0.15, 0.42, -0.52], r:[Math.PI/2 - 0.16, 0, 0]});
+  black.push({geo: new THREE.CylinderGeometry(0.04, 0.04, 0.03, 10), p:[0.15, 0.46, -0.78], r:[Math.PI/2 - 0.16, 0, 0]});
+  // --- garfo dianteiro inclinado + guidão + retrovisores ---
+  for(const sx of [-1, 1]){
+    chrome.push(tubePart([sx*0.055, WY, FZ], [sx*0.055, 0.98, 0.5], 0.026));        // bengala
+    black.push(tubePart([sx*0.055, 0.62, 0.63], [sx*0.055, 0.98, 0.5], 0.034));     // capa do garfo
+    chrome.push(tubePart([sx*0.05, 1.02, 0.46], [sx*0.3, 1.06, 0.38], 0.02));       // guidão
+    black.push(tubePart([sx*0.24, 1.055, 0.4], [sx*0.36, 1.07, 0.36], 0.028));      // manopla
+    black.push(tubePart([sx*0.26, 1.06, 0.4], [sx*0.34, 1.24, 0.42], 0.012));      // haste do retrovisor
+    black.push({geo: GEO.sph, p:[sx*0.36, 1.27, 0.42], s:[0.085, 0.06, 0.025]});   // retrovisor
+    chrome.push({geo: GEO.sph, p:[sx*0.36, 1.27, 0.405], s:[0.07, 0.048, 0.012]});  // espelho
+    black.push({geo: GEO.box, p:[sx*0.16, 0.34, 0.02], s:[0.16, 0.03, 0.09]});      // pedaleira
+  }
+  black.push({geo: GEO.box, p:[0, 1.0, 0.47], s:[0.16, 0.07, 0.1]});                // mesa/painel
+  // --- farol redondo + piscas + lanterna + placa ---
+  chrome.push({geo: new THREE.CylinderGeometry(0.105, 0.09, 0.1, 14), p:[0, 0.88, 0.56], r:[Math.PI/2, 0, 0]});
+  for(const sx of [-1, 1]) black.push({geo: GEO.sphLow, p:[sx*0.17, 0.82, 0.55], s:[0.035, 0.035, 0.05]});
+  black.push({geo: GEO.box, p:[0, 0.72, -0.82], s:[0.2, 0.3, 0.03], r:[0.25, 0, 0]}); // suporte da placa
+  // capacete da cor da moto entra na pintura; banco, viseira e calça do
+  // piloto entram no preto — menos draw calls por moto
+  paint.push({geo: GEO.sph, p:[0, 1.52, 0.02], s:[0.165, 0.17, 0.175]});
+  black.push(...seat, {geo: GEO.sph, p:[0, 1.5, 0.13], s:[0.14, 0.09, 0.09]},
+    tubePart([-0.11, 0.92, -0.12], [-0.2, 0.68, 0.16], 0.075),
+    tubePart([0.11, 0.92, -0.12], [0.2, 0.68, 0.16], 0.075),
+    tubePart([-0.2, 0.68, 0.16], [-0.17, 0.38, 0.04], 0.06),
+    tubePart([0.2, 0.68, 0.16], [0.17, 0.38, 0.04], 0.06));
+  const paintMesh = mergeParts(g, motoPaintMat(color), paint);
+  paintMesh.castShadow = true;
+  paintMesh.userData.isMotoPaint = true;
+  mergeParts(g, motoBlackMat, black, false);
+  mergeParts(g, motoChromeMat, chrome, false);
+  mergeParts(g, motoEngineMat, engine, false);
+  mergeParts(g, wheelMat, tire, false);
   mergeParts(g, lightMat, [
-    {geo: GEO.box, p:[0, 0.65, 0.88], s:[0.16, 0.1, 0.05]},
+    {geo: new THREE.CylinderGeometry(0.09, 0.09, 0.03, 14), p:[0, 0.88, 0.62], r:[Math.PI/2, 0, 0]},
   ], false);
   mergeParts(g, tailMat, [
-    {geo: GEO.box, p:[0, 0.65, -0.88], s:[0.16, 0.1, 0.05]},
+    {geo: GEO.box, p:[0, 0.84, -0.8], s:[0.13, 0.07, 0.04], r:[-0.2, 0, 0]},
   ], false);
-  headlightCones(g, [0], 0.88);
+  const platePart = {geo: GEO.box, p:[0, 0.66, -0.86], s:[0.24, 0.17, 0.015], r:[0.25, 0, 0]}; // placa (mescla com o tênis branco)
+  // --- piloto: capacete com viseira, tronco inclinado, braços no guidão,
+  //     pernas dobradas (coxa + canela) e tênis nos pedais ---
+  const riderShirt = [0x2a6fdb, 0xe8e8e8, 0xff8c1a, 0x2e9e4f][(Math.random()*4)|0];
+  const torso = mergeParts(g, M(riderShirt, 0.85), [
+    {geo: new THREE.CapsuleGeometry(0.17, 0.34, 4, 10), p:[0, 1.18, -0.08], r:[0.42, 0, 0]},
+    tubePart([-0.17, 1.32, 0.02], [-0.3, 1.08, 0.36], 0.055),                        // braço esq.
+    tubePart([0.17, 1.32, 0.02], [0.3, 1.08, 0.36], 0.055),                          // braço dir.
+  ]);
+  torso.castShadow = true;
+  mergeParts(g, M(0xf2f2f2, 0.7), [
+    {geo: GEO.box, p:[-0.17, 0.36, 0.08], s:[0.09, 0.06, 0.24]},
+    {geo: GEO.box, p:[0.17, 0.36, 0.08], s:[0.09, 0.06, 0.24]},
+    platePart,
+  ], false);
+  headlightCones(g, [0], 0.66);
   scene.add(g); return g;
 }
+
 const carColors = [0xd62828, 0x2a6fdb, 0xf4d35e, 0xeeeeee, 0x2ec4b6];
 for(let i=0;i<5;i++){
   const lane = (i%2===0 ? -1 : 1) * ROAD_W/4; // faixas a 1/4 e 3/4 da pista
   const dir = lane<0 ? 1 : -1;
   const isMoto = i>=3;
-  const v = isMoto ? makeMoto([0xd62828,0x2a6fdb][i-3]) : makeCar(carColors[i]);
-  v.position.set(lane, 0, -45 + i*19); v.scale.setScalar(isMoto ? 0.9 : 0.85); // carros pequenos do beco
+  const v = isMoto ? makeMoto(MOTO_COLORS[i-3]) : makeCar(carColors[i]);
+  v.position.set(lane, 0, -45 + i*19); v.scale.setScalar(isMoto ? 0.95 : 0.85); // carros pequenos do beco
   if(dir<0) v.rotation.y = Math.PI;
-  vehicles.push({g:v, speed:(isMoto?7:4.5) + Math.random()*3, dir, lane, isMoto});
+  const baseSpeed = (isMoto?7:4.5) + Math.random()*3;
+  vehicles.push({g:v, speed:baseSpeed, baseSpeed, speedTarget:baseSpeed, speedT:Math.random()*6, dir, lane, isMoto});
 }
 /* Troca os carros procedurais pelo carro GLB (ToyCar, CC0) quando o modelo
    termina de carregar. As motos continuam procedurais (não foi encontrado
@@ -1385,6 +1570,62 @@ let state = 'walk', stateT = 0, walkT = 0;
 let distM = 0;  // distância real percorrida
 const stateTxt = document.getElementById('stateTxt');
 function setState(s, txt){ state = s; stateT = 0; stateTxt.textContent = txt; }
+
+/* ============ VARIAÇÃO DE MOVIMENTOS (anti-loop) ============
+   Pedido do Cleiton (2026-12-11): nada de movimento repetido em ciclo
+   fixo, para a live não parecer gravada/repetida (risco de restrição
+   por conteúdo reproduzido). O comportamento ambiente vira um diretor
+   sorteado:
+   - tempo de caminhada sorteado a cada trecho (7–16 s) e às vezes ela
+     nem para: continua andando com outra velocidade;
+   - velocidade da caminhada variando devagar (±12%, alvo novo a cada
+     4–9 s) — o passo do rig acompanha (rigGroundSpeed usa o mesmo
+     fator), então o pé não desliza;
+   - gestos ambientes tirados de um "saquinho" embaralhado (aceno,
+     olhar ao redor, parada respirando, agradecimento): nenhum gesto
+     repete até o saquinho esvaziar, e a duração de cada um é sorteada;
+   - às vezes dois gestos seguidos, às vezes nenhum;
+   - deriva lateral lenta (±14 cm) e micro-movimento de câmera com
+     frequências desencontradas — o quadro nunca é idêntico;
+   - trânsito com velocidade variando e reentrada em intervalos
+     irregulares (ver loop dos veículos).
+   Presentes NÃO passam por aqui: prioridade e reação dos presentes
+   continuam exatamente como estavam. */
+const rand = (a, b) => a + Math.random()*(b-a);
+let ambientSpeed = 1, ambientSpeedTarget = 1, ambientSpeedT = 0;
+let walkDur = rand(7, 16), ambientDur = 2, lookDir = 1;
+let boqDriftX = 0, driftTarget = 0, driftT = 0;
+let gestureBag = [], lastGesture = null;
+const WALK_TEXTS = ['Boquenilce caminhando…', 'Boquenilce passeando pelo beco…', 'Boquenilce andando e olhando a rua…', 'Boquenilce caminhando de boa…'];
+function nextGesture(){
+  if(!gestureBag.length){
+    gestureBag = ['wave', 'look', 'stop', 'thanks', 'wave', 'look'];
+    for(let i=gestureBag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [gestureBag[i], gestureBag[j]] = [gestureBag[j], gestureBag[i]]; }
+    if(gestureBag[0] === lastGesture) gestureBag.push(gestureBag.shift());
+  }
+  lastGesture = gestureBag.shift();
+  return lastGesture;
+}
+function startAmbientGesture(){
+  const g = nextGesture();
+  if(g === 'wave'){
+    ambientDur = (rigClips.Wave ? rigClips.Wave.duration : 2.4) * rand(0.95, 1.35);
+    setState('wave', ['Oxente! Oi, minha gente! 👋', 'Oi, meu povo! 👋', 'Eita, olha quem chegou! 👋'][(Math.random()*3)|0]);
+  } else if(g === 'look'){
+    ambientDur = rand(2.2, 4.2); lookDir = Math.random()<0.5 ? -1 : 1;
+    setState('look', 'Boquenilce olhando o beco…');
+  } else if(g === 'thanks'){
+    ambientDur = (rigClips.Thanks ? rigClips.Thanks.duration : 2.5) * rand(0.95, 1.3);
+    setState('thanks', 'Boquenilce agradece o carinho… 💖');
+  } else {
+    ambientDur = rand(1.4, 3.4);
+    setState('stop', 'Boquenilce parou e olhou pra câmera…');
+  }
+}
+function startWalking(){
+  walkT = 0; walkDur = rand(7, 16);
+  setState('walk', WALK_TEXTS[(Math.random()*WALK_TEXTS.length)|0]);
+}
 
 const btnPause = document.getElementById('btnPause');
 const btnCam = document.getElementById('btnCam');
@@ -1553,7 +1794,7 @@ function triggerAction(key, opts={}){
 }
 function endAction(){
   currentAction = null;
-  setState('walk', 'Boquenilce caminhando…');
+  startWalking();
 }
 /* ============ RIG — clipes do GLB rigado (AnimationMixer + crossfade) ============
    Mapeamento estado → clipe (nomes exatos do GLB rigado):
@@ -1597,15 +1838,16 @@ function rigDesiredClip(){
   }
   if(state === 'walk') return 'Walk';
   if(state === 'wave') return 'Wave';
-  return 'Idle';
+  if(state === 'thanks') return 'Thanks';
+  return 'Idle'; // stop / look: parada respirando (o olhar é o giro suave do grupo)
 }
 /* Velocidade no chão neste quadro (m/s): a mesma que move boqZ em
    animate() — 1,6 m/s na caminhada (× speedMul), 2,2× na corrida, 0
    parada ou durante ação com holdWalk. */
 function rigGroundSpeed(){
   if(preview || paused) return 0;
-  if(currentAction) return currentAction.key === 'corrida' ? 1.6 * speedMul * 2.2 : 0;
-  return state === 'walk' ? 1.6 * speedMul : 0;
+  if(currentAction) return currentAction.key === 'corrida' ? 1.6 * speedMul * 2.2 * ambientSpeed : 0;
+  return state === 'walk' ? 1.6 * speedMul * ambientSpeed : 0;
 }
 /* Casa a frequência dos passos do clipe com a velocidade no chão, para os
    pés não deslizarem: passos/s = velocidade / comprimento do passo;
@@ -1939,7 +2181,13 @@ const LiveConnector = {
     if(currentAction || preview || paused) return;
     if(opts.simulated){ triggerAction('aceno', {}); return; }
     const now = Date.now();
-    if(now - this.lastGreetAt >= GREET_MIN_MS){ this.lastGreetAt = now; triggerAction('aceno', {}); }
+    if(now - this.lastGreetAt >= GREET_MIN_MS){
+      this.lastGreetAt = now;
+      // atraso sorteado (0,3–1,2 s): ela não acena sempre no mesmo
+      // instante; se um presente chegar no meio, a saudação é descartada
+      // (presente tem prioridade, como sempre).
+      setTimeout(() => { if(!currentAction && !preview && !paused) triggerAction('aceno', {}); }, rand(300, 1200));
+    }
   },
   onLike(user, n=1, opts={}){
     const st = opts.simulated ? testStats : liveStats; // ETAPA 6: livro separado
@@ -2070,6 +2318,7 @@ window.__mundo3d = {
   },
   get boqZ(){ return boqZ; },
   get state(){ return state; },
+  get ambient(){ return { state, ambientSpeed:+ambientSpeed.toFixed(3), walkDur:+walkDur.toFixed(1), ambientDur:+ambientDur.toFixed(2), gestureBag:gestureBag.slice(), lastGesture, boqDriftX:+boqDriftX.toFixed(3) }; },
   get segCount(){ return segments.length; },
   get gifts(){ return (typeof GIFT_TABLE !== 'undefined') ? GIFT_TABLE.map(g => g.gift + ' → ' + g.reaction + ' (' + g.action + ')') : []; },
   get action(){ return currentAction ? currentAction.key : null; },
@@ -2112,19 +2361,33 @@ function animate(){
   } else if(!paused && !(currentAction && currentAction.holdWalk)){
     // ETAPA 3: durante uma ação com holdWalk a personagem PARA (não avança);
     // a ação 'corrida' (holdWalk:false) continua andando, mais rápido.
+    // VARIAÇÃO: velocidade ambiente sorteada devagar + deriva lateral lenta.
+    ambientSpeedT -= dt;
+    if(ambientSpeedT <= 0){ ambientSpeedTarget = rand(0.88, 1.12); ambientSpeedT = rand(4, 9); }
+    ambientSpeed += (ambientSpeedTarget - ambientSpeed) * Math.min(1, dt*0.5);
+    driftT -= dt;
+    if(driftT <= 0){ driftTarget = rand(-0.14, 0.14); driftT = rand(6, 12); }
+    boqDriftX += (driftTarget - boqDriftX) * Math.min(1, dt*0.25);
     if(state==='walk'){
       walkT += dt;
       const boost = (currentAction && currentAction.key==='corrida') ? 2.2 : 1; // corrida: 2,2× mais rápido
-      const step = 1.6 * speedMul * boost * dt;   // velocidade casada com a frequência dos passos (sem deslizar)
+      const step = 1.6 * speedMul * boost * ambientSpeed * dt;   // velocidade casada com a frequência dos passos (sem deslizar)
       boqZ += step;
       distM += step;
-      phase += dt * 6.5 * speedMul * boost;
-      if(walkT > 9 + Math.random()*4){ setState('stop', 'Boquenilce parou e olhou pra câmera…'); walkT = 0; }
-    } else if(state==='stop'){
+      phase += dt * 6.5 * speedMul * boost * ambientSpeed;
+      if(walkT > walkDur && !currentAction){
+        // às vezes nem para: segue andando com novo tempo/velocidade
+        if(Math.random() < 0.22) startWalking();
+        else startAmbientGesture();
+      }
+    } else {
+      // gesto ambiente (stop/look/wave/thanks) com duração sorteada;
+      // ao terminar, às vezes emenda outro gesto diferente
       phase *= 0.85;
-      if(stateT > 1.6) setState('wave', 'Oxente! Oi, minha gente! 👋');
-    } else if(state==='wave'){
-      if(stateT > 2.4){ setState('walk', 'Boquenilce caminhando…'); walkT = 0; }
+      if(stateT > ambientDur){
+        if(Math.random() < 0.18) startAmbientGesture();
+        else startWalking();
+      }
     }
   }
 
@@ -2136,6 +2399,21 @@ function animate(){
       const walking = (state==='walk' && !paused && !preview) ? 1 : 0;
       glbGroup.rotation.z = swing * 0.02 * walking;
       glbGroup.rotation.x = 0.02 * walking;
+    }
+    // VARIAÇÃO: olhar ao redor = giro suave do grupo (±9°, vai e volta
+    // dentro da duração sorteada); andando, um balanço quase imperceptível
+    // com frequência desencontrada do passo. Nunca vira de lado.
+    if(!preview && !currentAction){
+      if(state==='look'){
+        const k = Math.min(stateT / ambientDur, 1);
+        glbGroup.rotation.y = Math.sin(k*Math.PI) * lookDir * 0.16;
+      } else if(state==='walk'){
+        glbGroup.rotation.y = Math.sin(t*0.43) * 0.025;
+      } else {
+        glbGroup.rotation.y *= 0.9;
+      }
+    } else if(currentAction){
+      glbGroup.rotation.y *= 0.9;
     }
     glbGroup.position.y = 0;
   } else {
@@ -2158,7 +2436,7 @@ function animate(){
   }
   }
   if(!preview){
-    boq.position.set(BOQ_X, 0, boqZ); // pés sempre no chão — sem bob vertical, sem pulo
+    boq.position.set(BOQ_X + boqDriftX, 0, boqZ); // pés sempre no chão — sem bob vertical, sem pulo; deriva lateral lenta (variação)
     boq.rotation.y = 0; // sempre de frente para a câmera
     // inclinação leve pra frente e balanço do quadril na caminhada
     boq.rotation.x = state==='walk' ? 0.02 : 0;
@@ -2194,9 +2472,23 @@ function animate(){
   if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
   for(const v of vehicles){
-    if(!paused && !preview) v.g.position.z += v.dir * v.speed * speedMul * dt;
-    if(v.g.position.z > boqZ + 55) v.g.position.z = boqZ - 55;
-    if(v.g.position.z < boqZ - 55) v.g.position.z = boqZ + 55;
+    if(!paused && !preview){
+      // VARIAÇÃO: cada veículo acelera/desacelera devagar por conta própria
+      v.speedT -= dt;
+      if(v.speedT <= 0){ v.speedTarget = v.baseSpeed * rand(0.72, 1.28); v.speedT = rand(3, 8); }
+      v.speed += (v.speedTarget - v.speed) * Math.min(1, dt*0.4);
+      v.g.position.z += v.dir * v.speed * speedMul * dt;
+    }
+    // reentrada em distância sorteada: o trânsito não passa em compasso fixo
+    if(v.g.position.z > boqZ + 55 || v.g.position.z < boqZ - 55){
+      const ahead = v.dir > 0 ? -1 : 1; // reentra pelo lado de onde vem
+      v.g.position.z = boqZ + ahead * rand(58, 85);
+      v.baseSpeed = (v.isMoto ? rand(6, 10.5) : rand(3.8, 7));
+      v.speed = v.baseSpeed; v.speedTarget = v.baseSpeed;
+      if(v.isMoto){ // moto de outra cor na próxima passagem
+        v.g.traverse(o => { if(o.userData && o.userData.isMotoPaint) o.material = motoPaintMat(MOTO_COLORS[(Math.random()*MOTO_COLORS.length)|0]); });
+      }
+    }
     v.g.position.x = v.lane;
   }
   // luz dos postes acompanha a Boquenilce pela rua (só acesa à noite)
@@ -2230,8 +2522,13 @@ function animate(){
     camPos.set(BOQ_X, 1.35, boqZ + CAM_FRONT_DIST);
     camTarget.set(BOQ_X, 1.15, boqZ);
   } else if(camMode==='front'){
-    camPos.set(BOQ_X, headY+0.05, boqZ + CAM_FRONT_DIST);
-    camTarget.set(BOQ_X, 1.15, boqZ);
+    // micro-movimento de câmera na mão (amplitude de poucos cm, três
+    // frequências desencontradas): o enquadramento continua o mesmo
+    // (3,2 m, ela grande no centro), mas o quadro nunca repete igual.
+    const swayX = Math.sin(t*0.31)*0.035 + Math.sin(t*0.83+1.7)*0.015;
+    const swayY = Math.sin(t*0.47+0.6)*0.02;
+    camPos.set(BOQ_X + boqDriftX*0.55 + swayX, headY+0.05+swayY, boqZ + CAM_FRONT_DIST);
+    camTarget.set(BOQ_X + boqDriftX*0.8 + Math.sin(t*0.23)*0.02, 1.15, boqZ);
   } else {
     camPos.set(BOQ_X + 3.6, headY+0.3, boqZ + 1.6);
     camTarget.set(BOQ_X, headY-0.3, boqZ);
