@@ -2335,7 +2335,8 @@ const VozChat = {
     }
     clearTimeout(this._speakTimer);
     this._speakTimer = setTimeout(() => this._fimFala(token), durMs);
-    if(this.configurada) this._tocarAudio(texto, token);
+    try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
+    this._tocarAudio(texto, token);
     return texto;
   },
   _fimFala(token){
@@ -2343,15 +2344,21 @@ const VozChat = {
     this.speaking = false;
     this._pump();
   },
+  /* Voz em tempo real: primeiro tenta a voz dela no ElevenLabs
+     (servidor). Se nao der (sem chave, chave de outra conta,
+     creditos acabados), fala na hora com a voz pt-BR do proprio
+     aparelho — automatico, sem ficar muda. Quando a chave certa
+     entrar no Render, a voz dela assume sozinha. */
   async _tocarAudio(texto, token){
+    if(!this.configurada){ this._falarNavegador(texto, token); return; }
     try{
       const r = await fetch('/api/voz', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ texto }),
       });
-      if(r.status === 503){ this.configurada = false; return; } // sem chave: só balão
-      if(!r.ok) return;
+      if(r.status === 503){ this.configurada = false; this._falarNavegador(texto, token); return; }
+      if(!r.ok){ this._falarNavegador(texto, token); return; }
       const blob = await r.blob();
       if(token !== this._token) return; // presente interrompeu no meio
       if(!this._audio) this._audio = new Audio();
@@ -2359,14 +2366,49 @@ const VozChat = {
       this._audioUrl = URL.createObjectURL(blob);
       this._audio.src = this._audioUrl;
       const p = this._audio.play();
-      if(p && p.catch) p.catch(() => { this._unlocked = false; }); // autoplay barrado: fica no balão
-    }catch(_){ /* sem áudio, sem erro na tela */ }
+      if(p && p.catch) p.catch(() => { this._unlocked = false; this._falarNavegador(texto, token); });
+    }catch(_){ this._falarNavegador(texto, token); }
+  },
+
+  /* Escolhe a melhor voz feminina pt-BR do aparelho. */
+  _vozNavegador(){
+    try{
+      const vozes = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+      const pt = vozes.filter(v => /^pt/i.test(v.lang || ''));
+      if(!pt.length) return null;
+      const pref = ['maria','francisca','luciana','camila','fernanda','vitoria','leticia','raquel','female','feminina'];
+      const evita = ['daniel','felipe','ricardo','antonio','joao','male','masculina'];
+      let melhor = null, melhorNota = -1;
+      for(const v of pt){
+        const n = (v.name || '').toLowerCase();
+        let nota = /^pt[-_]br/i.test(v.lang) ? 2 : 0;
+        if(pref.some(p => n.includes(p))) nota += 3;
+        if(evita.some(p => n.includes(p))) nota -= 4;
+        if(nota > melhorNota){ melhorNota = nota; melhor = v; }
+      }
+      return melhor;
+    }catch(_){ return null; }
+  },
+
+  _falarNavegador(texto, token){
+    if(token !== this._token || !this.enabled) return;
+    try{
+      if(!window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(texto);
+      const v = this._vozNavegador();
+      if(v) u.voice = v;
+      u.lang = 'pt-BR';
+      u.rate = 1.06;   // fala rapidinha, do jeitinho dela
+      u.pitch = 0.85;  // um pouco mais grave que a voz padrao
+      speechSynthesis.speak(u);
+    }catch(_){ /* sem voz do aparelho: fica no balao */ }
   },
   _pararAudio(){
     this._token++;
     clearTimeout(this._speakTimer);
     this.speaking = false;
     try{ if(this._audio){ this._audio.pause(); this._audio.removeAttribute('src'); } }catch(_){}
+    try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
   },
 
   /* Mensagem do chat (real ou simulada): classifica, entra na fila
@@ -2429,6 +2471,8 @@ const VozChat = {
 };
 /* Liga/desliga na engrenagem, salvo no aparelho (padrão: ligada). */
 try { VozChat.enabled = localStorage.getItem('mundo3d-voz') !== 'off'; } catch(_) {}
+/* Aquece a lista de vozes do aparelho (carrega atrasada no Android). */
+try{ if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } }catch(_){}
 const btnVoice = document.getElementById('btnVoice');
 function renderBtnVoice(){ if(btnVoice) btnVoice.textContent = VozChat.enabled ? '🔊 Voz dela: Ligada' : '🔇 Voz dela: Desligada'; }
 if(btnVoice) btnVoice.onclick = () => {
