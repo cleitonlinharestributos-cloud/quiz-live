@@ -17,6 +17,11 @@
   #stats{background:rgba(10,0,24,.72);border:1px solid #a855f7;border-radius:12px;padding:7px 10px;color:#e9d5ff;font-size:12px;font-weight:700;text-align:right}
   #state{position:fixed;left:50%;transform:translateX(-50%);bottom:172px;background:rgba(10,0,24,.75);border:1px solid #ff2e88;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;z-index:5;white-space:normal;max-width:92vw;text-align:center;line-height:1.3}
   #state .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22ff88;margin-right:7px;vertical-align:1px}
+  /* VOZ AUTOMÁTICA — balão de fala dela: fica acima da pílula de estado,
+     na altura das pernas/rua, nunca cobrindo o rosto. Some sozinho. */
+  #speechBubble{position:fixed;left:50%;transform:translateX(-50%);bottom:218px;z-index:5;pointer-events:none;max-width:min(86vw,420px);background:#fff;color:#2a0a3a;border:2px solid #ff2e88;border-radius:18px;padding:10px 16px;font-size:15px;font-weight:800;line-height:1.35;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+  #speechBubble.show{opacity:1}
+  #speechBubble:after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-top-color:#ff2e88;border-bottom:0}
   /* Painel "Mande um presente" (lado direito, igual aos vídeos de referência
      da live "Boquenilce Lives"): lista cada presente e a reação dele. Os
      presentes entram na fila (ver GIFT_TABLE) e disparam a ação da
@@ -91,6 +96,7 @@
   <div id="stats">0 m caminhados</div>
 </div>
 <div id="state" style="display:none"><span class="dot"></span><span id="stateTxt">Boquenilce caminhando…</span></div>
+<div id="speechBubble" aria-live="polite"></div>
 <!-- Painel "Mande um presente" — lista informativa, igual aos vídeos de
      referência. A lista é preenchida pelo script a partir de GIFT_TABLE;
      cada presente recebido entra na fila e dispara a ação da personagem. -->
@@ -130,6 +136,7 @@
     <button id="btnPreview">👤 Prévia do modelo</button>
     <button id="btnDayNight" class="alt">🌙 Noite</button>
     <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
+    <button id="btnVoice" class="alt">🔊 Voz dela: Ligada</button>
   </div>
   <!-- ETAPA 5 — MODO DE TESTE: SIMULAÇÃO, sem LIVE. Os botões de presente
        entram na mesma fila que os presentes reais vão usar (via
@@ -1976,6 +1983,10 @@ function enqueueGift(giftName, from, opts={}){
   renderCounters();
   console.log('[mundo3d] presente na fila: ' + g.gift + ' de ' + ev.from + (simulated ? ' (simulação)' : ' (live)') + ' — posição ' + (i+1) + '/' + giftQueue.length);
   pumpGiftQueue();
+  // VOZ AUTOMÁTICA: agradecimento falado na chegada do presente, com
+  // prioridade máxima — interrompe a fala do chat na hora, mesmo que
+  // a animação do presente ainda esteja esperando a vez na fila.
+  if(typeof VozChat !== 'undefined') VozChat.speakThanks(ev.from, g);
   return true;
 }
 function pumpGiftQueue(){
@@ -2053,6 +2064,385 @@ function addFeedComment(user, text){
   list.appendChild(d);
   while(list.children.length > 4) list.firstChild.remove();
 }
+
+/* ============ VOZ AUTOMÁTICA — interação com o chat (2026-12-11) ============
+   Pedido do Cleiton: a voz dela automática, interagindo com o chat da
+   live. Ela NÃO lê a mensagem da pessoa: ela responde pelo nome, do
+   jeito dela (Maria manda "oi" → "Oi, Maria! Tudo bem, Maria?"; pede
+   abraço → ela manda o abraço; "você viu tal coisa?" → "Não, não vi").
+   Cérebro de regras em pt-BR, tolerante a gíria e falta de acento;
+   frases variadas em "saquinho" embaralhado por intenção (anti-loop,
+   mesmo cuidado dos gestos ambientes); no máximo 1 fala a cada
+   VOZ_MIN_INTERVAL_MS, fila curta que descarta mensagem velha e
+   cooldown por pessoa — ela não responde tudo.
+   Prioridade: presente manda. Resposta de chat nunca interrompe a
+   reação de um presente (espera a ação terminar e a fila de presentes
+   esvaziar); agradecimento de presente interrompe a fala do chat na
+   hora. Saudação de quem entra usa o mesmo canal de voz — nunca duas
+   vozes ao mesmo tempo.
+   O áudio vem do proxy do servidor (POST /api/voz → ElevenLabs); a
+   chave fica SÓ no servidor (variáveis ELEVENLABS_API_KEY e
+   ELEVENLABS_VOICE_ID no Render). Sem as variáveis, o servidor avisa
+   que a voz não está configurada e ela fica só no balãozinho, sem
+   erro na tela. Liga/desliga na engrenagem (salvo no aparelho). */
+const VOZ_MIN_INTERVAL_MS = 10000;   // no máximo 1 fala a cada 10 s (ajustar aqui)
+const VOZ_USER_COOLDOWN_MS = 45000;  // a mesma pessoa não monopoliza a voz
+const VOZ_QUEUE_MAX = 3;             // fila curta de respostas esperando
+const VOZ_STALE_MS = 12000;          // resposta que esperou demais é descartada
+const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 a cada 5 s
+
+/* Frases dela por intenção ({nome} = nome limpo da pessoa; {alvo} =
+   quem vai receber o abraço/beijo pedido). Curtas (custo de voz e
+   ritmo da live), com o jeitinho dela, sem ler a mensagem da pessoa. */
+const VOZ_FRASES = {
+  saudacao: [
+    'Oi, {nome}! Tudo bem, {nome}? Que bom te ver aqui!',
+    'Oxente, {nome}! Chegou agora foi? Que alegria te ver!',
+    'Eita, {nome}! Oi, meu bem! Como tu tá?',
+    'Oi, oi, {nome}! Minha gente, olha quem chegou!',
+    'Salve, {nome}! Tava só esperando tu aparecer, visse?',
+    'Oi, {nome}! Que Deus te abençoe, viu?',
+  ],
+  abraco: [
+    'Um abraço bem forte pra tu, {nome}! Recebe aí!',
+    'Oxente, {nome}, abraço apertado mandado! Não solta não!',
+    'Vem cá, {nome}! Um abraço daqueles, bem quentinho!',
+    'Abraço enviado, {nome}! Com todo carinho do beco!',
+    'Eita, {nome}, segura esse abraço que ele é forte, visse?',
+  ],
+  abraco_alvo: [
+    'Um abraço bem forte pra {alvo}, {nome}! Manda dizer que foi eu!',
+    'Oxente, {nome}! Abraço pra {alvo} enviado com carinho!',
+    'Segura aí, {alvo}! Abraço apertado a pedido de {nome}!',
+    'Eita, {nome}! Abraço pra {alvo} já foi, visse?',
+  ],
+  beijo: [
+    'Um beijo bem estalado pra tu, {nome}! Muah!',
+    'Oxente, {nome}, beijo mandado! Não vai se apaixonar não!',
+    'Beijo pra tu, {nome}, com todo meu carinho!',
+    'Eita, {nome}! Recebe esse beijo da Boquenilce!',
+    'Beijo enviado, {nome}! Guarda aí no coração!',
+  ],
+  beijo_alvo: [
+    'Um beijo bem estalado pra {alvo}, {nome}! Manda dizer que foi eu!',
+    'Oxente, {nome}! Beijo pra {alvo} enviado com carinho!',
+    'Segura aí, {alvo}! Beijo a pedido de {nome}!',
+  ],
+  elogio: [
+    'Oxente, {nome}, assim tu me deixa toda boba! Obrigada!',
+    'Eita, {nome}! Fala isso de novo que eu gosto, visse?',
+    'Minha gente, {nome} me elogiando! Tô me achando agora!',
+    'Obrigada, {nome}! Tu também é uma lindeza, viu?',
+    'Ai, {nome}, para que eu fico vermelha! Mentira, continua!',
+  ],
+  pergunta_viu: [
+    'Não, não vi não, {nome}. Me conta aí como foi!',
+    'Oxente, {nome}, não vi não! Tava aqui no beco, visse?',
+    'Vi não, {nome}. Depois tu me conta tudinho, tá?',
+    'Eita, {nome}, essa eu perdi! Foi bom mesmo?',
+    'Não conheço não, {nome}. Me apresenta aí, vai!',
+  ],
+  pergunta: [
+    'Oxente, {nome}, essa tu me pegou! Deixa eu pensar...',
+    'Eita, {nome}, pergunta difícil essa, visse?',
+    'Minha gente, {nome} quer saber tudo! Calma aí, meu bem!',
+    'Boa pergunta, {nome}! Depois eu te conto, tá?',
+  ],
+  origem: [
+    'Eu sou do interior do Ceará, {nome}! Terra boa demais!',
+    'Oxente, {nome}, sou cearense da gema, visse?',
+    'Moro aqui no beco, {nome}, no meu Ceará querido!',
+    'Sou do Ceará, {nome}! E tu, é de onde, meu bem?',
+  ],
+  mainha: [
+    'Mainha tá em casa, {nome}, com a vassoura na mão, visse?',
+    'Oxente, {nome}, fala baixo que Mainha escuta tudo!',
+    'Mainha tá bem, {nome}! Depois ela aparece por aqui!',
+    'Eita, {nome}, Mainha mandou um abraço pra tu também!',
+  ],
+  tudobem: [
+    'Oi, {nome}! Tô ótima, graças a Deus! E tu, como tá?',
+    'Tô bem demais, {nome}! E tu, meu bem, tá bem?',
+    'Oxente, {nome}, tô na maior alegria! E contigo?',
+    'Tô bem, {nome}! Caminhando pelo beco e feliz da vida!',
+  ],
+  gentil: [
+    'Oxente, {nome}, vamos manter o carinho aqui, viu?',
+    'Eita, {nome}, calma aí! Aqui é só alegria, meu bem!',
+    'Minha gente, {nome}, fala bonitinho comigo, vai?',
+  ],
+  generico: [
+    'Oxente, {nome}! Adorei te ver falando aqui, visse?',
+    'Eita, {nome}! Conta mais aí, tô escutando!',
+    'Minha gente, {nome} tá com tudo hoje! Gostei!',
+    'Fala mais, {nome}! Adoro quando tu conversa comigo!',
+    'Oxente, {nome}, tu é dos bons, viu? Fica aí comigo!',
+    'Eita, {nome}! Que bom que tu tá aqui na live!',
+  ],
+  entrada: [
+    'Oi, {nome}! Que bom que tu chegou, meu bem!',
+    'Oxente, {nome} chegou! Entra aí, fica à vontade!',
+    'Eita, {nome}! Chegou na hora boa, visse?',
+    'Oi, {nome}! Minha gente, olha quem entrou!',
+  ],
+  presente: [
+    'Obrigada, {nome}! Que carinho lindo, visse?',
+    'Oxente, {nome}, obrigada pelo presente, meu bem!',
+    'Eita, {nome}! Tu me deixou toda feliz agora!',
+    'Minha gente, {nome} arrasou! Obrigada, obrigada!',
+  ],
+};
+/* Animação que acompanha cada intenção (sorteada entre as opções,
+   para não repetir sempre o mesmo gesto). Reusa a máquina de estados. */
+const VOZ_ANIM = {
+  saudacao:['aceno'], abraco:['agradecimento','agradecimento','aceno'],
+  abraco_alvo:['agradecimento','aceno'], beijo:['agradecimento'],
+  beijo_alvo:['agradecimento','aceno'], elogio:['comemoracao','agradecimento'],
+  pergunta_viu:['surpresa','idle'], pergunta:['idle','surpresa'],
+  origem:['aceno'], mainha:['surpresa','aceno'], tudobem:['aceno'],
+  gentil:['aceno','idle'], generico:['aceno','idle'],
+};
+const VOZ_PALAVROES = /\b(porra|caralho|merda|puta|puto|foda|foder|cu|buceta|piroca|viado|vagabunda|safada|desgraca|bosta|cacete|arrombado|corno|xereca|punheta|retardado|imbecil|idiota)\b/;
+
+function vozNormalizar(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+}
+/* Nome falável a partir do nick: tira @, emoji, números e enfeites,
+   fica com o primeiro nome. Sem nome aproveitável, vira "meu bem". */
+function vozLimparNome(raw){
+  let s = String(raw||'').replace(/^@+/,'').trim().split(/[\s._|•·\-–—(]/)[0] || '';
+  s = s.replace(/[^\p{L}]/gu,'');
+  if(s.length > 14) s = s.slice(0,14);
+  if(s.length < 2) return 'meu bem';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+/* Quem recebe o abraço/beijo pedido ("manda um abraço pra Maria",
+   "pra minha mãe", "pra galera"). Sem alvo claro, null. */
+function vozExtrairAlvo(t){
+  const m = t.match(/(?:abraco|beijo) (?:pra|para|pro) (?:minha |meu |a |o )?([a-z]{2,15})/);
+  if(!m) return null;
+  const w = m[1];
+  if(['mim','voce','vc','tu','ela','ele','nos'].includes(w)) return null;
+  if(w === 'mae') return 'tua mãe';
+  if(w === 'pai') return 'teu pai';
+  if(['galera','todos','todas','povo','gente'].includes(w)) return 'todo mundo';
+  if(VOZ_PALAVROES.test(w)) return null;
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+/* Classifica a mensagem do chat numa intenção (ou null = ignorar:
+   link, comando, só emoji, texto longo demais). Nunca devolve o
+   texto da pessoa — a resposta é sempre frase dela, pelo nome. */
+function vozClassificar(texto){
+  const bruto = String(texto||'').trim();
+  if(!bruto || bruto.length > 140) return null;
+  if(/https?:|www\.|\.(com|net|br)\b/i.test(bruto)) return null; // link
+  if(/^[!/]/.test(bruto)) return null; // comando de outro jogo
+  const t = vozNormalizar(bruto);
+  if(!/[a-z]/.test(t)) return null; // só emoji/símbolo/número
+  if(VOZ_PALAVROES.test(t)) return { intent:'gentil', prio:1 };
+  if(/abrac/.test(t)){ const alvo = vozExtrairAlvo(t); return { intent: alvo ? 'abraco_alvo' : 'abraco', prio:2, target:alvo }; }
+  if(/beij/.test(t)){ const alvo = vozExtrairAlvo(t); return { intent: alvo ? 'beijo_alvo' : 'beijo', prio:2, target:alvo }; }
+  if(/\bmainha\b|(sua|tua) mae/.test(t)) return { intent:'mainha', prio:2 };
+  if(/de onde (voce|vc|tu)|mora onde|onde (voce|vc|tu) mora|\be de onde\b|de que cidade|qual (a )?(sua|tua) cidade/.test(t)) return { intent:'origem', prio:2 };
+  if(/tudo bem|como (voce|vc|tu) (ta|esta)|como vai|\bta bem\b/.test(t)) return { intent:'tudobem', prio:2 };
+  if(/\b(voce|vc|tu) (ja )?(viu|conhece|sabe|ouviu|assistiu)\b|\bja viu\b|\bconhece (o|a|os|as)\b/.test(t)) return { intent:'pergunta_viu', prio:2 };
+  if(/\blinda\b|\blindo\b|maravilhosa|perfeita|\bgata\b|te amo|amo (voce|vc)|adoro (voce|vc)|\bdiva\b|\brainha\b|princesa|\bbonita\b|cheirosa|arrasa|\bdemais\b|melhor live/.test(t)) return { intent:'elogio', prio:2 };
+  if(/\b(oi|ola|salve|opa|alo|hey|eae)\b|boa (noite|tarde)|bom dia|\be ai\b|\bcheguei\b|\bvoltei\b|manda um salve/.test(t)) return { intent:'saudacao', prio:2 };
+  if(bruto.includes('?') || /^(como|quando|onde|quem|qual|por ?que|o que|quant)/.test(t)) return { intent:'pergunta', prio:1 };
+  return { intent:'generico', prio:0 };
+}
+
+const VozChat = {
+  enabled: true,
+  configurada: null, // null = ainda não sabe; false = servidor sem chave (só balão)
+  speaking: false,
+  queue: [],
+  lastSpokeAt: 0,
+  lastThanksAt: 0,
+  lastReply: null,
+  userLast: new Map(),
+  _bags: {},
+  _audio: null,
+  _audioUrl: null,
+  _speakTimer: 0,
+  _token: 0,
+  _unlocked: false,
+  minIntervalMs: VOZ_MIN_INTERVAL_MS,
+
+  /* Saquinho embaralhado por intenção: nenhuma frase repete até o
+     saquinho esvaziar (anti-loop, igual aos gestos ambientes). */
+  _frase(intent, nome, alvo){
+    const frases = VOZ_FRASES[intent] || VOZ_FRASES.generico;
+    let bag = this._bags[intent];
+    if(!bag || !bag.length){
+      bag = frases.map((_,i) => i);
+      for(let i=bag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [bag[i],bag[j]]=[bag[j],bag[i]]; }
+      if(frases.length > 1 && bag[0] === this._bags[intent+'_ultima']) bag.push(bag.shift());
+      this._bags[intent] = bag;
+    }
+    const idx = bag.shift();
+    this._bags[intent+'_ultima'] = idx;
+    return frases[idx].replace(/\{nome\}/g, nome).replace(/\{alvo\}/g, alvo || 'todo mundo');
+  },
+
+  /* Pergunta ao servidor se a voz está configurada (chave+voz no
+     Render). Sem configuração, ela fala só no balãozinho. */
+  async _checarConfig(){
+    if(!/^https?:$/.test(location.protocol)) { this.configurada = false; return; }
+    try{
+      const r = await fetch('/api/voz', { method:'GET' });
+      const d = await r.json().catch(() => null);
+      this.configurada = !!(d && d.configurada);
+    }catch(_){ this.configurada = false; }
+  },
+
+  /* Navegador só deixa tocar áudio depois de um toque na tela:
+     destrava no primeiro toque/tecla, sem erro na tela se bloquear. */
+  _destravarAudio(){
+    if(this._unlocked) return;
+    this._unlocked = true;
+    try{
+      if(!this._audio) this._audio = new Audio();
+      this._audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+      const p = this._audio.play();
+      if(p && p.catch) p.catch(() => { this._unlocked = false; });
+    }catch(_){ this._unlocked = false; }
+  },
+
+  _balao(texto, ms){
+    const el = document.getElementById('speechBubble');
+    if(!el) return;
+    el.textContent = texto;
+    el.classList.add('show');
+    clearTimeout(this._balaoTimer);
+    this._balaoTimer = setTimeout(() => el.classList.remove('show'), ms);
+  },
+
+  /* Fala de verdade: balão + animação + áudio (se configurado).
+     Um canal só — quem chama garante que não há outra fala rolando,
+     exceto o agradecimento de presente, que interrompe de propósito. */
+  _falar(intent, nome, alvo, animar){
+    const texto = this._frase(intent, nome, alvo);
+    this.lastReply = { intent, nome, texto, at: Date.now() };
+    this.lastSpokeAt = Date.now();
+    this.speaking = true;
+    const token = ++this._token;
+    const durMs = Math.min(7000, Math.max(2400, texto.length * 75));
+    this._balao(texto, durMs + 600);
+    if(animar){
+      const opcoes = VOZ_ANIM[intent] || ['aceno'];
+      triggerAction(opcoes[(Math.random()*opcoes.length)|0], {});
+    }
+    clearTimeout(this._speakTimer);
+    this._speakTimer = setTimeout(() => this._fimFala(token), durMs);
+    if(this.configurada) this._tocarAudio(texto, token);
+    return texto;
+  },
+  _fimFala(token){
+    if(token !== this._token) return;
+    this.speaking = false;
+    this._pump();
+  },
+  async _tocarAudio(texto, token){
+    try{
+      const r = await fetch('/api/voz', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ texto }),
+      });
+      if(r.status === 503){ this.configurada = false; return; } // sem chave: só balão
+      if(!r.ok) return;
+      const blob = await r.blob();
+      if(token !== this._token) return; // presente interrompeu no meio
+      if(!this._audio) this._audio = new Audio();
+      if(this._audioUrl) URL.revokeObjectURL(this._audioUrl);
+      this._audioUrl = URL.createObjectURL(blob);
+      this._audio.src = this._audioUrl;
+      const p = this._audio.play();
+      if(p && p.catch) p.catch(() => { this._unlocked = false; }); // autoplay barrado: fica no balão
+    }catch(_){ /* sem áudio, sem erro na tela */ }
+  },
+  _pararAudio(){
+    this._token++;
+    clearTimeout(this._speakTimer);
+    this.speaking = false;
+    try{ if(this._audio){ this._audio.pause(); this._audio.removeAttribute('src'); } }catch(_){}
+  },
+
+  /* Mensagem do chat (real ou simulada): classifica, entra na fila
+     curta com prioridade e espera a vez. Não responde tudo. */
+  onChat(user, texto, opts={}){
+    if(!this.enabled || preview) return false;
+    const c = vozClassificar(texto);
+    if(!c) return false;
+    const nome = vozLimparNome(user);
+    const chave = nome.toLowerCase();
+    const now = Date.now();
+    if(now - (this.userLast.get(chave) || 0) < VOZ_USER_COOLDOWN_MS) return false;
+    if(this.queue.some(it => it.chave === chave)) return false;
+    const item = { intent:c.intent, prio:c.prio, nome, chave, target:c.target || null, at:now };
+    if(this.queue.length >= VOZ_QUEUE_MAX){
+      if(item.prio <= this.queue[this.queue.length-1].prio) return false;
+      this.queue.pop(); // sai a de menor prioridade
+    }
+    let i = this.queue.length;
+    while(i > 0 && this.queue[i-1].prio < item.prio) i--;
+    this.queue.splice(i, 0, item);
+    this._pump();
+    return true;
+  },
+
+  /* Bomba da fila: respeita intervalo mínimo, presente em execução e
+     fila de presentes. Chamada na chegada e a cada 500 ms. */
+  _pump(){
+    const now = Date.now();
+    this.queue = this.queue.filter(it => now - it.at <= VOZ_STALE_MS);
+    if(!this.enabled || preview || paused || this.speaking) return;
+    if(now - this.lastSpokeAt < this.minIntervalMs) return;
+    if(currentAction || giftQueue.length) return; // presente manda
+    const item = this.queue.shift();
+    if(!item) return;
+    this.userLast.set(item.chave, now);
+    this._falar(item.intent, item.nome, item.target, true);
+  },
+
+  /* Saudação de quem entra: o aceno já foi disparado pelo onJoin;
+     a voz entra se o canal estiver livre (mesmo canal do chat). */
+  speakJoin(user){
+    if(!this.enabled || preview || this.speaking) return false;
+    if(Date.now() - this.lastSpokeAt < this.minIntervalMs) return false;
+    this._falar('entrada', vozLimparNome(user), null, false);
+    return true;
+  },
+
+  /* Agradecimento de presente: prioridade máxima — interrompe a fala
+     do chat na hora. A animação é a do próprio presente (fila). */
+  speakThanks(user, gift){
+    if(!this.enabled || preview || paused) return false;
+    const now = Date.now();
+    if(now - this.lastThanksAt < VOZ_THANKS_MIN_MS && !(gift && gift.priority >= 2)) return false;
+    this.lastThanksAt = now;
+    if(this.speaking) this._pararAudio();
+    this._falar('presente', vozLimparNome(user), null, false);
+    return true;
+  },
+};
+/* Liga/desliga na engrenagem, salvo no aparelho (padrão: ligada). */
+try { VozChat.enabled = localStorage.getItem('mundo3d-voz') !== 'off'; } catch(_) {}
+const btnVoice = document.getElementById('btnVoice');
+function renderBtnVoice(){ if(btnVoice) btnVoice.textContent = VozChat.enabled ? '🔊 Voz dela: Ligada' : '🔇 Voz dela: Desligada'; }
+if(btnVoice) btnVoice.onclick = () => {
+  VozChat.enabled = !VozChat.enabled;
+  try { localStorage.setItem('mundo3d-voz', VozChat.enabled ? 'on' : 'off'); } catch(_) {}
+  if(!VozChat.enabled){ VozChat.queue.length = 0; VozChat._pararAudio(); }
+  else VozChat._checarConfig();
+  renderBtnVoice();
+};
+renderBtnVoice();
+VozChat._checarConfig();
+addEventListener('pointerdown', () => VozChat._destravarAudio(), { passive:true });
+addEventListener('keydown', () => VozChat._destravarAudio());
+setInterval(() => VozChat._pump(), 500);
 
 /* ============ ETAPA 6 — LiveConnector (conexão REAL com o TikTok LIVE) ============
    Camada SEPARADA para a integração com o TikTok LIVE. O server.js já usa
@@ -2169,6 +2559,10 @@ const LiveConnector = {
   onComment(user, text, opts={}){
     addFeedComment(user, text); // entra no feed persistente
     showBanner('💬 <b>' + esc(user) + ':</b> ' + esc(text) + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
+    // VOZ AUTOMÁTICA: ela responde pelo nome (sem ler a mensagem),
+    // com throttle/fila/cooldown — ver VozChat. Vale para chat real
+    // e para o comentário simulado do modo de teste.
+    if(typeof VozChat !== 'undefined') VozChat.onChat(user, text, opts);
   },
   onJoin(user, opts={}){
     const st = opts.simulated ? testStats : liveStats; // ETAPA 6: livro separado
@@ -2179,14 +2573,20 @@ const LiveConnector = {
     // jogo — se já tem ação rolando (presente), a saudação é descartada.
     // Na simulação o comportamento antigo continua (aceno sempre que livre).
     if(currentAction || preview || paused) return;
-    if(opts.simulated){ triggerAction('aceno', {}); return; }
+    if(opts.simulated){
+      if(triggerAction('aceno', {}) && typeof VozChat !== 'undefined') VozChat.speakJoin(user);
+      return;
+    }
     const now = Date.now();
     if(now - this.lastGreetAt >= GREET_MIN_MS){
       this.lastGreetAt = now;
       // atraso sorteado (0,3–1,2 s): ela não acena sempre no mesmo
       // instante; se um presente chegar no meio, a saudação é descartada
-      // (presente tem prioridade, como sempre).
-      setTimeout(() => { if(!currentAction && !preview && !paused) triggerAction('aceno', {}); }, rand(300, 1200));
+      // (presente tem prioridade, como sempre). A voz da saudação usa
+      // o mesmo canal das respostas do chat (nunca duas vozes juntas).
+      setTimeout(() => {
+        if(!currentAction && !preview && !paused && triggerAction('aceno', {}) && typeof VozChat !== 'undefined') VozChat.speakJoin(user);
+      }, rand(300, 1200));
     }
   },
   onLike(user, n=1, opts={}){
@@ -2224,7 +2624,7 @@ function setLiveStatus(txt){
    a origem: nomes e comentários são inventados, e o alerta marca
    "(simulação)". Nada aqui toca na conta do TikTok nem afirma live real. */
 const TEST_NAMES = ['@teste123', '@mariazinha', '@joaozinho', '@aninha', '@pedrohenrique'];
-const TEST_COMMENTS = ['Oi Boquenilce! 😍', 'Oxente, que live boa!', 'Manda um beijo pra mim!', 'Boquenilce, tu é demais!', 'Cheguei agora, o que tá rolando?'];
+const TEST_COMMENTS = ['Oi Boquenilce! 😍', 'Manda um abraço pra minha mãe!', 'Você viu o jogo ontem?', 'Boquenilce, tu é demais!', 'De onde você é?', 'Manda um beijo pra mim!', 'Cadê a Mainha?', 'Tudo bem com você?', 'Oxente, que live boa!'];
 let testNameI = 0, testCommentI = 0;
 function nextTestName(){ return TEST_NAMES[(testNameI++) % TEST_NAMES.length]; }
 document.getElementById('testGiftBtns').innerHTML =
@@ -2331,6 +2731,13 @@ window.__mundo3d = {
   get liveRoom(){ return LiveConnector.room; },
   get seenGifts(){ return seenRealGifts.slice(); },
   get liveConnector(){ return LiveConnector; },
+  /* VOZ AUTOMÁTICA (só leitura/teste): estado do canal de voz e o
+     cérebro de chat, para conferir intenções/frases sem live. */
+  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs }; },
+  get vozChat(){ return VozChat; },
+  vozClassificar: (t) => vozClassificar(t),
+  vozNome: (n) => vozLimparNome(n),
+  vozFrase: (intent, nome, alvo) => VozChat._frase(intent, nome, alvo),
   endActionNow(){ if(currentAction) endAction(); },
   get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },

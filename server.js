@@ -351,6 +351,92 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+// ---------- VOZ DA BOQUENILCE (proxy ElevenLabs) ----------
+// POST /api/voz { texto } -> audio/mpeg com a voz dela. A chave e o id
+// da voz ficam SO nas variaveis de ambiente do Render
+// (ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID) — nunca no codigo nem na
+// pagina. Sem as variaveis, responde 503 e o mundo3d fica so no
+// balaozinho (recurso dormente ate o Cleiton configurar a conta
+// Maria Madalena e criar a voz dela la). GET /api/voz diz se esta
+// configurada, para a pagina nem tentar o audio sem configuracao.
+// Cache em memoria para frases repetidas (economia de creditos) e
+// limite por IP para ninguem queimar a cota da conta.
+const vozCache = new Map(); // texto -> { buf, at }
+const VOZ_CACHE_MAX = 200;
+const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
+const vozRate = new Map(); // ip -> [timestamps]
+const VOZ_RATE_MAX = 30; // por minuto, por IP (a pagina fala no max. 1x/10s)
+function vozConfigurada() {
+  return !!(String(process.env.ELEVENLABS_API_KEY || "").trim() && String(process.env.ELEVENLABS_VOICE_ID || "").trim());
+}
+function handleVoz(req, res, method, body) {
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada() });
+  if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
+  const texto = String((body && body.texto) || "").trim();
+  if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
+  if (!vozConfigurada()) return sendJson(res, 503, { ok: false, error: "Voz nao configurada no servidor." });
+
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
+  const now = Date.now();
+  const hits = (vozRate.get(ip) || []).filter((t) => now - t < 60000);
+  if (hits.length >= VOZ_RATE_MAX) return sendJson(res, 429, { ok: false, error: "Muitas falas seguidas. Espera um pouquinho." });
+  hits.push(now);
+  vozRate.set(ip, hits);
+
+  const cached = vozCache.get(texto);
+  if (cached && now - cached.at < VOZ_CACHE_TTL_MS) {
+    res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": cached.buf.length, "Cache-Control": "private, max-age=3600" });
+    return res.end(cached.buf);
+  }
+
+  const voiceId = String(process.env.ELEVENLABS_VOICE_ID).trim();
+  const payload = JSON.stringify({
+    text: texto,
+    model_id: String(process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2").trim(),
+    voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true },
+  });
+  const upstream = https.request({
+    hostname: "api.elevenlabs.io",
+    path: "/v1/text-to-speech/" + encodeURIComponent(voiceId) + "?output_format=mp3_44100_128",
+    method: "POST",
+    timeout: 15000,
+    headers: {
+      "xi-api-key": String(process.env.ELEVENLABS_API_KEY).trim(),
+      "Content-Type": "application/json",
+      "Accept": "audio/mpeg",
+      "Content-Length": Buffer.byteLength(payload),
+    },
+  }, (up) => {
+    const chunks = [];
+    up.on("data", (c) => chunks.push(c));
+    up.on("end", () => {
+      const buf = Buffer.concat(chunks);
+      if (up.statusCode !== 200) {
+        console.error("[voz] ElevenLabs respondeu " + up.statusCode + " (sem audio; pagina fica no balao)");
+        return sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
+      }
+      if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
+      vozCache.set(texto, { buf, at: Date.now() });
+      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600" });
+      res.end(buf);
+    });
+  });
+  // Prazo total: se a ElevenLabs nao responder em 12 s, desiste e a
+  // pagina fica no balao (nunca deixa a fala pendurada).
+  const deadline = setTimeout(() => {
+    upstream.destroy(new Error("timeout"));
+    if (!res.headersSent) sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
+  }, 12000);
+  upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
+  upstream.on("error", (e) => {
+    clearTimeout(deadline);
+    console.error("[voz] erro ao falar com a ElevenLabs:", e && e.message);
+    if (!res.headersSent) sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
+  });
+  upstream.on("close", () => clearTimeout(deadline));
+  upstream.end(payload);
+}
+
 // Proxy opcional para o tráfego do TikTok (Render -> TikTok):
 // se TIKTOK_PROXY estiver definida no Render (ex.: http://usuario:senha@host:8080),
 // TODA a ligação com o TikTok (HTML, assinatura Euler e o websocket do chat)
@@ -471,7 +557,7 @@ const server = http.createServer((req, res) => {
     //    problema está no servidor, não no TikTok nem no navegador.
     const out = [...rooms.values()].map((r) => ({ room: r.name, status: r.status, message: r.statusMessage || "", clients: r.clients.size, retryInSec: r.retryInSec || 0, stats: r.stats }));
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, pixConfigured: !!pixKey(), googleConfigured: googleConfigured(), accounts: accountsData.users.length, pendingPayments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao").length, node: process.version, rooms: out }));
+    res.end(JSON.stringify({ now: new Date().toISOString(), connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, pixConfigured: !!pixKey(), googleConfigured: googleConfigured(), vozConfigurada: vozConfigurada(), accounts: accountsData.users.length, pendingPayments: accountsData.payments.filter((x) => x.status === "aguardando confirmacao").length, node: process.version, rooms: out }));
   } else if (p === "/test") {
     // "Testar conexão" da página inicial: testa a ligação com a live de
     // verdade e devolve a versão da biblioteca + o erro real, sem abrir
@@ -500,6 +586,7 @@ const server = http.createServer((req, res) => {
 async function handleApi(req, res, p) {
   const method = req.method || "GET";
   const body = method === "POST" ? await readJson(req) : {};
+  if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
   const token = authToken(req, body);
   const me = () => findUserByToken(token);
 
