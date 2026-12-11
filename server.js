@@ -492,6 +492,9 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
+  } else if (/^\/card-[a-z]+\.jpg$/.test(p)) {
+    res.writeHead(200, { "Content-Type": "image/jpeg" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/boquenilce-foto.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "boquenilce-foto.jpg")).pipe(res);
