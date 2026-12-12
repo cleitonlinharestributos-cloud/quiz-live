@@ -108,26 +108,48 @@ nav button span{font-size:24px}
 nav button.on{color:var(--ora)}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9;background:#222;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+/* ---------- planos premium (so #plansWrap) ---------- */
 .planwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
 .planwrap h3{margin:0 0 8px;font-size:18px}
 .planwrap p{color:var(--mut);line-height:1.45;margin:6px 0}
-.plans{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
-@media(min-width:560px){.plans{grid-template-columns:1fr 1.12fr 1fr;align-items:stretch}}
-.plan{position:relative;background:#0a0018;border:2px solid var(--line);border-radius:18px;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:6px}
-.plan b{display:block;font-size:17px}
+#plansWrap{position:relative;overflow:hidden;border:1px solid rgba(255,46,136,.45);border-radius:22px;padding:20px 16px 18px;background:radial-gradient(circle at 90% 0%,rgba(255,46,136,.28),transparent 42%),radial-gradient(circle at 0% 100%,rgba(0,212,255,.14),transparent 45%),linear-gradient(165deg,#2a0a4a,#12002b 60%);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+#plansWrap .prem-head{text-align:center;margin-bottom:14px}
+#plansWrap .prem-badge{display:inline-block;background:linear-gradient(135deg,#ffd166,#ff2e88);color:#2a0a2e;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.1em}
+#plansWrap h3{font-size:26px;margin:10px 0 4px;line-height:1.15}
+#plansWrap .prem-head p{margin:0 auto;max-width:460px;font-size:14px}
+#plansWrap .free-strip{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.5);color:#bbf7d0;border-radius:14px;padding:11px 12px;font-weight:800;font-size:14px;line-height:1.35}
+#plansWrap .unlock-title{margin:18px 0 10px;font-size:15px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-align:center}
+#plansWrap .unlock{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:520px){#plansWrap .unlock{grid-template-columns:1.35fr 1fr}}
+#plansWrap .unlock-card{background:rgba(10,0,24,.55);border:1px solid var(--line);border-radius:18px;padding:14px}
+#plansWrap .unlock-card.mundo{border-color:rgba(255,209,102,.55);background:linear-gradient(160deg,rgba(255,140,0,.18),rgba(10,0,24,.55) 60%)}
+#plansWrap .unlock-card h4{margin:0 0 4px;font-size:17px}
+#plansWrap .unlock-card p{margin:0;font-size:13px}
+#plansWrap .game-chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+#plansWrap .game-chips li{background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.45);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;color:#f3e8ff;line-height:1.3}
+#plansWrap .mundo-feats{list-style:none;margin:10px 0 0;padding:0}
+#plansWrap .mundo-feats li{font-size:13px;line-height:1.4;color:#ffe9c9;padding:3px 0 3px 22px;position:relative}
+#plansWrap .mundo-feats li::before{content:"★";position:absolute;left:2px;color:#ffd166;font-weight:900}
+.plans{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px;padding-top:8px}
+@media(min-width:600px){.plans{grid-template-columns:1fr 1fr 1.08fr;align-items:stretch;gap:12px}}
+.plan{position:relative;background:rgba(10,0,24,.72);border:2px solid var(--line);border-radius:20px;padding:20px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:7px;min-width:0}
+.plan b{display:block;font-size:17px;line-height:1.25}
 .plan .tagline{color:var(--mut);font-size:13px;line-height:1.35}
-.plan .pr{font-size:34px;font-weight:900;color:var(--gold);margin:4px 0 0;line-height:1}
+.plan .pr{font-size:36px;font-weight:900;color:#ff5ca8;margin:4px 0 0;line-height:1;white-space:nowrap}
 .plan .perday{color:var(--mut);font-size:13px}
-.plan .dur{display:inline-block;background:#1a1e30;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;color:#fff}
+.plan .dur{align-self:center;background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.55);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;color:#fff}
 .plan .ideal{color:#dfe3ff;font-size:13px;line-height:1.45;margin:2px 0}
 .plan-feats{list-style:none;margin:8px 0 0;padding:10px 0 0;border-top:1px solid var(--line);text-align:left}
 .plan-feats li{font-size:13px;line-height:1.4;color:#dfe3ff;padding:4px 0 4px 24px;position:relative}
 .plan-feats li::before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:900}
-.plan button{width:100%;margin-top:auto;background:linear-gradient(135deg,#ff2e88,#a855f7);border:0;color:#fff;border-radius:12px;padding:12px 8px;font:inherit;font-size:15px;font-weight:800;cursor:pointer;color:#111}
-.plan.hot{border:2px solid var(--gold);background:linear-gradient(170deg,#3a0a3a,#0a0018 55%);box-shadow:0 0 0 3px rgba(255,46,136,.25),0 10px 28px rgba(255,46,136,.3);z-index:1}
-@media(min-width:560px){.plan.hot{transform:scale(1.05)}}
-.plan.hot button{background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 4px 14px rgba(255,46,136,.45)}
-.plan .rec{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.plan button{width:100%;margin-top:auto;min-height:50px;background:linear-gradient(135deg,#ff2e88,#a855f7);border:0;color:#fff;border-radius:14px;padding:13px 8px;font:inherit;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(255,46,136,.35)}
+.plan button:active{transform:scale(.98)}
+.plan.hot{border:2px solid #ffd166;background:linear-gradient(170deg,#4a0a3a,#12002b 58%);box-shadow:0 0 0 3px rgba(255,209,102,.22),0 14px 32px rgba(255,46,136,.35);z-index:1}
+@media(min-width:600px){.plan.hot{transform:scale(1.04)}}
+.plan.hot .pr{color:#ffd166}
+.plan.hot button{background:linear-gradient(135deg,#ffd166,#ff2e88);color:#2a0a2e;box-shadow:0 6px 20px rgba(255,209,102,.4)}
+.plan .rec{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#ffd166,#ff2e88);color:#2a0a2e;border-radius:99px;padding:5px 14px;font-size:12px;font-weight:900;letter-spacing:.06em;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+#plansWrap .trust{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:16px;color:var(--mut);font-size:12.5px;font-weight:700;text-align:center;line-height:1.4}
 .qrbox{text-align:center;margin-top:12px}
 .qrbox img{width:220px;height:220px;background:#fff;border-radius:12px;padding:8px}
 .copybox{width:100%;font:inherit;font-size:13px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0a0018;color:#fff;word-break:break-all}
@@ -427,8 +449,34 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="pf-item sair" id="accLogout" type="button">🚪 Sair da conta</button>
   </div>
   <div class="planwrap" id="plansWrap">
-   <h3>Planos</h3>
-   <p>Depois dos 30 minutos grátis do dia, escolha um plano ou espere renovar amanhã. Pagou no Pix, o acesso libera sozinho na hora.</p>
+   <div class="prem-head">
+    <span class="prem-badge">👑 PLANO PREMIUM</span>
+    <h3>Planos</h3>
+    <p>Depois dos 30 minutos grátis do dia, escolha um plano ou espere renovar amanhã. Pagou no Pix, o acesso libera sozinho na hora.</p>
+   </div>
+   <div class="free-strip">🎁 30 minutos grátis todo dia, em qualquer jogo — renova à meia-noite</div>
+   <div class="unlock-title">O que o Premium libera</div>
+   <div class="unlock">
+    <div class="unlock-card">
+     <h4>🎮 Jogos 2D</h4>
+     <p>Os 9 jogos interativos para o chat da sua live jogar junto:</p>
+     <ul class="game-chips">
+      <li>❓ Quiz do Milhão</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
+      <li>⚔️ Arena da Treta</li><li>🪁 Duelo de Pipas</li><li>🔍 Caça-Palavras</li>
+      <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li>
+     </ul>
+    </div>
+    <div class="unlock-card mundo">
+     <h4>🍊 Jogo 3D</h4>
+     <p><b>Boquenilce — Mundo 3D</b>, ela andando pela cidade na sua live:</p>
+     <ul class="mundo-feats">
+      <li>Responde o chat pelo nome, com a voz dela</li>
+      <li>Reage aos presentes na hora</li>
+      <li>Saúda quem entra na live</li>
+     </ul>
+    </div>
+   </div>
+   <div class="unlock-title">💳 Escolha seu plano Premium</div>
    <div class="plans">
     <div class="plan">
      <b>🕐 1 hora e meia</b>
@@ -437,7 +485,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <span class="dur">1 hora e meia de acesso</span>
      <p class="ideal"><b>Ideal para você</b> que busca um entretenimento no dia a dia, para usar rapidinho numa live.</p>
      <ul class="plan-feats">
-      <li>Todos os 9 jogos</li>
+      <li>Jogos 2D + Mundo 3D liberados</li>
       <li>Sem limite de partidas</li>
       <li>30 min grátis todo dia já incluso</li>
       <li>Acesso imediato após o Pix</li>
@@ -452,7 +500,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <span class="dur">7 dias de acesso</span>
      <p class="ideal"><b>Ideal para você</b> que faz live toda semana e quer usar todos os jogos sem se preocupar por 7 dias.</p>
      <ul class="plan-feats">
-      <li>Todos os 9 jogos</li>
+      <li>Jogos 2D + Mundo 3D liberados</li>
       <li>Sem limite de partidas</li>
       <li>30 min grátis todo dia já incluso</li>
       <li>Ideal para a semana toda</li>
@@ -468,7 +516,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <span class="dur">30 dias de acesso</span>
      <p class="ideal"><b>Ideal para você</b> que faz live todo dia e quer o mês inteiro liberado, com o melhor custo por dia.</p>
      <ul class="plan-feats">
-      <li>Todos os 9 jogos</li>
+      <li>Jogos 2D + Mundo 3D liberados</li>
       <li>Sem limite de partidas</li>
       <li>30 min grátis todo dia já incluso</li>
       <li>Um mês inteiro de jogos</li>
@@ -477,6 +525,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <button data-plan="30d" type="button">Escolher o mais comprado</button>
     </div>
    </div>
+   <div class="trust"><span>⚡ Liberação automática</span><span>💠 Pagamento no Pix</span><span>🚫 Sem renovação automática</span></div>
    <div class="qrbox" id="payBox" hidden>
     <h3 id="payTitle"></h3>
     <img id="payQr" alt="QR Code Pix" hidden>
