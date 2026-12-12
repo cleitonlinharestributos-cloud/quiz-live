@@ -735,7 +735,11 @@ async function handleApi(req, res, p) {
       try {
         const base = BASE_URL || ("https://" + (req.headers.host || ""));
         const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0, auto: true, infinite: true };
-        const r = await fetch("https://api.checkout.infinitepay.io/links", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ handle: infiniteHandle(), items: [{ description: "Live Interativa TTK - plano " + plan.label, quantity: 1, price: Math.round(plan.price * 100) }], order_nsu: pay.id, redirect_url: base + "/", webhook_url: base + "/api/pay/webhook" }) });
+        const infKey = String(process.env.INFINITEPAY_API_KEY || "").trim();
+        const infHeaders = { "Content-Type": "application/json", Accept: "application/json" };
+        const infBody = { handle: infiniteHandle(), items: [{ description: "Live Interativa TTK - plano " + plan.label, quantity: 1, price: Math.round(plan.price * 100) }], order_nsu: pay.id, redirect_url: base + "/", webhook_url: base + "/api/pay/webhook" };
+        if (infKey) { infHeaders["X-Api-Key"] = infKey; infBody.options = { single_payment: true, valid_until: new Date(Date.now() + 2 * 3600 * 1000).toISOString() }; }
+        const r = await fetch("https://api.checkout.infinitepay.io/links", { method: "POST", headers: infHeaders, body: JSON.stringify(infBody) });
         const j = await r.json().catch(() => ({}));
         const url = j.url || j.link || (j.data && j.data.url) || "";
         if (!r.ok || !url) throw new Error("InfinitePay " + r.status);
