@@ -2588,6 +2588,17 @@ const VOZ_USER_COOLDOWN_MS = 45000;  // a mesma pessoa não monopoliza a voz
 const VOZ_QUEUE_MAX = 3;             // fila curta de respostas esperando
 const VOZ_STALE_MS = 12000;          // resposta que esperou demais é descartada
 const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 a cada 5 s
+/* Saudação de quem entra (Cleiton, 2026-12-12: "ela falando o nome
+   das pessoas que estão entrando" + "quando for muitas pessoas ela
+   tem um tempo de falar"): UMA saudação a cada ~27 s no máximo,
+   juntando os nomes que chegarem nesse meio-tempo numa frase só —
+   nunca nome atrás de nome sem respiro. Entre uma saudação e outra
+   sobra tempo pra resposta de chat, agradecimento e fala ambiente. */
+const VOZ_JOIN_MIN_MS = 27000;       // ritmo: no máximo 1 saudação a cada 27 s
+const VOZ_JOIN_BATCH_MS = 1800;      // espera curtinha p/ juntar quem entra junto
+const VOZ_JOIN_MAX_NOMES = 3;        // nomes falados por saudação
+const VOZ_JOIN_PENDING_MAX = 9;      // fila de nomes esperando (excesso é descartado)
+const VOZ_JOIN_STALE_MS = 75000;     // nome que esperou demais não é mais saudado
 
 /* Frases dela por intenção ({nome} = nome limpo da pessoa; {alvo} =
    quem vai receber o abraço/beijo pedido). Curtas (custo de voz e
@@ -2682,6 +2693,20 @@ const VOZ_FRASES = {
     'Oxente, {nome} chegou! Entra aí, fica à vontade!',
     'Eita, {nome}! Chegou na hora boa, visse?',
     'Oi, {nome}! Minha gente, olha quem entrou!',
+    'Oxente, olha o {nome} aí! Seja bem-vindo, meu bem!',
+    'Eita, {nome} entrou! Que alegria te ver aqui!',
+    'Oi, oi, {nome}! Chega mais, fica com a gente!',
+    'Minha gente, {nome} chegou! Um abraço pra tu, visse?',
+    'Salve, {nome}! Tava faltando tu nessa live!',
+    'Oxente, {nome}! Entra, senta aí e fica à vontade!',
+  ],
+  entrada_grupo: [
+    'Oxente, {nomes} chegaram! Sejam bem-vindos, minha gente!',
+    'Eita, olha quem entrou: {nomes}! Que alegria!',
+    'Minha gente, {nomes} chegaram juntinhos! Entrem aí!',
+    'Oi, {nomes}! Que bom ver vocês aqui, visse?',
+    'Oxente, {nomes} entraram! Um abraço pra todo mundo!',
+    'Salve, {nomes}! Chegaram na hora boa, fiquem à vontade!',
   ],
   presente: [
     'Obrigada, {nome}! Que carinho lindo, visse?',
@@ -2884,7 +2909,7 @@ function vozLimparNome(raw){
   let s = String(raw||'').replace(/^@+/,'').trim().split(/[\s._|•·\-–—(]/)[0] || '';
   s = s.replace(/[^\p{L}]/gu,'');
   if(s.length > 14) s = s.slice(0,14);
-  if(s.length < 2) return 'meu bem';
+  if(s.length < 2 || VOZ_PALAVROES.test(vozNormalizar(s))) return 'meu bem';
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 /* Quem recebe o abraço/beijo pedido ("manda um abraço pra Maria",
@@ -2939,6 +2964,8 @@ const VozChat = {
   _token: 0,
   _falaInicio: 0,      // início da fala atual (envelope da boca)
   _falaDurMs: 0,       // duração estimada da fala atual
+  joinPending: [],     // nomes esperando saudação [{nome, at, simulated}]
+  lastJoinGreetAt: 0,  // última saudação de entrada falada (ritmo de 27 s)
   lastAmbientAt: 0,    // última fala ambiente/evento
   _ambientNextAt: 0,   // próxima fala ambiente agendada
   _unlocked: false,
@@ -3126,23 +3153,61 @@ const VozChat = {
   _pump(){
     const now = Date.now();
     this.queue = this.queue.filter(it => now - it.at <= VOZ_STALE_MS);
-    if(!this.enabled || preview || paused || !liveEntered || this.speaking) return;
+    if(!this.enabled || preview || paused || this.speaking) return;
     if(now - this.lastSpokeAt < this.minIntervalMs) return;
     if(currentAction || giftQueue.length) return; // presente manda
-    const item = this.queue.shift();
-    if(!item) return;
-    this.userLast.set(item.chave, now);
-    this._falar(item.intent, item.nome, item.target, true);
+    const item = liveEntered ? this.queue.shift() : null; // chat só depois do Entrar
+    if(item){
+      this.userLast.set(item.chave, now);
+      this._falar(item.intent, item.nome, item.target, true);
+      return;
+    }
+    this._pumpJoin(now); // sem resposta de chat esperando: saudação de entrada
   },
 
-  /* Saudação de quem entra: o aceno já foi disparado pelo onJoin;
-     a voz entra se o canal estiver livre (mesmo canal do chat). */
-  speakJoin(user){
-    if(!this.enabled || preview || this.speaking) return false;
-    if(Date.now() - this.lastSpokeAt < this.minIntervalMs) return false;
-    this._falar('entrada', vozLimparNome(user), null, false);
+  /* Saudação de quem entra na live, pelo nome (Cleiton, 2026-12-12).
+     Prioridade: presente > resposta de chat > saudação > fala
+     ambiente. Quem entra vai pra uma filinha; a cada ~27 s ela saúda
+     até 3 nomes numa frase só ("Oxente, Maria e João chegaram!"),
+     com aceno — nunca nome atrás de nome sem respiro, mesmo se
+     entrar uma multidão de uma vez. Nome repetido/excesso/velho é
+     descartado em silêncio. */
+  queueJoin(user, opts={}){
+    if(!this.enabled || preview) return false;
+    const nome = vozLimparNome(user);
+    const chave = nome.toLowerCase();
+    if(this.joinPending.some(it => it.nome.toLowerCase() === chave)) return false;
+    if(this.joinPending.length >= VOZ_JOIN_PENDING_MAX) return false;
+    this.joinPending.push({ nome, at: Date.now(), simulated: !!opts.simulated });
+    this._pump();
     return true;
   },
+  speakJoin(user, opts={}){ return this.queueJoin(user, opts); }, // compatibilidade
+  _pumpJoin(now){
+    now = now || Date.now();
+    this.joinPending = this.joinPending.filter(it => now - it.at <= VOZ_JOIN_STALE_MS);
+    if(!this.joinPending.length) return false;
+    if(!this.enabled || preview || paused || this.speaking) return false;
+    if(this.queue.length || currentAction || giftQueue.length) return false; // chat/presente mandam
+    const simulado = this.joinPending[0].simulated;
+    if(!liveEntered && !simulado) return false; // real só depois do Entrar; teste pode antes
+    if(now - this.lastJoinGreetAt < VOZ_JOIN_MIN_MS) return false; // ritmo espaçado
+    if(now - this.lastPendingAt0() < VOZ_JOIN_BATCH_MS) return false; // junta quem entra junto
+    const lote = this.joinPending.splice(0, VOZ_JOIN_MAX_NOMES);
+    const nomes = lote.map(it => it.nome);
+    this.lastJoinGreetAt = now;
+    if(!currentAction) triggerAction('aceno', {}); // acena junto, sem interromper presente
+    if(nomes.length === 1){
+      this._falar('entrada', nomes[0], null, false);
+    } else {
+      const lista = nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length-1];
+      const texto = this._pegarDoSaquinho('entrada_grupo', VOZ_FRASES.entrada_grupo)
+        .replace(/\{nomes\}/g, lista);
+      this._falarTexto(texto, 'entrada', lista, false);
+    }
+    return true;
+  },
+  lastPendingAt0(){ return this.joinPending.length ? this.joinPending[0].at : 0; },
 
   /* Agradecimento de presente: prioridade máxima — interrompe a fala
      do chat na hora. A animação é a do próprio presente (fila). */
@@ -3161,7 +3226,7 @@ const VozChat = {
      nem na fila, e respeitando um respiro desde a última fala. */
   _canalLivreAmbiente(minGapMs){
     if(!this.enabled || preview || paused || !liveEntered || this.speaking) return false;
-    if(this.queue.length || currentAction || giftQueue.length) return false;
+    if(this.queue.length || this.joinPending.length || currentAction || giftQueue.length) return false;
     if(Date.now() - this.lastSpokeAt < minGapMs) return false;
     return true;
   },
@@ -3211,7 +3276,7 @@ function renderBtnVoice(){ if(btnVoice) btnVoice.textContent = VozChat.enabled ?
 if(btnVoice) btnVoice.onclick = () => {
   VozChat.enabled = !VozChat.enabled;
   try { localStorage.setItem('mundo3d-voz', VozChat.enabled ? 'on' : 'off'); } catch(_) {}
-  if(!VozChat.enabled){ VozChat.queue.length = 0; VozChat._pararAudio(); }
+  if(!VozChat.enabled){ VozChat.queue.length = 0; VozChat.joinPending.length = 0; VozChat._pararAudio(); }
   else { VozChat._checarConfig(); VozChat._ambientNextAt = Date.now() + rand(6000, 12000); }
   renderBtnVoice();
 };
@@ -3232,7 +3297,6 @@ setInterval(() => VozChat._ambientTick(), 1000); // falas dela sozinha passeando
    (live no ar, eventos fluindo); qualquer outro estado NUNCA afirma
    que está ao vivo. Se o socket cair, reconecta sozinho em 5 s. */
 const LIVE_DEFAULT_ROOM = 'boquenilceoficial.com';
-const GREET_MIN_MS = 30000; // saudação de quem entra: no máximo 1 a cada 30 s (regra da live)
 const LiveConnector = {
   status: 'desconectado', // 'desconectado' | 'conectando' | 'conectado' | 'erro'
   provider: 'tiktok-live-connector via WebSocket do server.js',
@@ -3240,7 +3304,6 @@ const LiveConnector = {
   _socket: null,
   _reconnectTimer: null,
   _manualStop: false,
-  lastGreetAt: 0,
   connect(room){
     const q = new URLSearchParams(location.search);
     const name = String(room || q.get('room') || LIVE_DEFAULT_ROOM).replace(/^@/, '').toLowerCase();
@@ -3347,25 +3410,10 @@ const LiveConnector = {
     st.viewers++;
     renderCounters();
     showBanner('👋 <b>' + esc(user) + '</b> entrou na live! Oi, minha gente! 💖' + (opts.simulated ? ' <small>(simulação)</small>' : ''), 3500);
-    // Saudação (aceno): no máximo 1 a cada 30 s E nunca interrompendo o
-    // jogo — se já tem ação rolando (presente), a saudação é descartada.
-    // Na simulação o comportamento antigo continua (aceno sempre que livre).
-    if(currentAction || preview || paused) return;
-    if(opts.simulated){
-      if(triggerAction('aceno', {}) && typeof VozChat !== 'undefined') VozChat.speakJoin(user);
-      return;
-    }
-    const now = Date.now();
-    if(now - this.lastGreetAt >= GREET_MIN_MS){
-      this.lastGreetAt = now;
-      // atraso sorteado (0,3–1,2 s): ela não acena sempre no mesmo
-      // instante; se um presente chegar no meio, a saudação é descartada
-      // (presente tem prioridade, como sempre). A voz da saudação usa
-      // o mesmo canal das respostas do chat (nunca duas vozes juntas).
-      setTimeout(() => {
-        if(!currentAction && !preview && !paused && triggerAction('aceno', {}) && typeof VozChat !== 'undefined') VozChat.speakJoin(user);
-      }, rand(300, 1200));
-    }
+    // Saudação falada pelo nome: vai pra fila do VozChat, que agrupa
+    // quem entra junto e fala no ritmo de ~27 s, com aceno, sem
+    // atropelar presente nem resposta de chat (ver queueJoin).
+    if(typeof VozChat !== 'undefined') VozChat.queueJoin(user, opts);
   },
   onLike(user, n=1, opts={}){
     const st = opts.simulated ? testStats : liveStats; // ETAPA 6: livro separado
@@ -4150,7 +4198,7 @@ window.__mundo3d = {
   get liveConnector(){ return LiveConnector; },
   /* VOZ AUTOMÁTICA (só leitura/teste): estado do canal de voz e o
      cérebro de chat, para conferir intenções/frases sem live. */
-  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
+  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), joinPending: VozChat.joinPending.map(it => it.nome), lastJoinGreetAt: VozChat.lastJoinGreetAt, lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
   get vozChat(){ return VozChat; },
   vozClassificar: (t) => vozClassificar(t),
   vozNome: (n) => vozLimparNome(n),
