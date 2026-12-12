@@ -47,11 +47,11 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 // (aba Planos) depois de conferir o Pix na conta dele (Banco do Brasil,
 // Nubank ou 99Pay, a conta que ele escolher para receber).
 const PLANS = {
-  "1h":   { id: "1h",   label: "1 hora",  price: 1.49,  seconds: 3600,    days: 0 },
+  "1h":   { id: "1h",   label: "1 hora",  price: 1.30,  seconds: 3600,    days: 0 },
   "7d":   { id: "7d",   label: "7 dias",  price: 4.99,  seconds: 604800,  days: 7 },
   "30d":  { id: "30d",  label: "30 dias", price: 14.99, seconds: 2592000, days: 30 },
 };
-const TRIAL_SECONDS = 35 * 60; // 35 min gratis TODO DIA (decisao do Cleiton 2026-12-11), renova a meia-noite
+const TRIAL_SECONDS = 30 * 60; // 30 min gratis TODO DIA (decisao do Cleiton 2026-12-11), renova a meia-noite
 const ACCESS_TICK_MS = Number(process.env.ACCESS_TICK_MS || 30000);
 const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
 const ADMIN_KEY = String(process.env.ADMIN_KEY || "").trim();
@@ -869,7 +869,7 @@ function countUsageTick() {
     changed = true;
     if (acc.freeUsedSec >= TRIAL_SECONDS) {
       for (const ws of gameClients) {
-        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de hoje (35 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." })); } catch (_) {}
+        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de hoje (30 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." })); } catch (_) {}
         setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
       }
       console.log(`[${room.name}] tempo gratis acabou para ${acc.name} - jogo travado (pagamento no menu)`);
@@ -925,7 +925,7 @@ wss.on("connection", (ws, req) => {
       send(ws, { type: "status", state: "error", message: "Faca login no menu e libere o acesso para usar os jogos." });
       setTimeout(() => { try { ws.close(1008, "sem acesso"); } catch (_) {} }, 300);
     } else if (accessStatus(acc).status === "expired") {
-      send(ws, { type: "status", state: "error", message: "Tempo gratis de hoje (35 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." });
+      send(ws, { type: "status", state: "error", message: "Tempo gratis de hoje (30 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." });
       setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
     }
   }
