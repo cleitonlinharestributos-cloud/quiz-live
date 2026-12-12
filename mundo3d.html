@@ -1249,6 +1249,78 @@ let glbModel = null, rigCentered = false;
    com 3.382 vértices afetados, contra 688 no novo) — é o pitch do pé do
    clipe original, não um erro do rig. */
 let strideWalk = 0.525, strideRun = 0.594;
+/* BOCA FALANDO (Cleiton, 2026-12-12): o GLB NÃO tem osso de mandíbula
+   nem morph targets (21 juntas do corpo, 1 malha). A boca abre por
+   deslocamento de vértices no shader, na região dos lábios medida no
+   GLB sem compressão (vértices rosa): centro bind (0,098; 0,215; 0),
+   largura z ±0,038, altura y 0,191–0,235. Lábio inferior/queixo descem,
+   superior sobe um tico e o miolo escurece como interior da boca — sem
+   deformar os lábios grandes, marca dela. Só mexe enquanto ela fala
+   (updateMouth, guiado pelo canal de voz); calada = boca fechada. */
+const mouthUniform = { value: 0 };
+let mouthOpen = 0, mouthForce = null, _mouthLastT = 0;
+function installMouthShader(model){
+  model.traverse((o)=>{
+    if(!o.isMesh || !o.material || o.userData.mouthShader) return;
+    o.userData.mouthShader = true;
+    const mat = o.material;
+    mat.onBeforeCompile = (shader)=>{
+      shader.uniforms.uMouthOpen = mouthUniform;
+      shader.vertexShader = 'uniform float uMouthOpen;\nvarying float vMouthW;\nvarying float vMouthDy;\n' +
+        shader.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        {
+          // A malha do GLB otimizado é QUANTIZADA (KHR_mesh_quantization):
+          // 'transformed' aqui está em coordenadas cruas (0..16383), com
+          // escala/translação no nó da malha. Converte p/ espaço bind
+          // (altura ~1), calcula a boca e devolve o deslocamento cru.
+          const float QS = 6.11437354e-05;
+          vec3 bp = transformed * QS + vec3(-0.13523379, -0.50091332, -0.20272487);
+          vec3 mp = bp - vec3(0.098, 0.215, 0.0);
+          vec3 mq = vec3(mp.x/0.052, mp.y/0.045, mp.z/0.054);
+          float mw = exp(-dot(mq,mq)*1.35);
+          float lower = 1.0 - smoothstep(-0.020, 0.004, mp.y);
+          vMouthW = mw; vMouthDy = mp.y;
+          transformed.y -= uMouthOpen * (0.0235/QS) * mw * lower;
+          transformed.y += uMouthOpen * (0.0055/QS) * mw * (1.0-lower);
+          transformed.x -= uMouthOpen * (0.0055/QS) * mw * lower;
+          transformed.z += sign(mp.z) * uMouthOpen * (0.0022/QS) * mw;
+        }`);
+      shader.fragmentShader = 'uniform float uMouthOpen;\nvarying float vMouthW;\nvarying float vMouthDy;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float hole = vMouthW * (1.0 - smoothstep(0.0, 0.016, abs(vMouthDy + uMouthOpen*0.006))) * uMouthOpen;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13,0.015,0.04), clamp(hole*2.2, 0.0, 0.94));
+        }`);
+    };
+    mat.customProgramCacheKey = () => 'boq-mouth-v1';
+    mat.needsUpdate = true;
+  });
+}
+/* Envelope da boca: ritmo de sílaba (abre/fecha ~6x/s com variação)
+   durante a fala, com entrada/saída suaves; fora da fala fecha total. */
+function updateMouth(dt){
+  const nowMs = performance.now();
+  const dtReal = _mouthLastT ? Math.min(0.25, (nowMs - _mouthLastT)/1000) : dt;
+  _mouthLastT = nowMs;
+  let target = 0;
+  if(mouthForce !== null) target = mouthForce; // só p/ teste visual
+  if(typeof VozChat !== 'undefined' && VozChat.speaking && !preview){
+    const el = performance.now() - VozChat._falaInicio;
+    const dur = Math.max(VozChat._falaDurMs || 2000, 1);
+    const edge = Math.min(1, el/130, Math.max(0, (dur-el))/160);
+    const syl = 0.38 + 0.62*Math.abs(Math.sin(el*0.020 + Math.sin(el*0.0061)*1.4));
+    const breath = 0.82 + 0.18*Math.sin(el*0.0037);
+    target = clampNum(syl*breath*edge, 0, 1);
+  }
+  const rate = target > mouthOpen ? 22 : 16; // abre rápido, fecha um tico mais devagar
+  mouthOpen += (target - mouthOpen) * Math.min(1, dtReal*rate); // tempo real: fecha na hora mesmo com FPS baixo
+  if(target === 0 && mouthOpen < 0.01) mouthOpen = 0;
+  mouthUniform.value = mouthOpen;
+  if(typeof procMouth !== 'undefined' && procMouth){
+    procMouth.visible = mouthOpen > 0.03;
+    procMouth.scale.y = 0.004 + mouthOpen*0.048;
+  }
+}
 const glbGroup = new THREE.Group();
 glbGroup.visible = false;
 boq.add(glbGroup);
@@ -1277,6 +1349,7 @@ glbLoader.load('boquenilce-sem-bolsa-rigged-opt.glb', (gltf)=>{
   const s = 2.2 / new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
   model.scale.setScalar(s);
   model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
+  installMouthShader(model); // boca abre/fechando só enquanto fala
   glbGroup.add(model);
   glbGroup.updateMatrixWorld(true);
   // A caixa e o quadril são medidos em ESPAÇO DO MUNDO (incluem boqZ, que
@@ -1588,6 +1661,11 @@ mergeParts(head, lipMat, [
 mergeParts(head, M(LIP_D, 0.6), [
   {geo: taperedTubeGeo([[-0.13, -0.165, 0.375],[0, -0.185, 0.38],[0.13, -0.165, 0.375]], 0.008, 0.006, 14, 5)},
 ], false);
+/* Interior da boca (fallback procedural): elipse escura que abre/fecha
+   com a fala (updateMouth); calada, invisível = boca fechada. */
+const procMouth = mesh(GEO.sph, M(0x4a0e1e, 0.65), 0, -0.178, 0.382, head, false);
+procMouth.scale.set(0.085, 0.004, 0.02);
+procMouth.visible = false;
 // cantos do sorriso levemente levantados
 mergeParts(head, M(LIP_D, 0.6), [
   {geo: taperedTubeGeo([[0.15, -0.17, 0.375],[0.17, -0.15, 0.37],[0.185, -0.135, 0.36]], 0.007, 0.005, 10, 5)},
@@ -1959,13 +2037,23 @@ function setState(s, txt){ state = s; stateT = 0; stateTxt.textContent = txt; }
    continuam exatamente como estavam. */
 const rand = (a, b) => a + Math.random()*(b-a);
 let ambientSpeed = 1, ambientSpeedTarget = 1, ambientSpeedT = 0;
-let walkDur = rand(5, 12), ambientDur = 2, lookDir = 1;
-let boqDriftX = 0, driftTarget = 0, driftT = 0;
+let walkDur = rand(9, 18), ambientDur = 2, lookDir = 1;
+let boqDriftX = 0;
+/* LOCOMOÇÃO SEM DESLIZAR (Cleiton, 2026-12-12): velocidade real dela
+   (boqSpeed) acelera/freia com passos — nunca liga/desliga de uma vez;
+   troca de faixa é andando na diagonal, virando o corpo para onde vai
+   (boqYaw), nunca deslizando de lado de frente para a câmera. Parada é
+   rara e curta: o padrão dela é ANDAR. */
+let boqSpeed = 0, boqLatVel = 0, boqYaw = 0;
+let laneTarget = 0, laneT = rand(6, 12);
+let gestureStarted = true; // gesto parado só começa depois que ela freia até parar
+const STATIONARY_STATES = ['wave','thanks','dance','spin','jump','vaqueira','celebrate','surprise','stop'];
+const clampNum = (v,a,b) => Math.max(a, Math.min(b, v));
 let gestureBag = [], lastGesture = null;
-const WALK_TEXTS = ['Boquenilce caminhando…', 'Boquenilce passeando pelo beco…', 'Boquenilce andando e olhando a rua…', 'Boquenilce caminhando de boa…'];
+const WALK_TEXTS = ['Boquenilce caminhando…', 'Boquenilce passeando pela cidade…', 'Boquenilce andando e olhando a rua…', 'Boquenilce caminhando de boa…'];
 function nextGesture(){
   if(!gestureBag.length){
-    gestureBag = ['wave','look','stop','thanks','dance','spin','jump','runburst','vaqueira','celebrate','surprise','wave','look','dance','runburst']; // cidade viva: ela danca, gira, pula, corre um trecho, faz vaqueira...
+    gestureBag = ['wave','look','thanks','dance','look','spin','jump','runburst','vaqueira','celebrate','surprise','wave','look','dance','runburst','stop']; // cidade viva; 'stop' 1x no saquinho: parada rara (Cleiton: deixa ela andando)
     for(let i=gestureBag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [gestureBag[i], gestureBag[j]] = [gestureBag[j], gestureBag[i]]; }
     if(gestureBag[0] === lastGesture) gestureBag.push(gestureBag.shift());
   }
@@ -1978,8 +2066,8 @@ function startAmbientGesture(){
     ambientDur = (rigClips.Wave ? rigClips.Wave.duration : 2.4) * rand(0.95, 1.35);
     setState('wave', ['Oxente! Oi, minha gente! 👋', 'Oi, meu povo! 👋', 'Eita, olha quem chegou! 👋'][(Math.random()*3)|0]);
   } else if(g === 'look'){
-    ambientDur = rand(2.2, 4.2); lookDir = Math.random()<0.5 ? -1 : 1;
-    setState('look', 'Boquenilce olhando o beco…');
+    ambientDur = rand(2.5, 4.5); lookDir = Math.random()<0.5 ? -1 : 1;
+    setState('look', 'Boquenilce olhando a cidade…'); // olha ANDANDO, sem parar
   } else if(g === 'thanks'){
     ambientDur = (rigClips.Thanks ? rigClips.Thanks.duration : 2.5) * rand(0.95, 1.3);
     setState('thanks', 'Boquenilce agradece o carinho… 💖');
@@ -2005,12 +2093,15 @@ function startAmbientGesture(){
     ambientDur = rand(1.6, 2.4); lookDir = Math.random()<0.5 ? -1 : 1;
     setState('surprise', 'Oxente! Boquenilce viu alguma coisa… 👀');
   } else {
-    ambientDur = rand(1.4, 3.4);
+    ambientDur = rand(1.0, 2.0); // parada rara e curta
     setState('stop', 'Boquenilce parou e olhou pra câmera…');
   }
+  // Gesto parado espera ela frear com passos (ver animate): enquanto
+  // desacelera, o clipe continua Walk/Run casado com a velocidade.
+  gestureStarted = !STATIONARY_STATES.includes(state);
 }
 function startWalking(){
-  walkT = 0; walkDur = rand(5, 12);
+  walkT = 0; walkDur = rand(9, 18); // trechos longos andando; gesto é exceção
   setState('walk', WALK_TEXTS[(Math.random()*WALK_TEXTS.length)|0]);
 }
 
@@ -2027,6 +2118,7 @@ btnSpeed.onclick = () => {
   btnSpeed.textContent = '⚡ Velocidade: ' + speedMul + '×';
 };
 let preview = false, previewAngle = 0;
+let liveEntered = false; // falas ambientes só depois do toque em Entrar
 const btnPreview = document.getElementById('btnPreview');
 btnPreview.onclick = () => {
   preview = !preview;
@@ -2060,6 +2152,7 @@ document.getElementById('btnCloseSettings').onclick = () => { settingsPanel.styl
    tela inicial e a engrenagem, fecha as configuracoes e destrava
    o som da voz dela com esse toque. */
 document.getElementById('btnEnter').onclick = () => {
+  liveEntered = true;
   document.getElementById('startScreen').style.display = 'none';
   btnGear.style.display = 'none';
   settingsPanel.style.display = 'none';
@@ -2185,7 +2278,7 @@ let currentAction = null; // {key, t, dur, gift, from} ou null = sem ação (cam
 function triggerAction(key, opts={}){
   if(!ACTIONS[key]){ console.warn('[mundo3d] ação desconhecida:', key); return false; }
   if(currentAction || preview) return false; // uma ação por vez; nunca na prévia
-  currentAction = { key, t:0, dur:ACTIONS[key].dur, holdWalk:ACTIONS[key].holdWalk, gift:opts.gift||null, from:opts.from||null };
+  currentAction = { key, t:0, dur:ACTIONS[key].dur, holdWalk:ACTIONS[key].holdWalk, gift:opts.gift||null, from:opts.from||null, started: !ACTIONS[key].holdWalk || boqSpeed < 0.12 }; // ação parada espera frear (sem deslizar)
   stateTxt.textContent = (opts.gift ? '🎁 ' + opts.gift + ' — ' : '') + ACTIONS[key].label + '…';
   return true;
 }
@@ -2230,11 +2323,14 @@ function playRigClip(name){
 function rigDesiredClip(){
   if(preview) return 'Idle';
   if(currentAction){
+    if(!currentAction.started) return locomotionClip(); // freando com passos até parar
     if(currentAction.key === 'especial' && currentAction.gift === 'Superpoder') return 'Run';
+    if(currentAction.key === 'corrida') return locomotionClip(); // acelera Walk -> Run
     return RIG_CLIP_MAP[currentAction.key] || 'Idle';
   }
-  if(state === 'walk') return 'Walk';
-  if(state === 'runburst') return 'Run';
+  if(state === 'walk' || state === 'look') return locomotionClip();
+  if(state === 'runburst') return locomotionClip();
+  if(STATIONARY_STATES.includes(state) && !gestureStarted) return locomotionClip();
   if(state === 'wave') return 'Wave';
   if(state === 'thanks') return 'Thanks';
   if(state === 'dance' || state === 'spin' || state === 'jump') return 'Dance';
@@ -2246,11 +2342,17 @@ function rigDesiredClip(){
 /* Velocidade no chão neste quadro (m/s): a mesma que move boqZ em
    animate() — 1,6 m/s na caminhada (× speedMul), 2,2× na corrida, 0
    parada ou durante ação com holdWalk. */
-function rigGroundSpeed(){
+function boqTargetSpeed(){
   if(preview || paused) return 0;
   if(currentAction) return currentAction.key === 'corrida' ? 1.6 * speedMul * 2.2 * ambientSpeed : 0;
+  if(state === 'walk' || state === 'look') return 1.6 * speedMul * ambientSpeed;
   if(state === 'runburst') return 1.6 * speedMul * 1.9 * ambientSpeed;
-  return state === 'walk' ? 1.6 * speedMul * ambientSpeed : 0;
+  return 0; // gesto parado: alvo zero, mas chega lá freando com passos
+}
+function locomotionClip(){ return boqSpeed > 2.05 ? 'Run' : 'Walk'; }
+function rigGroundSpeed(){
+  if(preview || paused) return 0;
+  return Math.hypot(boqSpeed, boqLatVel); // velocidade REAL (inclui diagonal da troca de faixa)
 }
 /* Casa a frequência dos passos do clipe com a velocidade no chão, para os
    pés não deslizarem: passos/s = velocidade / comprimento do passo;
@@ -2261,7 +2363,7 @@ function syncRigLocomotion(){
     const v = rigGroundSpeed();
     const stride = rigActionName === 'Walk' ? strideWalk : strideRun;
     const clip = rigClips[rigActionName];
-    rigAction.timeScale = v > 0 ? (v / stride) * (clip.duration / 2) : 1;
+    rigAction.timeScale = v > 0.005 ? Math.min(3, (v / stride) * (clip.duration / 2)) : 0; // passo casado com o chão, inclusive freando/acelerando
   } else {
     rigAction.timeScale = 1;
   }
@@ -2273,7 +2375,7 @@ function syncRigLocomotion(){
    caso o GLB carregue sem clipes; o bloco procedural continua valendo
    quando o GLB falha. */
 function applyActionPose(t){
-  if(!currentAction) return;
+  if(!currentAction || !currentAction.started) return;
   const { key } = currentAction;
   const k = Math.min(currentAction.t / currentAction.dur, 1); // 0→1
   if(glbActive){
@@ -2590,6 +2692,179 @@ const VOZ_FRASES = {
 };
 /* Animação que acompanha cada intenção (sorteada entre as opções,
    para não repetir sempre o mesmo gesto). Reusa a máquina de estados. */
+
+/* FALAS DELA SOZINHA (Cleiton, 2026-12-12: "vamos implementar agora a
+   questão das falas lá"): ela comenta a cidade e os eventos enquanto
+   anda, chama o povo pra conversar e reage ao que acontece — sempre
+   frase dela, curta, sem repetir logo (saquinho por categoria), sem
+   pedir presente e sem falar de preço/Pix/plano. Prioridade menor que
+   agradecimento de presente e resposta de chat; nunca fala por cima
+   de si mesma. Voz em tempo real pelo mesmo canal (ElevenLabs via
+   /api/voz, senão voz pt-BR do aparelho) + balãozinho. */
+const VOZ_FALAS = {
+  cidade: [
+    'Oxente, minha gente, essa cidade tá bonita demais hoje!',
+    'Eita, que rua movimentada! Adoro passear por aqui, visse?',
+    'Minha gente, olha esses prédios! A cidade cresceu, viu?',
+    'Ô derrota, quase tropecei na calçada! Tô bem, tô bem!',
+    'Caminhando e pensando na vida, do jeitinho que eu gosto!',
+    'Eita, que vento bom batendo no meu cabelo!',
+    'Oxente, quanta loja bonita! Não posso nem olhar muito, visse?',
+    'Minha gente, esse passeio tá rendendo, viu?',
+    'Olha eu aqui, toda faceira andando pela avenida!',
+    'Eita, cidade grande é outro ritmo, né não?',
+  ],
+  transito: [
+    'Oxente, esse trânsito tá que tá! Calma, meu povo!',
+    'Eita, olha o ônibus passando! Vai com Deus, motorista!',
+    'Minha gente, quanta moto! Segura firme aí, visse?',
+    'Ô derrota, buzina não resolve nada, viu?',
+    'Olha esse carro bonito passando! Um dia eu chego lá!',
+    'Eita, o povo tá com pressa hoje, viu?',
+    'Cuidado na rua, minha gente! Olha pros dois lados!',
+    'Oxente, passou voando! Devagar também chega, visse?',
+  ],
+  feira: [
+    'Eita, feira! Cheirinho de fruta boa daqui, visse?',
+    'Oxente, olha essas barracas! Mainha ia amar isso aqui!',
+    'Minha gente, fruta da feira é outro sabor, né não?',
+    'Ô derrota, se eu parar aqui eu compro tudo, visse?',
+    'Olha o tamanho dessa melancia! Dá pra família toda!',
+    'Feira boa é assim, cheia de cor e de gente!',
+  ],
+  praca: [
+    'Oxente, que praça bonita! Dá vontade de sentar um tiquinho!',
+    'Eita, olha a fonte! Água fresquinha, minha gente!',
+    'Minha gente, praça é o coração da cidade, visse?',
+    'Olha essas árvores! Sombra boa pra descansar, viu?',
+    'Ô derrota, quase sentei no banco e esqueci da live!',
+    'Que lugar gostoso, minha gente! Respira fundo aí!',
+  ],
+  cruzamento: [
+    'Oxente, cruzamento! Olha o sinal, minha gente!',
+    'Eita, rua pra todo lado! Não vou me perder não, visse?',
+    'Minha gente, atravessar só na faixa, viu?',
+    'Olha o semáforo! Vermelho é pra parar, meu povo!',
+    'Ô derrota, quanta esquina! A cidade é grande mesmo!',
+  ],
+  saudacao_live: [
+    'Minha gente, me conta aí: tu é de onde, visse?',
+    'Oxente, quem chegou agora, seja bem-vindo! Fala comigo aí!',
+    'Eita, comenta aí como tá teu dia, meu bem!',
+    'Minha gente, quem tá assistindo deitado aí? Confessa!',
+    'Fala comigo, meu povo! Adoro ler vocês aqui!',
+    'Oxente, manda um oi aí pra eu saber quem tá comigo!',
+    'Minha gente, vocês são a melhor companhia desse passeio!',
+    'Eita, quem já jantou aí? Eu tô só no cheiro, visse?',
+  ],
+  mainha: [
+    'Mainha disse pra eu não demorar, mas a cidade tá boa demais!',
+    'Oxente, se Mainha me visse aqui, ia mandar eu varrer a rua!',
+    'Minha gente, Mainha tá em casa com a vassoura, visse?',
+    'Ô derrota, esqueci de comprar o que Mainha pediu!',
+    'Eita, Mainha ia adorar essa feira aqui, viu?',
+  ],
+  noite: [
+    'Oxente, a cidade de noite fica toda acesa, minha gente!',
+    'Eita, olha as luzinhas! Parece festa, visse?',
+    'Minha gente, noite bonita pra passear, né não?',
+    'Olha a lua ali! Tá se achando hoje, viu?',
+    'Ô derrota, já é noite e eu aqui batendo perna!',
+  ],
+  dia: [
+    'Oxente, que sol é esse, minha gente? Tá de rachar!',
+    'Eita, dia bonito pra andar na cidade, visse?',
+    'Minha gente, passa um protetor aí, viu? O sol não perdoa!',
+    'Olha esse céu azul! Deus caprichou hoje!',
+    'Ô derrota, esse calor tá pedindo um suquinho gelado!',
+  ],
+  dog: [
+    'Oxente, um cachorrinho! Vem cá, meu bem!',
+    'Eita, olha o doguinho atravessando! Que fofura, visse?',
+    'Minha gente, cachorro na rua é alegria garantida!',
+    'Ô derrota, ele nem olhou pra mim! Tô arrasada!',
+  ],
+  cat: [
+    'Oxente, um gatinho! Ele se acha o dono da rua, visse?',
+    'Eita, olha o gato desfilando! Todo elegante!',
+    'Minha gente, gato não pede licença não, viu?',
+    'Ô derrota, o gatinho passou e nem deu oi!',
+  ],
+  birds: [
+    'Oxente, olha os passarinhos voando, minha gente!',
+    'Eita, que bando bonito no céu, visse?',
+    'Minha gente, pombo da cidade é esperto que só!',
+    'Olha eles voando juntinhos! Que lindeza, viu?',
+  ],
+  bell: [
+    'Oxente, o sino da igreja tocou, minha gente!',
+    'Eita, que som bonito! Dá uma paz, visse?',
+    'Minha gente, sino tocando é sinal de coisa boa!',
+  ],
+  vendor: [
+    'Oxente, olha o carrinho! Cheirinho bom daqui, visse?',
+    'Eita, vendedor trabalhador! Deus abençoe teu dia!',
+    'Minha gente, pipoca de rua é tudo de bom, né não?',
+    'Ô derrota, se eu parar aqui, não saio mais!',
+  ],
+  bicycle: [
+    'Oxente, olha a bicicleta passando! Pedala, meu bem!',
+    'Eita, que disposição! Eu só no passeio mesmo, visse?',
+    'Minha gente, bicicleta é saúde e economia, viu?',
+  ],
+  balloon: [
+    'Oxente, um balão voando! Segura ele, minha gente!',
+    'Eita, olha o balão subindo! Vai com Deus, visse?',
+    'Minha gente, balão no céu me lembra festa de criança!',
+  ],
+  kite: [
+    'Oxente, uma pipa no céu! Que lindeza, visse?',
+    'Eita, olha a pipa dançando no vento, minha gente!',
+    'Minha gente, soltar pipa é alegria de verdade, viu?',
+  ],
+  pedestrian: [
+    'Oi, meu bem! Passando com pressa, foi?',
+    'Oxente, olha o povo atravessando! Cuidado aí, visse?',
+    'Minha gente, rua cheia de vida é assim mesmo!',
+    'Eita, quase a gente se esbarra! Foi mal, meu bem!',
+  ],
+  kids: [
+    'Oxente, olha as crianças brincando! Que alegria, visse?',
+    'Eita, bola na calçada! Eu já fui craque, viu?',
+    'Minha gente, criança brincando deixa a rua feliz!',
+  ],
+  rain: [
+    'Oxente, começou a chover! Corre, minha gente!',
+    'Eita, chuva rápida! Meu cabelo que lute, visse?',
+    'Minha gente, chuva na cidade lava até a alma!',
+    'Ô derrota, esqueci o guarda-chuva de novo!',
+  ],
+  wind: [
+    'Oxente, que vento é esse? Segura meu cabelo, visse?',
+    'Eita, o vento tá levando as folhas tudo, minha gente!',
+    'Minha gente, vento bom pra refrescar, né não?',
+  ],
+  fireworks: [
+    'Oxente, fogos no céu! Que lindeza, minha gente!',
+    'Eita, olha os fogos! Parece São João, visse?',
+    'Minha gente, céu colorido assim eu adoro, viu?',
+  ],
+  motoGroup: [
+    'Oxente, quanta moto junta! Segura firme, meu povo!',
+    'Eita, o bonde das motos passou voando, visse?',
+    'Minha gente, capacete sempre, viu? Segurança em primeiro lugar!',
+  ],
+};
+/* Trecho da cidade atrás dela (o que a câmera mostra): mesma semente
+   dos segmentos, p/ ela comentar feira/praça/cruzamento quando aparecem. */
+function contextoCidade(){
+  const idx = Math.floor((boqZ - 12) / SEG_LEN);
+  const roll = mulberry32((idx*2654435761)|0)();
+  if(roll < 0.18) return 'cruzamento';
+  if(roll < 0.30) return 'praca';
+  if(roll < 0.42) return 'feira';
+  return null;
+}
 const VOZ_ANIM = {
   saudacao:['aceno'], abraco:['agradecimento','agradecimento','aceno'],
   abraco_alvo:['agradecimento','aceno'], beijo:['agradecimento'],
@@ -2662,23 +2937,35 @@ const VozChat = {
   _audioUrl: null,
   _speakTimer: 0,
   _token: 0,
+  _falaInicio: 0,      // início da fala atual (envelope da boca)
+  _falaDurMs: 0,       // duração estimada da fala atual
+  lastAmbientAt: 0,    // última fala ambiente/evento
+  _ambientNextAt: 0,   // próxima fala ambiente agendada
   _unlocked: false,
   minIntervalMs: VOZ_MIN_INTERVAL_MS,
 
   /* Saquinho embaralhado por intenção: nenhuma frase repete até o
      saquinho esvaziar (anti-loop, igual aos gestos ambientes). */
-  _frase(intent, nome, alvo){
-    const frases = VOZ_FRASES[intent] || VOZ_FRASES.generico;
-    let bag = this._bags[intent];
+  _pegarDoSaquinho(chave, frases){
+    let bag = this._bags[chave];
     if(!bag || !bag.length){
       bag = frases.map((_,i) => i);
       for(let i=bag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [bag[i],bag[j]]=[bag[j],bag[i]]; }
-      if(frases.length > 1 && bag[0] === this._bags[intent+'_ultima']) bag.push(bag.shift());
-      this._bags[intent] = bag;
+      if(frases.length > 1 && bag[0] === this._bags[chave+'_ultima']) bag.push(bag.shift());
+      this._bags[chave] = bag;
     }
     const idx = bag.shift();
-    this._bags[intent+'_ultima'] = idx;
-    return frases[idx].replace(/\{nome\}/g, nome).replace(/\{alvo\}/g, alvo || 'todo mundo');
+    this._bags[chave+'_ultima'] = idx;
+    return frases[idx];
+  },
+  _frase(intent, nome, alvo){
+    const frases = VOZ_FRASES[intent] || VOZ_FRASES.generico;
+    return this._pegarDoSaquinho(intent, frases)
+      .replace(/\{nome\}/g, nome).replace(/\{alvo\}/g, alvo || 'todo mundo');
+  },
+  _linhaAmbiente(cat){
+    const frases = VOZ_FALAS[cat] || VOZ_FALAS.cidade;
+    return this._pegarDoSaquinho('fala_'+cat, frases);
   },
 
   /* Pergunta ao servidor se a voz está configurada (chave+voz no
@@ -2718,12 +3005,16 @@ const VozChat = {
      Um canal só — quem chama garante que não há outra fala rolando,
      exceto o agradecimento de presente, que interrompe de propósito. */
   _falar(intent, nome, alvo, animar){
-    const texto = this._frase(intent, nome, alvo);
-    this.lastReply = { intent, nome, texto, at: Date.now() };
+    return this._falarTexto(this._frase(intent, nome, alvo), intent, nome, animar);
+  },
+  _falarTexto(texto, intent, nome, animar){
+    this.lastReply = { intent, nome: nome || null, texto, at: Date.now() };
     this.lastSpokeAt = Date.now();
     this.speaking = true;
     const token = ++this._token;
-    const durMs = Math.min(7000, Math.max(2400, texto.length * 75));
+    const durMs = Math.min(8000, Math.max(2400, texto.length * 78));
+    this._falaInicio = performance.now();
+    this._falaDurMs = durMs;
     this._balao(texto, durMs + 600);
     if(animar){
       const opcoes = VOZ_ANIM[intent] || ['aceno'];
@@ -2835,7 +3126,7 @@ const VozChat = {
   _pump(){
     const now = Date.now();
     this.queue = this.queue.filter(it => now - it.at <= VOZ_STALE_MS);
-    if(!this.enabled || preview || paused || this.speaking) return;
+    if(!this.enabled || preview || paused || !liveEntered || this.speaking) return;
     if(now - this.lastSpokeAt < this.minIntervalMs) return;
     if(currentAction || giftQueue.length) return; // presente manda
     const item = this.queue.shift();
@@ -2864,6 +3155,52 @@ const VozChat = {
     this._falar('presente', vozLimparNome(user), null, false);
     return true;
   },
+
+  /* Fala ambiente/evento: MENOR prioridade — só entra com o canal
+     livre, sem resposta de chat esperando, sem presente em execução
+     nem na fila, e respeitando um respiro desde a última fala. */
+  _canalLivreAmbiente(minGapMs){
+    if(!this.enabled || preview || paused || !liveEntered || this.speaking) return false;
+    if(this.queue.length || currentAction || giftQueue.length) return false;
+    if(Date.now() - this.lastSpokeAt < minGapMs) return false;
+    return true;
+  },
+  speakAmbient(cat, force){
+    if(!force && !this._canalLivreAmbiente(8000)) return false;
+    if(force && (!this.enabled || this.speaking)) return false;
+    const texto = this._linhaAmbiente(cat || 'cidade');
+    this.lastAmbientAt = Date.now();
+    this._ambientNextAt = Date.now() + rand(12000, 25000);
+    this._falarTexto(texto, 'ambiente:' + (cat || 'cidade'), null, false);
+    return true;
+  },
+  /* Reação falada a evento da cidade (cachorro, chuva, feira...):
+     imediata-ish, mas sem atropelar presente/chat nem tagarelar —
+     respiro de 14 s e 70% de chance por evento. */
+  speakEvent(kind){
+    if(kind === 'fireworks' && dayNight !== 'noite') return false;
+    if(!VOZ_FALAS[kind]) return false;
+    if(Date.now() - this.lastAmbientAt < 14000) return false;
+    if(!this._canalLivreAmbiente(10000)) return false;
+    if(Math.random() > 0.7) return false;
+    return this.speakAmbient(kind);
+  },
+  /* Diretor das falas ambientes: a cada 12–25 s ela comenta a cidade
+     (contexto do trecho: feira/praça/cruzamento) ou chama o povo. */
+  _ambientTick(){
+    const now = Date.now();
+    if(!this._ambientNextAt) this._ambientNextAt = now + rand(9000, 16000);
+    if(now < this._ambientNextAt) return;
+    if(!this._canalLivreAmbiente(8000)){ this._ambientNextAt = now + 4000; return; }
+    const ctx = contextoCidade();
+    let cat;
+    if(ctx && Math.random() < 0.5) cat = ctx;
+    else {
+      const opts = ['cidade','cidade','cidade','transito','transito','saudacao_live','saudacao_live','mainha', dayNight === 'noite' ? 'noite' : 'dia'];
+      cat = opts[(Math.random()*opts.length)|0];
+    }
+    this.speakAmbient(cat);
+  },
 };
 /* Liga/desliga na engrenagem, salvo no aparelho (padrão: ligada). */
 try { VozChat.enabled = localStorage.getItem('mundo3d-voz') !== 'off'; } catch(_) {}
@@ -2875,7 +3212,7 @@ if(btnVoice) btnVoice.onclick = () => {
   VozChat.enabled = !VozChat.enabled;
   try { localStorage.setItem('mundo3d-voz', VozChat.enabled ? 'on' : 'off'); } catch(_) {}
   if(!VozChat.enabled){ VozChat.queue.length = 0; VozChat._pararAudio(); }
-  else VozChat._checarConfig();
+  else { VozChat._checarConfig(); VozChat._ambientNextAt = Date.now() + rand(6000, 12000); }
   renderBtnVoice();
 };
 renderBtnVoice();
@@ -2883,6 +3220,7 @@ VozChat._checarConfig();
 addEventListener('pointerdown', () => VozChat._destravarAudio(), { passive:true });
 addEventListener('keydown', () => VozChat._destravarAudio());
 setInterval(() => VozChat._pump(), 500);
+setInterval(() => VozChat._ambientTick(), 1000); // falas dela sozinha passeando
 
 /* ============ ETAPA 6 — LiveConnector (conexão REAL com o TikTok LIVE) ============
    Camada SEPARADA para a integração com o TikTok LIVE. O server.js já usa
@@ -3363,9 +3701,9 @@ let eventBag = [], eventTimer = rand(4, 8);
 function reactToEvent(kind){
   if(currentAction || preview || paused) return;
   if(state !== 'walk' && state !== 'runburst') return;
-  if(kind==='dog' || kind==='cat'){ ambientDur = rand(1.6,2.4); lookDir = Math.random()<0.5?-1:1; setState('surprise','Oxente, um bichinho! 🐾'); }
-  else if(kind==='vendor' || kind==='pedestrian'){ ambientDur = rand(2.0,3.0); setState('wave','Oi, meu povo! 👋'); }
-  else if(kind==='birds' || kind==='balloon' || kind==='kite'){ ambientDur = rand(2.2,3.6); lookDir = Math.random()<0.5?-1:1; setState('look','Boquenilce olhando o céu…'); }
+  if(kind==='dog' || kind==='cat'){ ambientDur = rand(1.6,2.4); lookDir = Math.random()<0.5?-1:1; setState('surprise','Oxente, um bichinho! 🐾'); gestureStarted = false; }
+  else if(kind==='vendor' || kind==='pedestrian'){ ambientDur = rand(2.0,3.0); setState('wave','Oi, meu povo! 👋'); gestureStarted = false; }
+  else if(kind==='birds' || kind==='balloon' || kind==='kite'){ ambientDur = rand(2.2,3.6); lookDir = Math.random()<0.5?-1:1; setState('look','Boquenilce olhando o céu…'); gestureStarted = true; }
 }
 /* Cachorro/gato detalhados (2026-12-12): corpo afilado com peito, focinho,
    nariz, olhos, orelhas (caídas no cachorro, pontudas no gato), coleira,
@@ -3643,6 +3981,7 @@ function spawnCityEvent(){
     ev.dir = side>0 ? -1 : 1; ev.speed = rand(8,10.5);
   }
   cityEvents.push(ev);
+  try{ VozChat.speakEvent(kind); }catch(_){} // ela comenta o evento (prioridade baixa)
 }
 function disposeEvent(ev){
   for(const o of ev.objs){
@@ -3792,6 +4131,11 @@ window.__mundo3d = {
   get boqZ(){ return boqZ; },
   get state(){ return state; },
   get ambient(){ return { state, ambientSpeed:+ambientSpeed.toFixed(3), walkDur:+walkDur.toFixed(1), ambientDur:+ambientDur.toFixed(2), gestureBag:gestureBag.slice(), lastGesture, boqDriftX:+boqDriftX.toFixed(3) }; },
+  get locomotion(){ return { speed:+boqSpeed.toFixed(3), latVel:+boqLatVel.toFixed(3), yaw:+boqYaw.toFixed(3), driftX:+boqDriftX.toFixed(3), laneTarget:+laneTarget.toFixed(3), gestureStarted, actionStarted: currentAction ? !!currentAction.started : null, clip: rigActionName, timeScale: rigAction ? +rigAction.timeScale.toFixed(3) : null }; },
+  laneTo(x){ laneTarget = clampNum(x, -0.95, 0.95); laneT = rand(7, 14); return laneTarget; },
+  gestureNow(){ if(!currentAction) startAmbientGesture(); return state; },
+  get boca(){ return { open:+mouthOpen.toFixed(3), speaking: VozChat.speaking }; },
+  forcarBoca(v){ mouthForce = (v === null || v === undefined) ? null : clampNum(v, 0, 1); return mouthForce; },
   get segCount(){ return segments.length; },
   get gifts(){ return (typeof GIFT_TABLE !== 'undefined') ? GIFT_TABLE.map(g => g.gift + ' → ' + g.reaction + ' (' + g.action + ')') : []; },
   get action(){ return currentAction ? currentAction.key : null; },
@@ -3806,11 +4150,13 @@ window.__mundo3d = {
   get liveConnector(){ return LiveConnector; },
   /* VOZ AUTOMÁTICA (só leitura/teste): estado do canal de voz e o
      cérebro de chat, para conferir intenções/frases sem live. */
-  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs }; },
+  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
   get vozChat(){ return VozChat; },
   vozClassificar: (t) => vozClassificar(t),
   vozNome: (n) => vozLimparNome(n),
   vozFrase: (intent, nome, alvo) => VozChat._frase(intent, nome, alvo),
+  vozLinha: (cat) => VozChat._linhaAmbiente(cat),
+  falarAmbiente: (cat) => VozChat.speakAmbient(cat, true),
   endActionNow(){ if(currentAction) endAction(); },
   get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
@@ -3829,44 +4175,77 @@ function animate(){
   // ETAPA 4: a fila de presentes é bombeada a cada quadro — uma ação por vez.
   pumpGiftQueue();
   // ETAPA 3: relógio da ação atual; ao terminar, volta ao normal (caminhada).
-  if(currentAction){
+  if(currentAction && currentAction.started){
     currentAction.t += dt;
     if(currentAction.t >= currentAction.dur) endAction();
   }
   if(preview){
+    boqSpeed = 0; boqLatVel = 0; boqYaw = 0;
     previewAngle += dt * 0.55;
     boq.rotation.y = previewAngle;
     if(!glbActive){ legL.rotation.x = 0; legR.rotation.x = 0; armL.rotation.x = 0; armR.rotation.x = 0; }
     boq.position.set(BOQ_X, 0, boqZ);
-  } else if(!paused && !(currentAction && currentAction.holdWalk)){
-    // ETAPA 3: durante uma ação com holdWalk a personagem PARA (não avança);
-    // a ação 'corrida' (holdWalk:false) continua andando, mais rápido.
-    // VARIAÇÃO: velocidade ambiente sorteada devagar + deriva lateral lenta.
+  } else if(!paused){
+    // LOCOMOÇÃO SEM DESLIZAR: a velocidade real persegue o alvo com
+    // aceleração/freio limitados; boqZ, fase do passo procedural e o
+    // timeScale do clipe usam TODOS a mesma velocidade real. Gesto/ação
+    // parada só "começa" (started) quando ela já freou até ~parar;
+    // retomar também acelera com passos. Troca de faixa: velocidade
+    // lateral limitada + corpo virado para a diagonal (boqYaw).
     ambientSpeedT -= dt;
     if(ambientSpeedT <= 0){ ambientSpeedTarget = rand(0.88, 1.12); ambientSpeedT = rand(4, 9); }
     ambientSpeed += (ambientSpeedTarget - ambientSpeed) * Math.min(1, dt*0.5);
-    driftT -= dt;
-    if(driftT <= 0){ driftTarget = rand(-0.85, 0.85); driftT = rand(4, 9); } // troca de faixa na avenida
-    boqDriftX += (driftTarget - boqDriftX) * Math.min(1, dt*0.45);
-    if(state==='walk' || state==='runburst'){
-      walkT += dt;
-      const boost = (currentAction && currentAction.key==='corrida') ? 2.2 : (state==='runburst' ? 1.9 : 1);
-      const step = 1.6 * speedMul * boost * ambientSpeed * dt;
-      boqZ += step;
-      distM += step;
-      phase += dt * 6.5 * speedMul * boost * ambientSpeed;
-      if(state==='runburst' && stateT > ambientDur && !currentAction) startWalking();
-      else if(state==='walk' && walkT > walkDur && !currentAction){
-        // às vezes nem para: segue andando com novo tempo/velocidade
-        if(Math.random() < 0.22) startWalking();
-        else startAmbientGesture();
+    const targetSpeed = boqTargetSpeed();
+    const speedingUp = targetSpeed > boqSpeed;
+    const accelLim = (speedingUp
+      ? ((state==='runburst' || (currentAction && currentAction.key==='corrida')) ? 2.4 : 1.35)
+      : 1.9) * Math.max(speedMul, 0.7);
+    boqSpeed += clampNum(targetSpeed - boqSpeed, -accelLim*dt, accelLim*dt);
+    if(targetSpeed === 0 && boqSpeed < 0.02) boqSpeed = 0;
+    const movingState = !currentAction && (state==='walk' || state==='look' || state==='runburst');
+    if(movingState){
+      laneT -= dt;
+      if(laneT <= 0){
+        for(let tries=0; tries<6; tries++){
+          const cand = rand(-0.95, 0.95);
+          if(Math.abs(cand - boqDriftX) > 0.65){ laneTarget = cand; break; }
+          laneTarget = cand;
+        }
+        laneT = rand(7, 14); // atravessa p/ outro lado de vez em quando, andando
       }
-    } else {
-      // gesto ambiente (stop/look/wave/thanks) com duração sorteada;
-      // ao terminar, às vezes emenda outro gesto diferente
-      phase *= 0.85;
-      if(stateT > ambientDur){
-        if(Math.random() < 0.18) startAmbientGesture();
+    }
+    const desiredLat = movingState
+      ? clampNum((laneTarget - boqDriftX) * 0.6, -0.58, 0.58) * Math.min(1, boqSpeed/1.1)
+      : 0;
+    boqLatVel += clampNum(desiredLat - boqLatVel, -1.5*dt, 1.5*dt);
+    if(Math.abs(laneTarget - boqDriftX) < 0.03 && Math.abs(boqLatVel) < 0.04) boqLatVel = 0;
+    boqDriftX = clampNum(boqDriftX + boqLatVel*dt, -1.05, 1.05);
+    const targetYaw = boqSpeed > 0.15 ? clampNum(Math.atan2(boqLatVel, boqSpeed), -0.62, 0.62) : 0;
+    const dyaw = targetYaw - boqYaw;
+    boqYaw += clampNum(dyaw * Math.min(1, dt*7), -2.4*dt, 2.4*dt);
+    const stepFwd = boqSpeed * dt;
+    boqZ += stepFwd;
+    distM += Math.hypot(stepFwd, boqLatVel*dt);
+    phase += dt * 4.06 * boqSpeed; // fase do passo ~ velocidade real (6,5 rad/s a 1,6 m/s)
+    if(currentAction && !currentAction.started && boqSpeed < 0.12){
+      currentAction.started = true; currentAction.t = 0;
+    }
+    if(!currentAction && !gestureStarted && boqSpeed < 0.12){
+      gestureStarted = true; stateT = 0;
+    }
+    if(!currentAction){
+      if(state==='runburst'){
+        if(stateT > ambientDur) startWalking();
+      } else if(state==='walk'){
+        walkT += dt;
+        if(walkT > walkDur){
+          if(Math.random() < 0.45) startWalking(); // quase metade das vezes nem para
+          else startAmbientGesture();
+        }
+      } else if(!gestureStarted){
+        stateT = 0; // freando: o relógio do gesto ainda não corre
+      } else if(stateT > ambientDur){
+        if(Math.random() < 0.08) startAmbientGesture();
         else startWalking();
       }
     }
@@ -3884,33 +4263,34 @@ function animate(){
     // VARIAÇÃO: olhar ao redor = giro suave do grupo (±9°, vai e volta
     // dentro da duração sorteada); andando, um balanço quase imperceptível
     // com frequência desencontrada do passo. Nunca vira de lado.
-    if(!preview && !currentAction){
-      if(state==='spin'){
-        const k = Math.min(stateT / ambientDur, 1);
-        glbGroup.rotation.y = k * Math.PI * 2; // giro completo e volta de frente
-      } else if(state==='look'){
-        const k = Math.min(stateT / ambientDur, 1);
-        glbGroup.rotation.y = Math.sin(k*Math.PI) * lookDir * 0.16;
-      } else if(state==='walk'){
-        glbGroup.rotation.y = Math.sin(t*0.43) * 0.025;
-      } else {
-        glbGroup.rotation.y *= 0.9;
-      }
-    } else if(currentAction){
-      glbGroup.rotation.y *= 0.9;
+    if(preview){
+      glbGroup.rotation.y = 0;
+    } else if(!currentAction && state==='spin' && gestureStarted){
+      const k = Math.min(stateT / ambientDur, 1);
+      glbGroup.rotation.y = boqYaw + k * Math.PI * 2; // giro completo e volta de frente
+    } else if(!currentAction && state==='look'){
+      const k = Math.min(stateT / ambientDur, 1);
+      glbGroup.rotation.y = boqYaw + Math.sin(k*Math.PI) * lookDir * 0.16; // olha andando
+    } else if(!currentAction && (state==='walk' || state==='runburst')){
+      glbGroup.rotation.y = boqYaw + Math.sin(t*0.43) * 0.025; // virada p/ diagonal + balanço
+    } else {
+      // gesto/ação: volta suave p/ frente (normaliza o giro p/ não rodar p/ trás)
+      let ry = glbGroup.rotation.y % (Math.PI*2);
+      if(ry > Math.PI) ry -= Math.PI*2; if(ry < -Math.PI) ry += Math.PI*2;
+      glbGroup.rotation.y = ry + (boqYaw - ry) * Math.min(1, dt*8);
     }
     glbGroup.position.y = 0;
   } else {
-  const amp = state==='walk' ? 0.62 : 0.06;
+  const amp = clampNum(boqSpeed/1.6, 0, 1) * 0.62; // perna acompanha a velocidade real
   legL.rotation.x = swing * amp;
   legR.rotation.x = swing2 * amp;
-  armL.rotation.x = swing2 * (state==='walk' ? 0.5 : 0.08);
-  if(state==='wave'){
+  armL.rotation.x = swing2 * (0.08 + clampNum(boqSpeed/1.6,0,1) * 0.42);
+  if(state==='wave' && gestureStarted){
     armR.rotation.x = -2.4 + Math.sin(t*8)*0.35;
     armR.rotation.z = -0.4;
     head.rotation.y = Math.sin(t*2)*0.15;
   } else {
-    armR.rotation.x = swing * (state==='walk' ? 0.5 : 0.08);
+    armR.rotation.x = swing * (0.08 + clampNum(boqSpeed/1.6,0,1) * 0.42);
     armR.rotation.z = 0;
     head.rotation.y = 0;
   }
@@ -3920,22 +4300,23 @@ function animate(){
   }
   }
   if(!preview){
-    const jumpY = (state==='jump' && !currentAction) ? Math.sin(Math.min(stateT/ambientDur,1)*Math.PI) * 0.34 : 0;
+    const jumpY = (state==='jump' && gestureStarted && !currentAction) ? Math.sin(Math.min(stateT/ambientDur,1)*Math.PI) * 0.34 : 0;
     boq.position.set(BOQ_X + boqDriftX, jumpY, boqZ); // pes no chao, exceto no pulinho sorteado
-    boq.rotation.y = 0; // sempre de frente para a câmera
-    // inclinação leve pra frente e balanço do quadril na caminhada
-    boq.rotation.x = state==='walk' ? 0.02 : 0;
-    boq.rotation.z = state==='walk' ? Math.sin(phase)*0.015 : 0;
+    boq.rotation.y = glbActive ? 0 : boqYaw; // GLB gira no glbGroup; procedural gira aqui
+    // inclinação leve pra frente e balanço do quadril proporcionais à velocidade
+    const moveK = clampNum(boqSpeed/1.6, 0, 1);
+    boq.rotation.x = 0.02 * moveK;
+    boq.rotation.z = Math.sin(phase)*0.015 * moveK;
   }
   const leafSway = Math.sin(t*2.2)*0.02;
   if(!glbActive) head.rotation.z = preview ? 0 : leafSway*0.3;
   // RIG: avança o mixer, troca o clipe conforme estado/ação e casa os
   // passos com a velocidade no chão. Pausado = mixer congelado.
   if(mixer && !paused){
-    mixer.update(dt);
     const want = rigDesiredClip();
     if(want !== rigActionName) playRigClip(want);
-    syncRigLocomotion();
+    syncRigLocomotion(); // antes do update: nenhum quadro com passo descasado
+    mixer.update(dt);
     // AUTO-CENTRO (ver comentário no carregamento): mede o quadril no
     // Walk com o crossfade terminado e compensa de uma vez só, caso um
     // re-export do GLB desloque o quadril. O guarda |off| > 0,1 impede
@@ -3954,6 +4335,7 @@ function animate(){
   }
   // ETAPA 3: pose da ação atual por cima da pose base (sem sobreposição).
   // ETAPA 4/8: fogos reaproveitados (pool fixo, sem alocação por explosão).
+  updateMouth(dt); // boca só mexe falando; calada fecha
   if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
   for(const v of vehicles){
