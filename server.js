@@ -47,7 +47,7 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 // (aba Planos) depois de conferir o Pix na conta dele (Banco do Brasil,
 // Nubank ou 99Pay, a conta que ele escolher para receber).
 const PLANS = {
-  "1h":   { id: "1h",   label: "1 hora",  price: 1.30,  seconds: 3600,    days: 0 },
+  "1h":   { id: "1h",   label: "1 hora e meia",  price: 1.49,  seconds: 5400,    days: 0 },
   "7d":   { id: "7d",   label: "7 dias",  price: 4.99,  seconds: 604800,  days: 7 },
   "30d":  { id: "30d",  label: "30 dias", price: 14.99, seconds: 2592000, days: 30 },
 };

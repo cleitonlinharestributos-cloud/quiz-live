@@ -431,10 +431,10 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <p>Depois dos 30 minutos grátis do dia, escolha um plano ou espere renovar amanhã. Você paga o Pix direto para o Cleiton, sem intermediário, e ele libera seu acesso depois de conferir o pagamento.</p>
    <div class="plans">
     <div class="plan">
-     <b>🕐 1 hora</b>
+     <b>🕐 1 hora e meia</b>
      <span class="tagline">Para testar rapidinho</span>
-     <div class="pr">R$ 1,30</div>
-     <span class="dur">1 hora de acesso</span>
+     <div class="pr">R$ 1,49</div>
+     <span class="dur">1 hora e meia de acesso</span>
      <p class="ideal"><b>Ideal para você</b> que busca um entretenimento no dia a dia, para usar rapidinho numa live.</p>
      <ul class="plan-feats">
       <li>Todos os 9 jogos</li>
@@ -818,7 +818,7 @@ function fillPerfil(d){
   $("pfFreeUsed").textContent=usedMin+" min utilizados";
   $("pfFreeBar").style.width=(remMin/30*100)+"%";
   $("pfPlanoTxt").innerHTML=paid
-    ? (d.plan==="criador"?"👑 Você é o criador: acesso total para sempre, sem limite.<br>Os planos abaixo são para os outros usuários.":"👑 Plano VIP ativo ("+(d.plan==="1h"?"1 hora":d.plan==="7d"?"7 dias":"30 dias")+"), válido até "+fmtDate(d.paidUntil)+".<br>Você usa todos os jogos sem limite até essa data.")
+    ? (d.plan==="criador"?"👑 Você é o criador: acesso total para sempre, sem limite.<br>Os planos abaixo são para os outros usuários.":"👑 Plano VIP ativo ("+(d.plan==="1h"?"1 hora e meia":d.plan==="7d"?"7 dias":"30 dias")+"), válido até "+fmtDate(d.paidUntil)+".<br>Você usa todos os jogos sem limite até essa data.")
     : "Você ainda não tem plano. Seus 30 minutos grátis de hoje estão na carteira aí em cima.<br><button class=\"btn-gold\" type=\"button\" onclick=\"document.querySelector('.plans').scrollIntoView({behavior:'smooth'})\">Comprar um plano</button>";
   $("pfHistBox").textContent="Hoje: "+usedMin+" de 30 minutos grátis utilizados. Renova à meia-noite.";
   if(paid){
@@ -828,7 +828,7 @@ function fillPerfil(d){
     $("pfVipDays").textContent=d.plan==="criador"?"Acesso para sempre 👑":days+(days===1?" dia restante":" dias restantes");
     $("pfVipBar").style.width=Math.min(100,days/total*100)+"%";
     $("pfVipUsed").textContent=Math.max(0,total-days)+" dias utilizados";
-    $("pfVipPlan").textContent=d.plan==="criador"?"Criador":"Plano de "+(d.plan==="1h"?"1 hora":total+" dias");
+    $("pfVipPlan").textContent=d.plan==="criador"?"Criador":"Plano de "+(d.plan==="1h"?"1 hora e meia":total+" dias");
     $("pfVipEnd").textContent=d.plan==="criador"?"Sem vencimento":"Vencimento: "+fmtDate(d.paidUntil);
   }
 }
