@@ -750,6 +750,22 @@ async function handleApi(req, res, p) {
     if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
     const plan = PLANS[String(body.plan || "")];
     if (!plan) return sendJson(res, 400, { ok: false, error: "Plano invalido." });
+    // Prioridade (Cleiton 2026-12-12): PushinPay primeiro (nome dele nao aparece
+    // pro pagador, Pix direto na tela); InfinitePay e reserva se Pushin falhar/nao tiver token.
+    if (pushinToken()) {
+      try {
+        const base = BASE_URL || ("https://" + (req.headers.host || ""));
+        const j = await pushinApi("POST", "/api/pix/cashIn", { value: Math.round(plan.price * 100), webhook_url: base + "/api/pay/webhook", description: "Live Interativa TTK - plano " + plan.label, expires_in: 1800 });
+        const d0 = j.data || j;
+        const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0, pushinId: String(d0.id || ""), auto: true };
+        pay.brcode = String(d0.qr_code || d0.qrCode || d0.emv || d0.pix_code || "");
+        accountsData.payments.push(pay); saveAccounts();
+        let qr = String(d0.qr_code_base64 || d0.qrCodeBase64 || "");
+        if (qr && !qr.startsWith("data:")) qr = "data:image/png;base64," + qr;
+        if (!qr && pay.brcode) { try { if (QRCode) qr = await QRCode.toDataURL(pay.brcode, { margin: 1, width: 320 }); } catch (_) {} }
+        return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, brcode: pay.brcode, qr, auto: true } });
+      } catch (e) { console.log("[pushin] criar cobranca falhou:", e.message); }
+    }
     if (infiniteHandle()) {
       try {
         const base = BASE_URL || ("https://" + (req.headers.host || ""));
@@ -766,20 +782,6 @@ async function handleApi(req, res, p) {
         accountsData.payments.push(pay); saveAccounts();
         return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, checkoutUrl: url, auto: true } });
       } catch (e) { console.log("[infinite] criar link falhou:", e.message); }
-    }
-    if (pushinToken()) {
-      try {
-        const base = BASE_URL || ("https://" + (req.headers.host || ""));
-        const j = await pushinApi("POST", "/api/pix/cashIn", { value: Math.round(plan.price * 100), webhook_url: base + "/api/pay/webhook", description: "Live Interativa TTK - plano " + plan.label, expires_in: 1800 });
-        const d0 = j.data || j;
-        const pay = { id: "p_" + crypto.randomBytes(8).toString("hex"), accountId: u.id, plan: plan.id, amount: plan.price, status: "aguardando pagamento", createdAt: Date.now(), decidedAt: 0, pushinId: String(d0.id || ""), auto: true };
-        pay.brcode = String(d0.qr_code || d0.qrCode || d0.emv || d0.pix_code || "");
-        accountsData.payments.push(pay); saveAccounts();
-        let qr = String(d0.qr_code_base64 || d0.qrCodeBase64 || "");
-        if (qr && !qr.startsWith("data:")) qr = "data:image/png;base64," + qr;
-        if (!qr && pay.brcode) { try { if (QRCode) qr = await QRCode.toDataURL(pay.brcode, { margin: 1, width: 320 }); } catch (_) {} }
-        return sendJson(res, 200, { ok: true, configured: true, payment: { id: pay.id, plan: plan.id, label: plan.label, amount: plan.price, status: pay.status, brcode: pay.brcode, qr, auto: true } });
-      } catch (e) { console.log("[pushin] criar cobranca falhou:", e.message); }
     }
     const key = pixKey();
     if (!key) return sendJson(res, 200, { ok: false, configured: false, error: "Pagamento via Pix ainda nao configurado." });
