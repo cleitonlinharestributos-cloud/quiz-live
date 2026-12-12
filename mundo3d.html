@@ -122,7 +122,7 @@
 <!-- Painel "Mande um presente" — lista informativa, igual aos vídeos de
      referência. A lista é preenchida pelo script a partir de GIFT_TABLE;
      cada presente recebido entra na fila e dispara a ação da personagem. -->
-<div id="giftPanel" style="display:none" aria-label="Mande um presente — lista de presentes e reações"><b>Mande um presente</b><ul id="giftList"></ul></div>
+<div id="giftPanel" style="display:none" aria-label="Lista de presentes e reações"><ul id="giftList"></ul></div>
 <!-- ETAPA 7 — elementos da transmissão (só do jogo, sem falsificar a UI do
      TikTok; o chat da live NÃO aparece dentro do jogo — o TikTok mostra o
      chat). O alerta anuncia o presente recebido; o TOP 3 lista os maiores
@@ -132,7 +132,7 @@
      ~16,5% da altura da tela (câmera a 3,2 m, FOV 58°) e o alerta tem ~60 px
      de altura — em telas baixas ele sobe para caber acima dela. -->
 <div id="giftAlert" style="display:none" role="status"></div>
-<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>TOP 3 · APOIADORES</b><ol id="topList"><li class="empty">Envie um presente para entrar no TOP 3</li></ol></div>
+<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>TOP 3 · APOIADORES</b><ol id="topList"><li class="empty">Aguardando apoiadores</li></ol></div>
 <div id="liveCounters" style="display:none">🎁 <span id="cntGifts">0</span> presentes · ❤️ <span id="cntLikes">0</span> curtidas · 👥 <span id="cntViewers">0</span> na live · ⭐ Apoio: <span id="cntSupport">0</span></div>
 <!-- ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: começa
      com 2 comentários de exemplo; cada comentário simulado entra aqui
@@ -2433,7 +2433,7 @@ function addSupporterTo(st, name){
 function renderTop3(){
   const top = [...activeStats().supporters.entries()].sort((a,b) => b[1]-a[1]).slice(0,3);
   const el = document.getElementById('topList');
-  if(!top.length){ el.innerHTML = '<li class="empty">Envie um presente para entrar no TOP 3</li>'; return; }
+  if(!top.length){ el.innerHTML = '<li class="empty">Aguardando apoiadores</li>'; return; }
   const medal = ['🥇','🥈','🥉'];
   el.innerHTML = top.map(([name,n],i) =>
     '<li>' + medal[i] + ' ' + esc(name) + ' · ' + n + ' presente' + (n>1?'s':'') + '</li>').join('');
