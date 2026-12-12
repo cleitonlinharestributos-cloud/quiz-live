@@ -64,7 +64,11 @@ async function confirmarInfinite(pay, transactionNsu, slug) {
   try {
     const r = await fetch("https://api.infinitepay.io/invoices/public/checkout/payment_check", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ handle: infiniteHandle(), order_nsu: pay.id, transaction_nsu: transactionNsu || pay.transactionNsu || "", slug: slug || pay.slug || "" }) });
     const j = await r.json().catch(() => ({}));
-    if (j && j.paid === true) return aprovarPagamento(pay);
+    if (j && j.paid === true) {
+      const pago = Number(j.paid_amount != null ? j.paid_amount : j.amount);
+      if (Number.isFinite(pago) && pago > 0 && pago < Math.round(pay.amount * 100)) { console.log("[infinite] valor pago menor que o plano:", pago, pay.amount); return false; }
+      return aprovarPagamento(pay);
+    }
   } catch (e) { console.log("[infinite] confirmar falhou:", e.message); }
   return false;
 }
@@ -786,8 +790,24 @@ async function handleApi(req, res, p) {
     const pay = accountsData.payments.find((x) => x.id === q.get("id"));
     if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
     if (u && pay.accountId !== u.id && !adminOk(req, body)) return sendJson(res, 403, { ok: false, error: "Sem permissao." });
-    if (pay.auto && pay.status !== "aprovado") await confirmarPushin(pay);
+    if (pay.auto && pay.status !== "aprovado" && pay.pushinId) await confirmarPushin(pay);
+    // InfinitePay: a consulta da tela tambem confirma (nao so o webhook),
+    // com freio de 15s para nao martelar a API a cada poll de 6s.
+    if (pay.infinite && pay.status !== "aprovado" && Date.now() - (pay.lastCheck || 0) > 15000) { pay.lastCheck = Date.now(); await confirmarInfinite(pay); }
     return sendJson(res, 200, { ok: true, payment: { id: pay.id, plan: pay.plan, amount: pay.amount, status: pay.status } });
+  }
+  if (p === "/api/pay/confirm-return" && method === "POST") {
+    // Volta do checkout InfinitePay: a URL traz order_nsu/slug/transaction_nsu.
+    // Guarda e confirma direto na API (cobre webhook atrasado/perdido).
+    const u = me();
+    if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
+    const pay = accountsData.payments.find((x) => x.id === String(body.id || "") && x.infinite && x.accountId === u.id);
+    if (!pay) return sendJson(res, 404, { ok: false, error: "Pagamento nao encontrado." });
+    if (body.transaction_nsu) pay.transactionNsu = String(body.transaction_nsu);
+    if (body.slug) pay.slug = String(body.slug);
+    saveAccounts();
+    if (pay.status !== "aprovado") await confirmarInfinite(pay, pay.transactionNsu, pay.slug);
+    return sendJson(res, 200, { ok: true, payment: { id: pay.id, status: pay.status } });
   }
   if (p === "/api/pay/paid" && method === "POST") {
     const u = me();

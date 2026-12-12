@@ -943,6 +943,15 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
     payTimer=setInterval(checkPay,6000);
   }catch(_){$("planMsg").textContent="Não consegui falar com o servidor.";}
 });
+/* Volta do checkout InfinitePay: confirma com os dados da URL, sem depender so do webhook */
+(async()=>{try{
+  const q=new URLSearchParams(location.search);
+  const oid=q.get("order_nsu");
+  if(!oid||!accToken())return;
+  const d=await apiJson("/api/pay/confirm-return",{token:accToken(),id:oid,slug:q.get("slug")||q.get("invoice_slug")||"",transaction_nsu:q.get("transaction_nsu")||""});
+  history.replaceState(null,"",location.pathname);
+  if(d.ok&&d.payment.status==="aprovado"){refreshAccess();toast("Pagamento aprovado! Acesso liberado.");}
+}catch(_){}})();
 async function checkPay(){
   if(!curPay)return;
   const t=accToken();
