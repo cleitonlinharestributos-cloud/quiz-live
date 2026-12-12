@@ -3322,7 +3322,7 @@ const LiveConnector = {
     let socket;
     try {
       const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-      socket = new WebSocket(proto + location.host + '/?room=' + encodeURIComponent(name));
+      socket = new WebSocket(proto + location.host + '/?room=' + encodeURIComponent(name) + '&game=mundo3d');
     } catch(e) {
       console.warn('[mundo3d] LiveConnector: não consegui abrir o WebSocket:', e && e.message);
       this.status = 'desconectado';
@@ -3358,6 +3358,8 @@ const LiveConnector = {
       setLiveStatus('🟡 TikTok LIVE: conectando…');
     } else { // 'error' (live offline, TikTok bloqueou, chave inválida…)
       this.status = 'erro';
+      // Trava de plano (Plus sem tempo grátis / sem login): não reconectar em loop.
+      if(message && /Plano Premium|Tempo grátis|Faça login/.test(message)) this._manualStop = true;
       setLiveStatus('🔴 TikTok LIVE: ' + (message || 'erro na conexão — tentando de novo…'));
     }
   },

@@ -46,11 +46,17 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 // clica em "Ja paguei" e o Cleiton libera o acesso na lista "Quem usou"
 // (aba Planos) depois de conferir o Pix na conta dele (Banco do Brasil,
 // Nubank ou 99Pay, a conta que ele escolher para receber).
+// Tiers (Cleiton, 2026-12-12): PLUS = somente jogos 2D (ids antigos
+// 1h/7d/30d, mesmo preco/duracao - quem ja pagou continua valendo como
+// Plus); PREMIUM = jogos 2D inclusos + Mundo 3D, so 30 dias R$ 29,99.
+// Gratis: 30 min todo dia em tudo, inclusive Mundo 3D.
 const PLANS = {
-  "1h":   { id: "1h",   label: "1 hora e meia",  price: 1.49,  seconds: 5400,    days: 0 },
-  "7d":   { id: "7d",   label: "7 dias",  price: 4.99,  seconds: 604800,  days: 7 },
-  "30d":  { id: "30d",  label: "30 dias", price: 14.99, seconds: 2592000, days: 30 },
+  "1h":        { id: "1h",        tier: "plus",    label: "Plus 1 hora e meia",    price: 1.49,  seconds: 5400,    days: 0 },
+  "7d":        { id: "7d",        tier: "plus",    label: "Plus 7 dias",           price: 4.99,  seconds: 604800,  days: 7 },
+  "30d":       { id: "30d",       tier: "plus",    label: "Plus 30 dias",          price: 14.99, seconds: 2592000, days: 30 },
+  "premium30": { id: "premium30", tier: "premium", label: "Premium 30 dias",       price: 29.99, seconds: 2592000, days: 30 },
 };
+function planTier(planId) { const p = PLANS[planId]; return p ? p.tier : "plus"; } // legado/desconhecido = Plus
 const TRIAL_SECONDS = 30 * 60; // 30 min gratis TODO DIA (decisao do Cleiton 2026-12-11), renova a meia-noite
 const ACCESS_TICK_MS = Number(process.env.ACCESS_TICK_MS || 30000);
 const ACCOUNTS_FILE = path.join(__dirname, "accounts.json");
@@ -83,8 +89,9 @@ function aprovarPagamento(pay) {
   const plan = PLANS[pay.plan]; const u = findUserById(pay.accountId);
   if (!plan || !u) return false;
   pay.status = "aprovado"; pay.decidedAt = Date.now();
+  const eraPremium = u.paidUntil > Date.now() && planTier(u.plan) === "premium";
   u.paidUntil = Math.max(Date.now(), u.paidUntil || 0) + plan.seconds * 1000;
-  u.plan = plan.id; saveAccounts();
+  u.plan = eraPremium && plan.tier === "plus" ? u.plan : plan.id; saveAccounts();
   console.log(`[pagamento] aprovado automatico: ${u.name} - plano ${plan.label}`);
   return true;
 }
@@ -357,12 +364,24 @@ function ehCriador(u) {
 }
 function accessStatus(u) {
   ensureFreeDay(u);
-  if (ehCriador(u)) return { status: "paid", paidUntil: Date.now() + 3650 * 86400000, plan: "criador", freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
-  const now = Date.now();
-  if (u.paidUntil && u.paidUntil > now) return { status: "paid", paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
   const rem = Math.max(0, TRIAL_SECONDS - (u.freeUsedSec || 0));
-  if (rem > 0) return { status: "trial", paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
-  return { status: "expired", paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
+  if (ehCriador(u)) return { status: "paid", tier: "premium", mundoAllowed: true, paidUntil: Date.now() + 3650 * 86400000, plan: "criador", freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  const now = Date.now();
+  if (u.paidUntil && u.paidUntil > now) {
+    const tier = planTier(u.plan);
+    // Plus usa o Mundo 3D so dentro dos 30 min gratis do dia.
+    return { status: "paid", tier, mundoAllowed: tier === "premium" || rem > 0, paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  }
+  if (rem > 0) return { status: "trial", tier: "free", mundoAllowed: true, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  return { status: "expired", tier: "free", mundoAllowed: false, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
+}
+const MUNDO_PREMIUM_MSG = "O Mundo 3D é do Plano Premium 💎. Seu Plano Plus libera os jogos 2D; o Mundo 3D só nos 30 minutos grátis do dia. Pegue o Premium na aba Planos para usar sem limite.";
+function mundoAccess(u) {
+  if (!u) return { allowed: false, reason: "login", message: "Faça login no menu e libere o acesso para usar o Mundo 3D." };
+  const st = accessStatus(u);
+  if (st.mundoAllowed) return { allowed: true, status: st };
+  if (st.status === "paid") return { allowed: false, reason: "plus", message: MUNDO_PREMIUM_MSG, status: st };
+  return { allowed: false, reason: "expired", message: "Tempo grátis de hoje (30 minutos) acabou. Amanhã renova, ou pegue o Plano Premium na aba Planos para usar o Mundo 3D.", status: st };
 }
 function normalizeContact(raw) {
   const c = String(raw || "").trim().toLowerCase();
@@ -838,8 +857,9 @@ async function handleApi(req, res, p) {
     const plan = PLANS[pay.plan];
     if (!plan || !u) return sendJson(res, 400, { ok: false, error: "Plano ou conta invalidos." });
     pay.status = "aprovado"; pay.decidedAt = Date.now();
+    const eraPremium = u.paidUntil > Date.now() && planTier(u.plan) === "premium";
     u.paidUntil = Math.max(Date.now(), u.paidUntil || 0) + plan.seconds * 1000;
-    u.plan = plan.id; saveAccounts();
+    u.plan = eraPremium && plan.tier === "plus" ? u.plan : plan.id; saveAccounts();
     console.log(`[pagamento] aprovado: ${u.name} - plano ${plan.label} ate ${new Date(u.paidUntil).toISOString()}`);
     return sendJson(res, 200, { ok: true, payment: { id: pay.id, status: pay.status }, paidUntil: u.paidUntil });
   }
@@ -860,7 +880,6 @@ async function handleApi(req, res, p) {
 // acaba no meio da live, o servidor fecha a ligacao do jogo (o chat
 // para de chegar) - sem mostrar nada de pagamento na tela do jogo.
 function countUsageTick() {
-  const now = Date.now();
   let changed = false;
   for (const room of rooms.values()) {
     const gameClients = [...room.clients].filter((ws) => ws.isGame && ws.readyState === 1);
@@ -868,15 +887,28 @@ function countUsageTick() {
     const acc = accountByRoom(room.name);
     if (!acc) continue;
     const st = accessStatus(acc);
-    if (st.status !== "trial") continue;
+    const mundoClients = gameClients.filter((ws) => ws.isMundo);
+    // Conta tempo gratis: em teste (qualquer jogo) ou Plus usando o
+    // Mundo 3D (Plus pago nao conta nos jogos 2D).
+    const contaGratis = st.status === "trial" || (st.status === "paid" && st.tier === "plus" && mundoClients.length > 0);
+    if (!contaGratis) continue;
     acc.freeUsedSec = Math.min(TRIAL_SECONDS, (acc.freeUsedSec || 0) + ACCESS_TICK_MS / 1000);
     changed = true;
     if (acc.freeUsedSec >= TRIAL_SECONDS) {
-      for (const ws of gameClients) {
-        try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de hoje (30 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." })); } catch (_) {}
-        setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
+      if (st.status === "trial") {
+        for (const ws of gameClients) {
+          try { ws.send(JSON.stringify({ type: "status", state: "error", message: "Tempo gratis de hoje (30 minutos) acabou. Amanha renova, ou escolha um plano no menu para continuar." })); } catch (_) {}
+          setTimeout(() => { try { ws.close(1008, "tempo gratis acabou"); } catch (_) {} }, 300);
+        }
+        console.log(`[${room.name}] tempo gratis acabou para ${acc.name} - jogo travado (pagamento no menu)`);
+      } else {
+        // Plus: fecha so o Mundo 3D; os jogos 2D continuam liberados.
+        for (const ws of mundoClients) {
+          try { ws.send(JSON.stringify({ type: "status", state: "error", message: MUNDO_PREMIUM_MSG })); } catch (_) {}
+          setTimeout(() => { try { ws.close(1008, "mundo3d premium"); } catch (_) {} }, 300);
+        }
+        console.log(`[${room.name}] Plus sem tempo gratis no Mundo 3D para ${acc.name} - Mundo travado, 2D segue`);
       }
-      console.log(`[${room.name}] tempo gratis acabou para ${acc.name} - jogo travado (pagamento no menu)`);
     }
   }
   if (changed) saveAccounts();
@@ -922,10 +954,17 @@ wss.on("connection", (ws, req) => {
   // estiver ligada a uma conta com teste gratis ou plano pago. O menu
   // (sem text=1) nao e travado, para o dono poder entrar e pagar.
   // Demo (?demo=1) nao abre WebSocket, entao nao e afetado.
-  ws.isGame = q.get("text") === "1";
+  ws.isMundo = q.get("game") === "mundo3d";
+  ws.isGame = q.get("text") === "1" || ws.isMundo;
   if (ws.isGame) {
     const acc = accountByRoom(name);
-    if (!acc) {
+    if (ws.isMundo) {
+      const ma = mundoAccess(acc);
+      if (!ma.allowed) {
+        send(ws, { type: "status", state: "error", message: ma.message });
+        setTimeout(() => { try { ws.close(1008, "mundo3d sem acesso"); } catch (_) {} }, 300);
+      }
+    } else if (!acc) {
       send(ws, { type: "status", state: "error", message: "Faca login no menu e libere o acesso para usar os jogos." });
       setTimeout(() => { try { ws.close(1008, "sem acesso"); } catch (_) {} }, 300);
     } else if (accessStatus(acc).status === "expired") {
@@ -1328,4 +1367,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, findUserByToken };
+module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
