@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Desenha sua foto 🌹 · Comente EU e entre na fila!</title>
+<style>
+:root{--pink:#ff2d95;--rose:#e11d48;--gold:#ffd166;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#7dd3fc}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937}
+.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);container-type:size;
+ width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));overflow:hidden;background:#bae6fd}
+svg.scene{position:absolute;inset:0;width:100%;height:100%}
+/* galeria de retratos prontos pendurados no topo */
+#gallery{position:absolute;left:0;right:0;top:1.2cqh;z-index:5;display:flex;gap:1.2cqw;padding:0 2cqw;overflow:hidden;pointer-events:none}
+#gallery::before{content:"";position:absolute;left:0;right:0;top:.6cqh;border-top:2px solid rgba(120,72,20,.55)}
+.gitem{position:relative;flex:0 0 auto;width:11.5cqw;text-align:center;transform:rotate(-2deg);animation:pinIn .5s ease-out}
+.gitem:nth-child(even){transform:rotate(2deg)}
+.gitem::before{content:"";position:absolute;left:50%;top:-.7cqh;transform:translateX(-50%);width:1.6cqw;height:2.2cqh;background:linear-gradient(#fbbf24,#d97706);border-radius:2px;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.gitem img,.gitem .gph{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#fffdf4;border:.7cqw solid #fffdf4;border-bottom-width:2.2cqh;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.gitem .gph{display:grid;place-items:center;font-weight:900;color:#fff;font-size:4cqw}
+.gitem span{position:absolute;left:0;right:0;bottom:.2cqh;font-size:1.15cqh;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes pinIn{from{transform:translateY(-3cqh) rotate(6deg);opacity:0}to{opacity:1}}
+/* título */
+#title{position:absolute;left:0;right:34cqw;top:12.6cqh;z-index:6;text-align:center;pointer-events:none;
+ font-weight:900;font-size:4.7cqh;line-height:.95;color:#fff;
+ text-shadow:0 2px 0 #be123c,0 4px 10px rgba(0,0,0,.45);letter-spacing:.01em}
+#title b{color:#fb7185}
+#title .rose{font-size:4.6cqh;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+/* painel Próximo */
+#next{position:absolute;right:2cqw;top:22.5cqh;z-index:6;width:30cqw;background:rgba(17,24,39,.88);border:2px solid #92400e;border-radius:1.4cqh;
+ padding:.7cqh 2cqw;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#next h3{margin:0 0 .4cqh;font-size:1.7cqh;letter-spacing:.06em;color:var(--gold);display:flex;justify-content:space-between}
+#next h3 span{color:#fca5a5;font-size:1.3cqh}
+.nrow{display:flex;align-items:center;gap:1.6cqw;padding:.35cqh 0;border-top:1px solid rgba(255,255,255,.12);font-size:1.65cqh;font-weight:700}
+.nrow:first-of-type{border-top:0}
+.nrow .av{width:3.4cqh;height:3.4cqh}
+.nrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow .pr{color:#fb7185}
+#next .empty{opacity:.75;font-size:1.5cqh;padding:.3cqh 0}
+.av{position:relative;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:900;color:#fff;overflow:hidden;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* fila de avatares à esquerda */
+#queue{position:absolute;left:2cqw;top:36cqh;z-index:6;display:flex;flex-direction:column;gap:.7cqh;align-items:center;pointer-events:none}
+#queue .av{width:6.2cqw;height:6.2cqw;font-size:2.6cqw}
+#queue .av.pri{border-color:#fb7185;box-shadow:0 0 0 2px rgba(251,113,133,.7),0 2px 8px rgba(0,0,0,.4)}
+#queue .more{background:rgba(17,24,39,.85);color:#fff;border-radius:99px;padding:.2cqh 2cqw;font-size:1.5cqh;font-weight:800}
+#queue .qlab{writing-mode:vertical-rl;font-size:1.3cqh;font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+/* cavalete + tela */
+#easel{position:absolute;right:3.5cqw;top:31cqh;z-index:4;width:52cqw}
+#frame{background:linear-gradient(160deg,#b45309,#92400e);padding:1.6cqw;border-radius:.8cqh;box-shadow:0 10px 24px rgba(0,0,0,.4)}
+#cv{display:block;width:100%;aspect-ratio:1;background:#fffdf4;border-radius:.4cqh}
+.legs{position:relative;height:9cqh}
+.legs i{position:absolute;top:0;width:2.2cqw;height:9.5cqh;background:linear-gradient(#92400e,#78350f);border-radius:0 0 4px 4px}
+.legs i:nth-child(1){left:6cqw;transform:rotate(7deg);transform-origin:top}
+.legs i:nth-child(2){right:6cqw;transform:rotate(-7deg);transform-origin:top}
+.legs i:nth-child(3){left:50%;transform:translateX(-50%);height:8cqh;opacity:.85}
+#plate{position:absolute;left:50%;bottom:6.2cqh;transform:translateX(-50%);z-index:5;background:#fff7e0;border:2px solid #d6b25e;border-radius:1cqh;
+ padding:.5cqh 3.4cqw;font-weight:900;font-size:2.3cqh;color:#374151;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+#plate.pri{border-color:#fb7185;color:#be123c}
+/* balão do pintor */
+#bubble{position:absolute;left:19cqw;top:23.2cqh;z-index:7;background:#fff;border-radius:2cqh;padding:.8cqh 3cqw;font-weight:900;font-size:2.6cqh;color:#be123c;
+ box-shadow:0 6px 16px rgba(0,0,0,.3);opacity:0;transform:scale(.7);transition:all .25s;pointer-events:none}
+#bubble::after{content:"";position:absolute;left:2cqw;bottom:-1.1cqh;border:1.2cqh solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble.on{opacity:1;transform:scale(1)}
+/* avisos (entrada na fila / presente) */
+#toasts{position:absolute;left:2cqw;bottom:11cqh;z-index:7;display:flex;flex-direction:column;gap:.5cqh;pointer-events:none;max-width:82%}
+.toast{display:flex;align-items:center;gap:2cqw;background:rgba(17,24,39,.82);border:1px solid rgba(251,113,133,.7);border-radius:99px;
+ padding:.35cqh 3.4cqw .35cqh .8cqw;font-weight:800;font-size:1.8cqh;color:#fff;animation:toastIn 4.2s forwards;white-space:nowrap;overflow:hidden}
+.toast .av{width:3.6cqh;height:3.6cqh;font-size:1.7cqh}
+.toast b{color:#fda4af}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-16px)}8%,82%{opacity:1;transform:none}100%{opacity:0}}
+.spark{position:absolute;z-index:8;font-size:3cqh;pointer-events:none;animation:sparkUp 1.4s ease-out forwards}
+@keyframes sparkUp{0%{opacity:0;transform:translateY(0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translateY(-7cqh) scale(1.3) rotate(30deg)}}
+/* rodapé da live */
+#foot{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:1cqh 3cqw 1.4cqh;text-align:center;
+ background:linear-gradient(transparent,rgba(17,24,39,.55) 45%)}
+#msg{font-weight:900;font-size:2.35cqh;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.65);min-height:2.9cqh}
+#status{font-weight:700;font-size:1.6cqh;color:#e0f2fe;text-shadow:0 1px 4px rgba(0,0,0,.65);min-height:2cqh}
+#status b{color:#86efac}
+.tools{position:fixed;left:6px;bottom:6px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
+body.clean .tools{display:none}
+#back{position:fixed;right:10px;bottom:10px;z-index:9;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
+#back[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a id="back" href="/" hidden>← Voltar</a>
+<div class="game" id="game">
+ <!-- cenário: rua de Paris (arte própria em SVG) -->
+ <svg class="scene" viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#bae6fd"/><stop offset="1" stop-color="#fef9c3"/>
+   </linearGradient>
+   <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0e7490"/>
+   </linearGradient>
+   <pattern id="cobble" width="46" height="30" patternUnits="userSpaceOnUse">
+    <rect width="46" height="30" fill="#d6c7a8"/>
+    <ellipse cx="12" cy="9" rx="11" ry="7" fill="#e7dcc0" stroke="#b8a67e"/>
+    <ellipse cx="35" cy="9" rx="11" ry="7" fill="#ded0ae" stroke="#b8a67e"/>
+    <ellipse cx="23" cy="23" rx="11" ry="7" fill="#e7dcc0" stroke="#b8a67e"/>
+    <ellipse cx="0" cy="23" rx="11" ry="7" fill="#ded0ae" stroke="#b8a67e"/>
+    <ellipse cx="46" cy="23" rx="11" ry="7" fill="#ded0ae" stroke="#b8a67e"/>
+   </pattern>
+   <pattern id="stripes" width="10" height="16" patternUnits="userSpaceOnUse">
+    <rect width="10" height="16" fill="#ffffff"/><rect y="8" width="10" height="8" fill="#1d4ed8"/>
+   </pattern>
+  </defs>
+  <rect width="540" height="960" fill="url(#sky)"/>
+  <g fill="#ffffff" opacity=".92">
+   <ellipse cx="90" cy="70" rx="52" ry="17"/><ellipse cx="130" cy="58" rx="36" ry="14"/>
+   <ellipse cx="430" cy="52" rx="58" ry="16"/><ellipse cx="300" cy="96" rx="40" ry="12"/>
+  </g>
+  <!-- prédios parisienses -->
+  <g>
+   <rect x="330" y="120" width="86" height="210" fill="#fde68a"/><polygon points="324,122 373,84 422,122" fill="#475569"/>
+   <rect x="416" y="96" width="124" height="240" fill="#fef3c7"/><polygon points="410,98 478,52 546,98" fill="#334155"/>
+   <rect x="-10" y="150" width="90" height="190" fill="#fde68a"/><polygon points="-14,152 35,116 84,152" fill="#475569"/>
+   <g fill="#7dd3fc" stroke="#92400e" stroke-width="2">
+    <rect x="348" y="145" width="16" height="26"/><rect x="380" y="145" width="16" height="26"/>
+    <rect x="348" y="190" width="16" height="26"/><rect x="380" y="190" width="16" height="26"/>
+    <rect x="348" y="235" width="16" height="26"/><rect x="380" y="235" width="16" height="26"/>
+    <rect x="438" y="125" width="18" height="30"/><rect x="472" y="125" width="18" height="30"/><rect x="506" y="125" width="18" height="30"/>
+    <rect x="438" y="175" width="18" height="30"/><rect x="472" y="175" width="18" height="30"/><rect x="506" y="175" width="18" height="30"/>
+    <rect x="438" y="225" width="18" height="30"/><rect x="472" y="225" width="18" height="30"/><rect x="506" y="225" width="18" height="30"/>
+    <rect x="14" y="180" width="15" height="24"/><rect x="44" y="180" width="15" height="24"/>
+    <rect x="14" y="222" width="15" height="24"/><rect x="44" y="222" width="15" height="24"/>
+   </g>
+   <g fill="#1f2937"><rect x="340" y="262" width="66" height="10"/><rect x="428" y="272" width="102" height="10"/></g>
+  </g>
+  <!-- árvores -->
+  <g>
+   <rect x="96" y="262" width="9" height="70" fill="#78350f"/><circle cx="100" cy="238" r="42" fill="#22c55e"/><circle cx="72" cy="258" r="28" fill="#16a34a"/><circle cx="128" cy="258" r="28" fill="#4ade80"/>
+   <rect x="300" y="282" width="8" height="56" fill="#78350f"/><circle cx="304" cy="262" r="34" fill="#22c55e"/><circle cx="282" cy="278" r="22" fill="#16a34a"/>
+  </g>
+  <!-- ponte e rio -->
+  <rect x="0" y="330" width="540" height="58" fill="url(#river)"/>
+  <g stroke="#a5f3fc" stroke-width="3" opacity=".7" stroke-linecap="round">
+   <path d="M20 352h60M150 368h80M330 350h70M450 370h64M60 378h46"/>
+  </g>
+  <path d="M0 332 Q135 292 270 332 Q405 292 540 332 L540 348 Q405 312 270 348 Q135 312 0 348 Z" fill="#d6c7a8" stroke="#a68b5b" stroke-width="3"/>
+  <g fill="#0e7490"><path d="M52 348a34 22 0 0 1 68 0Z"/><path d="M236 348a34 22 0 0 1 68 0Z"/><path d="M420 348a34 22 0 0 1 68 0Z"/></g>
+  <!-- calçada de pedras -->
+  <rect x="0" y="388" width="540" height="572" fill="url(#cobble)"/>
+  <rect x="0" y="388" width="540" height="10" fill="#a68b5b"/>
+  <ellipse cx="270" cy="905" rx="260" ry="34" fill="rgba(120,90,40,.18)"/>
+  <!-- banquinho do modelo -->
+  <g><rect x="18" y="640" width="52" height="12" rx="5" fill="#92400e"/><rect x="26" y="652" width="8" height="58" fill="#78350f"/><rect x="54" y="652" width="8" height="58" fill="#78350f"/><rect x="24" y="588" width="40" height="54" rx="12" fill="#a855f7"/></g>
+  <!-- ===== O PINTOR (arte própria) ===== -->
+  <g id="painter">
+   <ellipse cx="150" cy="852" rx="86" ry="14" fill="rgba(0,0,0,.22)"/>
+   <!-- pernas e sapatos -->
+   <path d="M118 668 L110 826 L142 826 L148 700 L158 826 L190 826 L182 668 Z" fill="#1f2937"/>
+   <ellipse cx="122" cy="836" rx="24" ry="10" fill="#111827"/><ellipse cx="180" cy="836" rx="24" ry="10" fill="#111827"/>
+   <!-- tronco listrado -->
+   <path d="M104 520 Q150 500 196 520 L188 676 Q150 690 112 676 Z" fill="url(#stripes)" stroke="#1e3a8a" stroke-width="3"/>
+   <rect x="110" y="660" width="80" height="16" fill="#78350f"/><rect x="142" y="662" width="16" height="12" fill="none" stroke="#fbbf24" stroke-width="3"/>
+   <!-- braço esquerdo segurando a paleta -->
+   <path d="M108 532 Q76 586 92 640" fill="none" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
+   <path d="M108 532 Q76 586 92 640" fill="none" stroke="#1e3a8a" stroke-width="26" stroke-linecap="round" stroke-dasharray="0 999" opacity="0"/>
+   <circle cx="94" cy="646" r="13" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+   <g transform="rotate(-14 128 662)">
+    <path d="M82 640 Q128 612 176 640 Q186 686 140 700 Q92 700 82 662 Z" fill="#d97706" stroke="#92400e" stroke-width="3"/>
+    <circle cx="104" cy="646" r="9" fill="#ef4444"/><circle cx="130" cy="636" r="9" fill="#f59e0b"/>
+    <circle cx="156" cy="644" r="9" fill="#22c55e"/><circle cx="112" cy="670" r="9" fill="#3b82f6"/>
+    <circle cx="142" cy="672" r="9" fill="#a855f7"/><circle cx="96" cy="684" r="7" fill="#fff7e0" stroke="#92400e"/>
+   </g>
+   <!-- pano no bolso -->
+   <path d="M104 676 L128 676 L122 724 L100 716 Z" fill="#fff7e0" stroke="#d6b25e"/><circle cx="112" cy="694" r="5" fill="#ef4444"/><circle cx="118" cy="708" r="4" fill="#3b82f6"/>
+   <!-- cabeça -->
+   <circle cx="150" cy="452" r="56" fill="#ffffff" stroke="#1f2937" stroke-width="4"/>
+   <path d="M96 430 Q100 386 152 382 Q206 386 206 424 Q160 406 96 430Z" fill="#111827"/>
+   <ellipse cx="150" cy="390" rx="58" ry="17" fill="#111827"/><rect x="146" y="366" width="8" height="14" rx="4" fill="#111827"/>
+   <circle cx="128" cy="450" r="6" fill="#111827"/><circle cx="174" cy="450" r="6" fill="#111827"/>
+   <path d="M114 434 Q128 426 142 434M160 434 Q174 426 188 434" fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+   <path d="M150 478 Q118 462 100 478 Q116 500 150 490 Q184 500 200 478 Q182 462 150 478Z" fill="#111827"/>
+   <ellipse id="mouth" cx="150" cy="500" rx="9" ry="6" fill="#e11d48"/>
+   <circle cx="106" cy="472" r="9" fill="#fda4af" opacity=".8"/><circle cx="194" cy="472" r="9" fill="#fda4af" opacity=".8"/>
+   <!-- braço direito dinâmico (segue o pincel) -->
+   <line id="armOut" x1="192" y1="540" x2="300" y2="560" stroke="#1e3a8a" stroke-width="26" stroke-linecap="round"/>
+   <line id="arm" x1="192" y1="540" x2="300" y2="560" stroke="url(#stripes)" stroke-width="20" stroke-linecap="round"/>
+   <g id="handTool">
+    <circle id="hand" cx="300" cy="560" r="13" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+    <g id="tool">
+     <line id="toolStick" x1="300" y1="560" x2="330" y2="578" stroke="#b45309" stroke-width="7" stroke-linecap="round"/>
+     <path id="toolTip" d="M330 578 L344 588 L328 590 Z" fill="#374151"/>
+    </g>
+   </g>
+  </g>
+ </svg>
+ <div id="gallery"></div>
+ <div id="title">Desenha<br>sua <b>foto</b> <span class="rose">🌹</span></div>
+ <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
+ <div id="queue"></div>
+ <div id="bubble">Voilà! 🎨</div>
+ <div id="easel">
+  <div id="frame"><canvas id="cv" width="520" height="520"></canvas></div>
+  <div class="legs"><i></i><i></i><i></i></div>
+  <div id="plate">🎨 aguardando modelo…</div>
+ </div>
+ <div id="toasts"></div>
+ <div id="foot">
+  <div id="msg">🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!</div>
+  <div id="status">Preparando o cavalete…</div>
+ </div>
+ <div class="tools"><button id="sim">Simular comentário</button><button id="simGift">🌹 Simular Rosa</button><button id="rst">Reiniciar</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+const P=new URLSearchParams(location.search),room=P.get("room");
+const DEMO=!!P.get("demo");
+/* ---------- REGRAS DO DESENHA SUA FOTO ---------- */
+const DRAW_MS=24000;       // retrato inteiro: esboço -> hachura/cinza -> cor
+const STAGES=[             // fração do tempo de cada etapa
+ {until:.34,kind:"sketch",label:"✏️ esboçando…"},
+ {until:.62,kind:"gray",label:"🖤 hachurando…"},
+ {until:1,kind:"color",label:"🎨 pintando…"}
+];
+const MAX_GALLERY=11;      // retratos pendurados na galeria
+const MAX_QUEUE=30;        // teto da fila
+const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#3b82f6","#f97316","#14b8a6","#e879f9"];
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
+/* ---------- voz do narrador (engrenagem Configurações do menu) ----------
+   Presente tem prioridade MÁXIMA: interrompe qualquer fala na hora. */
+let speaking=false,speakingKind="";
+function speak(t,kind){
+  if(!voiceOn||!t)return;
+  kind=kind||"game";
+  try{
+    if(speaking){
+      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
+      else return;
+    }
+    speaking=true;speakingKind=kind;
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
+    u.onend=u.onerror=()=>{speaking=false;speakingKind="";};
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){speaking=false;speakingKind="";}
+}
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
+/* ---------- estado ---------- */
+let queue=[];              // [{user,nick,pic,pri,roses,color}]
+let current=null;          // quem está sendo desenhado
+let gallery=[];            // [{nick,img,color}] mais recente primeiro
+let drawnCount=0;
+const cv=$("cv"),ctx=cv.getContext("2d");
+const W=cv.width,H=cv.height;
+let art=null;              // {sketch,gray,color} canvases prontos
+let drawStart=0,brush={x:W/2,y:H/2},stageKind="",waving=0;
+function colorFor(user){let h=0;for(const c of String(user))h=(h*31+c.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length];}
+function avHTML(p,cls){
+  const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  return '<span class="av '+(cls||"")+'" style="background:'+p.color+'">'+ini
+    +(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+"</span>";
+}
+function toast(html,p){
+  const box=$("toasts"),d=document.createElement("div");d.className="toast";
+  d.innerHTML=(p?avHTML(p):"")+"<span>"+html+"</span>";
+  box.appendChild(d);
+  while(box.children.length>3)box.firstChild.remove();
+  setTimeout(()=>d.remove(),4200);
+}
+function bubble(txt,ms){
+  const b=$("bubble");b.textContent=txt;b.classList.add("on");
+  clearTimeout(bubble._t);bubble._t=setTimeout(()=>b.classList.remove("on"),ms||2600);
+}
+/* ---------- fila ---------- */
+function inQueue(user){return (current&&current.user===user)||queue.some(q=>q.user===user);}
+function enterQueue(e,pri,roses){
+  const user=String(e.user||e.nick||"");
+  if(!user)return null;
+  let p=queue.find(q=>q.user===user);
+  if(current&&current.user===user){if(roses)current.roses=(current.roses||0)+roses;renderQueue();return current;}
+  if(p){
+    p.nick=e.nick||p.nick;if(e.pic)p.pic=e.pic;
+    if(pri&&!p.pri){p.pri=true;queue.splice(queue.indexOf(p),1);queue.unshift(p);}
+    if(roses)p.roses=(p.roses||0)+roses;
+  }else{
+    if(queue.length>=MAX_QUEUE)return null;
+    p={user,nick:e.nick||user,pic:e.pic||"",pri:!!pri,roses:roses||0,color:colorFor(user)};
+    if(pri)queue.unshift(p);else queue.push(p);
+  }
+  renderQueue();
+  maybeStart();
+  return p;
+}
+function renderQueue(){
+  const list=queue.slice(0,3);
+  $("nextCount").textContent=queue.length?queue.length+" na fila":"";
+  $("nextList").innerHTML=list.length?list.map(q=>
+    '<div class="nrow">'+avHTML(q)+'<span class="nm">'+esc(q.nick)+'</span>'+(q.pri?'<span class="pr">🌹</span>':"")+"</div>"
+  ).join(""):'<div class="empty">Comente <b>EU</b> pra entrar!</div>';
+  const side=queue.slice(0,7);
+  $("queue").innerHTML=(queue.length?'<div class="qlab">FILA</div>':"")
+    +side.map(q=>avHTML(q,q.pri?"pri":"")).join("")
+    +(queue.length>7?'<div class="more">+'+(queue.length-7)+"</div>":"");
+}
+function renderGallery(){
+  $("gallery").innerHTML=gallery.slice(0,MAX_GALLERY).map(g=>
+    '<div class="gitem">'+(g.img?'<img src="'+g.img+'" alt="">':'<div class="gph" style="background:'+g.color+'">'+esc((clean(g.nick)||"?")[0].toUpperCase())+"</div>")
+    +"<span>"+esc(g.nick)+"</span></div>").join("");
+}
+/* ---------- foto -> arte (esboço / cinza / cor) ---------- */
+function loadPhoto(p){
+  return new Promise(resolve=>{
+    if(!p.pic)return resolve(placeholderArt(p));
+    const tries=["/api/foto?url="+encodeURIComponent(p.pic),p.pic];
+    let i=0;
+    const next=()=>{
+      if(i>=tries.length)return resolve(placeholderArt(p));
+      const img=new Image();
+      img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
+      img.onload=()=>{try{resolve(makeArt(img));}catch(_){next();}};
+      img.onerror=()=>{i++;next();};
+      img.src=tries[i];
+    };
+    next();
+  });
+}
+function coverDraw(c,img){
+  const s=Math.max(W/img.width,H/img.height),w=img.width*s,h=img.height*s;
+  c.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+}
+function makeArt(img){
+  const color=document.createElement("canvas");color.width=W;color.height=H;
+  coverDraw(color.getContext("2d"),img);
+  return finishArt(color);
+}
+function placeholderArt(p){
+  const color=document.createElement("canvas");color.width=W;color.height=H;
+  const c=color.getContext("2d");
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,p.color);g.addColorStop(1,"#312e81");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle="rgba(255,255,255,.25)";
+  for(let i=0;i<26;i++){c.beginPath();c.arc(Math.random()*W,Math.random()*H,6+Math.random()*22,0,7);c.fill();}
+  c.fillStyle="#fde68a";c.beginPath();c.arc(W/2,H*.42,105,0,7);c.fill();          // rosto
+  c.fillStyle="#7c2d12";c.beginPath();c.arc(W/2,H*.34,108,Math.PI,0);c.fill();     // cabelo
+  c.fillStyle="#1f2937";
+  c.beginPath();c.arc(W/2-38,H*.42,10,0,7);c.fill();
+  c.beginPath();c.arc(W/2+38,H*.42,10,0,7);c.fill();
+  c.strokeStyle="#1f2937";c.lineWidth=8;c.lineCap="round";
+  c.beginPath();c.arc(W/2,H*.47,42,.15*Math.PI,.85*Math.PI);c.stroke();           // sorriso
+  c.fillStyle="#fff";c.font="900 120px system-ui";c.textAlign="center";
+  c.fillText((clean(p.nick)||"?")[0].toUpperCase(),W/2,H*.88);
+  return finishArt(color);
+}
+function finishArt(color){
+  const gray=document.createElement("canvas");gray.width=W;gray.height=H;
+  const gc=gray.getContext("2d");gc.drawImage(color,0,0);
+  const sketch=document.createElement("canvas");sketch.width=W;sketch.height=H;
+  const sc=sketch.getContext("2d");sc.fillStyle="#fffdf4";sc.fillRect(0,0,W,H);
+  try{
+    const src=gc.getImageData(0,0,W,H),d=src.data;
+    const lum=new Float32Array(W*H);
+    for(let i=0;i<W*H;i++){const j=i*4;lum[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+      const v=lum[i];d[j]=d[j+1]=d[j+2]=v;}
+    gc.putImageData(src,0,0);
+    // hachura diagonal sobre o cinza (some quando a cor entra)
+    gc.strokeStyle="rgba(31,41,55,.20)";gc.lineWidth=2;
+    for(let x=-H;x<W;x+=13){gc.beginPath();gc.moveTo(x,0);gc.lineTo(x+H,H);gc.stroke();}
+    // esboço: bordas (Sobel simplificado) em traço de lápis
+    const out=sc.createImageData(W,H),o=out.data;
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+      const i=y*W+x;
+      const gx=-lum[i-W-1]-2*lum[i-1]-lum[i+W-1]+lum[i-W+1]+2*lum[i+1]+lum[i+W+1];
+      const gy=-lum[i-W-1]-2*lum[i-W]-lum[i-W+1]+lum[i+W-1]+2*lum[i+W]+lum[i+W+1];
+      const m=Math.min(255,Math.hypot(gx,gy)*1.7),j=i*4;
+      const v=255-m;
+      o[j]=v;o[j+1]=v*.98;o[j+2]=v*.94;o[j+3]=255;
+    }
+    // bordas da imagem ficam papel
+    for(let x=0;x<W;x++)for(const y of[0,H-1]){const j=(y*W+x)*4;o[j]=o[j+1]=o[j+2]=253;o[j+3]=255;}
+    sc.putImageData(out,0,0);
+  }catch(_){/* foto sem CORS: cinza/esboço viram a própria foto */gc.drawImage(color,0,0);sc.drawImage(color,0,0);}
+  return{sketch,gray,color};
+}
+/* ---------- desenho progressivo (máscara de pinceladas) ---------- */
+const mask=document.createElement("canvas");mask.width=W;mask.height=H;
+const mctx=mask.getContext("2d");
+let sweepRow=0,sweepDir=1;
+function resetMask(){mctx.clearRect(0,0,W,H);sweepRow=0;sweepDir=1;brush={x:0,y:0};}
+/* Avança a máscara até a fração f (0..1) em varredura serpenteada;
+   devolve a posição da ponta do pincel. */
+function advanceMask(f){
+  const rows=15,rh=H/rows,target=Math.floor(f*rows*100)/100;
+  mctx.strokeStyle="#000";mctx.lineCap="round";mctx.lineJoin="round";
+  while(sweepRow<target&&sweepRow<rows){
+    const y=(sweepRow+.5)*rh;
+    const frac=Math.min(1,target-sweepRow);
+    const x0=sweepDir>0?0:W,x1=sweepDir>0?W*frac:W*(1-frac);
+    mctx.lineWidth=rh*1.25;
+    mctx.beginPath();
+    const steps=14;
+    for(let s=0;s<=steps;s++){
+      const x=x0+(x1-x0)*s/steps;
+      const yy=y+Math.sin(s*1.7+sweepRow*3)*rh*.22;
+      if(s===0)mctx.moveTo(x,yy);else mctx.lineTo(x,yy);
+    }
+    mctx.stroke();
+    brush={x:x1,y:y+Math.sin(steps*1.7+sweepRow*3)*rh*.22};
+    if(frac>=1){sweepRow++;sweepDir*=-1;}else break;
+  }
+  if(f>=1){mctx.fillStyle="#000";mctx.fillRect(0,0,W,H);}
+}
+function paintFrame(kind){
+  ctx.fillStyle="#fffdf4";ctx.fillRect(0,0,W,H);
+  // papel com textura leve
+  ctx.fillStyle="rgba(214,178,94,.10)";
+  for(let i=0;i<40;i++)ctx.fillRect((i*137)%W,(i*211)%H,26,3);
+  if(!art)return;
+  const tmp=paintFrame._tmp||(paintFrame._tmp=document.createElement("canvas"));
+  tmp.width=W;tmp.height=H;
+  const tc=tmp.getContext("2d");
+  tc.clearRect(0,0,W,H);
+  tc.drawImage(art[kind],0,0);
+  tc.globalCompositeOperation="destination-in";
+  tc.drawImage(mask,0,0);
+  tc.globalCompositeOperation="source-over";
+  ctx.drawImage(tmp,0,0);
+}
+/* ---------- braço do pintor segue o pincel ---------- */
+function moveArm(){
+  const game=$("game").getBoundingClientRect(),r=cv.getBoundingClientRect();
+  const sx=540/game.width,sy=960/game.height;
+  let tx=(r.left-game.left+brush.x/W*r.width)*sx;
+  let ty=(r.top-game.top+brush.y/H*r.height)*sy;
+  if(waving&&Date.now()<waving){ // aceno no Voilà!
+    tx=300+Math.sin(Date.now()/90)*36;ty=430+Math.cos(Date.now()/90)*16;
+  }else if(!current){tx=300+Math.sin(Date.now()/1400)*14;ty=560+Math.cos(Date.now()/1100)*10;}
+  const arm=$("arm"),out=$("armOut"),hand=$("hand"),stick=$("toolStick"),tip=$("toolTip");
+  const cur=moveArm._p||{x:300,y:560};
+  cur.x+=(tx-cur.x)*.35;cur.y+=(ty-cur.y)*.35;moveArm._p=cur;
+  for(const el of[arm,out]){el.setAttribute("x2",cur.x);el.setAttribute("y2",cur.y);}
+  hand.setAttribute("cx",cur.x);hand.setAttribute("cy",cur.y);
+  const ang=Math.atan2(cur.y-540,cur.x-192);
+  const ex=cur.x+Math.cos(ang)*34,ey=cur.y+Math.sin(ang)*34;
+  stick.setAttribute("x1",cur.x-Math.cos(ang)*16);stick.setAttribute("y1",cur.y-Math.sin(ang)*16);
+  stick.setAttribute("x2",ex);stick.setAttribute("y2",ey);
+  tip.setAttribute("d","M"+ex+" "+ey+" L"+(ex+Math.cos(ang)*16)+" "+(ey+Math.sin(ang)*16)
+    +" L"+(ex+Math.cos(ang+2.4)*13)+" "+(ey+Math.sin(ang+2.4)*13)+" Z");
+  tip.setAttribute("fill",stageKind==="color"?"#e11d48":stageKind==="gray"?"#6b7280":"#374151");
+  $("mouth").setAttribute("ry",current?6+Math.sin(Date.now()/160)*2.4:5);
+}
+/* ---------- ciclo do retrato ---------- */
+async function maybeStart(){
+  if(current||!queue.length)return;
+  current=queue.shift();renderQueue();
+  const p=current;
+  $("plate").textContent="🎨 "+p.nick;
+  $("plate").classList.toggle("pri",!!p.pri);
+  $("msg").innerHTML="🎨 Desenhando <b>"+esc(p.nick)+"</b>…";
+  bubble("Un moment… 🎨",1800);
+  speak("Agora vou desenhar "+clean(p.nick)+"!","game");
+  art=null;resetMask();paintFrame("sketch");
+  art=await loadPhoto(p);
+  if(current!==p)return; // reiniciaram no meio
+  drawStart=performance.now();stageKind="";
+  requestAnimationFrame(drawLoop);
+}
+function drawLoop(now){
+  if(!current||!art)return;
+  const t=Math.min(1,(now-drawStart)/DRAW_MS);
+  const stage=STAGES.find(s=>t<=s.until)||STAGES[STAGES.length-1];
+  if(stage.kind!==stageKind){
+    if(stageKind)resetMask();           // nova etapa: varre de novo
+    stageKind=stage.kind;
+    $("msg").innerHTML=stage.label+" <b>"+esc(current.nick)+"</b>";
+    if(stage.kind==="color")bubble("Et les couleurs! 🌈",1700);
+  }
+  const prev=STAGES[STAGES.indexOf(stage)-1];
+  const from=prev?prev.until:0;
+  advanceMask((t-from)/(stage.until-from));
+  paintFrame(stage.kind);
+  moveArm();
+  if(t<1){requestAnimationFrame(drawLoop);return;}
+  finishPortrait();
+}
+function finishPortrait(){
+  const p=current;if(!p)return;
+  paintFrame("color");
+  let img="";try{img=cv.toDataURL("image/jpeg",.72);}catch(_){}
+  gallery.unshift({nick:p.nick,img,color:p.color});
+  gallery=gallery.slice(0,MAX_GALLERY);
+  renderGallery();
+  drawnCount++;
+  waving=Date.now()+2600;
+  bubble("Voilà! 🎨🌹",2800);
+  $("msg").innerHTML="🌹 Retrato de <b>"+esc(p.nick)+"</b> pronto! Comente <b>EU</b> pra ser o próximo!";
+  speak("Voilà! Retrato de "+clean(p.nick)+" pronto!","game");
+  // brilhos sobre a tela
+  const game=$("game"),r=cv.getBoundingClientRect(),gr=game.getBoundingClientRect();
+  for(let i=0;i<9;i++){
+    const s=document.createElement("div");s.className="spark";s.textContent=R(["✨","🌹","⭐","🎨"]);
+    s.style.left=(r.left-gr.left+Math.random()*r.width)+"px";
+    s.style.top=(r.top-gr.top+Math.random()*r.height*.8)+"px";
+    s.style.animationDelay=(i*90)+"ms";
+    game.appendChild(s);setTimeout(()=>s.remove(),2400);
+  }
+  current=null;art=null;stageKind="";
+  setTimeout(()=>{if(!current){resetMask();paintFrame("sketch");$("plate").textContent="🎨 aguardando modelo…";$("plate").classList.remove("pri");maybeStart();}},3200);
+  renderQueue();
+}
+/* ---------- eventos da live ---------- */
+const ENTER_RE=/(^| )(eu+|me|quero|desenha|desenhar|desenho|me desenha|eu quero)( |$)/;
+function onComment(e){
+  const t=norm(e.comment||"");
+  if(ENTER_RE.test(t)){
+    const was=inQueue(String(e.user||e.nick||""));
+    const p=enterQueue(e,false,0);
+    if(p&&!was)toast("<b>"+esc(p.nick)+"</b> entrou na fila 🎨",p);
+  }
+}
+function onGift(e){
+  const name=norm(e.giftName||"");
+  const isRose=/rosa|rose/.test(name)||!e.giftName;
+  const p=enterQueue(e,true,isRose?1:0);
+  toast("🌹 <b>"+esc(e.nick||"")+"</b> mandou presente e furou a fila!",p||{nick:e.nick,pic:e.pic,color:colorFor(e.user||e.nick||"")});
+  bubble("Merci! 🌹",2000);
+  speak("Obrigado pelo presente, "+clean(e.nick)+"! Você furou a fila do desenho!","gift");
+}
+function status(m){
+  const s=$("status");
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>comente EU para entrar na fila!</b>";}
+  else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
+  else s.textContent="Conectando com a live...";
+}
+function handle(m){
+  if(m.type==="status")return status(m);
+  if(m.type==="chat")return onComment(m);
+  if(m.type==="gift")return onGift(m);
+  if(m.type==="join"){ /* só entra na fila quem comenta EU */ return; }
+}
+function connect(){
+  if(!room||DEMO)return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  let w;
+  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+  w.onclose=()=>{setTimeout(connect,3000);};
+}
+$("back").hidden=!P.get("clean");
+if(P.get("clean"))document.body.classList.add("clean");
+paintFrame("sketch");renderQueue();renderGallery();
+setInterval(moveArm,50);
+if(!DEMO&&room){connect();}
+else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
+/* ---------- demo: modelos simulados com foto gerada ---------- */
+const DEMO_NAMES=["celio_nobrexz777","Fã do Ney","iza","Marlon Vasquez","Gih","Denise","ana clara","joaozinrlk","Davifx244","daily da soso","NEYMAR10","Arthur Sa"];
+let demoN=0;
+function demoPic(name,color){
+  const c=document.createElement("canvas");c.width=c.height=320;
+  const x=c.getContext("2d");
+  const g=x.createLinearGradient(0,0,320,320);g.addColorStop(0,color);g.addColorStop(1,"#1e3a8a");
+  x.fillStyle=g;x.fillRect(0,0,320,320);
+  x.fillStyle="#fde68a";x.beginPath();x.arc(160,140,72,0,7);x.fill();
+  x.fillStyle=R(["#7c2d12","#111827","#b45309","#4c1d95"]);
+  x.beginPath();x.arc(160,118,74,Math.PI,0);x.fill();
+  x.fillStyle="#1f2937";
+  x.beginPath();x.arc(134,142,7,0,7);x.fill();x.beginPath();x.arc(186,142,7,0,7);x.fill();
+  x.strokeStyle="#1f2937";x.lineWidth=6;x.lineCap="round";
+  x.beginPath();x.arc(160,156,30,.15*Math.PI,.85*Math.PI);x.stroke();
+  x.fillStyle=R(["#e11d48","#0891b2","#16a34a","#f59e0b"]);
+  x.beginPath();x.moveTo(70,320);x.quadraticCurveTo(160,215,250,320);x.closePath();x.fill();
+  x.fillStyle="#fff";x.font="900 44px system-ui";x.textAlign="center";
+  x.fillText((clean(name)||"?")[0].toUpperCase(),160,306);
+  return c.toDataURL("image/png");
+}
+function demoChat(gift){
+  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
+  const user="dm"+demoN,color=colorFor(user);
+  if(gift)handle({type:"gift",user,nick:name,pic:demoPic(name,color),giftName:"Rosa"});
+  else handle({type:"chat",user,nick:name,pic:demoPic(name,color),comment:R(["eu","EUUU","me desenha","quero","desenha eu"])});
+}
+if(DEMO){
+  $("status").innerHTML="🧪 <b>DEMO</b> — modelos simulados entrando na fila";
+  for(let i=0;i<4;i++)setTimeout(()=>demoChat(false),500+i*700);
+  setInterval(()=>{if(queue.length<5)demoChat(Math.random()<.22);},9000);
+}
+/* ---------- botões de teste (somem na tela limpa da live) ---------- */
+$("sim").onclick=()=>demoChat(false);
+$("simGift").onclick=()=>demoChat(true);
+$("rst").onclick=()=>{
+  queue=[];current=null;art=null;gallery=[];drawnCount=0;stageKind="";
+  resetMask();paintFrame("sketch");renderQueue();renderGallery();
+  $("plate").textContent="🎨 aguardando modelo…";
+  $("msg").innerHTML="🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!";
+};
+/* Gancho de teste local (não afeta o jogo): */
+window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},
+ get queue(){return queue;},get current(){return current;},get gallery(){return gallery;}};
+</script>
+</body>
+</html>
+<!--
+REGRAS DO DESENHA SUA FOTO (implementadas neste arquivo):
+- ENTRAR NA FILA: comentar EU / ME / QUERO / DESENHA / ME DESENHA na live.
+  A foto de perfil do TikTok é o modelo do retrato. Sem repetir: quem já
+  está na fila ou sendo desenhado não entra de novo. Teto de 30 na fila.
+- PRESENTE (prioridade máxima): qualquer presente fura a fila e vai para a
+  frente (Rosa 🌹 conta como rosa no retrato); a voz agradece na hora,
+  interrompendo qualquer fala. Quem já está sendo desenhado não é cortado.
+- O RETRATO (~24s): o pintor desenha a foto no cavalete em 3 etapas —
+  esboço a lápis (bordas da foto) -> hachura em preto e branco -> pintura
+  colorida — com pinceladas varrendo a tela e o braço seguindo a ponta do
+  lápis/pincel. No fim: aceno, balão "Voilà!", brilhos e o retrato vai
+  para a galeria pendurada no topo (últimos 11, com o nome embaixo).
+- TELA: rua de Paris (ponte, rio, prédios, calçada de pedras), pintor de
+  boina e bigode com paleta na mão, cavalete com a plaquinha do @, painel
+  PRÓXIMO no topo direito e fila de avatares à esquerda. Sem chat na tela,
+  sem pagamento, sem botão de voz (voz/narrador só na engrenagem
+  Configurações do menu: cfg_voz/cfg_narrador).
+- FOTO: carregada pelo proxy /api/foto do servidor (resolve o CORS do CDN
+  do TikTok para poder desenhar no canvas); se falhar, tenta direto e, por
+  último, um retrato gerado com a inicial do nome.
+- INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1) recebendo
+  chat/gift/join com user/nick/pic. Demo: ?demo=1 com modelos simulados.
+-->

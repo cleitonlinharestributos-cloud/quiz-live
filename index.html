@@ -256,7 +256,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
-  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 10 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
+  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 11 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
   <label for="lgName">Seu nome (só para criar a conta)</label>
   <input class="in" id="lgName" placeholder="Seu nome" autocomplete="name">
   <label for="lgContact">E-mail ou celular</label>
@@ -299,7 +299,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">10</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">11</b></button>
    <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">1</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
@@ -310,9 +310,10 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="chip" data-c="forca">🪢 Forca <b id="n-forca">1</b></button>
    <button class="chip" data-c="stop">🛑 Stop <b id="n-stop">1</b></button>
    <button class="chip" data-c="corrida">🏎️ Corrida <b id="n-corrida">1</b></button>
+   <button class="chip" data-c="foto">🎨 Desenha sua foto <b id="n-foto">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">10 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">11 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="mundo3d" data-n="boquenilce mundo 3d beco live fala chat presentes">
     <button class="card" id="cardMundo3d">
@@ -383,6 +384,13 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <div class="name"><small>Chat vs Corrida</small></div>
     </button>
     <button class="test" id="cardCorridaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="foto" data-n="desenha sua foto pintor retrato fila rosa paris">
+    <button class="card" id="cardFoto">
+     <div class="thumb t2"><span class="tag">NOVO</span>🎨<em>DESENHA SUA FOTO 🌹</em></div>
+     <div class="name"><small>Comente EU e entre na fila</small></div>
+    </button>
+    <button class="test" id="cardFotoTest">▶ Ver teste</button>
    </div>
   </div>
   <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
@@ -526,7 +534,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
     <ul class="game-chips">
      <li>❓ Quiz do Milhão</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
      <li>⚔️ Arena da Treta</li><li>🪁 Duelo de Pipas</li><li>🔍 Caça-Palavras</li>
-     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li>
+     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🎨 Desenha sua foto</li>
     </ul>
    </div>
    <div class="tier-title tier-premium">💎 Plano Premium 💎<small>jogos 2D inclusos + Mundo 3D</small></div>
@@ -830,6 +838,7 @@ const playCaca=()=>playGame("/caca");
 const playForca=()=>playGame("/forca");
 const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
+const playFoto=()=>playGame("/desenha-foto");
 function testMundo3d(){want=false;location.href="/mundo3d";}
 function testQuiz(){want=false;location.href="/jogo?demo=1";}
 function testDraw(){want=false;location.href="/desenho?demo=1";}
@@ -840,6 +849,7 @@ function testCaca(){want=false;location.href="/caca?demo=1";}
 function testForca(){want=false;location.href="/forca?demo=1";}
 function testStop(){want=false;location.href="/stop?demo=1";}
 function testCorrida(){want=false;location.href="/corrida?demo=1";}
+function testFoto(){want=false;location.href="/desenha-foto?demo=1";}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
@@ -852,6 +862,7 @@ const HERO=[
  {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#78350f,#451a03 60%,#166534)",play:playForca,test:testForca},
  {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
  {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},
+ {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura. Rosa fura a fila!",bg:"linear-gradient(135deg,#0ea5e9,#f472b6 60%,#be123c)",play:playFoto,test:testFoto},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
@@ -886,6 +897,8 @@ $("cardStop").onclick=playStop;
 $("cardStopTest").onclick=testStop;
 $("cardCorrida").onclick=playCorrida;
 $("cardCorridaTest").onclick=testCorrida;
+$("cardFoto").onclick=playFoto;
+$("cardFotoTest").onclick=testFoto;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();

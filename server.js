@@ -872,7 +872,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   if (p === "/auth/google") { handleGoogleStart(req, res); return; }
@@ -1010,11 +1010,43 @@ const server = http.createServer((req, res) => {
   }
 });
 
+// Proxy da foto de perfil do TikTok para o jogo Desenha sua foto:
+// o CDN do TikTok não manda CORS, então o canvas do jogo não consegue
+// desenhar a foto direto. Só aceita https de domínios do TikTok, só
+// imagem, com teto de tamanho — não é proxy aberto.
+const FOTO_HOSTS = /(^|\.)(tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|musical\.ly|tiktok\.com|ibyteimg\.com)$/i;
+async function handleFoto(req, res) {
+  try {
+    const u = new URL(new URL(req.url, "http://x").searchParams.get("url") || "");
+    if (u.protocol !== "https:" || !FOTO_HOSTS.test(u.hostname)) {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ ok: false, error: "url invalida" }));
+    }
+    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", Referer: "https://www.tiktok.com/" }, signal: AbortSignal.timeout(8000) });
+    const ct = String(r.headers.get("content-type") || "");
+    if (!r.ok || !ct.startsWith("image/")) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ ok: false, error: "foto nao carregou" }));
+    }
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 3 * 1024 * 1024) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ ok: false, error: "foto muito grande" }));
+    }
+    res.writeHead(200, { "Content-Type": ct, "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
+    return res.end(buf);
+  } catch (_) {
+    res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ ok: false, error: "foto nao carregou" }));
+  }
+}
+
 // ---------- API de contas, acesso e Pix direto ----------
 async function handleApi(req, res, p) {
   const method = req.method || "GET";
   const body = method === "POST" ? await readJson(req) : {};
   if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
+  if (p === "/api/foto") return handleFoto(req, res); // proxy da foto de perfil (Desenha sua foto; sem login)
   const token = authToken(req, body);
   const me = () => findUserByToken(token);
 
