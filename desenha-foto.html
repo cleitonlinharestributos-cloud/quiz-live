@@ -129,9 +129,16 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border:1.5px solid #fff;border-radius:99px;padding:.2cqh 2.2cqw;box-shadow:0 5px 12px rgba(120,10,45,.5)}
 #queueStrip .av{width:4.6cqw;height:4.6cqw;font-size:1.9cqw}
 #queueStrip .qs-more{font-weight:900;font-size:1.6cqh;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
-#msg{display:inline-block;font-weight:900;font-size:2.4cqh;color:#fff;min-height:2.9cqh;
+/* instrução NO TOPO (embaixo os comentários da live cobrem) */
+#topbar{position:absolute;left:2cqw;top:11.3cqh;z-index:8;width:62cqw;pointer-events:none}
+#howto{font-weight:900;font-size:2.15cqh;line-height:1.25;color:#fff;text-align:center;
+ background:linear-gradient(160deg,rgba(225,29,72,.92),rgba(190,18,60,.92));
+ border:2px solid #fff;border-radius:2cqh;padding:.8cqh 3cqw;
+ box-shadow:0 10px 24px rgba(120,10,45,.5);text-shadow:0 2px 5px rgba(0,0,0,.45)}
+#howto b{color:#ffe4e6;font-size:2.5cqh}
+#msg{margin-top:.5cqh;text-align:center;font-weight:900;font-size:1.75cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;min-height:2.4cqh;
  background:rgba(17,24,39,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
- border:1.5px solid rgba(255,255,255,.35);border-radius:99px;padding:.65cqh 4.5cqw;
+ border:1.5px solid rgba(255,255,255,.35);border-radius:99px;padding:.45cqh 3cqw;
  box-shadow:0 8px 20px rgba(20,8,36,.45);text-shadow:0 2px 5px rgba(0,0,0,.5)}
 #msg b{color:#fda4af}
 #status{margin-top:.7cqh;font-weight:700;font-size:1.65cqh;color:#e0f2fe;text-shadow:0 1px 5px rgba(0,0,0,.7);min-height:2cqh}
@@ -149,6 +156,10 @@ body.clean .tools{display:none}
 <div class="game" id="game">
  <img id="painterImg" src="/desenha-pintor.png" alt="">
  <div id="gallery"></div>
+ <div id="topbar">
+  <div id="howto">🎨 Comente <b>EU</b> para fazer seu desenho<br>e entrar na fila · 🌹 Rosa fura a fila!</div>
+  <div id="msg">🎨 Comente <b>EU</b> para entrar na fila!</div>
+ </div>
  <div id="title">Desenha sua <b>foto</b> <span class="rose">🌹</span></div>
  <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
  <div id="queue"></div>
@@ -201,7 +212,6 @@ body.clean .tools{display:none}
  <div id="toasts"></div>
  <div id="foot">
   <div id="queueStrip"></div>
-  <div id="msg">🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!</div>
   <div id="status">Preparando o cavalete…</div>
  </div>
  <div class="tools"><button id="sim">Simular comentário</button><button id="simGift">🌹 Simular Rosa</button><button id="rst">Reiniciar</button></div>
@@ -256,7 +266,7 @@ function colorFor(user){let h=0;for(const c of String(user))h=(h*31+c.charCodeAt
 function avHTML(p,cls){
   const ini=(clean(p.nick)||"?")[0].toUpperCase();
   return '<span class="av '+(cls||"")+'" style="background:'+p.color+'">'+ini
-    +(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+"</span>";
+    +(p.pic?'<img src="'+esc(picSrc(p))+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+"</span>";
 }
 function toast(html,p){
   const box=$("toasts"),d=document.createElement("div");d.className="toast";
@@ -271,18 +281,34 @@ function bubble(txt,ms){
 }
 /* ---------- fila ---------- */
 function inQueue(user){return (current&&current.user===user)||queue.some(q=>q.user===user);}
+function normPics(e){
+  // pic pode vir string, lista ou objeto {urlList:[...]} conforme a origem
+  const out=[];const push=v=>{if(!v)return;
+    if(Array.isArray(v))return v.forEach(push);
+    if(typeof v==="object"){push(v.urlList);push(v.url_list);push(v.urls);push(v.url);return;}
+    let s=String(v).trim();
+    if(s.startsWith("//"))s="https:"+s;
+    if(/^http:\/\//i.test(s))s="https://"+s.slice(7);
+    if((s.startsWith("/")||/^https:\/\//i.test(s))&&!out.includes(s))out.push(s);};
+  push(e&&e.pics);push(e&&e.pic);push(e&&e.profilePictureUrl);push(e&&e.avatarLarge);
+  return out.slice(0,6);
+}
+function picSrc(p){ // avatar na tela também pelo proxy (CDN direto às vezes bloqueia)
+  return p.pic&&!p.pic.startsWith("/")?"/api/foto?url="+encodeURIComponent(p.pic):p.pic;
+}
 function enterQueue(e,pri,roses){
   const user=String(e.user||e.nick||"");
   if(!user)return null;
+  const pics=normPics(e);
   let p=queue.find(q=>q.user===user);
   if(current&&current.user===user){if(roses)current.roses=(current.roses||0)+roses;renderQueue();return current;}
   if(p){
-    p.nick=e.nick||p.nick;if(e.pic)p.pic=e.pic;
+    p.nick=e.nick||p.nick;if(pics.length){p.pic=pics[0];p.pics=pics;}
     if(pri&&!p.pri){p.pri=true;queue.splice(queue.indexOf(p),1);queue.unshift(p);}
     if(roses)p.roses=(p.roses||0)+roses;
   }else{
     if(queue.length>=MAX_QUEUE)return null;
-    p={user,nick:e.nick||user,pic:e.pic||"",pri:!!pri,roses:roses||0,color:colorFor(user)};
+    p={user,nick:e.nick||user,pic:pics[0]||"",pics,pri:!!pri,roses:roses||0,color:colorFor(user)};
     if(pri)queue.unshift(p);else queue.push(p);
   }
   renderQueue();
@@ -322,16 +348,31 @@ function renderGallery(){
 /* ---------- foto -> arte (esboço / cinza / cor) ---------- */
 function loadPhoto(p){
   return new Promise(resolve=>{
-    if(!p.pic)return resolve(placeholderArt(p));
-    const tries=p.pic.startsWith("/")?[p.pic]:["/api/foto?url="+encodeURIComponent(p.pic),p.pic];
+    const pics=(p.pics&&p.pics.length?p.pics:normPics(p));
+    if(!pics.length)return resolve(placeholderArt(p));
+    // Ordem: proxy de cada candidata (com 1 retry), depois direto com CORS,
+    // depois direto SEM CORS (canvas fica "sujo" mas o retrato aparece —
+    // finishArt já trata a leitura de pixels que falhar). Placeholder só no fim.
+    const tries=[];
+    for(const u of pics){
+      if(u.startsWith("/"))tries.push({src:u,cors:true});
+      else{tries.push({src:"/api/foto?url="+encodeURIComponent(u),cors:true});
+           tries.push({src:"/api/foto?url="+encodeURIComponent(u),cors:true});}
+    }
+    for(const u of pics)if(!u.startsWith("/"))tries.push({src:u,cors:true});
+    for(const u of pics)if(!u.startsWith("/"))tries.push({src:u,cors:false});
     let i=0;
     const next=()=>{
       if(i>=tries.length)return resolve(placeholderArt(p));
-      const img=new Image();
-      img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
-      img.onload=()=>{try{resolve(makeArt(img));}catch(_){next();}};
-      img.onerror=()=>{i++;next();};
-      img.src=tries[i];
+      const t=tries[i],img=new Image();
+      if(t.cors)img.crossOrigin="anonymous";
+      img.referrerPolicy="no-referrer";
+      const timer=setTimeout(()=>{img.onload=img.onerror=null;i++;next();},9000);
+      img.onload=()=>{clearTimeout(timer);
+        if(!img.width||!img.height){i++;return next();}
+        try{resolve(makeArt(img));}catch(_){i++;next();}};
+      img.onerror=()=>{clearTimeout(timer);i++;next();};
+      img.src=t.src;
     };
     next();
   });
@@ -375,21 +416,19 @@ function makeArt(img){
   return finishArt(color);
 }
 function placeholderArt(p){
+  // Último recurso (foto não carregou de jeito nenhum): retrato com a
+  // inicial do nome — nunca carinha/smiley inventada.
   const color=document.createElement("canvas");color.width=W;color.height=H;
   const c=color.getContext("2d");
   const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,p.color);g.addColorStop(1,"#312e81");
   c.fillStyle=g;c.fillRect(0,0,W,H);
-  c.fillStyle="rgba(255,255,255,.25)";
+  c.fillStyle="rgba(255,255,255,.16)";
   for(let i=0;i<26;i++){c.beginPath();c.arc(Math.random()*W,Math.random()*H,6+Math.random()*22,0,7);c.fill();}
-  c.fillStyle="#fde68a";c.beginPath();c.arc(W/2,H*.42,105,0,7);c.fill();          // rosto
-  c.fillStyle="#7c2d12";c.beginPath();c.arc(W/2,H*.34,108,Math.PI,0);c.fill();     // cabelo
-  c.fillStyle="#1f2937";
-  c.beginPath();c.arc(W/2-38,H*.42,10,0,7);c.fill();
-  c.beginPath();c.arc(W/2+38,H*.42,10,0,7);c.fill();
-  c.strokeStyle="#1f2937";c.lineWidth=8;c.lineCap="round";
-  c.beginPath();c.arc(W/2,H*.47,42,.15*Math.PI,.85*Math.PI);c.stroke();           // sorriso
-  c.fillStyle="#fff";c.font="900 120px system-ui";c.textAlign="center";
-  c.fillText((clean(p.nick)||"?")[0].toUpperCase(),W/2,H*.88);
+  c.fillStyle="rgba(255,255,255,.92)";c.beginPath();c.arc(W/2,H*.44,118,0,7);c.fill();
+  c.fillStyle=p.color;c.font="900 150px system-ui";c.textAlign="center";c.textBaseline="middle";
+  c.fillText((clean(p.nick)||"?")[0].toUpperCase(),W/2,H*.45);
+  c.fillStyle="#fff";c.font="700 34px system-ui";
+  c.fillText(clean(p.nick).slice(0,18),W/2,H*.78);
   return finishArt(color);
 }
 function blurArr(src,rad){
@@ -621,7 +660,7 @@ function onGift(e){
 }
 function status(m){
   const s=$("status");
-  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>comente EU para entrar na fila!</b>";}
+  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado";}
   else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
   else s.textContent="Conectando com a live...";
 }
@@ -677,7 +716,7 @@ $("rst").onclick=()=>{
   queue=[];current=null;art=null;gallery=[];drawnCount=0;stageKind="";
   resetMask();paintFrame("sketch");renderQueue();renderGallery();
   $("plate").textContent="🎨 aguardando modelo…";
-  $("msg").innerHTML="🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!";
+  $("msg").innerHTML="🎨 Comente <b>EU</b> para fazer seu desenho!";
 };
 /* Gancho de teste local (não afeta o jogo): */
 window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},

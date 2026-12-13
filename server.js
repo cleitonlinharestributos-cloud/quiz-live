@@ -1023,17 +1023,46 @@ const server = http.createServer((req, res) => {
 // o CDN do TikTok não manda CORS, então o canvas do jogo não consegue
 // desenhar a foto direto. Só aceita https de domínios do TikTok, só
 // imagem, com teto de tamanho — não é proxy aberto.
-const FOTO_HOSTS = /(^|\.)(tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|musical\.ly|tiktok\.com|ibyteimg\.com)$/i;
+const FOTO_HOSTS = /(^|\.)(tiktokcdn(-[a-z]+)?\.com|tiktokcdn\.com|muscdn\.com|musical\.ly|tiktok\.com|tiktokv\.com|ibyteimg\.com|byteimg\.com)$/i;
+function fotoUrlOk(u){return u.protocol==="https:"&&FOTO_HOSTS.test(u.hostname);}
+async function fetchFoto(u){
+  // CDN assinado às vezes recusa com Referer ou sem; tenta as duas formas.
+  // Redirect é seguido na mão, validando o host de cada salto (sem virar proxy aberto).
+  const variants=[
+    { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", Referer: "https://www.tiktok.com/" },
+    { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36", Accept: "image/avif,image/webp,image/*,*/*" },
+  ];
+  let lastErr=null;
+  for(const headers of variants){
+    try{
+      let cur=u;
+      for(let hop=0;hop<4;hop++){
+        const r=await fetch(cur,{headers,redirect:"manual",signal:AbortSignal.timeout(8000)});
+        if(r.status>=300&&r.status<400&&r.headers.get("location")){
+          const nxt=new URL(r.headers.get("location"),cur);
+          if(!fotoUrlOk(nxt))throw new Error("redirect fora do TikTok");
+          cur=nxt;continue;
+        }
+        if(r.ok)return r;
+        lastErr=new Error("http "+r.status);break;
+      }
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error("foto nao carregou");
+}
 async function handleFoto(req, res) {
   try {
-    const u = new URL(new URL(req.url, "http://x").searchParams.get("url") || "");
-    if (u.protocol !== "https:" || !FOTO_HOSTS.test(u.hostname)) {
+    const raw=new URL(req.url, "http://x").searchParams.get("url") || "";
+    const u = new URL(raw.replace(/^http:\/\//i,"https://"));
+    if (!fotoUrlOk(u)) {
+      console.log("[foto] host recusado:", u.hostname);
       res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
       return res.end(JSON.stringify({ ok: false, error: "url invalida" }));
     }
-    const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", Referer: "https://www.tiktok.com/" }, signal: AbortSignal.timeout(8000) });
+    const r = await fetchFoto(u);
     const ct = String(r.headers.get("content-type") || "");
-    if (!r.ok || !ct.startsWith("image/")) {
+    if (!ct.startsWith("image/")) {
+      console.log("[foto] nao e imagem:", u.hostname, ct);
       res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
       return res.end(JSON.stringify({ ok: false, error: "foto nao carregou" }));
     }
@@ -1044,7 +1073,8 @@ async function handleFoto(req, res) {
     }
     res.writeHead(200, { "Content-Type": ct, "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" });
     return res.end(buf);
-  } catch (_) {
+  } catch (e) {
+    console.log("[foto] falhou:", String(e&&e.message||e));
     res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
     return res.end(JSON.stringify({ ok: false, error: "foto nao carregou" }));
   }
@@ -1599,19 +1629,35 @@ function destroyRoom(room) {
 // chegou (o "B" do CORTES MILIONÁRIO) e morreu aqui dentro. Por isso
 // os testes locais passavam: o chat simulado usava o formato antigo
 // ({comment, user:{uniqueId}}) e nunca o formato real do proto.
+function picCandidates(u, d) {
+  // Foto de perfil pode vir em vários campos/formatos conforme o evento:
+  // avatarLarge/Medium/Thumb {urlList:[...]}, profilePictureUrl string,
+  // profilePicture {url|urlList}, avatarUrl... Junta TODAS as candidatas
+  // (a 1ª pode ser webp assinado expirado; o jogo tenta as outras).
+  const out = [];
+  const push = (v) => {
+    if (!v) return;
+    if (Array.isArray(v)) return v.forEach(push);
+    if (typeof v === "object") { push(v.urlList); push(v.url_list); push(v.urls); push(v.url); return; }
+    let s = String(v).trim();
+    if (s.startsWith("//")) s = "https:" + s;
+    if (/^http:\/\//i.test(s)) s = "https://" + s.slice(7); // CDN aceita https; antes http era descartado e a foto sumia
+    if (/^https:\/\//i.test(s) && !out.includes(s)) out.push(s);
+  };
+  for (const src of [u, d]) {
+    if (!src) continue;
+    push(src.avatarLarge); push(src.avatarMedium); push(src.avatarThumb); push(src.avatarJpg);
+    push(src.profilePictureUrl); push(src.profilePictureUrls); push(src.profilePicture);
+    push(src.avatarUrl); push(src.avatar);
+  }
+  return out.slice(0, 6);
+}
 function who(d) {
   const u = (d && d.user) || d || {};
   const id = u.displayId || u.idStr || u.secUid || u.id || d.uniqueId || u.uniqueId || "";
   const nick = u.nickname || d.nickname || id;
-  let pic = "";
-  const av = u.avatarLarge || u.avatarMedium;
-  if (av && Array.isArray(av.urlList)) pic = av.urlList[0] || "";
-  else if (av && typeof av.url === "string") pic = av.url;
-  else if (typeof u.profilePictureUrl === "string") pic = u.profilePictureUrl;
-  else if (u.profilePicture && typeof u.profilePicture.url === "string") pic = u.profilePicture.url;
-  else if (u.profilePicture && Array.isArray(u.profilePicture.url)) pic = u.profilePicture.url[0] || "";
-  if (pic && !/^https:\/\//.test(pic)) pic = "";
-  return { id: String(id || ""), nick: String(nick || "").slice(0, 30), pic };
+  const pics = picCandidates(u, d);
+  return { id: String(id || ""), nick: String(nick || "").slice(0, 30), pic: pics[0] || "", pics };
 }
 
 function onChat(room, d) {
@@ -1644,8 +1690,8 @@ function onChat(room, d) {
   room.stats.chatBroadcast++;
   // Prova no log de que a mensagem saiu do servidor para as telas (só
   // apelido + 1ª letra, sem gravar o conteúdo inteiro).
-  console.log(`[${room.name}] chat ${w.nick}: ${isVote ? vote : raw.slice(0, 1)}`);
-  broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, comment: isVote ? vote : raw });
+  console.log(`[${room.name}] chat ${w.nick}: ${isVote ? vote : raw.slice(0, 1)} foto=${w.pic ? (()=>{try{return new URL(w.pic).hostname}catch(_){return "?"}})() : "SEM FOTO"}`);
+  broadcast(room, { type: "chat", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, comment: isVote ? vote : raw });
 }
 
 function onJoin(room, d) {
@@ -1655,7 +1701,7 @@ function onJoin(room, d) {
   if (room.greeted.has(w.id)) return;           // cumprimenta cada pessoa uma vez só
   room.greeted.add(w.id);
   if (room.greeted.size > 5000) room.greeted.clear();
-  broadcast(room, { type: "join", user: w.id, nick: w.nick, pic: w.pic });
+  broadcast(room, { type: "join", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics });
 }
 
 // Presente: é repassado a TODAS as telas da sala (o mesmo evento
@@ -1702,7 +1748,7 @@ function onGift(room, d) {
       if (seen[giftId].n <= 10) console.log(`[${room.name}] presente: giftId=${giftId} giftName=${giftName || "(vazio)"} coins=${Number.isFinite(coins) ? coins : "?"} de ${w.nick}`);
     }
   }
-  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
+  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
 }
 
 // Curtida (ETAPA 6 — Mundo 3D): repassa quantas curtidas vieram neste
