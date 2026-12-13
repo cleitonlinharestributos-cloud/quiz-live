@@ -439,7 +439,8 @@ function sendJson(res, code, obj) {
 // 2) Microsoft Edge TTS GRATIS (neural pt-BR, sem chave nem credito)
 //    quando a ElevenLabs falha/acaba o credito ou nao esta
 //    configurada — a personagem continua falando sem custo;
-// 3) 503 e a pagina cai no fallback (voz do aparelho/balao).
+// 3) Google Translate TTS gratis (pt-BR) se o Edge recusar;
+// 4) 503 e a pagina cai no fallback (voz do aparelho/balao).
 // Chaves so nas variaveis de ambiente do Render, nunca logadas.
 // GET /api/voz diz o que esta configurado. Cache em memoria por
 // personagem+provedor+texto e limite por IP compartilhado.
@@ -525,25 +526,152 @@ function vozElevenLabs(speaker, texto) {
 }
 // Edge TTS gratis: protocolo websocket do "Ler em voz alta" do Edge,
 // direto com o pacote ws ja instalado (sem dependencia nova).
-function vozEdge(speaker, texto) {
+// ATENCAO (out/2026): a Microsoft tornou o token Sec-MS-GEC v2
+// obrigatorio; o v1 (sha256 puro, versao "1-...") leva 403 no
+// handshake. O v2 e "<16 hex CS64>-<64 hex SHA256 modificado>",
+// versao "2-143.0.3650.75" — port fiel do drm.py do edge-tts 7.3.1
+// (conferido contra a implementacao Python em varios horarios).
+// Tambem sao exigidos Cookie muid e os headers do cliente Edge.
+const EDGE_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+let edgeClockSkewMs = 0; // correcao pelo header Date num 403 (relogio torto)
+const _GEC_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+const _GEC_INIT = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+const _GEC_STATE = [0xfd9fbea2,0x91243ce7,0xbe499094,0xcd2e1e0a,0x6c006f49,0x04bd35ab,0xfeb0a7e4,0x03effbd2];
+const _GEC_SCHED = [0xeb24bf9e,0x1558691f,0xa0c09ee2,0x0cfa32ba,0xa622ee8c,0xd1dd9491,0xc0dd25a0,0xf9e70ab6,0xf0c31573,0x7058ce4e,0x7188e606,0x00e5ab33,0xd258b060,0x72766564];
+const _GEC_ADJ = 0xc9dc06a7;
+const _GEC_BLOCK_K = _GEC_K.slice(0, 14).concat([_GEC_ADJ], _GEC_K.slice(15));
+const _GEC_COEF = [[0xe82e91b1,0xb32700d0],[0x44de24c6,0x88dff51d],[0x3beb65bc,0x29514038],[0xc89c5933,0xb328cbdf],[0x8d1ec211,0xd405b4d5],[0x314ef5d5,0x26e55f3c],[0xe92491b1,0x607801c6],[0xf0a5b9d5,0x82b2c1fb],[0x06064cf3,0xfa51a3da],[0xda79fa60,0x207cc464],[0xbed20560,0x3c3c74f3],[0x89f9c9f8,0xd2d14b61],[0x35fa38c6,0xbb04a2c1],[0xcb49e3c6,0xc5626167]];
+const _rotr = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+const _rol16 = (x) => (((x << 16) | (x >>> 16)) >>> 0);
+const _sigma0 = (x) => (_rotr(x, 7) ^ _rotr(x, 18) ^ (x >>> 3)) >>> 0;
+const _sigma1 = (x) => (_rotr(x, 17) ^ _rotr(x, 19) ^ (x >>> 10)) >>> 0;
+function _gecRounds(state, words, first) {
+  let [a, b, c, d, e, f, g, h] = state;
+  const constants = first === 14 ? _GEC_BLOCK_K : _GEC_K;
+  for (let i = first; i < 64; i++) {
+    const t1 = (h + (_rotr(e, 6) ^ _rotr(e, 11) ^ _rotr(e, 25)) + ((e & f) ^ (~e & g)) + constants[i] + words[i]) >>> 0;
+    const t2 = ((_rotr(a, 2) ^ _rotr(a, 13) ^ _rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+    h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+  }
+  return [a, b, c, d, e, f, g, h];
+}
+function _gecExpand(words, first) {
+  for (let i = first; i < 64; i++) words.push((_sigma1(words[i - 2]) + words[i - 7] + _sigma0(words[i - 15]) + words[i - 16]) >>> 0);
+}
+function _gecShaInit(data) {
+  const words = new Array(14).fill(0);
+  words.push(data.readUIntBE(0, 3));
+  words.push(data.readUInt32BE(3));
+  for (let i = 16; i < 30; i++) {
+    let v = _GEC_SCHED[i - 16];
+    if (i - 2 >= 14) v += (i === 16) ? ((_sigma1(words[i - 2]) ^ 0x000b92c0) >>> 0) : _sigma1(words[i - 2]);
+    if (i - 7 >= 14) v += words[i - 7];
+    if (i - 15 >= 14) v += (i === 29) ? ((_sigma0(words[i - 15]) ^ 0x059c0b80) >>> 0) : _sigma0(words[i - 15]);
+    words.push(v >>> 0);
+  }
+  words.push((_sigma1(words[28]) + words[23] + _sigma0(words[15]) + words[14] + _GEC_ADJ - _GEC_K[14]) >>> 0);
+  _gecExpand(words, 31);
+  const w = _gecRounds(_GEC_STATE, words, 14);
+  return _GEC_INIT.map((x, i) => (x + w[i]) >>> 0);
+}
+function _gecShaDigest(data) {
+  const length = 57 + data.length;
+  const tail = data.subarray(7);
+  const zeros = (((55 - length) % 64) + 64) % 64;
+  const padded = Buffer.alloc(tail.length + 1 + zeros + 8);
+  tail.copy(padded, 0);
+  padded[tail.length] = 0x80;
+  padded.writeBigUInt64BE(BigInt(length * 8), padded.length - 8);
+  let state = _gecShaInit(data.subarray(0, 7));
+  for (let off = 0; off < padded.length; off += 64) {
+    const words = [];
+    for (let i = 0; i < 16; i++) words.push(padded.readUInt32BE(off + i * 4));
+    _gecExpand(words, 16);
+    const w = _gecRounds(state, words, 0);
+    state = state.map((x, i) => (x + w[i]) >>> 0);
+  }
+  const out = Buffer.alloc(32);
+  state.forEach((x, i) => out.writeUInt32BE(x, i * 4));
+  return out;
+}
+function _gecCs64(data, digest) {
+  const keyA = (digest.readUInt32LE(0) | 1) >>> 0;
+  const keyB = (digest.readUInt32LE(4) | 1) >>> 0;
+  const factors = [Math.imul(keyA, 0x82893933) >>> 0, Math.imul(keyB, 0x82893933) >>> 0];
+  const terms = _GEC_COEF.map(([coef], i) => Math.imul(coef, factors[i % 2]) >>> 0);
+  const offsets = _GEC_COEF.map(([, off]) => off);
+  const comZero = Buffer.concat([Buffer.from([0]), data]);
+  const pad = (4 - (comZero.length % 4)) % 4;
+  const buf = pad ? Buffer.concat([comZero, Buffer.alloc(pad)]) : comZero;
+  const words = [];
+  for (let i = 0; i < buf.length; i += 4) words.push(buf.readUInt32LE(i));
+  if (words.length % 2) words.push(0);
+  words.forEach((word, index) => {
+    let term = Math.imul(word, index % 2 === 0 ? keyA : keyB) >>> 0;
+    let offset = Math.imul(_rol16(word), index % 2 === 0 ? 0xef0569fb : 0xc31713db) >>> 0;
+    if (index === 0) {
+      term = (term + Math.imul(0xf2f90b1a, factors[0])) >>> 0;
+      offset = (offset + 0x0b1a0000) >>> 0;
+    }
+    terms.push(term);
+    offsets.push(offset);
+  });
+  let swapAcc = 0, swapLast = 0, state = 0, acc = 0;
+  for (let i = 0; i < terms.length; i += 2) {
+    const x = terms[i], y = terms[i + 1];
+    let t = _rol16((offsets[i] + x) >>> 0);
+    let q = Math.imul(t, 0x76f50f34) >>> 0;
+    swapAcc = (swapAcc + ((Math.imul(_rol16(q), 0xc3efea97) + q) >>> 0)) >>> 0;
+    t = _rol16((offsets[i + 1] + y) >>> 0);
+    q = Math.imul(t, 0x1881ce3c) >>> 0;
+    swapLast = (Math.imul(_rol16(q), 0x35bd1ec9) + q) >>> 0;
+    swapAcc = (swapAcc + swapLast) >>> 0;
+    state = (Math.imul(state, keyA) + x) >>> 0;
+    state = Math.imul(_rol16(state), 0xcf98b111) >>> 0;
+    state = Math.imul(_rol16(state), 0x87085b9f) >>> 0;
+    state = Math.imul(_rol16(state), 0x12ceb96d) >>> 0;
+    state = Math.imul(_rol16(state), 0x257e1d83) >>> 0;
+    acc = (acc + state) >>> 0;
+    t = (Math.imul(state, keyB) + y) >>> 0;
+    t = Math.imul(_rol16(t), 0xa27416f5) >>> 0;
+    t = Math.imul(_rol16(t), 0xd38396ff) >>> 0;
+    state = Math.imul(_rol16(Math.imul(_rol16(t), 0x7c932b89) >>> 0), 0xbfa49f69) >>> 0;
+    acc = (acc + state) >>> 0;
+  }
+  return [(swapLast ^ state) >>> 0, (swapAcc ^ acc) >>> 0];
+}
+function edgeSecMsGec() {
+  // Ticks do Windows (100ns desde 1601) arredondados a 5 min + token.
+  let ticks = (Date.now() + edgeClockSkewMs) / 1000 + 11644473600;
+  ticks -= ticks % 300;
+  const data = Buffer.from(String(Math.round(ticks * 10000000)) + EDGE_TOKEN, "ascii");
+  const digest = _gecShaDigest(data);
+  const [a, b] = _gecCs64(data, digest);
+  const cs = Buffer.alloc(8);
+  cs.writeUInt32LE(a, 0);
+  cs.writeUInt32LE(b, 4);
+  return cs.toString("hex").toUpperCase() + "-" + digest.toString("hex").toUpperCase();
+}
+function vozEdgeTentativa(speaker, texto) {
   const cfg = VOZ_EDGE[speaker] || VOZ_EDGE.boquenilce;
-  const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
   return new Promise((resolve, reject) => {
     let WebSocketClient;
     try { WebSocketClient = require("ws"); } catch (e) { return reject(e); }
-    // Sec-MS-GEC: sha256 dos ticks do Windows arredondados a 5 min + token.
-    let ticks = Math.floor(Date.now() / 1000) + 11644473600;
-    ticks -= ticks % 300;
-    const gec = crypto.createHash("sha256").update(String(ticks * 10000000) + TOKEN).digest("hex").toUpperCase();
     const url = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
-      + "?TrustedClientToken=" + TOKEN
+      + "?TrustedClientToken=" + EDGE_TOKEN
       + "&ConnectionId=" + crypto.randomUUID().replace(/-/g, "")
-      + "&Sec-MS-GEC=" + gec
-      + "&Sec-MS-GEC-Version=1-143.0.3650.75";
+      + "&Sec-MS-GEC=" + edgeSecMsGec()
+      + "&Sec-MS-GEC-Version=2-143.0.3650.75";
     const ws = new WebSocketClient(url, {
       headers: {
+        "Pragma": "no-cache",
+        "Cache-Control": "no-cache",
         "Origin": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
+        "Sec-WebSocket-Version": "13",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+        "Accept-Encoding": "gzip, deflate, br, zstd",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Cookie": "muid=" + crypto.randomBytes(16).toString("hex").toUpperCase() + ";",
       },
     });
     const chunks = [];
@@ -555,31 +683,119 @@ function vozEdge(speaker, texto) {
       try { ws.close(); } catch (_) {}
       if (err) reject(err); else resolve(buf);
     };
-    const deadline = setTimeout(() => finish(new Error("edge timeout")), 8000);
-    const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    const deadline = setTimeout(() => finish(new Error("edge timeout apos 8s (" + chunks.length + " trechos de audio)")), 8000);
+    // Formato que o Edge manda: "Tue Dec 13 2026 12:00:00 GMT+0000
+    // (Coordinated Universal Time)"; no ssml vai um Z a mais (bug do Edge).
+    const stamp = () => {
+      const d = new Date();
+      const dias = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const meses = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const p2 = (n) => String(n).padStart(2, "0");
+      return dias[d.getUTCDay()] + " " + meses[d.getUTCMonth()] + " " + p2(d.getUTCDate()) + " " + d.getUTCFullYear()
+        + " " + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds())
+        + " GMT+0000 (Coordinated Universal Time)";
+    };
     ws.on("open", () => {
       ws.send("X-Timestamp:" + stamp() + "\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n"
-        + JSON.stringify({ context: { synthesis: { audio: { metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "false" }, outputFormat: "audio-24khz-48kbitrate-mono-mp3" } } } }));
+        + '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n');
       const esc = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-      const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'>"
-        + "<voice name='" + cfg.voice + "'><prosody rate='" + cfg.rate + "' pitch='" + cfg.pitch + "'>"
+      const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
+        + "<voice name='" + cfg.voice + "'><prosody pitch='" + cfg.pitch + "' rate='" + cfg.rate + "' volume='+0%'>"
         + esc + "</prosody></voice></speak>";
-      ws.send("X-RequestId:" + crypto.randomUUID().replace(/-/g, "") + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + stamp() + "\r\nPath:ssml\r\n\r\n" + ssml);
+      ws.send("X-RequestId:" + crypto.randomUUID().replace(/-/g, "") + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + stamp() + "Z\r\nPath:ssml\r\n\r\n" + ssml);
     });
     ws.on("message", (data, isBinary) => {
       if (isBinary) {
-        const sep = data.indexOf("\r\n\r\n");
-        if (sep >= 0 && data.slice(0, sep).toString("utf8").includes("Path:audio")) chunks.push(data.slice(sep + 4));
+        // Binario: 2 bytes com o tamanho do cabecalho, cabecalho,
+        // \r\n e o audio. (Procurar "\r\n\r\n" descartava o audio.)
+        if (data.length < 2) return;
+        const headerLen = data.readUInt16BE(0);
+        const header = data.slice(2, 2 + headerLen).toString("utf8");
+        if (header.includes("Path:audio")) chunks.push(data.slice(2 + headerLen + 2));
         return;
       }
-      if (String(data).includes("Path:turn.end")) {
+      const msg = String(data);
+      if (msg.includes("Path:turn.end")) {
         const buf = Buffer.concat(chunks);
-        if (buf.length) finish(null, buf); else finish(new Error("edge sem audio"));
+        if (buf.length) finish(null, buf); else finish(new Error("edge turn.end sem audio"));
       }
     });
-    ws.on("error", (e) => finish(e));
-    ws.on("close", () => { if (chunks.length) finish(null, Buffer.concat(chunks)); else finish(new Error("edge fechou sem audio")); });
+    ws.on("unexpected-response", (req, res) => {
+      // Handshake recusado (ex.: 403): guarda status + Date p/ corrigir
+      // o relogio e tentar de novo; o log mostra o motivo de verdade.
+      const err = new Error("edge handshake HTTP " + res.statusCode);
+      err.statusCode = res.statusCode;
+      err.serverDate = res.headers && res.headers.date;
+      try { res.resume(); } catch (_) {}
+      finish(err);
+    });
+    ws.on("error", (e) => finish(new Error("edge ws: " + (e && e.message))));
+    ws.on("close", (code) => {
+      if (chunks.length) finish(null, Buffer.concat(chunks));
+      else finish(new Error("edge fechou sem audio (codigo " + code + ")"));
+    });
   });
+}
+async function vozEdge(speaker, texto) {
+  try {
+    return await vozEdgeTentativa(speaker, texto);
+  } catch (e) {
+    // 403 com Date do servidor: relogio do servidor torto quebra o
+    // token (janela de 5 min). Corrige o skew e tenta UMA vez.
+    const serverMs = e && e.serverDate ? Date.parse(e.serverDate) : NaN;
+    if (e && e.statusCode === 403 && Number.isFinite(serverMs)) {
+      const skew = serverMs - Date.now();
+      if (Math.abs(skew - edgeClockSkewMs) > 1000) {
+        edgeClockSkewMs = skew;
+        console.error("[voz:" + speaker + "] Edge 403; relogio corrigido em " + Math.round(skew / 1000) + "s pelo Date do servidor, tentando de novo");
+        return vozEdgeTentativa(speaker, texto);
+      }
+    }
+    throw e;
+  }
+}
+// Ultimo fallback gratis: Google Translate TTS (pt-BR, voz feminina
+// unica, sem prosodia por personagem). Melhor que silencio quando a
+// ElevenLabs acaba o credito e o Edge recusa. Limite ~200 caracteres
+// por chamada: quebra em trechos e junta os mp3.
+function vozGoogleTrecho(trecho) {
+  return new Promise((resolve, reject) => {
+    const path = "/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&q=" + encodeURIComponent(trecho);
+    const req = https.request({
+      hostname: "translate.google.com",
+      path,
+      method: "GET",
+      timeout: 8000,
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" },
+    }, (up) => {
+      const chunks = [];
+      up.on("data", (c) => chunks.push(c));
+      up.on("end", () => {
+        const buf = Buffer.concat(chunks);
+        if (up.statusCode !== 200 || !buf.length) return reject(new Error("google tts HTTP " + up.statusCode + " (" + buf.length + " bytes)"));
+        resolve(buf);
+      });
+    });
+    req.on("timeout", () => req.destroy(new Error("google tts timeout")));
+    req.on("error", reject);
+    req.end();
+  });
+}
+async function vozGoogle(texto) {
+  const trechos = [];
+  let resto = texto;
+  while (resto.length > 180) {
+    let corte = resto.lastIndexOf(". ", 180);
+    if (corte < 60) corte = resto.lastIndexOf(", ", 180);
+    if (corte < 60) corte = resto.lastIndexOf(" ", 180);
+    if (corte < 60) corte = 180;
+    trechos.push(resto.slice(0, corte + 1).trim());
+    resto = resto.slice(corte + 1).trim();
+  }
+  if (resto) trechos.push(resto);
+  const partes = [];
+  for (const trecho of trechos) partes.push(await vozGoogleTrecho(trecho));
+  return Buffer.concat(partes);
 }
 async function handleVoz(req, res, method, body) {
   if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), fallbackGratis: true });
@@ -595,7 +811,7 @@ async function handleVoz(req, res, method, body) {
   hits.push(now);
   vozRate.set(ip, hits);
 
-  for (const provedor of ["elevenlabs", "edge"]) {
+  for (const provedor of ["elevenlabs", "edge", "google"]) {
     const cached = vozCacheGet(speaker + ":" + provedor + ":" + texto);
     if (cached) return vozEnviar(res, cached, provedor);
   }
@@ -611,7 +827,14 @@ async function handleVoz(req, res, method, body) {
     vozCacheSet(speaker + ":edge:" + texto, buf);
     return vozEnviar(res, buf, "edge");
   } catch (e) {
-    console.error("[voz:" + speaker + "] voz gratis Edge falhou:", e && e.message);
+    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + "; tentando Google Translate TTS");
+  }
+  try {
+    const buf = await vozGoogle(texto);
+    vozCacheSet(speaker + ":google:" + texto, buf);
+    return vozEnviar(res, buf, "google");
+  } catch (e) {
+    console.error("[voz:" + speaker + "] Google Translate TTS falhou: " + (e && e.message));
     return sendJson(res, 503, { ok: false, error: "A voz nao respondeu agora." });
   }
 }
