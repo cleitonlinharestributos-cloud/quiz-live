@@ -14,7 +14,7 @@ body{font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .game::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
  background:radial-gradient(120% 90% at 50% 42%,transparent 62%,rgba(69,26,3,.20) 100%),
             linear-gradient(180deg,rgba(255,214,140,.14),transparent 30%,transparent 78%,rgba(69,26,3,.14))}
-#painterImg{position:absolute;left:2.5cqw;top:32cqh;height:60cqh;z-index:3;pointer-events:none;filter:drop-shadow(0 14px 16px rgba(60,30,0,.35))}
+#painterImg{position:absolute;left:-1.5cqw;top:35cqh;height:55.5cqh;z-index:3;pointer-events:none;filter:drop-shadow(0 14px 16px rgba(60,30,0,.35))}
 svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 /* ===== zona 1: galeria de retratos no topo ===== */
 #gallery{position:absolute;left:0;right:0;top:1.4cqh;z-index:5;display:flex;justify-content:center;gap:1.4cqw;padding:0 2cqw;overflow:hidden;pointer-events:none}
@@ -61,13 +61,38 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 .av{position:relative;border-radius:50%;background:#33409e;flex:none;display:grid;place-items:center;font-weight:900;color:#fff;overflow:hidden;
  border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(251,113,133,.55),0 4px 10px rgba(30,10,40,.4)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* ===== zona 3: fila de avatares à esquerda ===== */
-#queue{position:absolute;left:2.2cqw;top:31.5cqh;z-index:6;display:flex;flex-direction:column;gap:.85cqh;align-items:center;pointer-events:none}
-#queue .av{width:6.6cqw;height:6.6cqw;font-size:2.7cqw}
-#queue .av.pri{border-color:#ffe4e6;box-shadow:0 0 0 3px rgba(225,29,72,.85),0 0 16px rgba(251,113,133,.9),0 4px 10px rgba(30,10,40,.4)}
-#queue .more{background:rgba(17,24,39,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:.25cqh 2.2cqw;font-size:1.5cqh;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-#queue .qlab{font-size:1.35cqh;font-weight:900;letter-spacing:.22em;color:#fff;background:rgba(190,18,60,.85);
- border-radius:99px;padding:.3cqh 2.4cqw;box-shadow:0 4px 10px rgba(60,10,30,.45)}
+/* ===== zona 3: FILA bem visível (faixa acima do rodapé) ===== */
+#queue{position:absolute;left:2cqw;right:2cqw;bottom:10.6cqh;z-index:7;display:flex;align-items:center;gap:2.2cqw;
+ background:linear-gradient(90deg,rgba(30,27,75,.86),rgba(17,24,39,.82));
+ -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ border:1.5px solid rgba(255,209,102,.6);border-radius:2.4cqh;padding:.7cqh 3cqw;
+ box-shadow:0 12px 26px rgba(30,10,40,.45),inset 0 1px 0 rgba(255,255,255,.25);pointer-events:none}
+#queue .qlab{flex:none;text-align:center;font-size:2cqh;font-weight:900;letter-spacing:.14em;color:#fff;line-height:1.05;
+ background:linear-gradient(160deg,#f43f5e,#be123c);border:2px solid #fff;border-radius:1.6cqh;padding:.55cqh 2.6cqw;
+ box-shadow:0 6px 14px rgba(120,10,45,.55)}
+#queue .qlab small{display:block;font-size:1.25cqh;letter-spacing:0;color:#ffe4e6}
+#queue .qpeople{flex:1;display:flex;align-items:flex-end;gap:2.4cqw;overflow:hidden;min-height:5.6cqh}
+.qperson{flex:none;width:13.5cqw;text-align:center;color:#fff}
+.qperson .av{width:8.6cqw;height:8.6cqw;font-size:3.4cqw;margin:0 auto}
+.qperson .av.pri{border-color:#ffe4e6;box-shadow:0 0 0 3px rgba(225,29,72,.9),0 0 16px rgba(251,113,133,.95),0 4px 10px rgba(30,10,40,.4)}
+.qperson span{display:block;margin-top:.25cqh;font-size:1.35cqh;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+.qperson .qpos{color:var(--gold)}
+.qslot{flex:none;width:13.5cqw;text-align:center;color:#e0e7ff}
+.qslot i{display:grid;place-items:center;width:8.6cqw;height:8.6cqw;margin:0 auto;border-radius:50%;
+ border:2.5px dashed rgba(255,255,255,.75);background:rgba(255,255,255,.10);font-style:normal;font-weight:900;font-size:3cqw}
+.qslot span{display:block;margin-top:.25cqh;font-size:1.35cqh;font-weight:800;white-space:nowrap}
+#queue .more{flex:none;background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;padding:.4cqh 2.4cqw;font-size:1.7cqh;font-weight:900}
+/* ===== banquinho do modelo (quem está sendo desenhado senta aqui) ===== */
+#bench{position:absolute;left:7cqw;bottom:18.8cqh;z-index:6;width:37cqw;text-align:center;pointer-events:none;
+ filter:drop-shadow(0 12px 14px rgba(60,30,0,.4))}
+#benchModel{position:relative;z-index:2;margin-bottom:-2.2cqh}
+#benchModel .av{width:12.5cqw;height:12.5cqw;font-size:5cqw;margin:0 auto;border-width:3.5px}
+#benchModel .bname{display:inline-block;margin-top:.35cqh;background:linear-gradient(180deg,#fffdf4,#ffedb8);
+ border:2px solid #d6b25e;border-radius:99px;padding:.25cqh 3cqw;font-weight:900;font-size:1.7cqh;color:#44403c;
+ max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 5px 12px rgba(60,30,0,.35)}
+#benchModel .bempty{font-size:1.6cqh;font-weight:900;color:#fff;background:rgba(17,24,39,.55);border:1.5px dashed rgba(255,255,255,.7);
+ border-radius:99px;padding:.5cqh 3.4cqw;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#bench svg{display:block;width:100%}
 /* ===== zona 4: cavalete + tela (centro-direita) ===== */
 #easel{position:absolute;right:3cqw;top:37.2cqh;z-index:4;width:50cqw;filter:drop-shadow(0 16px 20px rgba(60,30,0,.35))}
 #frame{position:relative;background:linear-gradient(155deg,#d97706,#92400e 55%,#78350f);padding:1.7cqw;border-radius:1.6cqh;
@@ -97,7 +122,7 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border-bottom-right-radius:.7cqh;transform:rotate(48deg)}
 #bubble.on{opacity:1;transform:scale(1) rotate(-2deg)}
 /* avisos (entrada na fila / presente) */
-#toasts{position:absolute;left:2.5cqw;bottom:12.5cqh;z-index:7;display:flex;flex-direction:column;gap:.55cqh;pointer-events:none;max-width:84%}
+#toasts{position:absolute;left:2.5cqw;top:24.8cqh;z-index:7;display:flex;flex-direction:column;gap:.55cqh;pointer-events:none;max-width:84%}
 .toast{display:flex;align-items:center;gap:2cqw;background:linear-gradient(90deg,rgba(30,27,75,.88),rgba(17,24,39,.85));
  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
  border:1.5px solid rgba(251,113,133,.75);border-radius:99px;
@@ -134,6 +159,22 @@ body.clean .tools{display:none}
  <div id="title">Desenha<br>sua <b>foto</b> <span class="rose">🌹</span></div>
  <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
  <div id="queue"></div>
+ <div id="bench">
+  <div id="benchModel"><span class="bempty">🪑 sente aqui: comente EU</span></div>
+  <svg viewBox="0 0 220 96" aria-hidden="true">
+   <defs><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d97706"/><stop offset=".55" stop-color="#92400e"/><stop offset="1" stop-color="#78350f"/>
+   </linearGradient></defs>
+   <rect x="28" y="6" width="164" height="13" rx="6" fill="url(#wood)"/>
+   <rect x="38" y="19" width="10" height="26" rx="4" fill="#78350f"/>
+   <rect x="172" y="19" width="10" height="26" rx="4" fill="#78350f"/>
+   <rect x="14" y="42" width="192" height="15" rx="7" fill="url(#wood)"/>
+   <rect x="14" y="42" width="192" height="5" rx="2.5" fill="rgba(255,230,180,.55)"/>
+   <path d="M34 57 L26 92 L42 92 L46 57 Z" fill="#78350f"/>
+   <path d="M186 57 L194 92 L178 92 L174 57 Z" fill="#78350f"/>
+   <rect x="34" y="76" width="152" height="7" rx="3.5" fill="#92400e"/>
+  </svg>
+ </div>
  <div id="bubble">Voilà! 🎨</div>
  <div id="easel">
   <div id="frame"><canvas id="cv" width="520" height="520"></canvas></div>
@@ -150,17 +191,17 @@ body.clean .tools{display:none}
    </radialGradient>
   </defs>
   <!-- braço desenhando: manga listrada + antebraço branco, mão na frente com pincel -->
-  <line id="armOut" x1="233" y1="516" x2="262" y2="566" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
-  <line id="arm" x1="233" y1="516" x2="262" y2="566" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
-  <line id="foreOut" x1="262" y1="566" x2="272" y2="592" stroke="#141a26" stroke-width="27" stroke-linecap="round"/>
-  <line id="fore" x1="262" y1="566" x2="272" y2="592" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+  <line id="armOut" x1="200" y1="525" x2="222" y2="578" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
+  <line id="arm" x1="200" y1="525" x2="222" y2="578" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
+  <line id="foreOut" x1="222" y1="578" x2="234" y2="602" stroke="#141a26" stroke-width="27" stroke-linecap="round"/>
+  <line id="fore" x1="222" y1="578" x2="234" y2="602" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
   <g id="handTool">
    <g id="tool">
-    <line id="toolStick" x1="258" y1="584" x2="302" y2="608" stroke="#8a4b1f" stroke-width="8" stroke-linecap="round"/>
-    <path id="toolTip" d="M302 608 L318 620 L300 622 Z" fill="#374151"/>
+    <line id="toolStick" x1="220" y1="594" x2="262" y2="618" stroke="#8a4b1f" stroke-width="8" stroke-linecap="round"/>
+    <path id="toolTip" d="M262 618 L278 630 L260 632 Z" fill="#374151"/>
    </g>
-   <circle id="hand" cx="272" cy="592" r="14.5" fill="url(#faceShade)" stroke="#141a26" stroke-width="3.2"/>
-   <path id="handGrip" d="M263 586 q8 6 17 4M262 595 q9 5 18 2" stroke="#9aa3ad" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+   <circle id="hand" cx="234" cy="602" r="14.5" fill="url(#faceShade)" stroke="#141a26" stroke-width="3.2"/>
+   <path id="handGrip" d="M225 596 q8 6 17 4M224 605 q9 5 18 2" stroke="#9aa3ad" stroke-width="2.4" fill="none" stroke-linecap="round"/>
   </g>
  </svg>
  <div id="toasts"></div>
@@ -259,10 +300,21 @@ function renderQueue(){
   $("nextList").innerHTML=list.length?list.map(q=>
     '<div class="nrow">'+avHTML(q)+'<span class="nm">'+esc(q.nick)+'</span>'+(q.pri?'<span class="pr">🌹</span>':"")+"</div>"
   ).join(""):'<div class="empty">Comente <b>EU</b> pra entrar!</div>';
-  const side=queue.slice(0,7);
-  $("queue").innerHTML=(queue.length?'<div class="qlab">FILA</div>':"")
-    +side.map(q=>avHTML(q,q.pri?"pri":"")).join("")
-    +(queue.length>7?'<div class="more">+'+(queue.length-7)+"</div>":"");
+  const side=queue.slice(0,5);
+  const slots=Math.max(0,3-side.length);
+  $("queue").innerHTML='<div class="qlab">FILA<small>'+(queue.length?queue.length+" esperando":"comente EU")+"</small></div>"
+    +'<div class="qpeople">'
+    +side.map((q,i)=>'<div class="qperson">'+avHTML(q,q.pri?"pri":"")
+      +'<span><b class="qpos">'+(i+1)+"º</b> "+esc(q.nick)+(q.pri?" 🌹":"")+"</span></div>").join("")
+    +Array.from({length:slots},()=>'<div class="qslot"><i>?</i><span>comente EU</span></div>').join("")
+    +"</div>"
+    +(queue.length>5?'<div class="more">+'+(queue.length-5)+"</div>":"");
+  renderBench();
+}
+function renderBench(){
+  const b=$("benchModel");if(!b)return;
+  b.innerHTML=current?avHTML(current,current.pri?"pri":"")+'<br><span class="bname">🪑 '+esc(current.nick)+"</span>"
+    :'<span class="bempty">🪑 sente aqui: comente EU</span>';
 }
 function renderGallery(){
   $("gallery").innerHTML=gallery.slice(0,MAX_GALLERY).map(g=>
@@ -394,12 +446,12 @@ function moveArm(){
   let tx=(r.left-game.left+brush.x/W*r.width)*sx;
   let ty=(r.top-game.top+brush.y/H*r.height)*sy;
   if(waving&&Date.now()<waving){ // aceno no Voilà!
-    tx=272+Math.sin(Date.now()/90)*36;ty=452+Math.cos(Date.now()/90)*16;
-  }else if(!current){tx=272+Math.sin(Date.now()/1400)*12;ty=592+Math.cos(Date.now()/1100)*10;}
+    tx=242+Math.sin(Date.now()/90)*36;ty=462+Math.cos(Date.now()/90)*16;
+  }else if(!current){tx=242+Math.sin(Date.now()/1400)*12;ty=602+Math.cos(Date.now()/1100)*10;}
   const arm=$("arm"),out=$("armOut"),hand=$("hand"),stick=$("toolStick"),tip=$("toolTip");
-  const cur=moveArm._p||{x:272,y:592};
+  const cur=moveArm._p||{x:242,y:602};
   cur.x+=(tx-cur.x)*.35;cur.y+=(ty-cur.y)*.35;moveArm._p=cur;
-  const ex2=233+(cur.x-233)*.52,ey2=516+(cur.y-516)*.52+Math.min(46,Math.abs(cur.x-233)*.22+14);
+  const ex2=200+(cur.x-200)*.46,ey2=525+(cur.y-525)*.46+Math.min(64,Math.abs(cur.x-200)*.3+16);
   for(const el of[arm,out]){el.setAttribute("x2",ex2);el.setAttribute("y2",ey2);}
   for(const id of["fore","foreOut"]){const el=$(id);el.setAttribute("x1",ex2);el.setAttribute("y1",ey2);el.setAttribute("x2",cur.x);el.setAttribute("y2",cur.y);}
   hand.setAttribute("cx",cur.x);hand.setAttribute("cy",cur.y);
