@@ -431,10 +431,13 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-// ---------- VOZES DA BOQUENILCE E DA MAINHA (proxy ElevenLabs) ----------
+// ---------- VOZES DA BOQUENILCE, DA MAINHA E DO PINTOR ----------
 // POST /api/voz { texto, speaker? } -> audio/mpeg. Cadeia de voz:
 // 1) ElevenLabs (voz oficial da personagem; speaker "mainha" usa
-//    ELEVENLABS_API_KEY_MAINHA/ELEVENLABS_VOICE_ID_MAINHA, ausente/
+//    ELEVENLABS_API_KEY_MAINHA/ELEVENLABS_VOICE_ID_MAINHA, "pintor"
+//    (narrador masculino do Desenha sua foto) usa
+//    ELEVENLABS_VOICE_ID_PINTOR com ELEVENLABS_API_KEY_PINTOR ou,
+//    se ausente, uma das chaves ja configuradas, ausente/
 //    "boquenilce" usa ELEVENLABS_API_KEY/ELEVENLABS_VOICE_ID);
 // 2) Microsoft Edge TTS GRATIS (neural pt-BR, sem chave nem credito)
 //    quando a ElevenLabs falha/acaba o credito ou nao esta
@@ -450,6 +453,21 @@ const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
 const vozRate = new Map(); // ip -> [timestamps] (compartilhado)
 const VOZ_RATE_MAX = 30; // por minuto, por IP
 function vozCredenciais(speaker) {
+  if (speaker === "narrador") {
+    // Narrador dos jogos 2D e do "Testar a voz": pt-BR normal e
+    // humanizado, SEM sotaque cearense (esse e so da Boquenilce).
+    // Sem ElevenLabs aqui p/ nunca sair a voz dela; vai direto no Edge.
+    return { apiKey: "", voiceId: "", settings: {} };
+  }
+  if (speaker === "pintor") {
+    return {
+      // So usa ElevenLabs se houver uma voz MASCULINA configurada p/ ele;
+      // sem ELEVENLABS_VOICE_ID_PINTOR, cai direto no Edge masculino.
+      apiKey: String(process.env.ELEVENLABS_API_KEY_PINTOR || process.env.ELEVENLABS_API_KEY_MAINHA || process.env.ELEVENLABS_API_KEY || "").trim(),
+      voiceId: String(process.env.ELEVENLABS_VOICE_ID_PINTOR || "").trim(),
+      settings: { stability: 0.55, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true },
+    };
+  }
   if (speaker === "mainha") {
     return {
       apiKey: String(process.env.ELEVENLABS_API_KEY_MAINHA || "").trim(),
@@ -471,6 +489,10 @@ function vozConfigurada(speaker) {
 const VOZ_EDGE = {
   boquenilce: { voice: "pt-BR-FranciscaNeural", rate: "+12%", pitch: "-8Hz" },
   mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
+  // Pintor: homem adulto, caloroso e natural, ritmo de conversa.
+  pintor: { voice: "pt-BR-AntonioNeural", rate: "-2%", pitch: "-6Hz" },
+  // Narrador dos outros jogos: normal, sem sotaque regional marcado.
+  narrador: { voice: "pt-BR-FranciscaNeural", rate: "+0%", pitch: "+0Hz" },
 };
 function vozCacheGet(key) {
   const c = vozCache.get(key);
@@ -751,7 +773,10 @@ async function vozEdge(speaker, texto) {
         return vozEdgeTentativa(speaker, texto);
       }
     }
-    throw e;
+    // Falha passageira de rede/websocket: tenta mais uma vez antes de
+    // desistir (importante p/ o pintor, que nao usa o fallback feminino).
+    await new Promise((r) => setTimeout(r, 400));
+    return vozEdgeTentativa(speaker, texto);
   }
 }
 // Ultimo fallback gratis: Google Translate TTS (pt-BR, voz feminina
@@ -798,10 +823,11 @@ async function vozGoogle(texto) {
   return Buffer.concat(partes);
 }
 async function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), fallbackGratis: true });
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
-  const speaker = String((body && body.speaker) || "").trim().toLowerCase() === "mainha" ? "mainha" : "boquenilce";
+  const spk = String((body && body.speaker) || "").trim().toLowerCase();
+  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
@@ -827,8 +853,11 @@ async function handleVoz(req, res, method, body) {
     vozCacheSet(speaker + ":edge:" + texto, buf);
     return vozEnviar(res, buf, "edge");
   } catch (e) {
-    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + "; tentando Google Translate TTS");
+    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" ? "" : "; tentando Google Translate TTS"));
   }
+  // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
+  // fallback — 503 e a pagina usa a voz masculina do aparelho.
+  if (speaker === "pintor") return sendJson(res, 503, { ok: false, error: "A voz do pintor nao respondeu agora." });
   try {
     const buf = await vozGoogle(texto);
     vozCacheSet(speaker + ":google:" + texto, buf);

@@ -121,12 +121,15 @@ body.clean .tools{display:none}
 #back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
 #back[hidden]{display:none}
 [hidden]{display:none!important}
+#musicBtn{position:fixed;right:10px;bottom:46px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer}
+#musicBtn.off{opacity:.45}
 </style>
 </head>
 <body>
 <div class="stage"></div>
 <div id="welcome"></div>
 <a id="back" href="/" hidden>← Voltar</a>
+<button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
  <div class="title">FORCA <span class="y">DO CHAT</span> 🪢<span class="rbadge">RODADA <b id="round">–</b></span></div>
  <div class="pills">
@@ -226,15 +229,42 @@ try{Object.assign(players,JSON.parse(localStorage.getItem("forca_rk_"+(room||"ge
    sayGreet = quem entra: só fala entre rodadas (phase idle/end),
    no máximo 1 vez a cada 30s, sem acumular fila. */
 let voiceKind=null,voiceActive=null,voicePending=[];
+/* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
+   e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
+   (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
+const narratorAudio=new Audio();narratorAudio.preload="auto";
+function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+async function narratorPlay(text,isAlive,done,rate,pitch,pick){
+  try{
+    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
+    if(!isAlive())return;
+    if(!r.ok)throw new Error("voz "+r.status);
+    const url=URL.createObjectURL(await r.blob());
+    if(!isAlive()){URL.revokeObjectURL(url);return;}
+    narratorAudio.src=url;
+    narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
+    await narratorAudio.play();
+  }catch(_){
+    if(!isAlive())return;
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
+      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+      if(v)u.voice=v;
+      u.onend=u.onerror=done;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }catch(__){done();}
+  }
+}
 function voiceKillActive(){
   const a=voiceActive;if(!a)return;
   a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;
-  try{speechSynthesis.cancel();}catch(_){}
+  narratorStop();
 }
 function voiceStopAll(){
   voicePending.length=0;
   if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
-  try{speechSynthesis.cancel();}catch(_){}
+  narratorStop();
 }
 function voicePump(){
   if(voiceActive||!voicePending.length)return;
@@ -249,17 +279,10 @@ function voiceSpeakNow(text,kind,cb,silentMs){
     const c=cb;cb=null;voicePump();if(c)c();
   };
   a.fin=fin;
-  a.fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
-  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
-  try{
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang="pt-BR";u.rate=1.05;u.pitch=1;
-    const v=speechSynthesis.getVoices().find(function(x){return /pt[-_]BR/i.test(x.lang);});
-    if(v)u.voice=v;
-    u.onend=fin;u.onerror=fin;
-    a.ut=u;voiceActive=a;voiceKind=kind;
-    speechSynthesis.speak(u);
-  }catch(_){fin();}
+  a.fb=setTimeout(fin,Math.max(4000,text.length*95+4500));
+  if(!voiceOn){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
+  voiceActive=a;voiceKind=kind;
+  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.02,1,null);
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){}
@@ -268,7 +291,7 @@ function sayGame(text,cb,silentMs){
   voiceSpeakNow(text,"game",cb,silentMs);
 }
 function sayGift(text){
-  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(!voiceOn)return;
   if(voiceActive){
     const a=voiceActive;
     if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
@@ -278,7 +301,7 @@ function sayGift(text){
   voiceSpeakNow(text,"gift",null,0);
 }
 function sayGreet(text){
-  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(!voiceOn)return;
   if(voiceActive||voicePending.length)return;
   if(phase!=="idle"&&phase!=="end")return;
   if(Date.now()-lastGreetVoice<30000)return;
@@ -623,6 +646,127 @@ drawRank();updDiag();drawAll();connect();
 window.__forcaTest={handle,parseLetter,tryLetter,onGift,startRound,endRound,
   state:()=>({round,theme:THEMES[themeIdx]?THEMES[themeIdx].name:null,word,revealed:revealed.slice(),tried:[...tried],lives,errors,shield,phase,t,votes:{...votes},players:JSON.parse(JSON.stringify(players))}),
   setWord:(w,th)=>{word=w;revealed=w.split("").map(ch=>ch===" ");tried=new Set();lives=MAX_LIVES;errors=0;shield=false;t=WORD_TIME;phase="play";votes={};voteOrder={};voteVoters={};drawAll();}};
+
+/* ---------- música de fundo contínua (sem direitos autorais) ----------
+   Suspense esparso de faroeste da forca ORIGINAL, composta aqui no código e tocada pelo WebAudio:
+   nenhum arquivo, nenhuma licença. Toca direto, sem parar nem
+   recomeçar a cada rodada. Volume baixo, abaixa enquanto o narrador
+   fala, botão 🎵 liga/desliga, começa no primeiro toque. */
+const MUS_CFG={"bpm": 84, "beats": 4, "pulse": "beat", "tick": 1, "stab": 0, "pad": 1, "pluck": 1, "bars": [[33, [45, 48, 52]], [33, [45, 48, 52]], [28, [40, 44, 47]], [33, [45, 48, 52]]]};
+const MUS_BEAT=60/MUS_CFG.bpm;
+let musOn=true;try{musOn=localStorage.getItem("forca_musica")!=="0";}catch(_){}
+let musCtx=null,musMaster=null,musTimer=null,musBar=0,musNext=0;
+const musFreq=m=>440*Math.pow(2,(m-69)/12);
+function musEnv(t,dur,peak,attack,release){
+  const g=musCtx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+attack);
+  g.gain.setValueAtTime(peak,Math.max(t+attack,t+dur-release));
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(musMaster);return g;
+}
+function musTone(midi,t,dur,peak,type,detune){
+  const g=musEnv(t,dur,peak,.01,Math.min(.12,dur*.6));
+  const o=musCtx.createOscillator();o.type=type||"triangle";o.frequency.value=musFreq(midi);
+  if(detune)o.detune.value=detune;
+  o.connect(g);o.start(t);o.stop(t+dur+.05);
+}
+function musPad(notes,t,dur){
+  const flt=musCtx.createBiquadFilter();flt.type="lowpass";flt.frequency.value=1200;flt.Q.value=.4;
+  const g=musEnv(t,dur,.018,.4,.6);flt.connect(g);
+  for(const midi of notes)for(const det of[-5,5]){
+    const o=musCtx.createOscillator();o.type="triangle";o.frequency.value=musFreq(midi);o.detune.value=det;
+    o.connect(flt);o.start(t);o.stop(t+dur+.05);
+  }
+}
+function musHat(t,accent){
+  const len=Math.floor(musCtx.sampleRate*.03);
+  const buf=musCtx.createBuffer(1,len,musCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=musCtx.createBufferSource();src.buffer=buf;
+  const hp=musCtx.createBiquadFilter();hp.type="highpass";hp.frequency.value=6500;
+  const g=musEnv(t,.035,accent?.018:.010,.002,.025);
+  src.connect(hp);hp.connect(g);src.start(t);
+}
+function musScheduleBar(bar,t){
+  const[bass,notes]=MUS_CFG.bars[bar%MUS_CFG.bars.length];
+  const beats=MUS_CFG.beats;
+  if(MUS_CFG.pad)musPad(notes,t,MUS_BEAT*beats);
+  for(let beat=0;beat<beats;beat++){
+    const bt=t+beat*MUS_BEAT;
+    if(MUS_CFG.pulse==="eighth"){
+      musTone(bass,bt,MUS_BEAT*.45,beat===0?.14:.09,"sine");
+      musTone(bass+12,bt+MUS_BEAT/2,MUS_BEAT*.4,.06,"sine");
+    }else if(MUS_CFG.pulse==="waltz"){
+      if(beat===0)musTone(bass,bt,MUS_BEAT*.9,.13,"sine");
+      else notes.forEach(n=>musTone(n,bt,MUS_BEAT*.7,.022,"triangle"));
+    }else if(MUS_CFG.pulse==="bossa"){
+      if(beat===0||beat===2)musTone(bass,bt,MUS_BEAT*.8,.11,"sine");
+      if(beat===1||beat===3)musTone(bass+7,bt+MUS_BEAT/2,MUS_BEAT*.5,.07,"sine");
+    }else{
+      musTone(bass,bt,MUS_BEAT*.7,beat===0?.12:.08,"sine");
+    }
+    if(MUS_CFG.tick)musHat(bt,beat%2===0);
+    if(MUS_CFG.stab&&(beat===1||beat===3))notes.forEach(n=>musTone(n+12,bt,MUS_BEAT*.32,.020,"sawtooth"));
+  }
+  if(MUS_CFG.pluck){
+    const arp=[0,1,2,1,0,2,1,2];
+    const steps=beats*2;
+    for(let i=0;i<steps;i++){
+      if(MUS_CFG.pluck<2&&i%2===1&&bar%2===0)continue;
+      musTone(notes[arp[i%arp.length]%notes.length]+12,t+i*MUS_BEAT/2,.32,.026,"triangle");
+    }
+  }
+}
+function musTick(){
+  if(!musCtx)return;
+  musMaster.gain.setTargetAtTime((voiceActive)?.13:.45,musCtx.currentTime,.25);
+  while(musNext<musCtx.currentTime+.18){
+    musScheduleBar(musBar,musNext);
+    musBar=(musBar+1)%MUS_CFG.bars.length;
+    musNext+=MUS_BEAT*MUS_CFG.beats;
+  }
+}
+function musStart(){
+  if(!musOn)return;
+  try{
+    if(!musCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      musCtx=new AC();
+      musMaster=musCtx.createGain();musMaster.gain.value=.45;
+      const comp=musCtx.createDynamicsCompressor();
+      musMaster.connect(comp);comp.connect(musCtx.destination);
+    }
+    musCtx.resume();
+    if(musTimer)return;
+    musNext=Math.max(musNext,musCtx.currentTime+.06);
+    musTick();
+    musTimer=setInterval(musTick,40);
+  }catch(_){}
+}
+function musStop(){
+  if(musTimer){clearInterval(musTimer);musTimer=null;}
+  if(musCtx)try{musCtx.suspend();}catch(_){}
+}
+function musPaintBtn(){
+  const b=document.getElementById("musicBtn");if(!b)return;
+  b.textContent=musOn?"🎵":"🔇";
+  b.classList.toggle("off",!musOn);
+  b.title=musOn?"Música de fundo ligada (toque para desligar)":"Música de fundo desligada (toque para ligar)";
+}
+document.getElementById("musicBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  musOn=!musOn;
+  try{localStorage.setItem("forca_musica",musOn?"1":"0");}catch(_){}
+  musPaintBtn();
+  if(musOn)musStart();else musStop();
+});
+musPaintBtn();
+document.addEventListener("pointerdown",()=>musStart(),{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
+
 </script>
 </body>
 </html>

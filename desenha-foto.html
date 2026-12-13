@@ -242,24 +242,55 @@ const MAX_GALLERY=11;      // retratos pendurados na galeria
 const MAX_QUEUE=30;        // teto da fila
 const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#3b82f6","#f97316","#14b8a6","#e879f9"];
 let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
-/* ---------- voz do narrador (engrenagem Configurações do menu) ----------
-   Presente tem prioridade MÁXIMA: interrompe qualquer fala na hora. */
-let speaking=false,speakingKind="";
-function speak(t,kind){
+/* ---------- voz DO PINTOR (só ele narra este jogo) ----------
+   Homem adulto, humanizado e natural: POST /api/voz speaker "pintor"
+   (ElevenLabs masculino se configurado, senão Edge AntonioNeural).
+   Liga/desliga nas Configurações do menu (cfg_voz/cfg_narrador).
+   Presente tem prioridade MÁXIMA: interrompe qualquer fala na hora.
+   Se o servidor não responder, cai na voz masculina do aparelho. */
+let speaking=false,speakingKind="",speakToken=0,lastInviteSpeak=0,lastQueueSpeak=0;
+const pintorAudio=new Audio();pintorAudio.preload="auto";
+function pintorDeviceVoice(t,done){
+  try{
+    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.98;u.pitch=.85;
+    const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
+    const masc=vs.find(v=>/antonio|daniel|felipe|ricardo|male|masculin/i.test(v.name));
+    if(masc)u.voice=masc;else if(vs.length)u.voice=vs[0];
+    u.onend=u.onerror=done;
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){done();}
+}
+async function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
+  if(speaking){
+    if(kind!=="gift")return;
+    speakToken++; // cancela a fala anterior, mesmo se ainda estiver buscando o áudio
+    try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}
+    try{speechSynthesis.cancel();}catch(_){}
+  }
+  const tok=++speakToken;
+  speaking=true;speakingKind=kind;
+  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";}};
   try{
-    if(speaking){
-      if(kind==="gift"){try{speechSynthesis.cancel();}catch(_){}speaking=false;speakingKind="";}
-      else return;
-    }
-    speaking=true;speakingKind=kind;
-    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.05;u.pitch=1;
-    u.onend=u.onerror=()=>{speaking=false;speakingKind="";};
-    speechSynthesis.cancel();speechSynthesis.speak(u);
-  }catch(_){speaking=false;speakingKind="";}
+    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:t,speaker:"pintor"})});
+    if(tok!==speakToken)return;
+    if(!r.ok)throw new Error("voz "+r.status);
+    const blob=await r.blob();
+    if(tok!==speakToken)return;
+    const url=URL.createObjectURL(blob);
+    pintorAudio.src=url;
+    pintorAudio.onended=pintorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
+    await pintorAudio.play();
+  }catch(_){
+    if(tok!==speakToken)return;
+    pintorDeviceVoice(t,done); // último recurso: voz masculina do aparelho
+  }
 }
-document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
+document.addEventListener("pointerdown",()=>{
+  try{speechSynthesis.resume();speechSynthesis.getVoices();}catch(_){}
+},{once:true});
 /* ---------- música de fundo SEM direitos autorais ----------
    Valsa de café francês ORIGINAL, composta aqui no código e tocada
    pelo WebAudio do navegador: nenhum arquivo, nenhuma licença, nada
@@ -915,6 +946,14 @@ async function startIdle(){
   $("msg").innerHTML="✨ Obra <b>"+idleIdx+" de 1000</b>: "+esc(entry.label)
     +" · Comente <b>EU</b> pra eu desenhar <b>você</b>! 🌹";
   bubble("Enquanto isso… 🎨",1800);
+  if(Date.now()-lastInviteSpeak>75000){ // pintor chama a galera de vez em quando
+    lastInviteSpeak=Date.now();
+    speak(R([
+      "Comenta EU aí, pessoal, que eu desenho a foto de vocês!",
+      "Quem quer um retrato? Comenta EU, que o pintor desenha você!",
+      "Allez, pessoal! Comenta EU e entra na fila do desenho!"
+    ]),"game");
+  }
   art=null;resetMask();paintFrame("sketch");
   art=await idlePainting(entry); // só óleo/foto real, rótulo = imagem
   if(current!==p)return; // alguém comentou EU: pessoa tem prioridade
@@ -932,7 +971,11 @@ async function maybeStart(){
   $("plate").classList.toggle("pri",!!p.pri);
   $("msg").innerHTML="🎨 Desenhando <b>"+esc(p.nick)+"</b>…";
   bubble("Un moment… 🎨",1800);
-  speak("Agora vou desenhar "+clean(p.nick)+"!","game");
+  speak(R([
+    "Ah, "+clean(p.nick)+"! Senta aí, mon ami, que agora eu vou desenhar você!",
+    "Très bien, "+clean(p.nick)+"! Olha bem pra mim... vou fazer o seu retrato!",
+    "Chegou a sua vez, "+clean(p.nick)+"! Fica paradinho aí, que o pintor vai começar!"
+  ]),"game");
   art=null;resetMask();paintFrame("sketch");
   art=await loadPhoto(p);
   if(current!==p)return; // reiniciaram no meio
@@ -986,7 +1029,11 @@ function finishPortrait(){
   waving=Date.now()+2600;
   bubble("Voilà! 🎨🌹",2800);
   $("msg").innerHTML="🌹 Retrato de <b>"+esc(p.nick)+"</b> pronto! Comente <b>EU</b> pra ser o próximo!";
-  speak("Voilà! Retrato de "+clean(p.nick)+" pronto!","game");
+  speak(R([
+    "Voilà, "+clean(p.nick)+"! Seu retrato ficou uma verdadeira obra de arte!",
+    "Pronto, "+clean(p.nick)+"! Olha só que retrato lindo eu fiz de você!",
+    "Voilà! "+clean(p.nick)+", você ficou perfeito na minha pintura!"
+  ]),"game");
   // brilhos sobre a tela
   const game=$("game"),r=cv.getBoundingClientRect(),gr=game.getBoundingClientRect();
   for(let i=0;i<9;i++){
@@ -1007,7 +1054,16 @@ function onComment(e){
   if(ENTER_RE.test(t)){
     const was=inQueue(String(e.user||e.nick||""));
     const p=enterQueue(e,false,0);
-    if(p&&!was)toast("<b>"+esc(p.nick)+"</b> entrou na fila 🎨",p);
+    if(p&&!was){
+      toast("<b>"+esc(p.nick)+"</b> entrou na fila 🎨",p);
+      if(Date.now()-lastQueueSpeak>25000){ // pintor avisa, sem falar sem parar
+        lastQueueSpeak=Date.now();
+        speak(R([
+          clean(p.nick)+" entrou na fila! Já já é a sua vez, mon ami!",
+          "Très bien, "+clean(p.nick)+"! Você entrou na fila do retrato!"
+        ]),"game");
+      }
+    }
   }
 }
 function onGift(e){
@@ -1016,7 +1072,11 @@ function onGift(e){
   const p=enterQueue(e,true,isRose?1:0);
   toast("🌹 <b>"+esc(e.nick||"")+"</b> mandou presente e furou a fila!",p||{nick:e.nick,pic:e.pic,color:colorFor(e.user||e.nick||"")});
   bubble("Merci! 🌹",2000);
-  speak("Obrigado pelo presente, "+clean(e.nick)+"! Você furou a fila do desenho!","gift");
+  speak(R([
+    "Merci, "+clean(e.nick)+"! Que presente lindo! Você furou a fila, mon ami!",
+    "Ah, "+clean(e.nick)+", muito obrigado pelo presente! Pode vir, você é o próximo!",
+    "Merci beaucoup, "+clean(e.nick)+"! Com esse presente, seu retrato sai agora!"
+  ]),"gift");
 }
 function status(m){
   const s=$("status");

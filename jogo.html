@@ -99,6 +99,8 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
+#musicBtn{position:fixed;right:10px;bottom:46px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer}
+#musicBtn.off{opacity:.45}
 #back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
 #back[hidden]{display:none}
 </style>
@@ -107,6 +109,7 @@ body.clean .tools{display:none}
 <div class="stage"></div>
 <div id="welcome"></div>
 <a id="back" href="/" hidden>← Voltar</a>
+<button id="musicBtn" type="button" title="Música de fundo do show (toque para desligar)">🎵</button>
 <div class="game">
  <div id="confetti"></div>
  <div class="hud">
@@ -273,15 +276,42 @@ function showWelcome(p){
    sayGame = jogo, prioridade ALTA. sayGreet = quem entra, BAIXA. */
 let voiceKind=null,voiceActive=null,lastGameSayAt=0,lastGreetVoice=0;
 let voicePending=[];
+/* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
+   e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
+   (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
+const narratorAudio=new Audio();narratorAudio.preload="auto";
+function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+async function narratorPlay(text,isAlive,done,rate,pitch,pick){
+  try{
+    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
+    if(!isAlive())return;
+    if(!r.ok)throw new Error("voz "+r.status);
+    const url=URL.createObjectURL(await r.blob());
+    if(!isAlive()){URL.revokeObjectURL(url);return;}
+    narratorAudio.src=url;
+    narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
+    await narratorAudio.play();
+  }catch(_){
+    if(!isAlive())return;
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
+      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+      if(v)u.voice=v;
+      u.onend=u.onerror=done;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }catch(__){done();}
+  }
+}
 function voiceKillActive(){
   const a=voiceActive;if(!a)return;
   a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;
-  try{speechSynthesis.cancel();}catch(_){}
+  narratorStop();
 }
 function voiceStopAll(){
   voicePending.length=0;
   if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
-  try{speechSynthesis.cancel();}catch(_){}
+  narratorStop();
 }
 function voicePump(){
   if(voiceActive||!voicePending.length)return;
@@ -296,18 +326,11 @@ function voiceSpeakNow(text,kind,cb,silentMs){
     const c=cb;cb=null;voicePump();if(c)c();
   };
   a.fin=fin;
-  a.fb=setTimeout(fin,Math.max(2500,text.length*85+2500));
-  if(!voiceOn||!("speechSynthesis" in window)){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
-  try{
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang="pt-BR";u.rate=1.08;u.pitch=1.1;
-    const v=speechSynthesis.getVoices().find(function(x){return /pt[-_]BR/i.test(x.lang);});
-    if(v)u.voice=v;
-    u.onend=fin;u.onerror=fin;
-    a.ut=u;voiceActive=a;voiceKind=kind;
+  a.fb=setTimeout(fin,Math.max(4000,text.length*95+4500));
+  if(!voiceOn){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
+  voiceActive=a;voiceKind=kind;
     if(kind==="game")lastGameSayAt=Date.now();
-    speechSynthesis.speak(u);
-  }catch(_){fin();}
+  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.02,1,null);
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){} /* jogo falou: saudação pendente descartada, não enfileirada */
@@ -330,7 +353,7 @@ function sayGame(text,cb,silentMs){
    mais recente substitui (fala na hora). Para ajustar: basta mudar
    sayGift — o resto da voz não precisa mexer. */
 function sayGift(text){
-  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(!voiceOn)return;
   if(voiceActive){
     const a=voiceActive;
     if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
@@ -342,7 +365,7 @@ function sayGift(text){
 
 function voiceIdlePhase(){return phase==="idle";}
 function sayGreet(text){
-  if(!voiceOn||!("speechSynthesis" in window))return;
+  if(!voiceOn)return;
   if(voiceActive||voicePending.length)return;
   if(!voiceIdlePhase())return;
   if(Date.now()-lastGreetVoice<30000)return;
@@ -544,6 +567,119 @@ function connect(){
 }
 function ended(){if(P.get("auto")||P.get("demo"))setTimeout(start,10000);}
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
+
+/* ---------- música de fundo do show (fundinho) ----------
+   Suspense de programa de auditório ORIGINAL, composto aqui no código
+   e tocado pelo WebAudio: nenhum arquivo, nenhuma licença, NÃO é o
+   tema de nenhum programa. Pulso grave marcando o tempo, cordas
+   suaves em tom menor, arpejo esparso e tique-taque baixinho.
+   Volume baixo, abaixa mais enquanto o narrador fala, botão 🎵
+   liga/desliga, começa no primeiro toque (regra do navegador). */
+const MUS_BEAT=60/92; // 92 bpm, 4/4
+const MUS_BARS=[ // [baixo MIDI, notas do acorde] — progressão original em Lá menor
+ [33,[57,60,64]],[33,[57,60,64]],[29,[53,57,60]],[28,[52,56,59]],
+ [33,[57,60,64]],[33,[57,60,64]],[26,[50,53,57]],[28,[52,56,59]]
+];
+let musOn=true;try{musOn=localStorage.getItem("quiz_musica")!=="0";}catch(_){}
+let musCtx=null,musMaster=null,musTimer=null,musBar=0,musNext=0;
+const musFreq=m=>440*Math.pow(2,(m-69)/12);
+function musEnv(t,dur,peak,attack,release){
+  const g=musCtx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+attack);
+  g.gain.setValueAtTime(peak,Math.max(t+attack,t+dur-release));
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(musMaster);return g;
+}
+function musPulse(midi,t,accent){
+  const g=musEnv(t,MUS_BEAT*.48,accent?.16:.10,.008,.09);
+  const o=musCtx.createOscillator();o.type="sine";o.frequency.setValueAtTime(musFreq(midi)*2,t);
+  o.frequency.exponentialRampToValueAtTime(musFreq(midi),t+.07);
+  o.connect(g);o.start(t);o.stop(t+MUS_BEAT*.5);
+}
+function musPad(notes,t){
+  const flt=musCtx.createBiquadFilter();flt.type="lowpass";flt.frequency.value=1100;flt.Q.value=.4;
+  const g=musEnv(t,MUS_BEAT*4,.020,.5,.7);flt.connect(g);
+  for(const midi of notes)for(const det of[-5,5]){
+    const o=musCtx.createOscillator();o.type="triangle";o.frequency.value=musFreq(midi);o.detune.value=det;
+    o.connect(flt);o.start(t);o.stop(t+MUS_BEAT*4+.05);
+  }
+}
+function musPluck(midi,t){
+  const g=musEnv(t,.34,.030,.004,.3);
+  const o=musCtx.createOscillator();o.type="triangle";o.frequency.value=musFreq(midi+12);
+  o.connect(g);o.start(t);o.stop(t+.36);
+}
+function musTickSnd(t,accent){
+  const len=Math.floor(musCtx.sampleRate*.03);
+  const buf=musCtx.createBuffer(1,len,musCtx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=musCtx.createBufferSource();src.buffer=buf;
+  const hp=musCtx.createBiquadFilter();hp.type="highpass";hp.frequency.value=6500;
+  const g=musEnv(t,.035,accent?.020:.011,.002,.025);
+  src.connect(hp);hp.connect(g);src.start(t);
+}
+function musScheduleBar(bar,t){
+  const[bass,notes]=MUS_BARS[bar%MUS_BARS.length];
+  musPad(notes,t);
+  for(let beat=0;beat<4;beat++){
+    musPulse(bass,t+beat*MUS_BEAT,beat===0);
+    musPulse(bass+12,t+(beat+.5)*MUS_BEAT,false);
+    musTickSnd(t+beat*MUS_BEAT,beat%2===0);
+    if(phase==="vote"&&t<=10&&t>0)musTickSnd(t+(beat+.5)*MUS_BEAT,false); // reta final: tique-taque acelera
+  }
+  const arp=[0,2,1,2,0,2,1,2]; // arpejo esparso original sobre o acorde
+  arp.forEach((n,i)=>{if(i%2===0||bar%2===1)musPluck(notes[n],t+i*MUS_BEAT/2);});
+}
+function musTick(){
+  if(!musCtx)return;
+  // abaixa enquanto o narrador fala, volta depois
+  musMaster.gain.setTargetAtTime(voiceActive?.14:.5,musCtx.currentTime,.25);
+  while(musNext<musCtx.currentTime+.18){
+    musScheduleBar(musBar,musNext);
+    musBar=(musBar+1)%MUS_BARS.length; // loop sem emenda
+    musNext+=MUS_BEAT*4;
+  }
+}
+function musStart(){
+  if(!musOn)return;
+  try{
+    if(!musCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      musCtx=new AC();
+      musMaster=musCtx.createGain();musMaster.gain.value=.5;
+      const comp=musCtx.createDynamicsCompressor();
+      musMaster.connect(comp);comp.connect(musCtx.destination);
+    }
+    musCtx.resume();
+    if(musTimer)return;
+    musNext=Math.max(musNext,musCtx.currentTime+.06);
+    musTick();
+    musTimer=setInterval(musTick,40);
+  }catch(_){}
+}
+function musStop(){
+  if(musTimer){clearInterval(musTimer);musTimer=null;}
+  if(musCtx)try{musCtx.suspend();}catch(_){}
+}
+function musPaintBtn(){
+  const b=$("musicBtn");if(!b)return;
+  b.textContent=musOn?"🎵":"🔇";
+  b.classList.toggle("off",!musOn);
+  b.title=musOn?"Música de fundo do show ligada (toque para desligar)":"Música de fundo do show desligada (toque para ligar)";
+}
+$("musicBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  musOn=!musOn;
+  try{localStorage.setItem("quiz_musica",musOn?"1":"0");}catch(_){}
+  musPaintBtn();
+  if(musOn)musStart();else musStop();
+});
+musPaintBtn();
+document.addEventListener("pointerdown",()=>musStart(),{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
 
 /* ---------- botões e início ---------- */
 const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];

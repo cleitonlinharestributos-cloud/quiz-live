@@ -601,6 +601,18 @@ const $=id=>document.getElementById(id);
    troque este fluxo por um botão "Entrar com TikTok" que preencha `name`
    com o @ da conta logada. */
 let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
+/* Jogo escolhido pelo clique no card/banner. O botão Jogar do painel
+   Conectar abre ESTE jogo — nunca o banner rotativo nem um padrão.
+   Fica salvo para sobreviver a recarregar a página no meio da conexão. */
+const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz do Milhão","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹"};
+let selectedGame=null;
+function selectGame(path,isMundo){
+  if(!GAME_PATHS[path])return;
+  selectedGame={path:path,isMundo:!!isMundo,title:GAME_PATHS[path]};
+  try{localStorage.setItem("selected_game",JSON.stringify(selectedGame));}catch(_){}
+  const b=$("playBtn");if(b)b.textContent="▶ Jogar: "+selectedGame.title;
+}
+try{const sg=JSON.parse(localStorage.getItem("selected_game")||"null");if(sg&&GAME_PATHS[sg.path])selectGame(sg.path,sg.path==="/mundo3d");}catch(_){}
 function savedUser(){try{return localStorage.getItem("quiz_user")||"";}catch(_){return "";}}
 function showConnMode(){
   const sv=savedUser();
@@ -636,18 +648,31 @@ function cfgPaint(){
 }
 $("cfgVoz").onclick=()=>{cfgSet("cfg_voz",cfgGet("cfg_voz","1")==="0"?"1":"0");cfgPaint();};
 $("cfgNarrador").onclick=()=>{cfgSet("cfg_narrador",cfgGet("cfg_narrador","0")==="1"?"0":"1");cfgPaint();};
-$("cfgTestVoice").onclick=()=>{
+/* Testar a voz: narrador normal e humanizado em pt-BR, SEM sotaque
+   cearense — esse é só da Boquenilce, no Mundo 3D. */
+$("cfgTestVoice").onclick=async()=>{
   if(cfgGet("cfg_voz","1")==="0"){$("cfgMsg").textContent="A voz está desligada. Ligue a Voz aqui em cima para testar.";return;}
-  if(!("speechSynthesis" in window)){$("cfgMsg").textContent="Este aparelho não tem voz do sistema para testar.";return;}
+  $("cfgMsg").textContent="Testando a voz…";
+  const texto="Olá! A voz do jogo está funcionando. Bom jogo para você!";
   try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance("Oxente, minha gente! A voz do jogo está funcionando!");
-    u.lang="pt-BR";
-    const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
-    if(vs.length)u.voice=vs[0];
-    speechSynthesis.speak(u);
-    $("cfgMsg").textContent="Testando a voz…";
-  }catch(_){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";}
+    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:texto,speaker:"narrador"})});
+    if(!r.ok)throw new Error("voz "+r.status);
+    const url=URL.createObjectURL(await r.blob());
+    const a=new Audio(url);
+    a.onended=a.onerror=()=>URL.revokeObjectURL(url);
+    await a.play();
+  }catch(_){
+    if(!("speechSynthesis" in window)){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";return;}
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(texto);
+      u.lang="pt-BR";u.rate=1;u.pitch=1;
+      const vs=speechSynthesis.getVoices().filter(v=>/^pt[-_]BR/i.test(v.lang));
+      if(vs.length)u.voice=vs[0];
+      speechSynthesis.speak(u);
+    }catch(__){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";}
+  }
 };
 $("cfgTestConn").onclick=()=>{show("conn");$("diagBtn").click();};
 /* Começar live agora: vai para onde coloca o @ do TikTok; se a conta já
@@ -779,9 +804,12 @@ $("diagBtn").onclick=async()=>{
   }
 };
 $("playBtn").onclick=()=>{
-  if(state==="connected"){HERO[heroIdx].play();return;}
+  /* Abre o jogo que a pessoa clicou, guardado em selectedGame.
+     playGame cuida dos avisos se ainda não conectou / não está ao vivo,
+     sem perder o jogo escolhido. */
+  if(selectedGame){playGame(selectedGame.path,selectedGame.isMundo);return;}
   show("games");
-  toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
+  toast("Escolha um jogo primeiro.");
 };
 $("openTikTok").onclick=()=>{
   const typed=($("u")&&$("u").value||"").trim().toLowerCase().replace(/\s+/g,"").replace(/^@/,"");
@@ -809,6 +837,7 @@ async function accessCheck(){
   }catch(_){return{ok:true};} // se o servidor nao responder, nao trava o jogo
 }
 async function playGame(path,isMundo){
+  selectGame(path,isMundo); /* lembra o jogo clicado p/ o Jogar do painel */
   if(state!=="connected"){
     toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
     show("conn");return;
