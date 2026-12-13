@@ -188,7 +188,7 @@ body.clean .tools{display:none}
  </div>
  <div id="bubble">Voilà! 🎨</div>
  <div id="easel">
-  <div id="frame"><canvas id="cv" width="1040" height="1040"></canvas></div>
+  <div id="frame"><canvas id="cv" width="2048" height="2048"></canvas></div>
   <div class="legs"><i></i><i></i><i></i></div>
   <div id="plate">🎨 aguardando modelo…</div>
  </div>
@@ -401,7 +401,11 @@ let current=null;          // quem está sendo desenhado
 let gallery=[];            // [{nick,img,color}] mais recente primeiro
 let drawnCount=0;
 const cv=$("cv"),ctx=cv.getContext("2d");
-const W=cv.width,H=cv.height;
+// 2K: pipeline interno em 2048 (retrato fotorealista, tela cristalina);
+// aparelho fraco (pouca RAM/núcleos) cai pra 1440 pra não travar a live.
+const RES2K=(navigator.deviceMemory===undefined||navigator.deviceMemory>=4)&&(navigator.hardwareConcurrency||4)>=4?2048:1440;
+cv.width=cv.height=RES2K;window.__res2k=RES2K;
+const W=cv.width,H=cv.height,S=W/1040; // escala dos raios (base 1040)
 let art=null;              // {sketch,gray,color} canvases prontos
 let sharpBoost=1;          // foto pequena ganha unsharp extra
 let drawStart=0,brush={x:W/2,y:H/2},stageKind="",waving=0;
@@ -521,8 +525,8 @@ function loadPhoto(p){
       img.onload=()=>{clearTimeout(t);settled++;
         if(img.width&&img.height){
           if(!best||img.width*img.height>best.width*best.height)best=img;
-          if(Math.min(img.width,img.height)>=720)return finish(best);
-          if(!grace)grace=setTimeout(()=>{if(best)finish(best);},2600); // espera a variante grande
+          if(Math.min(img.width,img.height)>=1080)return finish(best); // 2K: só aceita na hora foto grande de verdade
+          if(!grace)grace=setTimeout(()=>{if(best)finish(best);},3400); // espera a variante grande
         }
         if(settled>=srcs.length&&!done){if(best)finish(best);else fallback();}};
       img.onerror=()=>{clearTimeout(t);settled++;
@@ -623,6 +627,23 @@ function placeholderArt(p){
   return finishArt(color);
 }
 function blurArr(src,rad){
+  // 2K sem travar o celular: raio grande borra em 1/4 da resolução e
+  // amplia de volta (resultado visual igual p/ sombreamento/clareza)
+  if(rad>=8&&W>=1600){
+    const f=4,sw=W/f,sh=H/f,small=new Float32Array(sw*sh);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      let a=0;for(let dy=0;dy<f;dy++)for(let dx=0;dx<f;dx++)a+=src[(y*f+dy)*W+x*f+dx];
+      small[y*sw+x]=a/(f*f);}
+    const sb=blurSmall(small,sw,sh,Math.max(1,Math.round(rad/f)));
+    const out=new Float32Array(W*H);
+    for(let y=0;y<H;y++){const gy=Math.min(sh-1,y/f),y0=Math.floor(gy),y1=Math.min(sh-1,y0+1),fy=gy-y0;
+      for(let x=0;x<W;x++){const gx=Math.min(sw-1,x/f),x0=Math.floor(gx),x1=Math.min(sw-1,x0+1),fx=gx-x0;
+        out[y*W+x]=(sb[y0*sw+x0]*(1-fx)+sb[y0*sw+x1]*fx)*(1-fy)+(sb[y1*sw+x0]*(1-fx)+sb[y1*sw+x1]*fx)*fy;}}
+    return out;
+  }
+  return blurSmall(src,W,H,rad);
+}
+function blurSmall(src,W,H,rad){
   // blur de caixa separável (2 passadas) num canal W x H
   const tmp=new Float32Array(W*H),out=new Float32Array(W*H),n=rad*2+1;
   for(let y=0;y<H;y++){let acc=0;const row=y*W;
@@ -646,9 +667,9 @@ function finishArt(color){
     const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),lum=new Float32Array(N);
     for(let i=0;i<N;i++){const j=i*4;R[i]=d[j];G[i]=d[j+1];B[i]=d[j+2];
       lum[i]=.299*R[i]+.587*G[i]+.114*B[i];}
-    const blurL=blurArr(lum,14);                   // p/ sombreamento do esboço (canvas 1040)
-    const softL=blurArr(lum,1);                    // p/ bordas finas dos traços
-    const fineL=blurArr(lum,1),midL=blurArr(lum,3),clarL=blurArr(lum,8); // detalhe multi-escala
+    const blurL=blurArr(lum,Math.round(14*S));     // sombreamento do esboço (escala 2K)
+    const softL=blurArr(lum,Math.max(1,Math.round(S)));                    // p/ bordas finas dos traços
+    const fineL=softL,midL=blurArr(lum,Math.round(3*S)),clarL=blurArr(lum,Math.round(8*S)); // reusa softL: menos memória em 2K // detalhe multi-escala
     const gOut=gc.createImageData(W,H),gd=gOut.data;
     const sOut=sc.createImageData(W,H),sd=sOut.data;
     const clamp=v=>v<0?0:v>255?255:v;
@@ -658,18 +679,22 @@ function finishArt(color){
       // médio) sobre a luminância — devolve o craquelê de olhos/cabelo
       // sem halo colorido — + contraste/saturação leves. Nada de blur.
       // detalhe em 4 escalas + clareza local; tanh segura halo/ruído
-      let detRaw=((lum[i]-fineL[i])*1.5+(lum[i]-midL[i])*.95+(lum[i]-clarL[i])*.55+(lum[i]-blurL[i])*.38)*sharpBoost;
+      // pele: detalhe mais suave (textura preservada, sem plástico);
+      // cabelo/olhos/roupa: detalhe cheio
+      const cbS=128-.168*R[i]-.331*G[i]+.5*B[i],crS=128+.5*R[i]-.419*G[i]-.081*B[i];
+      const skinF=(R[i]>80&&R[i]>G[i]&&cbS>72&&cbS<132&&crS>128&&crS<178)?.62:1;
+      let detRaw=((lum[i]-fineL[i])*1.5+(lum[i]-midL[i])*.95+(lum[i]-clarL[i])*.55+(lum[i]-blurL[i])*.38)*sharpBoost*skinF;
       if(Math.abs(detRaw)<2.2)detRaw*=.35; // não amplifica ruído de JPEG
       const det=95*Math.tanh(detRaw/95);
       let r=R[i]+det,g=G[i]+det,b=B[i]+det;
       const m=.299*r+.587*g+.114*b;
-      r=m+(r-m)*1.19;g=m+(g-m)*1.19;b=m+(b-m)*1.19;
-      d[j]=clamp((r-128)*1.14+128);d[j+1]=clamp((g-128)*1.14+128);d[j+2]=clamp((b-128)*1.14+128);d[j+3]=255;
+      r=m+(r-m)*1.09;g=m+(g-m)*1.09;b=m+(b-m)*1.09; // cor fiel, sem exagero
+      d[j]=clamp((r-128)*1.08+128);d[j+1]=clamp((g-128)*1.08+128);d[j+2]=clamp((b-128)*1.08+128);d[j+3]=255;
       // CINZA com contraste e nitidez: o rosto continua literal
       let gv=clamp((lum[i]+(lum[i]-blurL[i])*.5-128)*1.14+128);
       gv=255-(255-gv)*.68;                          // clareia: vira desenho, não foto
-      if(((x+y)%14)<4)gv-=(255-lum[i])*.16;          // hachura diagonal nas sombras
-      if(((x-y+W)%22)<2)gv-=(255-lum[i])*.08;     // hachura cruzada leve
+      if(((x+y)%Math.round(14*S))<Math.round(4*S))gv-=(255-lum[i])*.16;          // hachura diagonal nas sombras
+      if(((x-y+W)%Math.round(22*S))<Math.round(2*S))gv-=(255-lum[i])*.08;     // hachura cruzada leve
       gv=clamp(gv);
       gd[j]=gd[j+1]=gd[j+2]=gv;gd[j+3]=255;
       // ESBOÇO a lápis reconhecível: sombreamento tonal da foto (dodge)
@@ -695,8 +720,8 @@ function finishArt(color){
 /* ---------- desenho progressivo (máscara de pinceladas) ---------- */
 const mask=document.createElement("canvas");mask.width=W;mask.height=H;
 const mctx=mask.getContext("2d");
-let sweepRow=0,sweepDir=1;
-function resetMask(){mctx.clearRect(0,0,W,H);sweepRow=0;sweepDir=1;brush={x:0,y:0};}
+let sweepRow=0,sweepDir=1,maskFull=false;
+function resetMask(){mctx.clearRect(0,0,W,H);sweepRow=0;sweepDir=1;maskFull=false;brush={x:0,y:0};}
 /* Avança a máscara até a fração f (0..1) em varredura serpenteada;
    devolve a posição da ponta do pincel. */
 function advanceMask(f,rows){
@@ -728,7 +753,7 @@ function advanceMask(f,rows){
     brush={x:x1,y:y};
     if(frac>=1){sweepRow++;sweepDir*=-1;}else break;
   }
-  if(f>=1){mctx.fillStyle="#000";mctx.fillRect(0,0,W,H);}
+  if(f>=1){maskFull=true;mctx.fillStyle="#000";mctx.fillRect(0,0,W,H);}
 }
 function paintFrame(kind){
   ctx.fillStyle="#fffdf4";ctx.fillRect(0,0,W,H);
@@ -740,16 +765,21 @@ function paintFrame(kind){
   // já completa (esboço -> cinza por cima -> cor por cima do cinza).
   if(kind==="gray")ctx.drawImage(art.sketch,0,0);
   if(kind==="color")ctx.drawImage(art.gray,0,0);
+  // animação compõe em meia resolução (fluida no celular); o quadro
+  // final (máscara cheia) sai em 2K inteiro, cristalino
+  const full=maskFull;
+  const tw=full?W:W>>1,th=full?H:H>>1;
   const tmp=paintFrame._tmp||(paintFrame._tmp=document.createElement("canvas"));
-  if(tmp.width!==W||tmp.height!==H){tmp.width=W;tmp.height=H;}
+  if(tmp.width!==tw||tmp.height!==th){tmp.width=tw;tmp.height=th;}
   const tc=tmp.getContext("2d");
-  tc.clearRect(0,0,W,H);
+  tc.clearRect(0,0,tw,th);
   tc.globalCompositeOperation="source-over";
-  tc.drawImage(art[kind],0,0);
+  tc.drawImage(art[kind],0,0,tw,th);
   tc.globalCompositeOperation="destination-in";
-  tc.drawImage(mask,0,0);
+  tc.drawImage(mask,0,0,tw,th);
   tc.globalCompositeOperation="source-over";
-  ctx.drawImage(tmp,0,0);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(tmp,0,0,W,H);
 }
 /* ---------- braço do pintor segue o pincel ---------- */
 function moveArm(){
@@ -946,9 +976,9 @@ function finishPortrait(){
     setTimeout(()=>{if(queue.length)maybeStart();else idleSoon(1600);},2600);
     return;
   }
-  let img="";try{const th=document.createElement("canvas");th.width=th.height=420;
+  let img="";try{const th=document.createElement("canvas");th.width=th.height=640;
     const tc2=th.getContext("2d");tc2.imageSmoothingEnabled=true;tc2.imageSmoothingQuality="high";
-    tc2.drawImage(cv,0,0,420,420);img=th.toDataURL("image/jpeg",.88);}catch(_){}
+    tc2.drawImage(cv,0,0,640,640);img=th.toDataURL("image/jpeg",.88);}catch(_){}
   gallery.unshift({nick:p.nick,img,color:p.color});
   gallery=gallery.slice(0,MAX_GALLERY);
   renderGallery();

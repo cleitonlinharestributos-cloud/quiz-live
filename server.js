@@ -1635,7 +1635,7 @@ function bigAvatarVariants(s) {
   // se a assinatura recusar, cai pra original.
   const out = [];
   const add = (v) => { if (v && v !== s && !out.includes(v)) out.push(v); };
-  for (const sz of [1080, 720]) {
+  for (const sz of [1440, 1080, 720]) {
     add(s.replace(/\/aweme\/\d+x\d+\//, `/aweme/${sz}x${sz}/`));
     add(s.replace(/c5_\d+x\d+/, `c5_${sz}x${sz}`));
     add(s.replace(/cropcenter:\d+:\d+/, `cropcenter:${sz}:${sz}`));
@@ -1674,7 +1674,7 @@ function picCandidates(u, d) {
   const pics = [];
   for (const u2 of out) for (const v of bigAvatarVariants(u2)) if (!pics.includes(v)) pics.push(v);
   for (const u2 of out) if (!pics.includes(u2)) pics.push(u2);
-  return { pic: out[0] || "", pics: pics.slice(0, 14) };
+  return { pic: out[0] || "", pics: pics.slice(0, 18) };
 }
 function who(d) {
   const u = (d && d.user) || d || {};
