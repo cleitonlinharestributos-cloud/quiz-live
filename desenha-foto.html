@@ -434,7 +434,7 @@ function normPics(e){
     if(/^http:\/\//i.test(s))s="https://"+s.slice(7);
     if((s.startsWith("/")||/^https:\/\//i.test(s))&&!out.includes(s))out.push(s);};
   push(e&&e.pics);push(e&&e.pic);push(e&&e.profilePictureUrl);push(e&&e.avatarLarge);
-  return out.slice(0,10);
+  return out.slice(0,14);
 }
 function picSrc(p){ // avatar na tela também pelo proxy (CDN direto às vezes bloqueia)
   return p.pic&&!p.pic.startsWith("/")?"/api/foto?url="+encodeURIComponent(p.pic):p.pic;
@@ -500,7 +500,7 @@ function loadPhoto(p){
     // pelas outras antes de aceitar a maior que veio.
     const srcs=[...new Set(pics.map(u=>u.startsWith("/")?u:"/api/foto?url="+encodeURIComponent(u)))];
     let best=null,settled=0,done=false,grace=null;
-    const finish=img=>{if(done)return;done=true;clearTimeout(grace);
+    const finish=img=>{if(done)return;done=true;clearTimeout(grace);window.__fotoEscolhida=img.width+"x"+img.height;console.log("[foto] escolhida",img.width+"x"+img.height);
       try{resolve(makeArt(img));}catch(_){resolve(placeholderArt(p));}};
     const fallback=()=>{ // direto sem CORS: retrato aparece mesmo com canvas "sujo"
       if(done)return;
@@ -522,7 +522,7 @@ function loadPhoto(p){
         if(img.width&&img.height){
           if(!best||img.width*img.height>best.width*best.height)best=img;
           if(Math.min(img.width,img.height)>=720)return finish(best);
-          if(!grace)grace=setTimeout(()=>{if(best)finish(best);},1600);
+          if(!grace)grace=setTimeout(()=>{if(best)finish(best);},2600); // espera a variante grande
         }
         if(settled>=srcs.length&&!done){if(best)finish(best);else fallback();}};
       img.onerror=()=>{clearTimeout(t);settled++;
@@ -536,13 +536,21 @@ function coverDraw(c,img){
   // (com peso maior no centro/alto da foto) e enquadra o rosto bem
   // grande no quadro, em vez de mostrar a foto inteira pequenininha.
   const iw=img.width,ih=img.height;
-  let cx=iw/2,cy=ih*.44,found=false;
+  let cx=iw/2,cy=ih*.44,found=false,circular=false;
   try{
     const aw=96,ah=Math.max(8,Math.round(96*ih/iw));
     const ac=document.createElement("canvas");ac.width=aw;ac.height=ah;
     const ax=ac.getContext("2d",{willReadFrequently:true});
     ax.drawImage(img,0,0,aw,ah);
     const d=ax.getImageData(0,0,aw,ah).data;
+    // Avatar circular do TikTok: cantos escuros/transparentes + anel.
+    // Detecta p/ recortar DENTRO do círculo (quadrado inscrito): retrato
+    // preenche o quadro inteiro, sem círculo/anel/cantos pretos.
+    {let dark=0;const pts=[[2,2],[aw-3,2],[2,ah-3],[aw-3,ah-3]];
+     for(const [px,py] of pts){const j=(py*aw+px)*4;
+       if(d[j+3]<200||(.299*d[j]+.587*d[j+1]+.114*d[j+2])<38)dark++;}
+     const cj=((ah>>1)*aw+(aw>>1))*4;
+     circular=dark>=3&&(.299*d[cj]+.587*d[cj+1]+.114*d[cj+2])>45;}
     let sw=0,sx=0,sy=0,skin=0;
     for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
       const j=(y*aw+x)*4,r=d[j],g=d[j+1],b=d[j+2];
@@ -558,10 +566,17 @@ function coverDraw(c,img){
     }
     if(skin>aw*ah*.012&&sw>0){cx=(sx/sw)*iw;cy=(sy/sw)*ih;found=true;}
   }catch(_){/* sem leitura de pixels: usa centro/alto */}
-  const side=Math.min(iw,ih)*(found?.92:.97);
-  sharpBoost=side<180?1.7:side<360?1.35:side<560?1.15:1;   // rosto grande, mas sem ampliar demais (nitidez)
-  const x0=Math.min(Math.max(cx-side/2,0),iw-side);
-  const y0=Math.min(Math.max(cy+side*.05-side/2,0),ih-side); // um respiro p/ queixo/ombros
+  const mn=Math.min(iw,ih);
+  // circular: quadrado inscrito (0.74) mata anel/cantos; normal: rosto
+  // bem grande (0.80) preenchendo o quadro quadrado inteiro.
+  const side=mn*(circular?.70:(found?.80:.92));
+  sharpBoost=side<180?2.3:side<360?1.8:side<560?1.4:1.15;
+  let x0=Math.min(Math.max(cx-side/2,0),iw-side);
+  let y0=Math.min(Math.max(cy+side*.04-side/2,0),ih-side);
+  if(circular){ // mantém o recorte dentro do círculo inscrito
+    const ix=(iw-mn)/2+mn*.15,iy=(ih-mn)/2+mn*.15,iw2=mn*.70;
+    x0=Math.min(Math.max(x0,ix),ix+iw2-side);
+    y0=Math.min(Math.max(y0,iy),iy+iw2-side);}
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
   if(side<W/2){
     // Foto pequena: amplia em degraus (dobra de cada vez) — bem menos
@@ -574,11 +589,18 @@ function coverDraw(c,img){
       const nxt=document.createElement("canvas");
       nxt.width=nxt.height=Math.min(W,cur.width*2);
       const nc=nxt.getContext("2d");nc.imageSmoothingEnabled=true;nc.imageSmoothingQuality="high";
-      nc.drawImage(cur,0,0,nxt.width,nxt.height);cur=nxt;
+      nc.drawImage(cur,0,0,nxt.width,nxt.height);sharpenCanvas(nxt,.55);cur=nxt;
     }
     c.drawImage(cur,0,0,W,H);
   }else c.drawImage(img,x0,y0,side,side,0,0,W,H);
 }
+function sharpenCanvas(cv,amt){ // unsharp 3x3 entre degraus de ampliação
+  try{const x=cv.getContext("2d",{willReadFrequently:true}),w=cv.width,h=cv.height;
+  const im=x.getImageData(0,0,w,h),d=im.data,src=new Uint8ClampedArray(d);
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const i=(yy*w+xx)*4;
+    for(let k=0;k<3;k++){const lap=4*src[i+k]-src[i-4+k]-src[i+4+k]-src[i-w*4+k]-src[i+w*4+k];
+      d[i+k]=Math.max(0,Math.min(255,src[i+k]+lap*amt*.25));}}
+  x.putImageData(im,0,0);}catch(_){}}
 function makeArt(img){
   const color=document.createElement("canvas");color.width=W;color.height=H;
   coverDraw(color.getContext("2d"),img);
@@ -626,7 +648,7 @@ function finishArt(color){
       lum[i]=.299*R[i]+.587*G[i]+.114*B[i];}
     const blurL=blurArr(lum,14);                   // p/ sombreamento do esboço (canvas 1040)
     const softL=blurArr(lum,1);                    // p/ bordas finas dos traços
-    const fineL=blurArr(lum,2);                    // detalhe fino p/ unsharp (nitidez)
+    const fineL=blurArr(lum,1),midL=blurArr(lum,3),clarL=blurArr(lum,8); // detalhe multi-escala
     const gOut=gc.createImageData(W,H),gd=gOut.data;
     const sOut=sc.createImageData(W,H),sd=sOut.data;
     const clamp=v=>v<0?0:v>255?255:v;
@@ -635,11 +657,14 @@ function finishArt(color){
       // COR fiel à foto, nítida: unsharp em dois raios (detalhe fino +
       // médio) sobre a luminância — devolve o craquelê de olhos/cabelo
       // sem halo colorido — + contraste/saturação leves. Nada de blur.
-      const det=((lum[i]-fineL[i])*1.18+(lum[i]-blurL[i])*.46)*sharpBoost; // ultra: detalhe fino + clareza local
+      // detalhe em 4 escalas + clareza local; tanh segura halo/ruído
+      let detRaw=((lum[i]-fineL[i])*1.5+(lum[i]-midL[i])*.95+(lum[i]-clarL[i])*.55+(lum[i]-blurL[i])*.38)*sharpBoost;
+      if(Math.abs(detRaw)<2.2)detRaw*=.35; // não amplifica ruído de JPEG
+      const det=95*Math.tanh(detRaw/95);
       let r=R[i]+det,g=G[i]+det,b=B[i]+det;
       const m=.299*r+.587*g+.114*b;
-      r=m+(r-m)*1.16;g=m+(g-m)*1.16;b=m+(b-m)*1.16;
-      d[j]=clamp((r-128)*1.11+128);d[j+1]=clamp((g-128)*1.11+128);d[j+2]=clamp((b-128)*1.11+128);d[j+3]=255;
+      r=m+(r-m)*1.19;g=m+(g-m)*1.19;b=m+(b-m)*1.19;
+      d[j]=clamp((r-128)*1.14+128);d[j+1]=clamp((g-128)*1.14+128);d[j+2]=clamp((b-128)*1.14+128);d[j+3]=255;
       // CINZA com contraste e nitidez: o rosto continua literal
       let gv=clamp((lum[i]+(lum[i]-blurL[i])*.5-128)*1.14+128);
       gv=255-(255-gv)*.68;                          // clareia: vira desenho, não foto
@@ -760,17 +785,17 @@ function moveArm(){
    (não repete visivelmente). Cada um é pintado em vetor no canvas e
    revelado pelo MESMO esboço -> hachura -> cor dos retratos.
    Comentário EU / presente interrompe na hora e a pessoa tem prioridade. */
-const IDLE_PALETTES=[
- {n:"rosa",m:"#ff2d95",a:"#ffd166",b:"#7c3aed",d:"#3b0764",l:"#ffe4f1"},
- {n:"azul",m:"#2563eb",a:"#22d3ee",b:"#f59e0b",d:"#172554",l:"#dbeafe"},
- {n:"vermelho",m:"#ef4444",a:"#fbbf24",b:"#0ea5e9",d:"#450a0a",l:"#fee2e2"},
- {n:"verde",m:"#16a34a",a:"#facc15",b:"#ec4899",d:"#052e16",l:"#dcfce7"},
- {n:"roxo",m:"#9333ea",a:"#f472b6",b:"#38bdf8",d:"#2e1065",l:"#f3e8ff"},
- {n:"laranja",m:"#f97316",a:"#fde047",b:"#06b6d4",d:"#431407",l:"#ffedd5"},
- {n:"turquesa",m:"#14b8a6",a:"#fb7185",b:"#f59e0b",d:"#042f2e",l:"#ccfbf1"},
- {n:"dourado",m:"#eab308",a:"#dc2626",b:"#2563eb",d:"#422006",l:"#fef9c3"},
- {n:"coral",m:"#fb7185",a:"#a3e635",b:"#8b5cf6",d:"#4c0519",l:"#ffe4e6"},
- {n:"celeste",m:"#38bdf8",a:"#fb923c",b:"#e879f9",d:"#082f49",l:"#e0f2fe"}];
+const IDLE_PALETTES=[ // paletas de pintura a óleo: tons terrosos/sofisticados
+ {n:"ocre",m:"#b45309",a:"#d6a419",b:"#365314",d:"#1c1005",l:"#f3e5c3"},
+ {n:"azul-noite",m:"#1e3a5f",a:"#c9a227",b:"#5b7a99",d:"#0a1626",l:"#d9e2ec"},
+ {n:"vinho",m:"#6d1f2c",a:"#c98a3d",b:"#2f4858",d:"#20060c",l:"#ecd9c8"},
+ {n:"verde-mata",m:"#2d5016",a:"#a8b545",b:"#7a4a21",d:"#0d1f08",l:"#e4e8c8"},
+ {n:"siena",m:"#8a4b2a",a:"#d9b380",b:"#3e5c50",d:"#241207",l:"#f0e0c8"},
+ {n:"ardosia",m:"#475569",a:"#b98a44",b:"#7c2d12",d:"#111827",l:"#e2e8f0"},
+ {n:"terracota",m:"#a34a28",a:"#e0b36a",b:"#31572c",d:"#2a1206",l:"#f5e6cc"},
+ {n:"dourado-velho",m:"#9a7b1e",a:"#7a1f1f",b:"#1f3a5f",d:"#241a03",l:"#f2e6bd"},
+ {n:"rosa-antigo",m:"#9c5a68",a:"#d4a373",b:"#44503a",d:"#2b1418",l:"#f0ddd2"},
+ {n:"petroleo",m:"#14535e",a:"#c98a3d",b:"#6d1f2c",d:"#06222a",l:"#d7e6e2"}];
 const IDLE_BGS=[
  ["#7dd3fc","#e0f2fe","#86efac"],["#312e81","#7c3aed","#1e1b4b"],
  ["#fb923c","#f43f5e","#7c2d12"],["#fef08a","#fdba74","#65a30d"],
@@ -896,7 +921,7 @@ function idleArtCanvas(entry){
       tri(375,300,390,190,465,265,P.l);tri(665,300,650,190,575,265,P.l);}
     else{ell(315,470,82,190,P.d,.25);ell(725,470,82,190,P.d,-.25);ell(520,545,120,82,P.l);}
     eye(445,440,34);eye(595,440,34);ell(520,515,34,24,cat?"#f472b6":"#1f2937");
-    smile(520,520,62);circ(385,530,40,"rgba(251,113,133,.6)");circ(655,530,40,"rgba(251,113,133,.6)");
+    circ(385,530,40,"rgba(251,113,133,.6)");circ(655,530,40,"rgba(251,113,133,.6)");
     if(cat)for(const s of[-1,1])for(let i=0;i<3;i++)line(520+s*95,505+i*26,520+s*235,485+i*34,7,"#fff");
     ell(405,955,95,42,P.l);ell(640,955,95,42,P.l);heart(520,760,62,P.a);
   }else if(T==="passaro"||T==="coruja"){const owl=T==="coruja";
@@ -904,31 +929,31 @@ function idleArtCanvas(entry){
     if(owl){tri(330,360,390,210,480,320,P.d);tri(710,360,650,210,560,320,P.d);
       circ(445,455,72,"#fff");circ(595,455,72,"#fff");}
     eye(445,455,owl?38:30);eye(595,455,owl?38:30);
-    tri(475,520,565,520,520,590,"#f59e0b");smile(520,585,45);
+    tri(475,520,565,520,520,590,"#f59e0b");
     ell(300,640,72,190,P.b,.35);ell(740,640,72,190,P.b,-.35);
     line(450,915,450,985,16,"#f59e0b");line(590,915,590,985,16,"#f59e0b");line(390,760,650,760,24,"#92400e");
   }else if(T==="peixe"){rect(0,250,1040,790,"#0284c7");
     ell(470,610,330,205,P.m);tri(760,610,980,400,980,820,P.b);
-    ell(430,610,190,130,P.a);eye(330,545,38);arc(255,640,58,-.5,1.1,11,"#1f2937");
+    ell(430,610,190,130,P.a);arc(255,640,58,-.5,1.1,11,"#1f2937");
     tri(470,430,580,300,650,455,P.b);circ(255,700,34,"rgba(251,113,133,.7)");
     for(let i=0;i<16;i++)circ(90+rnd()*860,320+rnd()*620,10+rnd()*24,"rgba(255,255,255,.55)");
     ell(180,980,90,60,"#f472b6");ell(870,985,110,65,"#fb7185");
   }else if(T==="borboleta"){ell(330,470,215,150,P.m,-.55);ell(710,470,215,150,P.m,.55);
     ell(355,710,185,135,P.b,.5);ell(685,710,185,135,P.b,-.5);
     circ(300,450,52,P.a);circ(740,450,52,P.a);circ(380,720,42,"#fff");circ(660,720,42,"#fff");
-    ell(520,610,52,245,P.d);circ(520,350,62,P.d);eye(498,340,15);eye(545,340,15);smile(520,350,28);
+    ell(520,610,52,245,P.d);circ(520,350,62,P.d);
     arc(480,300,95,Math.PI,Math.PI*1.55,11,P.d);arc(565,300,95,Math.PI*1.45,2*Math.PI,11,P.d);
     flower(180,930,62,P.a,"#fff");flower(870,930,62,P.m,"#fff");
   }else if(T==="elefante"){ell(500,650,300,235,P.m);circ(745,545,165,P.m);
-    ell(665,540,105,150,P.b);eye(775,505,26);
+    ell(665,540,105,150,P.b);
     x.strokeStyle=P.m;x.lineWidth=u(72);x.lineCap="round";x.beginPath();
     x.moveTo(u(875),u(600));x.quadraticCurveTo(u(955),u(760),u(865),u(880));x.stroke();
     rect(320,800,88,180,P.m);rect(590,800,88,180,P.m);heart(500,640,70,P.a);
   }else if(T==="girafa"){rect(585,330,105,430,P.m);ell(470,790,270,190,P.m);circ(700,285,112,P.m);
-    ell(770,330,82,58,P.l);eye(675,260,24);line(650,200,625,110,17,P.d);line(715,195,730,105,17,P.d);
+    ell(770,330,82,58,P.l);line(650,200,625,110,17,P.d);line(715,195,730,105,17,P.d);
     circ(622,105,28,P.b);circ(733,100,28,P.b);
     for(let i=0;i<12;i++)circ(300+rnd()*430,420+rnd()*470,30+rnd()*34,P.b);
-    rect(330,920,62,130,P.m);rect(590,920,62,130,P.m);smile(735,315,34);
+    rect(330,920,62,130,P.m);rect(590,920,62,130,P.m);
   }else if(T==="flor"||T==="rosa"||T==="tulipa"||T==="buque"){
     if(T==="buque"){for(let i=0;i<9;i++){const fx=300+(i%3)*220,fy=300+Math.floor(i/3)*190;
         line(520,900,fx,fy+60,13,"#15803d");flower(fx,fy,92,[P.m,P.a,P.b][i%3],"#fff7cc");}
@@ -937,7 +962,7 @@ function idleArtCanvas(entry){
       if(T==="tulipa"){ell(520,420,150,190,P.m);tri(390,330,455,180,520,330,P.m);tri(520,330,590,180,655,330,P.m);ell(520,430,72,165,P.a);}
       else if(T==="rosa"){circ(520,420,185,P.m);arc(520,420,125,0,5.2,26,P.d);arc(520,420,72,1,6,24,P.l);arc(520,420,34,2,7,20,P.d);}
       else flower(520,420,190,P.m,P.a);
-      eye(478,405,20);eye(565,405,20);smile(520,425,48);}
+      }
   }else if(T==="maca"||T==="morango"||T==="melancia"||T==="abacaxi"){
     if(T==="melancia"){ell(520,640,360,300,"#15803d");ell(520,640,315,258,"#f8fafc");ell(520,640,278,224,"#ef4444");
       for(let i=0;i<14;i++)ell(330+rnd()*380,500+rnd()*280,13,22,"#1f2937");}
@@ -951,7 +976,7 @@ function idleArtCanvas(entry){
       for(let i=0;i<6;i++)ell(360+i*65,345,58,34,"#16a34a",(i-2.5)*.35);}
     else{circ(425,640,225,P.m);circ(620,640,225,P.m);ell(520,760,255,215,P.m);
       line(520,455,545,330,20,"#78350f");ell(640,340,105,48,"#22c55e",-.45);ell(420,580,58,105,"rgba(255,255,255,.5)",.4);}
-    eye(465,620,25);eye(580,620,25);smile(520,635,55);circ(405,680,36,"rgba(251,113,133,.55)");circ(640,680,36,"rgba(251,113,133,.55)");
+    circ(405,680,36,"rgba(251,113,133,.55)");circ(640,680,36,"rgba(251,113,133,.55)");
   }else if(T==="balao"){ell(520,430,285,330,P.m);
     for(let i=-2;i<=2;i++)arc(520+i*92,430,300,Math.PI*1.18,Math.PI*1.82,15,i%2?P.a:P.b);
     line(400,730,470,855,9,P.d);line(640,730,570,855,9,P.d);rect(455,850,130,105,"#92400e");
@@ -978,13 +1003,13 @@ function idleArtCanvas(entry){
       for(let i=0;i<5;i++)line(390+i*65,640,425+i*48,940,13,P.d);
       circ(520,500,215,P.m);circ(390,585,125,P.m);circ(650,585,125,P.m);circ(520,285,58,"#ef4444");
       for(let i=0;i<20;i++)rect(350+rnd()*340,380+rnd()*190,34,11,[P.a,"#fff",P.b][i%3]);}
-    eye(470,500,24);eye(575,500,24);smile(520,515,50);
+    
   }else if(T==="violao"){ell(455,720,245,255,P.m);ell(585,540,175,185,P.m);circ(520,625,92,P.d);
     x.save();x.translate(u(650),u(470));x.rotate(-.72);x.fillStyle="#92400e";x.fillRect(u(-34),u(-330),u(68),u(360));x.restore();
     for(let i=-2;i<=2;i++)line(520+i*18,560,650+i*14,300,5,"#fef3c7");
     star(300,300,55,P.a);star(790,760,48,P.b);
   }else if(T==="foguete"){ell(520,520,185,330,"#f8fafc");tri(375,330,520,105,665,330,P.m);
-    circ(520,455,88,"#38bdf8");circ(520,455,62,"#bae6fd");eye(495,445,16);eye(548,445,16);smile(520,455,34);
+    circ(520,455,88,"#38bdf8");circ(520,455,62,"#bae6fd");
     tri(360,700,215,930,390,850,P.b);tri(680,700,825,930,650,850,P.b);
     tri(450,850,520,1040,590,850,"#f97316");tri(482,850,520,965,558,850,"#fde047");
     star(190,300,48,"#fde047");star(860,380,55,"#fde047");circ(850,760,70,"#c084fc");
@@ -995,20 +1020,20 @@ function idleArtCanvas(entry){
     else{tri(300,520,430,380,650,380,760,520,P.b);rect(450,410,80,95,"#bae6fd");rect(555,410,80,95,"#bae6fd");}
     circ(300,845,82,"#1f2937");circ(300,845,38,"#e5e7eb");circ(735,845,82,"#1f2937");circ(735,845,38,"#e5e7eb");
     if(train){line(60,940,980,940,16,"#78350f");for(let i=0;i<9;i++)rect(90+i*105,918,34,48,"#92400e");}
-    eye(500,640,22);eye(590,640,22);smile(545,650,42);
+    
   }else if(T==="arcoiris"){const cols=["#ef4444","#f97316","#facc15","#22c55e","#38bdf8","#8b5cf6"];
     cols.forEach((col,i)=>arc(520,880,430-i*52,Math.PI,2*Math.PI,50,col));
     cloud(150,880,1.15,"#fff");cloud(890,880,1.15,"#fff");
     heart(520,600,95,P.m);star(300,430,48,"#fde047");star(745,430,48,"#fde047");
   }else if(T==="lua"){rect(0,0,1040,1040,"#1e1b4b");
     circ(520,500,300,"#fef08a");circ(650,420,255,"#1e1b4b");
-    eye(430,470,30);smile(450,500,58);circ(380,560,42,"rgba(251,113,133,.65)");
+    circ(380,560,42,"rgba(251,113,133,.65)");
     for(let i=0;i<24;i++)star(rnd()*1000,rnd()*900,12+rnd()*24,"#fff7cc");
     ell(520,1030,700,180,"#312e81");
   }else if(T==="coracao"){heart(520,560,330,P.m);heart(520,560,235,P.b);
-    eye(450,520,30);eye(595,520,30);smile(520,540,66);circ(390,600,44,"rgba(255,255,255,.55)");circ(655,600,44,"rgba(251,113,133,.7)");
+    circ(390,600,44,"rgba(255,255,255,.55)");circ(655,600,44,"rgba(251,113,133,.7)");
     star(215,300,58,P.a);star(830,320,64,P.a);heart(205,760,72,P.a);heart(845,780,80,P.b);
-  }else{flower(520,520,260,P.m,P.a);eye(470,500,28);eye(575,500,28);smile(520,520,58);}
+  }else{flower(520,520,260,P.m,P.a);}
   // ===== ULTRA REALISTA (procedural): luz, sombra, textura de pincel,
   // profundidade atmosférica e grão de tela sobre a obra =====
   (function(){
@@ -1022,17 +1047,27 @@ function idleArtCanvas(entry){
     hz.addColorStop(0,"rgba(255,255,255,0)");hz.addColorStop(.55,"rgba(255,255,255,.13)");hz.addColorStop(1,"rgba(255,255,255,0)");
     x.fillStyle=hz;x.fillRect(0,u(430),W,u(330));
     // pinceladas: milhares de toques curtos com as cores da obra (textura de tinta)
-    const cols=[P.m,P.a,P.b,P.l,"#ffffff","rgba(0,0,0,.55)"];
+    // impasto: pinceladas direcionais com a COR AMOSTRADA da própria
+    // obra (quebra o chapado vetorial, vira pintura a óleo de verdade)
     x.lineCap="round";
-    for(let i=0;i<1500;i++){
-      const bx=rnd()*1040,by=rnd()*1040,ang=rnd()*Math.PI,len=14+rnd()*54;
-      x.strokeStyle=cols[Math.floor(rnd()*cols.length)];
-      x.globalAlpha=.028+rnd()*.05;x.lineWidth=u(2+rnd()*5);
+    try{const snap=x.getImageData(0,0,W,H).data;
+    for(let i=0;i<5200;i++){
+      const bx=rnd()*1040,by=rnd()*1040;
+      const si=(Math.min(H-1,Math.floor(by*H/1040))*W+Math.min(W-1,Math.floor(bx*W/1040)))*4;
+      const jit=(rnd()-.5)*36;
+      x.strokeStyle="rgb("+Math.max(0,Math.min(255,snap[si]+jit))+","+Math.max(0,Math.min(255,snap[si+1]+jit))+","+Math.max(0,Math.min(255,snap[si+2]+jit))+")";
+      const ang=Math.sin(bx*.006+by*.004)*1.1+(rnd()-.5)*.7,len=18+rnd()*64;
+      x.globalAlpha=.10+rnd()*.16;x.lineWidth=u(3+rnd()*8);
       x.beginPath();x.moveTo(u(bx),u(by));
-      x.quadraticCurveTo(u(bx+Math.cos(ang)*len*.5),u(by+Math.sin(ang)*len*.5-6),
+      x.quadraticCurveTo(u(bx+Math.cos(ang)*len*.5),u(by+Math.sin(ang)*len*.5-4),
                          u(bx+Math.cos(ang)*len),u(by+Math.sin(ang)*len));x.stroke();
-    }
+    }}catch(_){}
     x.globalAlpha=1;
+    // veladura quente + perspectiva atmosférica (fundo mais azulado/claro)
+    let glaze=x.createLinearGradient(0,0,0,H);
+    glaze.addColorStop(0,"rgba(150,180,220,.16)");glaze.addColorStop(.55,"rgba(255,220,170,.05)");
+    glaze.addColorStop(1,"rgba(60,30,10,.20)");
+    x.fillStyle=glaze;x.fillRect(0,0,W,H);
     // brilhos especulares (reflexo de luz molhada nos pontos altos)
     for(let i=0;i<26;i++){const bx=120+rnd()*800,by=100+rnd()*700;
       const rg=x.createRadialGradient(u(bx),u(by),0,u(bx),u(by),u(26+rnd()*46));
@@ -1046,24 +1081,44 @@ function idleArtCanvas(entry){
     for(let i=0;i<2600;i++){x.fillStyle=rnd()>.5?"rgba(255,255,255,.05)":"rgba(0,0,0,.05)";
       x.fillRect(rnd()*W,rnd()*H,1.6,1.6);}
   })();
-  // moldura de brilhos por cima (chamativo)
-  for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
-    star(520+Math.cos(a)*455,520+Math.sin(a)*455,20+(i%3)*8,i%2?"#fde047":"#fff");}
+  // sem moldura infantil: só a pintura, com vinheta de galeria
   return finishArt(c);
+}
+const _obraCache={};
+function idlePainting(name,entry){
+  // Obra de arte de verdade (pintura a óleo gerada) com gradação de cor
+  // variando por paleta — madura, sofisticada, nada infantil.
+  return new Promise(resolve=>{
+    const done=img=>{
+      const c=document.createElement("canvas");c.width=W;c.height=H;
+      const x=c.getContext("2d");
+      const grades=["none","sepia(.35) saturate(1.1)","hue-rotate(-12deg) saturate(1.15)",
+        "hue-rotate(14deg) contrast(1.05)","sepia(.2) hue-rotate(8deg)","contrast(1.12) saturate(1.2)",
+        "brightness(1.06) sepia(.25)","hue-rotate(-22deg)","saturate(.85) contrast(1.08)","sepia(.45) contrast(1.05)"];
+      try{x.filter=grades[IDLE_PALETTES.indexOf(entry.pal)%grades.length];}catch(_){}
+      x.drawImage(img,0,0,W,H);
+      try{x.filter="none";}catch(_){}
+      resolve(finishArt(c));};
+    if(_obraCache[name])return done(_obraCache[name]);
+    const img=new Image();
+    img.onload=()=>{_obraCache[name]=img;done(img);};
+    img.onerror=()=>resolve(idleArtCanvas(entry));
+    img.src="/obra-"+name+".jpg";
+  });
 }
 const IDLE_BASES=[
  ["noite","🌌 Noite estrelada"],["girassois","🌻 Girassóis"],["onda","🌊 A grande onda"],
- ["dama","🖼️ Dama misteriosa"],["paris","🗼 Paris"],["praia","🏖️ Praia ao pôr do sol"],
+ ["dama","🖼️ Retrato clássico"],["paris","🗼 Paris"],["praia","🏖️ Praia ao pôr do sol"],
  ["montanhas","🏔️ Montanhas"],["campo","🌾 Campo florido"],["cachoeira","💦 Cachoeira"],
- ["floresta","🌳 Floresta encantada"],["deserto","🏜️ Deserto"],["neve","⛄ Boneco de neve"],
- ["lago","⛵ Lago sereno"],["cidade","🌃 Cidade à noite"],["gato","🐱 Gatinho"],
- ["cachorro","🐶 Cachorrinho"],["passaro","🐦 Passarinho"],["coruja","🦉 Corujinha"],
- ["peixe","🐠 Peixinho"],["borboleta","🦋 Borboleta"],["elefante","🐘 Elefantinho"],
- ["girafa","🦒 Girafinha"],["flor","🌸 Flor"],["rosa","🌹 Rosa"],["tulipa","🌷 Tulipa"],
+ ["floresta","🌳 Floresta"],["deserto","🏜️ Deserto"],["neve","⛄ Paisagem de neve"],
+ ["lago","⛵ Lago sereno"],["cidade","🌃 Cidade à noite"],["gato","🐱 Gato"],
+ ["cachorro","🐶 Cão"],["passaro","🐦 Pássaro"],["coruja","🦉 Coruja"],
+ ["peixe","🐠 Peixe"],["borboleta","🦋 Borboleta"],["elefante","🐘 Elefante"],
+ ["girafa","🦒 Girafa"],["flor","🌸 Flor"],["rosa","🌹 Rosa"],["tulipa","🌷 Tulipa"],
  ["buque","💐 Buquê"],["maca","🍎 Maçã"],["morango","🍓 Morango"],["melancia","🍉 Melancia"],
- ["abacaxi","🍍 Abacaxi"],["balao","🎈 Balão"],["barco","⛵ Barquinho"],["castelo","🏰 Castelo"],
- ["casa","🏡 Casinha"],["cupcake","🧁 Cupcake"],["sorvete","🍦 Sorvete"],["violao","🎸 Violão"],
- ["foguete","🚀 Foguete"],["trem","🚂 Trenzinho"],["carro","🚗 Carrinho"],
+ ["abacaxi","🍍 Abacaxi"],["balao","🎈 Balão"],["barco","⛵ Veleiro"],["castelo","🏰 Castelo"],
+ ["casa","🏡 Casa de campo"],["cupcake","🧁 Cupcake"],["sorvete","🍦 Sorvete"],["violao","🎸 Violão"],
+ ["foguete","🚀 Foguete"],["trem","🚂 Trem"],["carro","🚗 Automóvel clássico"],
  ["arcoiris","🌈 Arco-íris"],["lua","🌙 Lua"],["coracao","❤️ Coração"],["arvore","🌳 Árvore"]];
 const IDLE_CATALOG=(function(){
   const all=[];
@@ -1090,7 +1145,11 @@ async function startIdle(){
   bubble("Enquanto isso… 🎨",1800);
   art=null;resetMask();paintFrame("sketch");
   // foto de teste de vez em quando (gato/cachorro reais) no meio das obras
-  if(entry.base.k==="gato"&&idleIdx%3===0)art=await loadPhoto({pics:["/desenha-teste-gato.jpg"]});
+  const OBRA={paris:"paris",cidade:"paris",praia:"praia",onda:"praia",lago:"montanhas",
+    montanhas:"montanhas",cachoeira:"montanhas",neve:"montanhas",noite:"noite",lua:"noite",
+    campo:"praia",floresta:"montanhas",deserto:"praia",arcoiris:"praia",girassois:"praia",dama:"paris"};
+  if(OBRA[entry.base.k])art=await idlePainting(OBRA[entry.base.k],entry);
+  else if(entry.base.k==="gato"&&idleIdx%3===0)art=await loadPhoto({pics:["/desenha-teste-gato.jpg"]});
   else if(entry.base.k==="cachorro"&&idleIdx%3===0)art=await loadPhoto({pics:["/desenha-teste-cachorro.jpg"]});
   else art=idleArtCanvas(entry);
   if(current!==p)return; // alguém comentou EU: pessoa tem prioridade
@@ -1228,7 +1287,7 @@ const DEMO_MODELS=[
  {nick:"ana clara",pic:"/desenha-teste-mulher.jpg"},
  {nick:"Marlon Vasquez",pic:"/desenha-teste-homem.jpg"},
  {nick:"Caramelo",pic:"/desenha-teste-cachorro.jpg"},
- {nick:"Gatinho",pic:"/desenha-teste-gato.jpg"},
+ {nick:"Gato",pic:"/desenha-teste-gato.jpg"},
  {nick:"Boquenilce",pic:"/boquenilce-foto.jpg"},
  {nick:"iza",pic:"/desenha-teste-mulher.jpg"},
  {nick:"joaozinrlk",pic:"/desenha-teste-homem.jpg"},
@@ -1257,7 +1316,7 @@ $("rst").onclick=()=>{
 };
 /* Gancho de teste local (não afeta o jogo): */
 window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,MUS_BARS,MUS_CHORDS,MUS_BEAT,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},get musOn(){return musOn;},
- get queue(){return queue;},get idleCatalog(){return IDLE_CATALOG;},get idleIdx(){return idleIdx;},startIdle,idleArtCanvas,get current(){return current;},get gallery(){return gallery;}};
+ get queue(){return queue;},get idleCatalog(){return IDLE_CATALOG;},get idleIdx(){return idleIdx;},startIdle,idleArtCanvas,idlePainting,get current(){return current;},get gallery(){return gallery;}};
 </script>
 </body>
 </html>

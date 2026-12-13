@@ -899,7 +899,7 @@ const server = http.createServer((req, res) => {
   } else if (p === "/desenha-fundo.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "desenha-fundo.jpg")).pipe(res);
-  } else if (/^\/desenha-teste-(mulher|homem|cachorro|gato)\.jpg$/.test(p)) {
+  } else if (/^\/(desenha-teste-(mulher|homem|cachorro|gato)|obra-(paris|praia|montanhas|noite))\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-pintor.png") {
@@ -1630,17 +1630,22 @@ function destroyRoom(room) {
 // os testes locais passavam: o chat simulado usava o formato antigo
 // ({comment, user:{uniqueId}}) e nunca o formato real do proto.
 function bigAvatarVariants(s) {
-  // NITIDEZ: URL de avatar do TikTok costuma trazer o tamanho no caminho
-  // (/aweme/100x100/, ~c5_100x100, cropcenter:100:100...). Gera a variante
-  // 720x720 da mesma foto — se a assinatura recusar, o jogo cai pra
-  // original (ele prova todas as candidatas e fica com a maior).
+  // NITIDEZ: variantes grandes do avatar (1080 -> 720 -> jpeg -> sem
+  // query assinada). O jogo prova todas e fica com a MAIOR que carregar;
+  // se a assinatura recusar, cai pra original.
   const out = [];
   const add = (v) => { if (v && v !== s && !out.includes(v)) out.push(v); };
-  add(s.replace(/\/aweme\/\d+x\d+\//, "/aweme/720x720/"));
-  add(s.replace(/c5_\d+x\d+/, "c5_720x720"));
-  add(s.replace(/cropcenter:\d+:\d+/, "cropcenter:720:720"));
-  add(s.replace(/_\d+x\d+(?=\.)/, "_720x720"));
-  add(s.replace(/\/(?:\d{2,3})x(?:\d{2,3})\//, "/720x720/"));
+  for (const sz of [1080, 720]) {
+    add(s.replace(/\/aweme\/\d+x\d+\//, `/aweme/${sz}x${sz}/`));
+    add(s.replace(/c5_\d+x\d+/, `c5_${sz}x${sz}`));
+    add(s.replace(/cropcenter:\d+:\d+/, `cropcenter:${sz}:${sz}`));
+    add(s.replace(/_\d+x\d+(?=\.)/, `_${sz}x${sz}`));
+    add(s.replace(/\/(?:\d{2,4})x(?:\d{2,4})\//, `/${sz}x${sz}/`));
+    add(s.replace(/~tplv-[^/]*?(?=\.(?:jpe?g|webp|png))/, (m) =>
+      m.replace(/\d{2,4}x\d{2,4}/g, `${sz}x${sz}`)));
+  }
+  for (const v of [...out]) add(v.replace(/\.webp(?=\?|$)/, ".jpeg"));
+  add(s.split("?")[0]); // sem query: alguns CDNs servem a foto cheia
   return out;
 }
 function picCandidates(u, d) {
@@ -1669,7 +1674,7 @@ function picCandidates(u, d) {
   const pics = [];
   for (const u2 of out) for (const v of bigAvatarVariants(u2)) if (!pics.includes(v)) pics.push(v);
   for (const u2 of out) if (!pics.includes(u2)) pics.push(u2);
-  return { pic: out[0] || "", pics: pics.slice(0, 10) };
+  return { pic: out[0] || "", pics: pics.slice(0, 14) };
 }
 function who(d) {
   const u = (d && d.user) || d || {};
