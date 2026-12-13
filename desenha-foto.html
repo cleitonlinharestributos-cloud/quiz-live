@@ -7,14 +7,14 @@
 <style>
 :root{--pink:#ff2d95;--rose:#e11d48;--gold:#ffd166;color-scheme:light}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#7dd3fc}
+html,body{margin:0;height:100%;overflow:hidden;background:#bae6fd}
 body{font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2937}
-.game{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);container-type:size;
- width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));overflow:hidden;background:#bae6fd url(/desenha-fundo.jpg) center/cover no-repeat}
+.game{position:absolute;inset:0;container-type:size;
+ width:100vw;height:100dvh;overflow:hidden;background:#bae6fd url(/desenha-fundo.jpg) center/cover no-repeat}
 .game::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
  background:radial-gradient(120% 90% at 50% 42%,transparent 62%,rgba(69,26,3,.20) 100%),
             linear-gradient(180deg,rgba(255,214,140,.14),transparent 30%,transparent 78%,rgba(69,26,3,.14))}
-#painterImg{position:absolute;left:15cqw;top:30.5cqh;height:44.5cqh;z-index:3;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(60,30,0,.35))}
+#painterImg{position:absolute;left:15cqw;top:calc(45.83cqh - 27.2cqw);width:37.2cqw;height:auto;z-index:3;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(60,30,0,.35))}
 svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 /* ===== zona 1: galeria de retratos no topo ===== */
 #gallery{position:absolute;left:0;right:0;top:1.4cqh;z-index:5;display:flex;justify-content:center;gap:1.4cqw;padding:0 2cqw;overflow:hidden;pointer-events:none}
@@ -34,24 +34,24 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 .gitem span{position:absolute;left:2%;right:2%;bottom:.25cqh;font-size:1.12cqh;font-weight:800;color:#57534e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes pinIn{from{transform:translateY(-3.5cqh) rotate(8deg);opacity:0}to{opacity:1}}
 /* ===== zona 2: título em cima do quadro + PRÓXIMO (direita) ===== */
-#title{position:absolute;right:1.5cqw;top:31.1cqh;width:52cqw;z-index:8;text-align:center;white-space:nowrap;pointer-events:none;
- font-weight:900;font-size:2.75cqh;line-height:1;color:#fff;letter-spacing:-.01em;transform:rotate(-2deg);
+#title{position:absolute;right:2.5cqw;top:31.1cqh;width:52cqw;z-index:8;text-align:center;white-space:nowrap;pointer-events:none;
+ font-weight:900;font-size:min(2.75cqh,4.8cqw);line-height:1;color:#fff;letter-spacing:-.01em;transform:rotate(-2deg);
  -webkit-text-stroke:2px #141a26;paint-order:stroke fill;
  text-shadow:0 3px 0 #141a26,3px 0 0 #141a26,-2px 0 0 #141a26,0 -2px 0 #141a26,0 7px 14px rgba(30,10,20,.55)}
 #title b{color:#ff2d95;-webkit-text-stroke:2px #141a26;
  text-shadow:0 3px 0 #141a26,3px 0 0 #141a26,-2px 0 0 #141a26,0 -2px 0 #141a26,0 7px 14px rgba(30,10,20,.55)}
 #title .rose{font-size:3.6cqh;vertical-align:-.8cqh;filter:drop-shadow(0 3px 4px rgba(60,5,25,.7));display:inline-block;animation:roseBob 2.6s ease-in-out infinite}
 @keyframes roseBob{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(7deg) translateY(-.4cqh) scale(1.12)}}
-#next{position:absolute;right:2cqw;top:16.6cqh;z-index:6;width:33cqw;
+#next{position:absolute;right:2cqw;top:12.8cqh;z-index:6;width:37cqw;
  background:linear-gradient(165deg,rgba(30,27,75,.82),rgba(17,24,39,.88));
  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
  border:1.5px solid rgba(255,209,102,.55);border-radius:2.2cqh;
  padding:.7cqh 2.6cqw .8cqh;color:#fff;box-shadow:0 10px 24px rgba(30,10,40,.42),inset 0 1px 0 rgba(255,255,255,.25)}
-#next h3{margin:0 0 .5cqh;font-size:1.75cqh;letter-spacing:.1em;color:var(--gold);display:flex;justify-content:space-between;align-items:baseline}
-#next h3 span{color:#fda4af;font-size:1.3cqh;letter-spacing:0}
-.nrow{display:flex;align-items:center;gap:1.8cqw;padding:.32cqh 0;border-top:1px solid rgba(255,255,255,.14);font-size:1.7cqh;font-weight:800}
+#next h3{margin:0 0 .5cqh;font-size:min(1.75cqh,3.3cqw);white-space:nowrap;letter-spacing:.1em;color:var(--gold);display:flex;justify-content:space-between;align-items:baseline}
+#next h3 span{color:#fda4af;font-size:min(1.3cqh,2.5cqw);letter-spacing:0}
+.nrow{display:flex;align-items:center;gap:1.8cqw;padding:.32cqh 0;border-top:1px solid rgba(255,255,255,.14);font-size:min(1.7cqh,3.8cqw);font-weight:800}
 .nrow:first-of-type{border-top:0}
-.nrow .av{width:3.2cqh;height:3.2cqh}
+.nrow .av{width:min(3.2cqh,7.2cqw);height:min(3.2cqh,7.2cqw)}
 .nrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nrow .pr{color:#fb7185;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 #next .empty{opacity:.85;font-size:1.55cqh;padding:.35cqh 0;line-height:1.35}
@@ -59,28 +59,35 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(251,113,133,.55),0 4px 10px rgba(30,10,40,.4)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* ===== fila: filinha de avatares atrás da cadeira, à esquerda ===== */
-#queue{position:absolute;left:.5cqw;top:31cqh;z-index:5;width:13.5cqw;display:flex;flex-direction:column;align-items:center;gap:.55cqh;pointer-events:none}
+#queue{position:absolute;left:0;top:28.5cqh;z-index:5;width:13.5cqw;display:flex;flex-direction:column;align-items:center;gap:.55cqh;pointer-events:none}
 #queue .qcount{flex:none;background:#fff;color:#141a26;border:2px solid rgba(20,26,38,.25);border-radius:99px;
  padding:.15cqh 2.4cqw;font-weight:900;font-size:1.9cqh;box-shadow:0 5px 12px rgba(30,10,40,.35)}
 #queue .qcount small{color:#e11d48;font-size:1.25cqh}
 #queue .qpeople{display:flex;flex-direction:column;align-items:center;gap:.45cqh}
-.qperson{flex:none;text-align:center}
-.qperson .av{margin:0 auto}
+.qperson{flex:none;text-align:center;animation:qBob 2.2s ease-in-out infinite}
+.qperson .av{margin:0 auto;position:relative;z-index:2}
+.qperson .qbody{display:block;margin:-1.2cqw auto 0;position:relative;z-index:1;filter:drop-shadow(0 4px 5px rgba(60,30,0,.35))}
+@keyframes qBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.35cqh)}}
 .qperson .av.pri{border-color:#ffe4e6;box-shadow:0 0 0 3px rgba(225,29,72,.9),0 0 16px rgba(251,113,133,.95),0 4px 10px rgba(30,10,40,.4)}
 .qslot i{display:grid;place-items:center;width:6.5cqw;height:6.5cqw;margin:0 auto;border-radius:50%;
  border:2.5px dashed rgba(255,255,255,.9);background:rgba(17,24,39,.35);color:#fff;font-style:normal;font-weight:900;font-size:2.2cqw;
  text-shadow:0 1px 4px rgba(0,0,0,.7)}
-/* ===== banquinho do modelo (quem está sendo desenhado senta aqui) ===== */
-#bench{position:absolute;left:0;top:54cqh;z-index:6;width:26cqw;text-align:center;pointer-events:none;
+/* ===== cadeirinha de perfil (virada pro pintor) + corpinho sentado ===== */
+#bench{position:absolute;left:1.5cqw;top:47.5cqh;z-index:6;width:30cqw;height:38cqw;text-align:center;pointer-events:none;
  filter:drop-shadow(0 12px 14px rgba(60,30,0,.4))}
-#benchModel{position:relative;z-index:2;margin-bottom:-2.2cqh}
-#benchModel .av{width:12.5cqw;height:12.5cqw;font-size:5cqw;margin:0 auto;border-width:3.5px}
-#benchModel .bname{display:inline-block;margin-top:.35cqh;font-size:1.45cqh;background:linear-gradient(180deg,#fffdf4,#ffedb8);
+#chairSvg{position:absolute;left:0;bottom:2.2cqw;width:26.5cqw;z-index:1}
+#benchModel{position:absolute;left:2cqw;bottom:4.2cqw;z-index:2;width:22cqw;text-align:center}
+#benchModel .av{width:12.5cqw;height:12.5cqw;font-size:4.6cqw;margin:0 auto;border-width:3.5px;position:relative;z-index:2}
+#benchModel .sbody{display:block;width:22cqw;margin:-1.6cqw auto 0;position:relative;z-index:1}
+#benchModel .bname{position:absolute;left:-1cqw;bottom:-4.8cqw;font-size:min(1.45cqh,3.3cqw);background:linear-gradient(180deg,#fffdf4,#ffedb8);
  border:2px solid #d6b25e;border-radius:99px;padding:.25cqh 3cqw;font-weight:900;color:#44403c;
- max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 5px 12px rgba(60,30,0,.35)}
-#benchModel .bempty{display:inline-block;font-size:1.35cqh;font-weight:900;color:#fff;background:rgba(17,24,39,.55);border:1.5px dashed rgba(255,255,255,.7);
- border-radius:99px;padding:.5cqh 3.4cqw;text-shadow:0 1px 4px rgba(0,0,0,.6)}
-#bench svg{display:block;width:100%}
+ max-width:29cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 5px 12px rgba(60,30,0,.35)}
+#benchModel .bempty{position:absolute;left:1cqw;bottom:13cqw;font-size:1.35cqh;font-weight:900;color:#fff;background:rgba(17,24,39,.55);border:1.5px dashed rgba(255,255,255,.7);
+ border-radius:99px;padding:.5cqh 3.4cqw;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap}
+#benchModel.enter{animation:sitIn .9s cubic-bezier(.25,1.2,.4,1)}
+#benchModel.leave{animation:walkOut 2.6s ease-in forwards}
+@keyframes sitIn{0%{opacity:0;transform:translateX(-9cqw) translateY(-1cqh)}55%{opacity:1;transform:translateX(1.2cqw) translateY(-.6cqh)}100%{opacity:1;transform:none}}
+@keyframes walkOut{0%{opacity:1;transform:none}18%{transform:translateX(2.5cqw) translateY(-1.1cqh)}36%{transform:translateX(5cqw) translateY(0)}54%{transform:translateX(7.5cqw) translateY(-1.1cqh)}72%{transform:translateX(10cqw) translateY(0);opacity:1}100%{transform:translateX(15cqw) translateY(-.6cqh);opacity:0}}
 /* ===== zona 4: cavalete + tela (centro-direita) ===== */
 #easel{position:absolute;right:1.5cqw;top:33.8cqh;z-index:4;width:52cqw;filter:drop-shadow(0 16px 20px rgba(60,30,0,.35))}
 #frame{position:relative;background:linear-gradient(155deg,#d97706,#92400e 55%,#78350f);padding:1.7cqw;border-radius:1.6cqh;
@@ -97,7 +104,7 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 .legs i:nth-child(3){left:50%;transform:translateX(-50%);height:8.6cqh;opacity:.8}
 #plate{position:absolute;left:50%;bottom:5.6cqh;transform:translateX(-50%);z-index:5;
  background:linear-gradient(180deg,#fffdf4,#ffedb8);border:2px solid #d6b25e;border-radius:99px;
- padding:.55cqh 4cqw;font-weight:900;font-size:2.3cqh;color:#44403c;white-space:nowrap;max-width:98%;overflow:hidden;text-overflow:ellipsis;
+ padding:.55cqh 4cqw;font-weight:900;font-size:min(2.3cqh,5.2cqw);color:#44403c;white-space:nowrap;max-width:98%;overflow:hidden;text-overflow:ellipsis;
  box-shadow:0 6px 14px rgba(60,30,0,.35),inset 0 1px 0 #fff}
 #plate.pri{border-color:#fb7185;color:#be123c;background:linear-gradient(180deg,#fff1f2,#ffe4e6)}
 /* balão do pintor */
@@ -110,7 +117,7 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border-bottom-right-radius:.7cqh;transform:rotate(48deg)}
 #bubble.on{opacity:1;transform:scale(1) rotate(-2deg)}
 /* avisos (entrada na fila / presente) */
-#toasts{position:absolute;left:2.5cqw;bottom:11.5cqh;z-index:7;display:flex;flex-direction:column;gap:.55cqh;pointer-events:none;max-width:84%}
+#toasts{position:absolute;left:2.5cqw;bottom:19cqh;z-index:7;display:flex;flex-direction:column;gap:.55cqh;pointer-events:none;max-width:84%}
 .toast{display:flex;align-items:center;gap:2cqw;background:linear-gradient(90deg,rgba(30,27,75,.88),rgba(17,24,39,.85));
  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
  border:1.5px solid rgba(251,113,133,.75);border-radius:99px;
@@ -129,15 +136,15 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border:1.5px solid #fff;border-radius:99px;padding:.2cqh 2.2cqw;box-shadow:0 5px 12px rgba(120,10,45,.5)}
 #queueStrip .av{width:4.6cqw;height:4.6cqw;font-size:1.9cqw}
 #queueStrip .qs-more{font-weight:900;font-size:1.6cqh;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
-#msg{display:inline-block;font-weight:900;font-size:2.4cqh;color:#fff;min-height:2.9cqh;
+#msg{display:inline-block;font-weight:900;font-size:min(2.4cqh,5.2cqw);white-space:nowrap;color:#fff;min-height:2.9cqh;
  background:rgba(17,24,39,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
  border:1.5px solid rgba(255,255,255,.35);border-radius:99px;padding:.65cqh 4.5cqw;
  box-shadow:0 8px 20px rgba(20,8,36,.45);text-shadow:0 2px 5px rgba(0,0,0,.5)}
 #msg b{color:#fda4af}
-#status{margin-top:.7cqh;font-weight:700;font-size:1.65cqh;color:#e0f2fe;text-shadow:0 1px 5px rgba(0,0,0,.7);min-height:2cqh}
+#status{margin-top:.7cqh;font-weight:700;font-size:min(1.65cqh,3.6cqw);white-space:nowrap;color:#e0f2fe;text-shadow:0 1px 5px rgba(0,0,0,.7);min-height:2cqh}
 #status b{color:#86efac}
-.tools{position:fixed;left:6px;bottom:6px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}
-.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;margin-top:.8cqh}
+.tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 10px;font:inherit;font-size:11px;white-space:nowrap}
 body.clean .tools{display:none}
 #back{position:fixed;right:10px;bottom:10px;z-index:9;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
 #back[hidden]{display:none}
@@ -154,18 +161,19 @@ body.clean .tools{display:none}
  <div id="queue"></div>
  <div id="bench">
   <div id="benchModel"><span class="bempty">🪑 sente aqui: comente EU</span></div>
-  <svg viewBox="0 0 220 96" aria-hidden="true">
+  <svg id="chairSvg" viewBox="0 0 220 190" aria-hidden="true">
    <defs><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#d97706"/><stop offset=".55" stop-color="#92400e"/><stop offset="1" stop-color="#78350f"/>
    </linearGradient></defs>
-   <rect x="28" y="6" width="164" height="13" rx="6" fill="url(#wood)"/>
-   <rect x="38" y="19" width="10" height="26" rx="4" fill="#78350f"/>
-   <rect x="172" y="19" width="10" height="26" rx="4" fill="#78350f"/>
-   <rect x="14" y="42" width="192" height="15" rx="7" fill="url(#wood)"/>
-   <rect x="14" y="42" width="192" height="5" rx="2.5" fill="rgba(255,230,180,.55)"/>
-   <path d="M34 57 L26 92 L42 92 L46 57 Z" fill="#78350f"/>
-   <path d="M186 57 L194 92 L178 92 L174 57 Z" fill="#78350f"/>
-   <rect x="34" y="76" width="152" height="7" rx="3.5" fill="#92400e"/>
+   <rect x="26" y="8" width="17" height="104" rx="8" fill="url(#wood)"/>
+   <rect x="26" y="8" width="6" height="104" rx="3" fill="rgba(255,230,180,.5)"/>
+   <rect x="43" y="26" width="52" height="13" rx="6" fill="url(#wood)"/>
+   <rect x="43" y="58" width="52" height="13" rx="6" fill="url(#wood)"/>
+   <rect x="24" y="104" width="158" height="17" rx="8" fill="url(#wood)"/>
+   <rect x="24" y="104" width="158" height="6" rx="3" fill="rgba(255,230,180,.55)"/>
+   <path d="M38 121 L30 184 L48 184 L52 121 Z" fill="#78350f"/>
+   <path d="M158 121 L168 184 L186 184 L176 121 Z" fill="#78350f"/>
+   <rect x="40" y="158" width="132" height="8" rx="4" fill="#92400e"/>
   </svg>
  </div>
  <div id="bubble">Voilà! 🎨</div>
@@ -174,7 +182,7 @@ body.clean .tools{display:none}
   <div class="legs"><i></i><i></i><i></i></div>
   <div id="plate">🎨 aguardando modelo…</div>
  </div>
- <svg id="armLayer" viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <svg id="armLayer" viewBox="0 0 540 960" preserveAspectRatio="none" aria-hidden="true">
   <defs>
    <pattern id="stripes" width="10" height="17" patternUnits="userSpaceOnUse">
     <rect width="10" height="17" fill="#ffffff"/><rect y="8.5" width="10" height="8.5" fill="#2456c8"/>
@@ -203,8 +211,8 @@ body.clean .tools{display:none}
   <div id="queueStrip"></div>
   <div id="msg">🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!</div>
   <div id="status">Preparando o cavalete…</div>
+  <div class="tools"><button id="sim">Simular comentário</button><button id="simGift">🌹 Simular Rosa</button><button id="rst">Reiniciar</button></div>
  </div>
- <div class="tools"><button id="sim">Simular comentário</button><button id="simGift">🌹 Simular Rosa</button><button id="rst">Reiniciar</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -289,6 +297,26 @@ function enterQueue(e,pri,roses){
   maybeStart();
   return p;
 }
+function bodySVG(color,seated,w){
+  if(seated)return '<svg class="sbody" viewBox="0 0 150 120" aria-hidden="true">'
+   +'<path d="M52 14 q26 -6 34 14 l6 34 q1 12 -12 13 l-34 2 q-13 0 -13 -14 l4 -32 q3 -15 15 -17Z" fill="'+color+'" stroke="#141a26" stroke-width="4"/>'
+   +'<path d="M78 34 q26 8 34 30 q3 9 -6 11 q-8 2 -13 -6 q-8 -14 -22 -20Z" fill="'+color+'" stroke="#141a26" stroke-width="4"/>'
+   +'<circle cx="108" cy="72" r="8" fill="#ffd9b3" stroke="#141a26" stroke-width="3.5"/>'
+   +'<path d="M40 72 L112 72 q13 0 13 12 q0 11 -13 11 L46 95 q-12 0 -13 -11 q-1 -12 7 -12Z" fill="#334155" stroke="#141a26" stroke-width="4"/>'
+   +'<path d="M104 92 L104 112 q0 6 7 6 l22 0 q7 0 6 -6 q-1 -6 -9 -7 l-14 -2 0 -11Z" fill="#1f2937" stroke="#141a26" stroke-width="3.5"/>'
+   +'<path d="M62 94 L62 112 q0 6 7 6 l18 0 q6 0 5 -6 q-1 -5 -8 -6 l-10 -2 0 -10Z" fill="#111827" stroke="#141a26" stroke-width="3.5"/>'
+   +'</svg>';
+  return '<svg class="qbody" style="width:'+w+'cqw" viewBox="0 0 80 92" aria-hidden="true">'
+   +'<path d="M24 8 q16 -6 32 0 l7 34 q1 9 -9 9 l-28 0 q-10 0 -9 -9Z" fill="'+color+'" stroke="#141a26" stroke-width="4"/>'
+   +'<path d="M22 16 q-12 16 -9 32 q1 7 8 6 q6 -1 6 -9 l2 -22Z" fill="'+color+'" stroke="#141a26" stroke-width="3.5"/>'
+   +'<path d="M58 16 q12 16 9 32 q-1 7 -8 6 q-6 -1 -6 -9 l-2 -22Z" fill="'+color+'" stroke="#141a26" stroke-width="3.5"/>'
+   +'<circle cx="15" cy="55" r="6" fill="#ffd9b3" stroke="#141a26" stroke-width="3"/><circle cx="65" cy="55" r="6" fill="#ffd9b3" stroke="#141a26" stroke-width="3"/>'
+   +'<path d="M25 50 L37 50 L36 82 L26 82Z" fill="#334155" stroke="#141a26" stroke-width="3.5"/>'
+   +'<path d="M43 50 L55 50 L54 82 L44 82Z" fill="#1f2937" stroke="#141a26" stroke-width="3.5"/>'
+   +'<ellipse cx="29" cy="86" rx="10" ry="5" fill="#111827"/><ellipse cx="51" cy="86" rx="10" ry="5" fill="#111827"/>'
+   +'</svg>';
+}
+let leaving=null,benchKey="";
 function renderQueue(){
   const list=queue.slice(0,3);
   $("nextCount").textContent=queue.length?queue.length+" na fila":"";
@@ -296,11 +324,12 @@ function renderQueue(){
     '<div class="nrow">'+avHTML(q)+'<span class="nm">'+esc(q.nick)+'</span>'+(q.pri?'<span class="pr">🌹</span>':"")+"</div>"
   ).join(""):'<div class="empty">Comente <b>EU</b> pra entrar!</div>';
   const side=queue.slice(0,6);
-  const sizes=[9.5,8.2,7.2,6.4,5.8,5.2];
+  const sizes=[8,7.2,6.5,5.9,5.4,4.9];
   $("queue").innerHTML='<div class="qcount">+'+queue.length+' <small>FILA</small></div>'
     +'<div class="qpeople">'
-    +(side.length?side.map((q,i)=>'<div class="qperson" title="'+esc(q.nick)+'">'
+    +(side.length?side.map((q,i)=>'<div class="qperson" style="margin-left:'+((5-i)*.45)+'cqw;animation-delay:'+(i*.28)+'s" title="'+esc(q.nick)+'">'
       +avHTML(q,q.pri?"pri":"").replace('class="av','style="width:'+sizes[i]+'cqw;height:'+sizes[i]+'cqw;font-size:'+(sizes[i]*.42)+'cqw" class="av')
+      +bodySVG(q.color,false,sizes[i]*1.05)
       +"</div>").reverse().join("")
       :'<div class="qslot"><i>EU</i></div>')
     +"</div>";
@@ -311,7 +340,12 @@ function renderQueue(){
 }
 function renderBench(){
   const b=$("benchModel");if(!b)return;
-  b.innerHTML=current?avHTML(current,current.pri?"pri":"")+'<br><span class="bname">🪑 '+esc(current.nick)+"</span>"
+  const person=current||leaving,state=current?"sit":leaving?"leave":"empty";
+  const key=state+":"+(person?person.user:"");
+  if(key===benchKey)return;benchKey=key;
+  b.className=state==="sit"?"enter":state==="leave"?"leave":"";
+  b.innerHTML=person?avHTML(person,person.pri?"pri":"")+bodySVG(person.color,true)
+      +'<span class="bname">🪑 '+esc(person.nick)+"</span>"
     :'<span class="bempty">🪑 sente aqui: comente EU</span>';
 }
 function renderGallery(){
@@ -545,7 +579,7 @@ function moveArm(){
 /* ---------- ciclo do retrato ---------- */
 async function maybeStart(){
   if(current||!queue.length)return;
-  current=queue.shift();renderQueue();
+  leaving=null;current=queue.shift();renderQueue();
   const p=current;
   $("plate").textContent="🎨 "+p.nick;
   $("plate").classList.toggle("pri",!!p.pri);
@@ -597,8 +631,8 @@ function finishPortrait(){
     s.style.animationDelay=(i*90)+"ms";
     game.appendChild(s);setTimeout(()=>s.remove(),2400);
   }
-  current=null;art=null;stageKind="";
-  setTimeout(()=>{if(!current){resetMask();paintFrame("sketch");$("plate").textContent="🎨 aguardando modelo…";$("plate").classList.remove("pri");maybeStart();}},3200);
+  leaving=p;current=null;art=null;stageKind="";
+  setTimeout(()=>{if(!current){leaving=null;resetMask();paintFrame("sketch");$("plate").textContent="🎨 aguardando modelo…";$("plate").classList.remove("pri");maybeStart();}},3200);
   renderQueue();
 }
 /* ---------- eventos da live ---------- */
@@ -674,7 +708,7 @@ if(DEMO){
 $("sim").onclick=()=>demoChat(false);
 $("simGift").onclick=()=>demoChat(true);
 $("rst").onclick=()=>{
-  queue=[];current=null;art=null;gallery=[];drawnCount=0;stageKind="";
+  queue=[];current=null;leaving=null;benchKey="";art=null;gallery=[];drawnCount=0;stageKind="";
   resetMask();paintFrame("sketch");renderQueue();renderGallery();
   $("plate").textContent="🎨 aguardando modelo…";
   $("msg").innerHTML="🎨 Comente <b>EU</b> para entrar na fila · 🌹 Rosa fura a fila!";
