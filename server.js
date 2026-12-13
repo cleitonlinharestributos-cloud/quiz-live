@@ -432,23 +432,22 @@ function sendJson(res, code, obj) {
 }
 
 // ---------- VOZES DA BOQUENILCE E DA MAINHA (proxy ElevenLabs) ----------
-// POST /api/voz { texto, speaker? } -> audio/mpeg. speaker "mainha"
-// usa a conta/voz da Mainha (ELEVENLABS_API_KEY_MAINHA e
-// ELEVENLABS_VOICE_ID_MAINHA); ausente/"boquenilce"/qualquer outro
-// valor usa a Boquenilce (ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID).
-// Chaves e ids ficam SO nas variaveis de ambiente do Render — nunca
-// no codigo nem na pagina, e nunca sao logados. Sem as variaveis da
-// personagem pedida, responde 503 e a pagina cai no fallback (voz do
-// aparelho/balao). GET /api/voz diz o que esta configurado
-// ({ configurada, mainhaConfigurada }) para a pagina nem tentar o
-// audio sem configuracao. Cache em memoria por personagem+texto
-// (economia de creditos) e limite por IP compartilhado entre as
-// duas vozes, para ninguem queimar a cota das contas.
-const vozCache = new Map(); // "speaker:texto" -> { buf, at }
+// POST /api/voz { texto, speaker? } -> audio/mpeg. Cadeia de voz:
+// 1) ElevenLabs (voz oficial da personagem; speaker "mainha" usa
+//    ELEVENLABS_API_KEY_MAINHA/ELEVENLABS_VOICE_ID_MAINHA, ausente/
+//    "boquenilce" usa ELEVENLABS_API_KEY/ELEVENLABS_VOICE_ID);
+// 2) Microsoft Edge TTS GRATIS (neural pt-BR, sem chave nem credito)
+//    quando a ElevenLabs falha/acaba o credito ou nao esta
+//    configurada — a personagem continua falando sem custo;
+// 3) 503 e a pagina cai no fallback (voz do aparelho/balao).
+// Chaves so nas variaveis de ambiente do Render, nunca logadas.
+// GET /api/voz diz o que esta configurado. Cache em memoria por
+// personagem+provedor+texto e limite por IP compartilhado.
+const vozCache = new Map(); // "speaker:provedor:texto" -> { buf, at }
 const VOZ_CACHE_MAX = 200;
 const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
-const vozRate = new Map(); // ip -> [timestamps] (compartilhado Boquenilce+Mainha)
-const VOZ_RATE_MAX = 30; // por minuto, por IP (a pagina fala no max. 1x/10s)
+const vozRate = new Map(); // ip -> [timestamps] (compartilhado)
+const VOZ_RATE_MAX = 30; // por minuto, por IP
 function vozCredenciais(speaker) {
   if (speaker === "mainha") {
     return {
@@ -467,14 +466,127 @@ function vozConfigurada(speaker) {
   const c = vozCredenciais(speaker);
   return !!(c.apiKey && c.voiceId);
 }
-function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha") });
+// Vozes gratis do Edge TTS por personagem (prosodia no SSML).
+const VOZ_EDGE = {
+  boquenilce: { voice: "pt-BR-FranciscaNeural", rate: "+12%", pitch: "-8Hz" },
+  mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
+};
+function vozCacheGet(key) {
+  const c = vozCache.get(key);
+  return c && Date.now() - c.at < VOZ_CACHE_TTL_MS ? c.buf : null;
+}
+function vozCacheSet(key, buf) {
+  if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
+  vozCache.set(key, { buf, at: Date.now() });
+}
+function vozEnviar(res, buf, provedor) {
+  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600", "X-Voz-Provedor": provedor });
+  res.end(buf);
+}
+// ElevenLabs: resolve Buffer mp3 ou rejeita (status/erro/timeout 12s).
+function vozElevenLabs(speaker, texto) {
+  const cred = vozCredenciais(speaker);
+  return new Promise((resolve, reject) => {
+    if (!cred.apiKey || !cred.voiceId) return reject(new Error("sem configuracao"));
+    const payload = JSON.stringify({
+      text: texto,
+      model_id: String(process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2").trim(),
+      voice_settings: cred.settings,
+    });
+    const upstream = https.request({
+      hostname: "api.elevenlabs.io",
+      path: "/v1/text-to-speech/" + encodeURIComponent(cred.voiceId) + "?output_format=mp3_44100_128",
+      method: "POST",
+      timeout: 15000,
+      headers: {
+        "xi-api-key": cred.apiKey,
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+        "Content-Length": Buffer.byteLength(payload),
+      },
+    }, (up) => {
+      const chunks = [];
+      up.on("data", (c) => chunks.push(c));
+      up.on("end", () => {
+        const buf = Buffer.concat(chunks);
+        if (up.statusCode !== 200) {
+          console.error("[voz:" + speaker + "] ElevenLabs respondeu " + up.statusCode + " " + buf.toString("utf8").slice(0, 300) + " (tentando voz gratis)");
+          return reject(new Error("elevenlabs " + up.statusCode));
+        }
+        resolve(buf);
+      });
+    });
+    const deadline = setTimeout(() => upstream.destroy(new Error("timeout")), 12000);
+    upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
+    upstream.on("error", (e) => { clearTimeout(deadline); reject(e); });
+    upstream.on("close", () => clearTimeout(deadline));
+    upstream.end(payload);
+  });
+}
+// Edge TTS gratis: protocolo websocket do "Ler em voz alta" do Edge,
+// direto com o pacote ws ja instalado (sem dependencia nova).
+function vozEdge(speaker, texto) {
+  const cfg = VOZ_EDGE[speaker] || VOZ_EDGE.boquenilce;
+  const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+  return new Promise((resolve, reject) => {
+    let WebSocketClient;
+    try { WebSocketClient = require("ws"); } catch (e) { return reject(e); }
+    // Sec-MS-GEC: sha256 dos ticks do Windows arredondados a 5 min + token.
+    let ticks = Math.floor(Date.now() / 1000) + 11644473600;
+    ticks -= ticks % 300;
+    const gec = crypto.createHash("sha256").update(String(ticks * 10000000) + TOKEN).digest("hex").toUpperCase();
+    const url = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
+      + "?TrustedClientToken=" + TOKEN
+      + "&ConnectionId=" + crypto.randomUUID().replace(/-/g, "")
+      + "&Sec-MS-GEC=" + gec
+      + "&Sec-MS-GEC-Version=1-143.0.3650.75";
+    const ws = new WebSocketClient(url, {
+      headers: {
+        "Origin": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+      },
+    });
+    const chunks = [];
+    let done = false;
+    const finish = (err, buf) => {
+      if (done) return;
+      done = true;
+      clearTimeout(deadline);
+      try { ws.close(); } catch (_) {}
+      if (err) reject(err); else resolve(buf);
+    };
+    const deadline = setTimeout(() => finish(new Error("edge timeout")), 8000);
+    const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    ws.on("open", () => {
+      ws.send("X-Timestamp:" + stamp() + "\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n"
+        + JSON.stringify({ context: { synthesis: { audio: { metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "false" }, outputFormat: "audio-24khz-48kbitrate-mono-mp3" } } } }));
+      const esc = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'>"
+        + "<voice name='" + cfg.voice + "'><prosody rate='" + cfg.rate + "' pitch='" + cfg.pitch + "'>"
+        + esc + "</prosody></voice></speak>";
+      ws.send("X-RequestId:" + crypto.randomUUID().replace(/-/g, "") + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + stamp() + "\r\nPath:ssml\r\n\r\n" + ssml);
+    });
+    ws.on("message", (data, isBinary) => {
+      if (isBinary) {
+        const sep = data.indexOf("\r\n\r\n");
+        if (sep >= 0 && data.slice(0, sep).toString("utf8").includes("Path:audio")) chunks.push(data.slice(sep + 4));
+        return;
+      }
+      if (String(data).includes("Path:turn.end")) {
+        const buf = Buffer.concat(chunks);
+        if (buf.length) finish(null, buf); else finish(new Error("edge sem audio"));
+      }
+    });
+    ws.on("error", (e) => finish(e));
+    ws.on("close", () => { if (chunks.length) finish(null, Buffer.concat(chunks)); else finish(new Error("edge fechou sem audio")); });
+  });
+}
+async function handleVoz(req, res, method, body) {
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), fallbackGratis: true });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
   const speaker = String((body && body.speaker) || "").trim().toLowerCase() === "mainha" ? "mainha" : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
-  const cred = vozCredenciais(speaker);
-  if (!cred.apiKey || !cred.voiceId) return sendJson(res, 503, { ok: false, error: "Voz nao configurada no servidor." });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
   const now = Date.now();
@@ -483,60 +595,25 @@ function handleVoz(req, res, method, body) {
   hits.push(now);
   vozRate.set(ip, hits);
 
-  const cacheKey = speaker + ":" + texto;
-  const cached = vozCache.get(cacheKey);
-  if (cached && now - cached.at < VOZ_CACHE_TTL_MS) {
-    res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": cached.buf.length, "Cache-Control": "private, max-age=3600" });
-    return res.end(cached.buf);
+  for (const provedor of ["elevenlabs", "edge"]) {
+    const cached = vozCacheGet(speaker + ":" + provedor + ":" + texto);
+    if (cached) return vozEnviar(res, cached, provedor);
   }
-
-  const voiceId = cred.voiceId;
-  const payload = JSON.stringify({
-    text: texto,
-    model_id: String(process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2").trim(),
-    voice_settings: cred.settings,
-  });
-  const upstream = https.request({
-    hostname: "api.elevenlabs.io",
-    path: "/v1/text-to-speech/" + encodeURIComponent(voiceId) + "?output_format=mp3_44100_128",
-    method: "POST",
-    timeout: 15000,
-    headers: {
-      "xi-api-key": cred.apiKey,
-      "Content-Type": "application/json",
-      "Accept": "audio/mpeg",
-      "Content-Length": Buffer.byteLength(payload),
-    },
-  }, (up) => {
-    const chunks = [];
-    up.on("data", (c) => chunks.push(c));
-    up.on("end", () => {
-      const buf = Buffer.concat(chunks);
-      if (up.statusCode !== 200) {
-        // Loga status + detalhe do erro da ElevenLabs (sem a chave) pra diagnostico.
-        console.error("[voz:" + speaker + "] ElevenLabs respondeu " + up.statusCode + " " + buf.toString("utf8").slice(0, 300) + " (sem audio; pagina fica no balao)");
-        return sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
-      }
-      if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
-      vozCache.set(cacheKey, { buf, at: Date.now() });
-      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600" });
-      res.end(buf);
-    });
-  });
-  // Prazo total: se a ElevenLabs nao responder em 12 s, desiste e a
-  // pagina fica no balao (nunca deixa a fala pendurada).
-  const deadline = setTimeout(() => {
-    upstream.destroy(new Error("timeout"));
-    if (!res.headersSent) sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
-  }, 12000);
-  upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
-  upstream.on("error", (e) => {
-    clearTimeout(deadline);
-    console.error("[voz:" + speaker + "] erro ao falar com a ElevenLabs:", e && e.message);
-    if (!res.headersSent) sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
-  });
-  upstream.on("close", () => clearTimeout(deadline));
-  upstream.end(payload);
+  try {
+    const buf = await vozElevenLabs(speaker, texto);
+    vozCacheSet(speaker + ":elevenlabs:" + texto, buf);
+    return vozEnviar(res, buf, "elevenlabs");
+  } catch (e) {
+    console.error("[voz:" + speaker + "] ElevenLabs indisponivel (" + (e && e.message) + "); usando voz gratis Edge");
+  }
+  try {
+    const buf = await vozEdge(speaker, texto);
+    vozCacheSet(speaker + ":edge:" + texto, buf);
+    return vozEnviar(res, buf, "edge");
+  } catch (e) {
+    console.error("[voz:" + speaker + "] voz gratis Edge falhou:", e && e.message);
+    return sendJson(res, 503, { ok: false, error: "A voz nao respondeu agora." });
+  }
 }
 
 // Proxy opcional para o tráfego do TikTok (Render -> TikTok):
