@@ -2570,9 +2570,11 @@ function addFeedComment(user, text){
    abraço → ela manda o abraço; "você viu tal coisa?" → "Não, não vi").
    Cérebro de regras em pt-BR, tolerante a gíria e falta de acento;
    frases variadas em "saquinho" embaralhado por intenção (anti-loop,
-   mesmo cuidado dos gestos ambientes); no máximo 1 fala a cada
-   VOZ_MIN_INTERVAL_MS, fila curta que descarta mensagem velha e
-   cooldown por pessoa — ela não responde tudo.
+   mesmo cuidado dos gestos ambientes). Ritmo (Cleiton, 2026-12-12:
+   "ela mal tá respondendo o pessoal"): ela responde a MAIORIA dos
+   comentários — respiro curto entre falas, fila maior que guarda a
+   vez de quem comentou e resposta genérica dela pra mensagem sem
+   intenção clara, sempre pelo nome.
    Prioridade: presente manda. Resposta de chat nunca interrompe a
    reação de um presente (espera a ação terminar e a fila de presentes
    esvaziar); agradecimento de presente interrompe a fala do chat na
@@ -2583,10 +2585,10 @@ function addFeedComment(user, text){
    ELEVENLABS_VOICE_ID no Render). Sem as variáveis, o servidor avisa
    que a voz não está configurada e ela fica só no balãozinho, sem
    erro na tela. Liga/desliga na engrenagem (salvo no aparelho). */
-const VOZ_MIN_INTERVAL_MS = 10000;   // no máximo 1 fala a cada 10 s (ajustar aqui)
-const VOZ_USER_COOLDOWN_MS = 45000;  // a mesma pessoa não monopoliza a voz
-const VOZ_QUEUE_MAX = 3;             // fila curta de respostas esperando
-const VOZ_STALE_MS = 12000;          // resposta que esperou demais é descartada
+const VOZ_MIN_INTERVAL_MS = 3000;    // respiro de ~3 s entre o início das falas
+const VOZ_USER_COOLDOWN_MS = 12000;  // mesma pessoa de novo só depois de 12 s
+const VOZ_QUEUE_MAX = 10;            // fila de respostas esperando a vez
+const VOZ_STALE_MS = 45000;          // guarda a vez por até 45 s na fila
 const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 a cada 5 s
 /* Saudação de quem entra (Cleiton, 2026-12-12: "ela falando o nome
    das pessoas que estão entrando" + "quando for muitas pessoas ela
@@ -2663,12 +2665,6 @@ const VOZ_FRASES = {
     'Moro aqui no beco, {nome}, no meu Ceará querido!',
     'Sou do Ceará, {nome}! E tu, é de onde, meu bem?',
   ],
-  mainha: [
-    'Mainha tá em casa, {nome}, com a vassoura na mão, visse?',
-    'Oxente, {nome}, fala baixo que Mainha escuta tudo!',
-    'Mainha tá bem, {nome}! Depois ela aparece por aqui!',
-    'Eita, {nome}, Mainha mandou um abraço pra tu também!',
-  ],
   tudobem: [
     'Oi, {nome}! Tô ótima, graças a Deus! E tu, como tá?',
     'Tô bem demais, {nome}! E tu, meu bem, tá bem?',
@@ -2687,6 +2683,12 @@ const VOZ_FRASES = {
     'Fala mais, {nome}! Adoro quando tu conversa comigo!',
     'Oxente, {nome}, tu é dos bons, viu? Fica aí comigo!',
     'Eita, {nome}! Que bom que tu tá aqui na live!',
+    'Ouvi tu, {nome}! Fala mais que eu tô prestando atenção!',
+    'Oxente, {nome}, gostei disso aí, visse? Conta o resto!',
+    'Eita, {nome}! Tu sempre aparece na hora boa, meu bem!',
+    'Minha gente, olha o {nome} participando! É assim que eu gosto!',
+    'Fala, {nome}! Tô aqui caminhando e escutando tu, viu?',
+    'Oxente, {nome}, tu é presença garantida nessa live!',
   ],
   entrada: [
     'Oi, {nome}! Que bom que tu chegou, meu bem!',
@@ -2714,6 +2716,178 @@ const VOZ_FRASES = {
     'Eita, {nome}! Tu me deixou toda feliz agora!',
     'Minha gente, {nome} arrasou! Obrigada, obrigada!',
   ],
+};
+/* MAINHA no chat (Cleiton, 2026-12-12): Mainha tem ~58 anos, é
+   nordestina do interior do Ceará, experiente, engraçada, observadora
+   e muito debochada. Quando perguntam por ela, Boquenilce responde
+   como se Mainha tivesse rotina própria de verdade: de manhã café e
+   vassoura, à tarde descanso/TV/afazeres, à noite novela ou dormindo.
+   Respostas curtas, espontâneas, humor cearense, saquinho embaralhado
+   por sub-intenção+período (nunca repete a mesma logo). {nome} =
+   quem perguntou. Sem pedir presente, sem preço/Pix/plano. */
+function vozPeriodo(hora){
+  const h = (hora === undefined || hora === null) ? new Date().getHours() : hora;
+  if(h >= 5 && h < 12) return 'manha';
+  if(h >= 12 && h < 18) return 'tarde';
+  return 'noite';
+}
+const VOZ_MAINHA = {
+  mainha_cade: {
+    manha: [
+      'Cadê Mainha, {nome}? Tá em casa fazendo café e fiscalizando a rua, visse?',
+      'Mainha tá em casa, minha gente, com a vassoura na mão e o olho em tudo!',
+      'Oxente, {nome}, Mainha acordou cedo e já tá varrendo a casa todinha!',
+      'Tá lá em casa, {nome}, tomando café e reclamando do preço do pão!',
+    ],
+    tarde: [
+      'Mainha tá em casa, {nome}, descansando um tiquinho depois do almoço!',
+      'Oxente, tá lá assistindo televisão e comentando tudo, minha gente!',
+      'Tá em casa, {nome}, cuidando dos afazeres e de olho na vizinhança!',
+      'Mainha tá tirando um cochilo, {nome}, mas acorda se ouvir meu nome!',
+    ],
+    noite: [
+      'Tá em casa, minha gente, dormindo. Ela disse que hoje não vai trabalhar, só vai fiscalizar!',
+      'Mainha tá vendo a novela, {nome}, e não perde um capítulo, visse?',
+      'Oxente, {nome}, a essa hora Mainha já tá deitada, só escutando a gente!',
+      'Tá em casa, {nome}, dormindo cedo pra acordar reclamando amanhã!',
+    ],
+    sempre: [
+      'Mainha tá em casa, {nome}, com a vassoura na mão, visse?',
+      'Oxente, {nome}, fala baixo que Mainha escuta tudo de lá!',
+      'Tá lá em casa, minha gente, mandando em tudo como sempre!',
+      'Mainha tá onde sempre tá, {nome}: cuidando da casa e de mim!',
+    ],
+  },
+  mainha_fazendo: {
+    manha: [
+      'Tá varrendo a casa, {nome}, mas já varreu o mesmo canto umas cinco vezes!',
+      'Mainha tá fazendo café, minha gente, e já reclamou da conta de luz!',
+      'Oxente, tá lavando louça e cantando baixinho, {nome}, acredita?',
+      'Tá arrumando a casa, {nome}, e dizendo que eu não ajudo em nada!',
+    ],
+    tarde: [
+      'Tá descansando no sofá, {nome}, com a televisão ligada e o olho aberto!',
+      'Mainha tá cuidando dos afazeres, minha gente, e fiscalizando a rua!',
+      'Oxente, tá dobrando roupa e comentando a vida dos vizinhos, {nome}!',
+      'Tá fazendo um lanchinho, {nome}, e guardando um pedacinho pra mim!',
+    ],
+    noite: [
+      'Tá assistindo a novela, {nome}, e brigando com os personagens!',
+      'Mainha já tá dormindo, minha gente, sonhando que tá varrendo!',
+      'Oxente, tá deitada escutando a live escondida, {nome}, eu conheço!',
+      'Tá tomando um chazinho, {nome}, antes de dormir, toda debochada!',
+    ],
+    sempre: [
+      'Tá varrendo a casa, mas já varreu o mesmo canto umas cinco vezes!',
+      'Mainha tá reclamando de alguma coisa, {nome}, como todo santo dia!',
+      'Oxente, tá de olho em tudo, minha gente, ela não perde nada!',
+      'Tá cuidando da casa, {nome}, e mandando eu me comportar!',
+    ],
+  },
+  mainha_beijo: {
+    manha: [
+      'Mando o beijo, {nome}, mas ela tá com a vassoura na mão agora!',
+      'Beijo pra Mainha enviado, minha gente! Ela tá tomando café, visse?',
+      'Oxente, {nome}, mando sim! Ela vai fingir que não gostou, mas adora!',
+      'Segura aí, Mainha! Beijo a pedido de {nome}, com café e tudo!',
+    ],
+    tarde: [
+      'Mando, {nome}, mas ela tá ocupada reclamando da conta de luz!',
+      'Beijo pra Mainha, minha gente! Ela tá descansando, mas recebe!',
+      'Oxente, abraço e beijo pra Mainha enviados, {nome}! Ela agradece debochando!',
+      'Mando sim, {nome}! Mainha adora um carinho, só não admite!',
+    ],
+    noite: [
+      'Mando o beijo, {nome}, mas baixinho que ela tá vendo a novela!',
+      'Beijo pra Mainha enviado, minha gente! Se ela tiver dormindo, fica pra amanhã!',
+      'Oxente, {nome}, mando! Ela vai acordar só pra reclamar do barulho!',
+      'Segura aí, Mainha! Beijo de boa noite a pedido de {nome}!',
+    ],
+    sempre: [
+      'Mando, mas ela tá ocupada reclamando da conta de luz!',
+      'Beijo pra Mainha, {nome}! Ela mandou dizer que tá de olho em vocês!',
+      'Oxente, {nome}, carinho pra Mainha enviado com todo respeito!',
+      'Eita, {nome}, Mainha recebeu e já ficou toda faceira, visse?',
+    ],
+  },
+  mainha_bem: {
+    manha: [
+      'Tá bem, graças a Deus, {nome}! Acordou cedo e já tá mandando em tudo!',
+      'Mainha tá ótima, minha gente, só reclamou do preço do café hoje!',
+      'Oxente, tá bem demais, {nome}! Café na mão e língua afiada!',
+      'Tá bem, {nome}! Dormiu bem e acordou com energia pra fiscalizar!',
+    ],
+    tarde: [
+      'Tá bem, graças a Deus! Só tá com raiva porque o preço do café aumentou!',
+      'Mainha tá bem, {nome}, descansando e comentando tudo que vê!',
+      'Oxente, tá ótima, minha gente! Debochada como sempre, visse?',
+      'Tá bem, {nome}! Depois do almoço ela fica só na observação!',
+    ],
+    noite: [
+      'Tá bem, {nome}, graças a Deus! Tá vendo a novela toda concentrada!',
+      'Mainha tá bem, minha gente, já se preparando pra dormir!',
+      'Oxente, tá ótima, {nome}! Só não gosta que eu demore na rua!',
+      'Tá bem demais, {nome}! Amanhã acorda cedo pra reclamar de novo!',
+    ],
+    sempre: [
+      'Mainha tá bem, {nome}! Depois ela aparece por aqui!',
+      'Tá bem, graças a Deus, minha gente! Obrigada por perguntar!',
+      'Oxente, Mainha tá com saúde e com a língua afiada, {nome}!',
+      'Eita, {nome}, Mainha mandou um abraço pra tu também!',
+    ],
+  },
+  mainha_chama: {
+    manha: [
+      'Vou chamar, {nome}, mas ela tá com a vassoura na mão, viu?',
+      'Oxente, chamar Mainha de manhã é coragem, minha gente!',
+      'Chamo sim, {nome}! Só espera ela terminar o café primeiro!',
+      'Mainhaaa! Pronto, {nome}, se ela vier reclamando, vocês já sabem!',
+    ],
+    tarde: [
+      'Vou chamar, mas se ela vier reclamando, vocês já sabem!',
+      'Oxente, {nome}, ela tá descansando! Chamo baixinho, visse?',
+      'Chamo sim, minha gente! Mainha adora aparecer, só faz charme!',
+      'Mainhaaa! Vem cá, mulher! O povo tá te chamando, {nome} pediu!',
+    ],
+    noite: [
+      'Chamar Mainha a essa hora, {nome}? Ela tá na novela, visse?',
+      'Oxente, vou chamar baixinho, minha gente, pra não acordar ela!',
+      'Vou chamar, {nome}, mas se ela tiver dormindo, a culpa é de vocês!',
+      'Mainhaaa! Pronto, chamei! Se ela brigar, {nome} se explica!',
+    ],
+    sempre: [
+      'Vou chamar, {nome}, mas segura aí que ela vem debochando!',
+      'Oxente, {nome}, Mainha só aparece quando ela quer, visse?',
+      'Chamo sim, minha gente! Ela tá só esperando ser chamada!',
+      'Mainhaaa! O povo quer te ver, mulher! Vem cá!',
+    ],
+  },
+  mainha: {
+    manha: [
+      'Oxente, {nome}, Mainha acordou cedo e já tá fiscalizando tudo!',
+      'Mainha de manhã é café, vassoura e reclamação, minha gente!',
+      'Eita, {nome}, se Mainha me visse aqui, mandava eu voltar pra casa!',
+      'Minha gente, Mainha já varreu a casa e ainda tá de olho em mim!',
+    ],
+    tarde: [
+      'Oxente, {nome}, Mainha tá em casa descansando e observando tudo!',
+      'Mainha à tarde fica só no deboche e na televisão, minha gente!',
+      'Eita, {nome}, Mainha sabe de tudo que acontece na rua, visse?',
+      'Minha gente, Mainha é experiente: ela percebe tudo antes de mim!',
+    ],
+    noite: [
+      'Oxente, {nome}, Mainha tá na novela e não quer ser incomodada!',
+      'Mainha de noite é novela, chazinho e reclamação, minha gente!',
+      'Eita, {nome}, fala baixo que Mainha pode tá dormindo!',
+      'Minha gente, Mainha já tá deitada, mas escuta tudo, visse?',
+    ],
+    sempre: [
+      'Oxente, {nome}, fala baixo que Mainha escuta tudo!',
+      'Mainha é debochada que só, minha gente, mas tem um coração bom!',
+      'Eita, {nome}, Mainha com 58 anos sabe mais que todo mundo aqui!',
+      'Minha gente, Mainha é minha mãe e minha fiscal oficial, visse?',
+    ],
+  },
 };
 /* Animação que acompanha cada intenção (sorteada entre as opções,
    para não repetir sempre o mesmo gesto). Reusa a máquina de estados. */
@@ -2895,7 +3069,9 @@ const VOZ_ANIM = {
   abraco_alvo:['agradecimento','aceno'], beijo:['agradecimento'],
   beijo_alvo:['agradecimento','aceno'], elogio:['comemoracao','agradecimento'],
   pergunta_viu:['surpresa','idle'], pergunta:['idle','surpresa'],
-  origem:['aceno'], mainha:['surpresa','aceno'], tudobem:['aceno'],
+  origem:['aceno'], mainha:['surpresa','aceno'], mainha_cade:['surpresa','aceno'],
+  mainha_fazendo:['surpresa','aceno'], mainha_beijo:['agradecimento','aceno'],
+  mainha_bem:['aceno'], mainha_chama:['surpresa','aceno'], tudobem:['aceno'],
   gentil:['aceno','idle'], generico:['aceno','idle'],
 };
 const VOZ_PALAVROES = /\b(porra|caralho|merda|puta|puto|foda|foder|cu|buceta|piroca|viado|vagabunda|safada|desgraca|bosta|cacete|arrombado|corno|xereca|punheta|retardado|imbecil|idiota)\b/;
@@ -2928,17 +3104,32 @@ function vozExtrairAlvo(t){
 /* Classifica a mensagem do chat numa intenção (ou null = ignorar:
    link, comando, só emoji, texto longo demais). Nunca devolve o
    texto da pessoa — a resposta é sempre frase dela, pelo nome. */
+/* Perguntas sobre a Mainha (Cleiton, 2026-12-12): roteia ANTES das
+   intenções genéricas (ex.: "manda um beijo pra Mainha" é dela, não
+   beijo genérico). "sua/tua mãe" conta como Mainha; "minha mãe" é a
+   mãe de quem fala e segue o fluxo normal de abraço/beijo. */
+function vozClassificarMainha(t){
+  const m = t.replace(/\b(sua|tua) mae\b/g, 'mainha');
+  if(!/\bmainha\b/.test(m)) return null;
+  if(/\bcade\b[^?]*\bmainha\b|\bonde (ta|esta|anda)\b[^?]*\bmainha\b|\bmainha (ta|esta) onde\b|por onde anda[^?]*\bmainha\b/.test(m)) return 'mainha_cade';
+  if(/\bmainha (ta|esta) fazendo\b|fazendo o que[^?]*\bmainha\b|o que[^?]*\bmainha\b[^?]*\bfaz/.test(m)) return 'mainha_fazendo';
+  if(/\b(beijo|abraco)\b[^?]*\b(pra|para|pro) (a )?mainha\b|\bmanda\b[^?]*\bmainha\b/.test(m)) return 'mainha_beijo';
+  if(/\bmainha (ta|esta) bem\b|como (ta|esta) (a )?mainha\b|\bmainha ta boa\b|saudades? (da|de) mainha\b/.test(m)) return 'mainha_bem';
+  if(/\b(chama|chamar|traz|traga|bota|coloca)\b[^?]*\bmainha\b|\bmainha (vem|aparece|chega)\b|quero ver (a )?mainha\b/.test(m)) return 'mainha_chama';
+  return 'mainha';
+}
 function vozClassificar(texto){
   const bruto = String(texto||'').trim();
-  if(!bruto || bruto.length > 140) return null;
+  if(!bruto) return null;
   if(/https?:|www\.|\.(com|net|br)\b/i.test(bruto)) return null; // link
   if(/^[!/]/.test(bruto)) return null; // comando de outro jogo
   const t = vozNormalizar(bruto);
-  if(!/[a-z]/.test(t)) return null; // só emoji/símbolo/número
+  if(!/[a-z]/.test(t)) return { intent:'generico', prio:0 }; // só emoji: ela reage pelo nome
   if(VOZ_PALAVROES.test(t)) return { intent:'gentil', prio:1 };
+  const mainhaIntent = vozClassificarMainha(t);
+  if(mainhaIntent) return { intent: mainhaIntent, prio:2 };
   if(/abrac/.test(t)){ const alvo = vozExtrairAlvo(t); return { intent: alvo ? 'abraco_alvo' : 'abraco', prio:2, target:alvo }; }
   if(/beij/.test(t)){ const alvo = vozExtrairAlvo(t); return { intent: alvo ? 'beijo_alvo' : 'beijo', prio:2, target:alvo }; }
-  if(/\bmainha\b|(sua|tua) mae/.test(t)) return { intent:'mainha', prio:2 };
   if(/de onde (voce|vc|tu)|mora onde|onde (voce|vc|tu) mora|\be de onde\b|de que cidade|qual (a )?(sua|tua) cidade/.test(t)) return { intent:'origem', prio:2 };
   if(/tudo bem|como (voce|vc|tu) (ta|esta)|como vai|\bta bem\b/.test(t)) return { intent:'tudobem', prio:2 };
   if(/\b(voce|vc|tu) (ja )?(viu|conhece|sabe|ouviu|assistiu)\b|\bja viu\b|\bconhece (o|a|os|as)\b/.test(t)) return { intent:'pergunta_viu', prio:2 };
@@ -2985,7 +3176,14 @@ const VozChat = {
     this._bags[chave+'_ultima'] = idx;
     return frases[idx];
   },
-  _frase(intent, nome, alvo){
+  _frase(intent, nome, alvo, hora){
+    if(VOZ_MAINHA[intent]){
+      const periodo = vozPeriodo(hora);
+      const banco = VOZ_MAINHA[intent];
+      const frases = (banco[periodo] || []).concat(banco.sempre || []);
+      return this._pegarDoSaquinho(intent + '_' + periodo, frases)
+        .replace(/\{nome\}/g, nome).replace(/\{alvo\}/g, alvo || 'todo mundo');
+    }
     const frases = VOZ_FRASES[intent] || VOZ_FRASES.generico;
     return this._pegarDoSaquinho(intent, frases)
       .replace(/\{nome\}/g, nome).replace(/\{alvo\}/g, alvo || 'todo mundo');
@@ -3039,7 +3237,7 @@ const VozChat = {
     this.lastSpokeAt = Date.now();
     this.speaking = true;
     const token = ++this._token;
-    const durMs = Math.min(8000, Math.max(2400, texto.length * 78));
+    const durMs = Math.min(6500, Math.max(2000, texto.length * 62));
     this._falaInicio = performance.now();
     this._falaDurMs = durMs;
     this._balao(texto, durMs + 600);
