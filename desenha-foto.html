@@ -86,7 +86,7 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 #frame{position:relative;background:linear-gradient(155deg,#d97706,#92400e 55%,#78350f);padding:1.7cqw;border-radius:1.6cqh;
  box-shadow:inset 0 2px 3px rgba(255,230,180,.75),inset 0 -4px 8px rgba(60,25,0,.6),0 12px 26px rgba(60,30,0,.4)}
 #frame::before{content:"";position:absolute;inset:.55cqw;border-radius:1.2cqh;pointer-events:none;
- background:repeating-linear-gradient(93deg,rgba(255,220,160,.10) 0 3px,transparent 3px 9px)}
+ box-shadow:inset 0 0 0 2px rgba(255,220,160,.25)}
 #cv{display:block;width:100%;aspect-ratio:1;background:#fffdf4;border-radius:.9cqh;
  box-shadow:inset 0 0 0 1.5px rgba(146,64,14,.45),inset 0 6px 18px rgba(146,64,14,.18)}
 .legs{position:relative;height:9cqh}
@@ -323,7 +323,7 @@ function renderGallery(){
 function loadPhoto(p){
   return new Promise(resolve=>{
     if(!p.pic)return resolve(placeholderArt(p));
-    const tries=["/api/foto?url="+encodeURIComponent(p.pic),p.pic];
+    const tries=p.pic.startsWith("/")?[p.pic]:["/api/foto?url="+encodeURIComponent(p.pic),p.pic];
     let i=0;
     const next=()=>{
       if(i>=tries.length)return resolve(placeholderArt(p));
@@ -337,8 +337,37 @@ function loadPhoto(p){
   });
 }
 function coverDraw(c,img){
-  const s=Math.max(W/img.width,H/img.height),w=img.width*s,h=img.height*s;
-  c.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+  // Recorte centrado no ROSTO da foto de perfil: procura tons de pele
+  // (com peso maior no centro/alto da foto) e enquadra o rosto bem
+  // grande no quadro, em vez de mostrar a foto inteira pequenininha.
+  const iw=img.width,ih=img.height;
+  let cx=iw/2,cy=ih*.44,found=false;
+  try{
+    const aw=96,ah=Math.max(8,Math.round(96*ih/iw));
+    const ac=document.createElement("canvas");ac.width=aw;ac.height=ah;
+    const ax=ac.getContext("2d",{willReadFrequently:true});
+    ax.drawImage(img,0,0,aw,ah);
+    const d=ax.getImageData(0,0,aw,ah).data;
+    let sw=0,sx=0,sy=0,skin=0;
+    for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
+      const j=(y*aw+x)*4,r=d[j],g=d[j+1],b=d[j+2];
+      const cb=128-.168*r-.331*g+.5*b,cr=128+.5*r-.419*g-.081*b;
+      const isSkin=r>80&&g>30&&b>15&&r>g&&r>b&&(Math.max(r,g,b)-Math.min(r,g,b))>14
+        &&cb>72&&cb<132&&cr>128&&cr<178;
+      if(!isSkin)continue;
+      skin++;
+      const px=x/aw,py=y/ah;
+      if(py>.78)continue; // pernas/braços embaixo não são o rosto
+      const wgt=Math.exp(-(((px-.5)*2.6)**2+((py-.30)*2.9)**2)); // rosto fica no alto/centro
+      sw+=wgt;sx+=px*wgt;sy+=py*wgt;
+    }
+    if(skin>aw*ah*.012&&sw>0){cx=(sx/sw)*iw;cy=(sy/sw)*ih;found=true;}
+  }catch(_){/* sem leitura de pixels: usa centro/alto */}
+  const side=Math.min(iw,ih)*(found?.88:.94);   // zoom suave: rosto preenche o quadro
+  const x0=Math.min(Math.max(cx-side/2,0),iw-side);
+  const y0=Math.min(Math.max(cy+side*.05-side/2,0),ih-side); // um respiro p/ queixo/ombros
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
+  c.drawImage(img,x0,y0,side,side,0,0,W,H);
 }
 function makeArt(img){
   const color=document.createElement("canvas");color.width=W;color.height=H;
@@ -363,33 +392,67 @@ function placeholderArt(p){
   c.fillText((clean(p.nick)||"?")[0].toUpperCase(),W/2,H*.88);
   return finishArt(color);
 }
+function blurArr(src,rad){
+  // blur de caixa separável (2 passadas) num canal W x H
+  const tmp=new Float32Array(W*H),out=new Float32Array(W*H),n=rad*2+1;
+  for(let y=0;y<H;y++){let acc=0;const row=y*W;
+    for(let x=-rad;x<=rad;x++)acc+=src[row+Math.min(W-1,Math.max(0,x))];
+    for(let x=0;x<W;x++){tmp[row+x]=acc/n;
+      acc+=src[row+Math.min(W-1,x+rad+1)]-src[row+Math.max(0,x-rad)];}}
+  for(let x=0;x<W;x++){let acc=0;
+    for(let y=-rad;y<=rad;y++)acc+=tmp[Math.min(H-1,Math.max(0,y))*W+x];
+    for(let y=0;y<H;y++){out[y*W+x]=acc/n;
+      acc+=tmp[Math.min(H-1,y+rad+1)*W+x]-tmp[Math.max(0,y-rad)*W+x];}}
+  return out;
+}
 function finishArt(color){
   const gray=document.createElement("canvas");gray.width=W;gray.height=H;
   const gc=gray.getContext("2d");gc.drawImage(color,0,0);
   const sketch=document.createElement("canvas");sketch.width=W;sketch.height=H;
   const sc=sketch.getContext("2d");sc.fillStyle="#fffdf4";sc.fillRect(0,0,W,H);
   try{
-    const src=gc.getImageData(0,0,W,H),d=src.data;
-    const lum=new Float32Array(W*H);
-    for(let i=0;i<W*H;i++){const j=i*4;lum[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
-      const v=lum[i];d[j]=d[j+1]=d[j+2]=v;}
-    gc.putImageData(src,0,0);
-    // hachura diagonal sobre o cinza (some quando a cor entra)
-    gc.strokeStyle="rgba(31,41,55,.20)";gc.lineWidth=2;
-    for(let x=-H;x<W;x+=13){gc.beginPath();gc.moveTo(x,0);gc.lineTo(x+H,H);gc.stroke();}
-    // esboço: bordas (Sobel simplificado) em traço de lápis
-    const out=sc.createImageData(W,H),o=out.data;
-    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-      const i=y*W+x;
-      const gx=-lum[i-W-1]-2*lum[i-1]-lum[i+W-1]+lum[i-W+1]+2*lum[i+1]+lum[i+W+1];
-      const gy=-lum[i-W-1]-2*lum[i-W]-lum[i-W+1]+lum[i+W-1]+2*lum[i+W]+lum[i+W+1];
-      const m=Math.min(255,Math.hypot(gx,gy)*1.7),j=i*4;
-      const v=255-m;
-      o[j]=v;o[j+1]=v*.98;o[j+2]=v*.94;o[j+3]=255;
+    const cc=color.getContext("2d",{willReadFrequently:true});
+    const src=cc.getImageData(0,0,W,H),d=src.data,N=W*H;
+    const R=new Float32Array(N),G=new Float32Array(N),B=new Float32Array(N),lum=new Float32Array(N);
+    for(let i=0;i<N;i++){const j=i*4;R[i]=d[j];G[i]=d[j+1];B[i]=d[j+2];
+      lum[i]=.299*R[i]+.587*G[i]+.114*B[i];}
+    const blurL=blurArr(lum,7);                    // p/ sombreamento do esboço
+    const softL=blurArr(lum,1);                    // p/ bordas finas dos traços
+    const blurR=blurArr(R,3),blurG=blurArr(G,3),blurB=blurArr(B,3);
+    const gOut=gc.createImageData(W,H),gd=gOut.data;
+    const sOut=sc.createImageData(W,H),sd=sOut.data;
+    const clamp=v=>v<0?0:v>255?255:v;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const i=y*W+x,j=i*4;
+      // COR fiel à foto, só realçada: nitidez (unsharp) + contraste/saturação leves
+      let r=R[i]+(R[i]-blurR[i])*.6,g=G[i]+(G[i]-blurG[i])*.6,b=B[i]+(B[i]-blurB[i])*.6;
+      const m=.299*r+.587*g+.114*b;
+      r=m+(r-m)*1.13;g=m+(g-m)*1.13;b=m+(b-m)*1.13;
+      d[j]=clamp((r-128)*1.07+128);d[j+1]=clamp((g-128)*1.07+128);d[j+2]=clamp((b-128)*1.07+128);d[j+3]=255;
+      // CINZA com contraste e nitidez: o rosto continua literal
+      let gv=clamp((lum[i]+(lum[i]-blurL[i])*.5-128)*1.14+128);
+      gv=255-(255-gv)*.68;                          // clareia: vira desenho, não foto
+      if(((x+y)%7)<2)gv-=(255-lum[i])*.16;          // hachura diagonal nas sombras
+      if(((x-y+520)%11)<1)gv-=(255-lum[i])*.08;     // hachura cruzada leve
+      gv=clamp(gv);
+      gd[j]=gd[j+1]=gd[j+2]=gv;gd[j+3]=255;
+      // ESBOÇO a lápis reconhecível: sombreamento tonal da foto (dodge)
+      // + contornos finos de olhos/nariz/boca/cabelo (Sobel com limiar)
+      const dodge=clamp(lum[i]*255/Math.max(24,blurL[i]));
+      let tone=255-(255-dodge)*.48;                 // sombra suave, papel aparece
+      tone=Math.min(tone,clamp(lum[i]*.62+118));   // cabelo/roupa: cinza leve, não foto
+      let edge=0;
+      if(x>0&&x<W-1&&y>0&&y<H-1){
+        const gx=-softL[i-W-1]-2*softL[i-1]-softL[i+W-1]+softL[i-W+1]+2*softL[i+1]+softL[i+W+1];
+        const gy=-softL[i-W-1]-2*softL[i-W]-softL[i-W+1]+softL[i+W-1]+2*softL[i+W]+softL[i+W+1];
+        edge=clamp((Math.hypot(gx,gy)-16)*2.6)*.82; // só traço de verdade, sem ruído
+      }
+      const v=clamp(tone*(1-edge/255));
+      sd[j]=v;sd[j+1]=v*.985;sd[j+2]=v*.95;sd[j+3]=255;
     }
-    // bordas da imagem ficam papel
-    for(let x=0;x<W;x++)for(const y of[0,H-1]){const j=(y*W+x)*4;o[j]=o[j+1]=o[j+2]=253;o[j+3]=255;}
-    sc.putImageData(out,0,0);
+    cc.putImageData(src,0,0);
+    gc.putImageData(gOut,0,0);
+    sc.putImageData(sOut,0,0);
   }catch(_){/* foto sem CORS: cinza/esboço viram a própria foto */gc.drawImage(color,0,0);sc.drawImage(color,0,0);}
   return{sketch,gray,color};
 }
@@ -400,23 +463,33 @@ let sweepRow=0,sweepDir=1;
 function resetMask(){mctx.clearRect(0,0,W,H);sweepRow=0;sweepDir=1;brush={x:0,y:0};}
 /* Avança a máscara até a fração f (0..1) em varredura serpenteada;
    devolve a posição da ponta do pincel. */
-function advanceMask(f){
-  const rows=15,rh=H/rows,target=Math.floor(f*rows*100)/100;
+function advanceMask(f,rows){
+  rows=rows||15;rh=H/rows,target=Math.floor(f*rows*100)/100;
   mctx.strokeStyle="#000";mctx.lineCap="round";mctx.lineJoin="round";
   while(sweepRow<target&&sweepRow<rows){
     const y=(sweepRow+.5)*rh;
     const frac=Math.min(1,target-sweepRow);
     const x0=sweepDir>0?0:W,x1=sweepDir>0?W*frac:W*(1-frac);
-    mctx.lineWidth=rh*1.25;
-    mctx.beginPath();
-    const steps=14;
-    for(let s=0;s<=steps;s++){
-      const x=x0+(x1-x0)*s/steps;
-      const yy=y+Math.sin(s*1.7+sweepRow*3)*rh*.22;
-      if(s===0)mctx.moveTo(x,yy);else mctx.lineTo(x,yy);
+    if(rows>=34){ // COR: manchas de pincel preenchendo área por área
+      mctx.fillStyle="#000";
+      const dist=Math.abs(x1-x0),dabs=Math.max(1,Math.round(dist/16));
+      for(let s=0;s<=dabs;s++){
+        const x=x0+(x1-x0)*s/dabs;
+        const yy=y+Math.sin(s*2.3+sweepRow*5)*rh*.55;
+        mctx.beginPath();mctx.arc(x,yy,rh*(1.05+((s*37+sweepRow*13)%10)/28),0,7);mctx.fill();
+      }
+    }else{
+      mctx.lineWidth=rh*1.5;
+      mctx.beginPath();
+      const steps=14;
+      for(let s=0;s<=steps;s++){
+        const x=x0+(x1-x0)*s/steps;
+        const yy=y+Math.sin(s*1.7+sweepRow*3)*rh*.10;
+        if(s===0)mctx.moveTo(x,yy);else mctx.lineTo(x,yy);
+      }
+      mctx.stroke();
     }
-    mctx.stroke();
-    brush={x:x1,y:y+Math.sin(steps*1.7+sweepRow*3)*rh*.22};
+    brush={x:x1,y:y};
     if(frac>=1){sweepRow++;sweepDir*=-1;}else break;
   }
   if(f>=1){mctx.fillStyle="#000";mctx.fillRect(0,0,W,H);}
@@ -427,10 +500,15 @@ function paintFrame(kind){
   ctx.fillStyle="rgba(214,178,94,.10)";
   for(let i=0;i<40;i++)ctx.fillRect((i*137)%W,(i*211)%H,26,3);
   if(!art)return;
+  // O rosto NUNCA some: a etapa nova é pintada por cima da anterior
+  // já completa (esboço -> cinza por cima -> cor por cima do cinza).
+  if(kind==="gray")ctx.drawImage(art.sketch,0,0);
+  if(kind==="color")ctx.drawImage(art.gray,0,0);
   const tmp=paintFrame._tmp||(paintFrame._tmp=document.createElement("canvas"));
   tmp.width=W;tmp.height=H;
   const tc=tmp.getContext("2d");
   tc.clearRect(0,0,W,H);
+  tc.globalCompositeOperation="source-over";
   tc.drawImage(art[kind],0,0);
   tc.globalCompositeOperation="destination-in";
   tc.drawImage(mask,0,0);
@@ -492,7 +570,7 @@ function drawLoop(now){
   }
   const prev=STAGES[STAGES.indexOf(stage)-1];
   const from=prev?prev.until:0;
-  advanceMask((t-from)/(stage.until-from));
+  advanceMask((t-from)/(stage.until-from),stage.kind==="color"?34:stage.kind==="gray"?26:20);
   paintFrame(stage.kind);
   moveArm();
   if(t<1){requestAnimationFrame(drawLoop);return;}
@@ -500,7 +578,7 @@ function drawLoop(now){
 }
 function finishPortrait(){
   const p=current;if(!p)return;
-  paintFrame("color");
+  advanceMask(1,34);paintFrame("color");
   let img="";try{img=cv.toDataURL("image/jpeg",.72);}catch(_){}
   gallery.unshift({nick:p.nick,img,color:p.color});
   gallery=gallery.slice(0,MAX_GALLERY);
@@ -568,31 +646,24 @@ setInterval(moveArm,50);
 if(!DEMO&&room){connect();}
 else if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";}
 /* ---------- demo: modelos simulados com foto gerada ---------- */
-const DEMO_NAMES=["celio_nobrexz777","Fã do Ney","iza","Marlon Vasquez","Gih","Denise","ana clara","joaozinrlk","Davifx244","daily da soso","NEYMAR10","Arthur Sa"];
+/* Modelos do modo teste: FOTOS REAIS (rostos + animal), pra galera ver
+   que o pintor desenha a foto de perfil de verdade, fiel e reconhecível. */
+const DEMO_MODELS=[
+ {nick:"ana clara",pic:"/desenha-teste-mulher.jpg"},
+ {nick:"Marlon Vasquez",pic:"/desenha-teste-homem.jpg"},
+ {nick:"Caramelo",pic:"/desenha-teste-cachorro.jpg"},
+ {nick:"Gatinho",pic:"/desenha-teste-gato.jpg"},
+ {nick:"Boquenilce",pic:"/boquenilce-foto.jpg"},
+ {nick:"iza",pic:"/desenha-teste-mulher.jpg"},
+ {nick:"joaozinrlk",pic:"/desenha-teste-homem.jpg"},
+ {nick:"Denise",pic:"/desenha-teste-gato.jpg"}
+];
 let demoN=0;
-function demoPic(name,color){
-  const c=document.createElement("canvas");c.width=c.height=320;
-  const x=c.getContext("2d");
-  const g=x.createLinearGradient(0,0,320,320);g.addColorStop(0,color);g.addColorStop(1,"#1e3a8a");
-  x.fillStyle=g;x.fillRect(0,0,320,320);
-  x.fillStyle="#fde68a";x.beginPath();x.arc(160,140,72,0,7);x.fill();
-  x.fillStyle=R(["#7c2d12","#111827","#b45309","#4c1d95"]);
-  x.beginPath();x.arc(160,118,74,Math.PI,0);x.fill();
-  x.fillStyle="#1f2937";
-  x.beginPath();x.arc(134,142,7,0,7);x.fill();x.beginPath();x.arc(186,142,7,0,7);x.fill();
-  x.strokeStyle="#1f2937";x.lineWidth=6;x.lineCap="round";
-  x.beginPath();x.arc(160,156,30,.15*Math.PI,.85*Math.PI);x.stroke();
-  x.fillStyle=R(["#e11d48","#0891b2","#16a34a","#f59e0b"]);
-  x.beginPath();x.moveTo(70,320);x.quadraticCurveTo(160,215,250,320);x.closePath();x.fill();
-  x.fillStyle="#fff";x.font="900 44px system-ui";x.textAlign="center";
-  x.fillText((clean(name)||"?")[0].toUpperCase(),160,306);
-  return c.toDataURL("image/png");
-}
 function demoChat(gift){
-  const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
-  const user="dm"+demoN,color=colorFor(user);
-  if(gift)handle({type:"gift",user,nick:name,pic:demoPic(name,color),giftName:"Rosa"});
-  else handle({type:"chat",user,nick:name,pic:demoPic(name,color),comment:R(["eu","EUUU","me desenha","quero","desenha eu"])});
+  const m=DEMO_MODELS[demoN%DEMO_MODELS.length];demoN++;
+  const user="dm"+demoN;
+  if(gift)handle({type:"gift",user,nick:m.nick,pic:m.pic,giftName:"Rosa"});
+  else handle({type:"chat",user,nick:m.nick,pic:m.pic,comment:R(["eu","EUUU","me desenha","quero","desenha eu"])});
 }
 if(DEMO){
   $("status").innerHTML="🧪 <b>DEMO</b> — modelos simulados entrando na fila";
