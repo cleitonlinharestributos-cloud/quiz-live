@@ -115,8 +115,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .wl{background:rgba(255,46,136,.95);color:#ffffff;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -190,9 +188,8 @@ body.clean .tools{display:none}
  </div>
  <div class="footer">🎮 Jogos interativos nesta live</div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs · último: —</div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -212,7 +209,7 @@ const WORD_TIME=170;      // 02:50 por rodada
 const VOTE_WINDOW=10;     // 10s juntando votos; a letra mais votada é tentada
 const MAX_LIVES=6;
 const LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-let voiceOn=P.get("voice")==="1";
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
 let round=0,themeIdx=-1,word="",revealed=[],tried=new Set(),lives=MAX_LIVES,errors=0;
 let t=WORD_TIME,phase="idle",timer=null,shield=false;
 let votes={},voteOrder={},voteVoters={},voteLeft=VOTE_WINDOW,lastWord="";
@@ -613,10 +610,9 @@ $("simGift").onclick=()=>{
   const j=Math.floor(Math.random()*12);
   handle({type:"gift",user:"fa"+j,nick:NOMES[j],pic:"",coins:R([1,50,350])});
 };
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on)voiceStopAll();}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on)voiceStopAll();}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=()=>{clearTimeout(nextTimer);startRound();};
 if(P.get("clean")||DEMO)document.body.classList.add("clean");
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
@@ -672,6 +668,6 @@ REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
 - INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1); o
   servidor já repassa chat/join/gift sem precisar de mudança e a rota
   genérica de .html já serve /forca e /forca.html. Voz começa OFF, com o
-  botão embaixo "Voz do narrador: OFF/ON". Sem chat na tela, só ranking.
+  voz na engrenagem Configurações do menu. Sem chat na tela, só ranking.
   Nenhum @ fixado no código e nada corta ".com".
 -->

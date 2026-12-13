@@ -78,8 +78,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .footer{text-align:center;font-weight:900;font-size:1.9cqh;color:#ffffff;background:linear-gradient(90deg,#ff7ab8,#ff2e88 55%,#a855f7);border:2px solid #fff3c4;border-radius:99px;padding:.55cqh 2cqw;box-shadow:0 4px 16px rgba(0,0,0,.55),0 0 18px rgba(255,46,136,.4)}
 .footer small{display:block;font-size:1.5cqh;font-weight:800;color:#5b3a00}
 .diag{text-align:center;font-weight:700;font-size:1.4cqh;color:#ffd6ea;opacity:.9;min-height:1.8cqh}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:#170a33;color:#ffd6ea;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.6),0 0 14px rgba(255,46,136,.3)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -109,9 +107,8 @@ body.clean .tools{display:none}
  </div>
  <div class="footer">🎮 Jogos interativos nesta live<small>comente a palavra que achou no chat!</small></div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs</div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔇 Voz: desligada</button><button id="rst">Nova grade</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Nova grade</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -127,7 +124,7 @@ const WORDS=["ATRAVESSAR","COZINHAR","DESENHAR","BRINCAR","CORRER","DORMIR","CAN
 const PTS=[10,5,3,1];          // 1º a achar: 10 · 2º: 5 · 3º: 3 · demais: 1
 const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
-let grid=[],placed={},foundBy={},players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=P.get("voice")==="1";
+let grid=[],placed={},foundBy={},players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
 /* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
 function weekKey(d){
   d=d||new Date();
@@ -379,10 +376,9 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const p=R(arr);onGift({user:Object.keys(players).find(k=>players[k]===p),nick:p.nick,pic:p.pic});
 };
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;try{speechSynthesis.cancel();}catch(_){}}}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on){speaking=false;try{speechSynthesis.cancel();}catch(_){}}}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=newRound;
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
@@ -421,7 +417,7 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   mudança — e a rota genérica de .html já serve /caca e /caca.html.
   Para entrar no menu, basta adicionar um card em index.html apontando
   para /caca (não feito aqui, a pedido).
-- VOZ: começa OFF, com o botão embaixo "Voz do narrador: OFF/ON".
+- VOZ: começa OFF; liga na engrenagem Configurações do menu.
 - DEMO: ?demo=1 simula espectadores comentando as palavras (e às
   vezes mandando presente), sem precisar de live.
 -->

@@ -276,7 +276,10 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
 <div class="top">
  <div class="sess"><i class="dot" id="dot"></i><span id="sess">Nenhuma sessão ativa</span></div>
- <button class="chipbtn" id="linkbtn">🔗 Conectar</button>
+ <div style="display:flex;gap:8px;flex:none">
+  <button class="chipbtn" id="gearbtn" type="button">⚙️ Configurações</button>
+  <button class="chipbtn" id="linkbtn">🔗 Conectar</button>
+ </div>
 </div>
 
 <main>
@@ -408,10 +411,30 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
    <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
    <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
-   <li>Use o botão <b>"Voz do narrador"</b> embaixo do jogo para ligar ou desligar a voz.</li>
+   <li>Na engrenagem <b>⚙️ Configurações</b>, no topo, você escolhe se quer com voz e com narrador.</li>
   </ol>
   <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
   <p class="note">O acesso é por conta: faça login e escolha um plano na aba 💳 Planos. Os jogos em si não mostram nada de pagamento na tela da live.</p>
+ </section>
+
+ <section id="tab-config" class="panel" hidden>
+  <h2>⚙️ Configure aqui o seu jogo</h2>
+  <p>Deixe do seu jeito: com voz ou sem voz, com narrador ou sem narrador. Vale para todos os jogos e fica salvo neste aparelho.</p>
+  <div class="planwrap">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0">
+    <div><b>🔊 Voz</b><p style="margin:2px 0 0">A voz dos jogos ligada ou desligada.</p></div>
+    <button class="chipbtn" id="cfgVoz" type="button" style="min-width:96px;font-weight:800">Ligada</button>
+   </div>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)">
+    <div><b>🎙️ Narrador</b><p style="margin:2px 0 0">O narrador anuncia o jogo, saúda quem entra e agradece presente.</p></div>
+    <button class="chipbtn" id="cfgNarrador" type="button" style="min-width:96px;font-weight:800">Desligado</button>
+   </div>
+   <button class="go" id="cfgTestVoice" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔊 Testar a voz</button>
+   <button class="go" id="cfgTestConn" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔍 Testar conexão</button>
+   <div class="st" id="cfgMsg"></div>
+  </div>
+  <button class="go" id="cfgStartLive" type="button">🔴 Começar live agora</button>
+  <p class="note">Você vai para a tela de colocar seu @ do TikTok e conectar a live.</p>
  </section>
 
  <section id="tab-plans" class="panel" hidden>
@@ -583,7 +606,7 @@ try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 
 /* ---------- abas ---------- */
 function show(tab){
-  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";
+  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";$("tab-config").hidden=tab!=="config";
   $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");
   window.scrollTo(0,0);
 }
@@ -591,6 +614,42 @@ $("nav-games").onclick=()=>{show("games");$("nav-perfil").classList.remove("on")
 $("nav-plans").onclick=()=>{show("plans");refreshAccess();$("nav-perfil").classList.remove("on");catalogoPlanos(true);window.scrollTo(0,0);};
 $("nav-perfil").onclick=()=>{show("plans");refreshAccess();$("nav-plans").classList.remove("on");$("nav-perfil").classList.add("on");catalogoPlanos(false);if(accToken()){$("loggedBox").hidden=false;$("authBox").hidden=true;}else{$("authBox").hidden=false;$("loggedBox").hidden=true;}window.scrollTo(0,0);};
 $("linkbtn").onclick=()=>show("conn");
+
+/* ---------- ⚙️ Configurações: voz e narrador (vale p/ todos os jogos) ----------
+   cfg_voz: "0" desliga toda voz (padrão ligada). cfg_narrador: "1" liga o
+   narrador dos jogos 2D (padrão desligado, como antes). Os jogos leem as
+   duas chaves ao abrir; não há mais botão de voz na tela do jogo. */
+function cfgGet(k,def){try{const v=localStorage.getItem(k);return v===null?def:v;}catch(_){return def;}}
+function cfgSet(k,v){try{localStorage.setItem(k,v);}catch(_){}}
+function cfgPaint(){
+  const voz=cfgGet("cfg_voz","1")!=="0",nar=cfgGet("cfg_narrador","0")==="1";
+  $("cfgVoz").textContent=voz?"🔊 Ligada":"🔇 Desligada";
+  $("cfgNarrador").textContent=nar?"🎙️ Ligado":"🔇 Desligado";
+}
+$("gearbtn").onclick=()=>{cfgPaint();show("config");};
+$("cfgVoz").onclick=()=>{cfgSet("cfg_voz",cfgGet("cfg_voz","1")==="0"?"1":"0");cfgPaint();};
+$("cfgNarrador").onclick=()=>{cfgSet("cfg_narrador",cfgGet("cfg_narrador","0")==="1"?"0":"1");cfgPaint();};
+$("cfgTestVoice").onclick=()=>{
+  if(cfgGet("cfg_voz","1")==="0"){$("cfgMsg").textContent="A voz está desligada. Ligue a Voz aqui em cima para testar.";return;}
+  if(!("speechSynthesis" in window)){$("cfgMsg").textContent="Este aparelho não tem voz do sistema para testar.";return;}
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance("Oxente, minha gente! A voz do jogo está funcionando!");
+    u.lang="pt-BR";
+    const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.speak(u);
+    $("cfgMsg").textContent="Testando a voz…";
+  }catch(_){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";}
+};
+$("cfgTestConn").onclick=()=>{show("conn");$("diagBtn").click();};
+/* Começar live agora: vai para onde coloca o @ do TikTok; se a conta já
+   está vinculada, conecta direto nela (mesmo fluxo do botão Conectar). */
+$("cfgStartLive").onclick=()=>{
+  showConnMode();show("conn");
+  if(!$("connLinked").hidden)$("conn").click();
+  else $("u").focus();
+};
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),3500);}
 
 /* ---------- filtro e pesquisa ---------- */

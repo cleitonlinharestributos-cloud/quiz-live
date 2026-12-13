@@ -86,8 +86,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .wl{background:rgba(255,46,136,.95);color:#ffffff;border-radius:99px;padding:5px 14px 5px 5px;font-weight:800;font-size:clamp(13px,2.1vh,19px);display:flex;align-items:center;gap:8px;animation:wl 4s forwards;max-width:100%}
 .wl .av{width:26px;height:26px;font-size:13px}
 @keyframes wl{0%{opacity:0;transform:translateY(-14px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,var(--gold2));color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -125,9 +123,8 @@ body.clean .tools{display:none}
  <div class="msg" id="msg">DIGITE NO CHAT O QUE É O DESENHO!</div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs · último: —</div>
  <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem acertar ganha pontos aqui!</div></div></div>
- <div class="tools"><button id="sim">Simular chat</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="rst">Reiniciar</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const C=(x,y,r)=>`M${x-r} ${y} A${r} ${r} 0 1 0 ${x+r} ${y} A${r} ${r} 0 1 0 ${x-r} ${y}`;
 const DR=[
@@ -159,7 +156,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
 const TT=P.get("demo")?20:45,ROUNDS=10;
-let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=P.get("voice")==="1",askId=0,lastGift=0;
+let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),askId=0,lastGift=0;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rkd_"+room)||"{}"));}catch(_){}
 DR.forEach(d=>{d.ans=[d.w].concat(d.alt).map(norm);});
@@ -523,13 +520,12 @@ $("sim").onclick=()=>{
   fake(Math.random()<.7);
 };
 $("rst").onclick=start;
-/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+/* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on)voiceStopAll();}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on)voiceStopAll();}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 $("rst").textContent="▶ Iniciar / Reiniciar";

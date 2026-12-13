@@ -98,8 +98,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:2cqh}
 .pt{font-weight:900;color:var(--gold);font-size:2cqh}
 .empty{opacity:.65;font-size:1.7cqh;padding:.4cqh 0}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -127,9 +125,8 @@ body.clean .tools{display:none}
  <div class="msg" id="msg">⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️</div>
  <div class="cmds"><span>TRETA</span><span>ATACA</span><span>ESCUDO</span><span>🎁 presente = +50 e soco CRIT</span></div>
  <div class="rank"><h3>🏆 RANKING DA TRETA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div></div></div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -146,7 +143,7 @@ const CRIT_CHANCE=0.15;   // 15% de acerto crítico
 const MAX_FIGHTERS=14;    // teto de bolinhas na arena
 const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#ec4899","#3b82f6","#f97316","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8"];
 const DEMO_NAMES=["Abraham","kauanZinho_01","Liz","AMADOU","fellpeplays","Wladimy Paz","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel","marcosLC","Adrieln"];
-let voiceOn=P.get("voice")==="1",comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
 const fighters=new Map();   // user -> {user,nick,pic,pts,x,y,vx,vy,r,color,el,ptsEl,favEl,shieldUntil,attackUntil,attackTarget}
 const pairHit=new Map();    // "a|b" -> último instante do dano entre o par
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
@@ -444,13 +441,12 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const p=R(arr);onGift({user:p.user,nick:p.nick,pic:p.pic});
 };
-/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+/* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=()=>{
   for(const p of [...fighters.values()])removeFighter(p,"reset");
   comments=0;furyUntil=0;leaderId="";pairHit.clear();

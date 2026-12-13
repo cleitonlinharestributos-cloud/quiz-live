@@ -76,8 +76,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .empty{opacity:.75;font-size:1.7cqh;padding:.4cqh 0}
 .empty.big{opacity:1;text-align:center;font-size:2.1cqh;font-weight:800;line-height:1.5;color:#e9e4ff;padding:2.5cqh 1cqw}
 .footer{background:linear-gradient(180deg,#ff7ab8,#ff2e88);border:2px solid #fff3b0;border-radius:1.4cqh;text-align:center;padding:.8cqh 2cqw;color:#ffffff;font-weight:900;font-size:2cqh;letter-spacing:.03em;box-shadow:0 4px 16px rgba(0,0,0,.5),0 0 18px rgba(255,46,136,.5)}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -116,9 +114,8 @@ body.clean .tools{display:none}
   <div class="gift"><h3>🎁 PRESENTE</h3><div>🎁 Presente = <b>+5s</b></div><div>🪙 30+ moedas = <b>ponto em dobro</b></div><div>🛑 300+ moedas = <b>STOP!</b></div><div class="glet">🔤 NESTA LETRA: <b id="giftLetter">?</b></div></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live</div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -134,7 +131,7 @@ const ROUND_SECONDS=DEMO?30:45;   // timer por rodada
 const BETWEEN_ROUNDS_MS=6000;      // pausa entre categorias
 const BETWEEN_LETTERS_MS=8000;     // pausa antes de sortear a próxima letra
 const PTS=[5,3,1];                 // 1ª resposta válida +5, 2ª +3, demais +1
-let voiceOn=P.get("voice")==="1";
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
 let letter="",catIdx=0,roundNo=0,phase="idle",t=0,tmax=ROUND_SECONDS,timer=null;
 let seenAnswers=new Set(),accepted=[],orderCount=0,validCount=0,participants=new Set();
 const players={};
@@ -373,13 +370,12 @@ $("simGift").onclick=()=>{
   const e=u?{user:u[0],nick:u[1].nick,pic:u[1].pic||""}:{user:"dm0",nick:R(DEMO_NAMES),pic:""};
   onGift(e);
 };
-/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+/* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";try{speechSynthesis.cancel();}catch(_){}}}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=start;
 $("rst").textContent="▶ Iniciar / Reiniciar";
 if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";$("cat").textContent="LETRA SORTEADA";}

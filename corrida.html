@@ -151,8 +151,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .footer{background:linear-gradient(90deg,#ff7ab8,#a855f7);color:#ffffff;border-radius:14px;text-align:center;
  font-weight:900;font-size:2cqh;padding:.65cqh 2cqw;box-shadow:0 4px 16px rgba(255,180,0,.4);line-height:1.2}
 .footer small{display:block;font-size:1.4cqh;font-weight:800;opacity:.85}
-#voiceBtn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.65);color:#fff;border:2px solid var(--gold);border-radius:99px;padding:8px 18px;font:inherit;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#voiceBtn.on{background:linear-gradient(#ff7ab8,#a855f7);color:#ffffff}
 .tools{position:fixed;left:6px;bottom:6px;z-index:6;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:5px 10px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -186,9 +184,8 @@ body.clean .tools{display:none}
   <div class="giftbox"><div class="g1">🎁</div><b>Presente liga o <i>turbo</i> do seu veículo</b><span>TURBO +12% · 🛡️ ESCUDO 8s<br>🛢️ ÓLEO NO LÍDER</span></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live<small>Comente !carro ou !moto para entrar na corrida</small></div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="simJoin">🆕 Simular seguidor</button><button id="vz">🔊 Voz: ligada</button><button id="rst">Reiniciar</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="simJoin">🆕 Simular seguidor</button><button id="rst">Reiniciar</button></div>
 </div>
-<button id="voiceBtn" type="button">🔇 Voz do narrador: OFF</button>
 <script>
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
@@ -211,7 +208,7 @@ const WIN_PTS=[100,60,40];// pontos do pódio: 1º, 2º, 3º
 const CAR_COLORS=["#22c55e","#ff2e88","#ec4899","#f97316","#3b82f6","#8b5cf6"];
 const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#ff2e88","#38bdf8"];
 const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplays","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel"];
-let voiceOn=P.get("voice")==="1",raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
 const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil,giftTurboUntil}
 const players={};          // user -> {nick,pic,pts,gift} (ranking da live, persiste por sala)
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_corrida_"+room)||"{}"));}catch(_){}
@@ -622,13 +619,12 @@ $("simJoin").onclick=()=>{
   const name=R(DEMO_NAMES);
   handle({type:"join",user:"dj"+Date.now()%100000,nick:name,pic:""});
 };
-/* Botão de voz do narrador embaixo: liga/desliga a voz. Começa OFF;
+/* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;const v=$("vz"),b=$("voiceBtn");if(v)v.textContent=on?"🔊 Voz: ligada":"🔇 Voz: desligada";if(b){b.textContent=on?"🔊 Voz do narrador: ON":"🔇 Voz do narrador: OFF";b.classList.toggle("on",on);}if(!on){speaking=false;speakingKind="";gamePending=null;try{speechSynthesis.cancel();}catch(_){}}}
-$("vz").onclick=()=>setVoice(!voiceOn);
-$("voiceBtn").onclick=()=>setVoice(!voiceOn);
+function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";gamePending=null;try{speechSynthesis.cancel();}catch(_){}}}
 setVoice(voiceOn);
+document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=()=>{
   for(const r of [...racers.values()])removeRacer(r,"reset");
   likes=0;leaderId="";$("likefill").style.width="0%";$("liketxt").textContent="❤️ 0/"+LIKES_GOAL+" CURTIDAS = TURBO GERAL";
@@ -676,7 +672,7 @@ REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
   carro e mostra o aviso "🆕 NOVO SEGUIDOR ... entrou na corrida!".
 - RANKING: top 5 por pontos acumulados na live (persiste por sala no
   navegador), com coroa no 1º e 🎁 em quem deu presente. Sem chat na tela.
-- VOZ: começa OFF; o botão embaixo "Voz do narrador: OFF/ON" liga e desliga.
+- VOZ: começa OFF; liga na engrenagem Configurações do menu.
   Narra largada, vitória e meta de curtidas; presente fura tudo.
 - INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1). O servidor
   (server.js) já repassa chat/join/gift sem precisar de mudança — e a rota
