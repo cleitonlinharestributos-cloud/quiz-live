@@ -183,14 +183,15 @@ body.clean .tools{display:none}
     <stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#fff6ec"/><stop offset="1" stop-color="#f3ddc8"/>
    </radialGradient>
   </defs>
-  <!-- braço desenhando: manga listrada + antebraço branco, mão na frente com pincel -->
-  <line id="armOut" x1="248" y1="447" x2="222" y2="578" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
-  <line id="arm" x1="248" y1="447" x2="222" y2="578" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
+  <!-- braço DIREITO desenhando (ombro do lado do cavalete): manga listrada encaixada no ombro + antebraço branco, pincel na mão direita; paleta fica na mão esquerda, atrás -->
+  <line id="armOut" x1="236" y1="440" x2="222" y2="578" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
+  <line id="arm" x1="236" y1="440" x2="222" y2="578" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
+  <circle id="shoulderCap" cx="236" cy="440" r="17.5" fill="url(#stripes)" stroke="#141a26" stroke-width="3.2"/>
   <line id="foreOut" x1="222" y1="578" x2="234" y2="602" stroke="#141a26" stroke-width="27" stroke-linecap="round"/>
   <line id="fore" x1="222" y1="578" x2="234" y2="602" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
   <g id="handTool">
    <g id="tool">
-    <line id="toolStick" x1="220" y1="594" x2="262" y2="618" stroke="#8a4b1f" stroke-width="8" stroke-linecap="round"/>
+    <line id="toolStick" x1="220" y1="594" x2="262" y2="618" stroke="#8a4b1f" stroke-width="9" stroke-linecap="round"/>
     <path id="toolTip" d="M262 618 L278 630 L260 632 Z" fill="#374151"/>
    </g>
    <circle id="hand" cx="234" cy="602" r="14.5" fill="url(#faceShade)" stroke="#141a26" stroke-width="3.2"/>
@@ -448,17 +449,18 @@ function moveArm(){
   const arm=$("arm"),out=$("armOut"),hand=$("hand"),stick=$("toolStick"),tip=$("toolTip");
   const cur=moveArm._p||{x:272,y:548};
   cur.x+=(tx-cur.x)*.35;cur.y+=(ty-cur.y)*.35;moveArm._p=cur;
-  const ex2=248+(cur.x-248)*.46,ey2=447+(cur.y-447)*.46+Math.min(58,Math.abs(cur.x-248)*.28+14);
+  const ex2=236+(cur.x-236)*.46,ey2=440+(cur.y-440)*.46+Math.min(58,Math.abs(cur.x-236)*.28+14); // cotovelo a partir do ombro direito
   for(const el of[arm,out]){el.setAttribute("x2",ex2);el.setAttribute("y2",ey2);}
   for(const id of["fore","foreOut"]){const el=$(id);el.setAttribute("x1",ex2);el.setAttribute("y1",ey2);el.setAttribute("x2",cur.x);el.setAttribute("y2",cur.y);}
   hand.setAttribute("cx",cur.x);hand.setAttribute("cy",cur.y);
   const grip=$("handGrip");if(grip)grip.setAttribute("d","M"+(cur.x-8)+" "+(cur.y-6)+" q7 6 15 4M"+(cur.x-9)+" "+(cur.y+2)+" q8 5 16 2");
   const ang=Math.atan2(cur.y-ey2,cur.x-ex2);
-  const ex=cur.x+Math.cos(ang)*34,ey=cur.y+Math.sin(ang)*34;
-  stick.setAttribute("x1",cur.x-Math.cos(ang)*16);stick.setAttribute("y1",cur.y-Math.sin(ang)*16);
+  const bang=ang-.55; // pincel cruza a mão direita em diagonal, bem visível dos dois lados
+  const ex=cur.x+Math.cos(bang)*44,ey=cur.y+Math.sin(bang)*44;
+  stick.setAttribute("x1",cur.x-Math.cos(bang)*20);stick.setAttribute("y1",cur.y-Math.sin(bang)*20);
   stick.setAttribute("x2",ex);stick.setAttribute("y2",ey);
-  tip.setAttribute("d","M"+ex+" "+ey+" L"+(ex+Math.cos(ang)*16)+" "+(ey+Math.sin(ang)*16)
-    +" L"+(ex+Math.cos(ang+2.4)*13)+" "+(ey+Math.sin(ang+2.4)*13)+" Z");
+  tip.setAttribute("d","M"+ex+" "+ey+" L"+(ex+Math.cos(bang)*18)+" "+(ey+Math.sin(bang)*18)
+    +" L"+(ex+Math.cos(bang+2.4)*15)+" "+(ey+Math.sin(bang+2.4)*15)+" Z");
   tip.setAttribute("fill",stageKind==="color"?"#e11d48":stageKind==="gray"?"#6b7280":"#374151");
   const mo=$("mouth");if(mo)mo.setAttribute("ry",current?6+Math.sin(Date.now()/160)*2.4:5);
 }
