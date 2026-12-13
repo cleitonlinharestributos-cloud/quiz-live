@@ -277,7 +277,6 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 <div class="top">
  <div class="sess"><i class="dot" id="dot"></i><span id="sess">Nenhuma sessão ativa</span></div>
  <div style="display:flex;gap:8px;flex:none">
-  <button class="chipbtn" id="gearbtn" type="button">⚙️ Configurações</button>
   <button class="chipbtn" id="linkbtn">🔗 Conectar</button>
  </div>
 </div>
@@ -415,17 +414,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   <button class="go" id="diagBtn" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔍 Testar conexão</button>
   <div class="st" id="st"></div>
   <div class="diagout" id="diagOut" hidden></div>
-  <ol>
-   <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
-   <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
-   <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
-   <li>Na engrenagem <b>⚙️ Configurações</b>, no topo, você escolhe se quer com voz e com narrador.</li>
-  </ol>
-  <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
-  <p class="note">O acesso é por conta: faça login e escolha um plano na aba 💳 Planos. Os jogos em si não mostram nada de pagamento na tela da live.</p>
- </section>
 
- <section id="tab-config" class="panel" hidden>
+  <div id="configBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
   <h2>⚙️ Configure aqui o seu jogo</h2>
   <p>Deixe do seu jeito: com voz ou sem voz, com narrador ou sem narrador. Vale para todos os jogos e fica salvo neste aparelho.</p>
   <div class="planwrap">
@@ -442,8 +432,18 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <div class="st" id="cfgMsg"></div>
   </div>
   <button class="go" id="cfgStartLive" type="button">🔴 Começar live agora</button>
-  <p class="note">Você vai para a tela de colocar seu @ do TikTok e conectar a live.</p>
+  <p class="note">Conecta no seu @ do TikTok aqui em cima e começa a live.</p>
+  </div>
+  <ol>
+   <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
+   <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
+   <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
+   <li>Aqui nesta tela, em <b>⚙️ Configurações</b>, você escolhe se quer com voz e com narrador antes de jogar.</li>
+  </ol>
+  <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
+  <p class="note">O acesso é por conta: faça login e escolha um plano na aba 💳 Planos. Os jogos em si não mostram nada de pagamento na tela da live.</p>
  </section>
+
 
  <section id="tab-plans" class="panel" hidden>
   <h2>Sua conta e planos</h2>
@@ -614,7 +614,7 @@ try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 
 /* ---------- abas ---------- */
 function show(tab){
-  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";$("tab-config").hidden=tab!=="config";
+  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";if(tab==="conn")cfgPaint();
   $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");
   window.scrollTo(0,0);
 }
@@ -634,7 +634,6 @@ function cfgPaint(){
   $("cfgVoz").textContent=voz?"🔊 Ligada":"🔇 Desligada";
   $("cfgNarrador").textContent=nar?"🎙️ Ligado":"🔇 Desligado";
 }
-$("gearbtn").onclick=()=>{cfgPaint();show("config");};
 $("cfgVoz").onclick=()=>{cfgSet("cfg_voz",cfgGet("cfg_voz","1")==="0"?"1":"0");cfgPaint();};
 $("cfgNarrador").onclick=()=>{cfgSet("cfg_narrador",cfgGet("cfg_narrador","0")==="1"?"0":"1");cfgPaint();};
 $("cfgTestVoice").onclick=()=>{
