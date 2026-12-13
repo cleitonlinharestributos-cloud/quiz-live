@@ -33,14 +33,14 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 .gitem .gph{display:grid;place-items:center;font-weight:900;color:#fff;font-size:4cqw}
 .gitem span{position:absolute;left:2%;right:2%;bottom:.25cqh;font-size:1.12cqh;font-weight:800;color:#57534e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes pinIn{from{transform:translateY(-3.5cqh) rotate(8deg);opacity:0}to{opacity:1}}
-/* ===== zona 2: título (esquerda) + PRÓXIMO (direita) ===== */
-#title{position:absolute;left:19cqw;top:16.8cqh;z-index:8;text-align:left;pointer-events:none;
- font-weight:900;font-size:4.6cqh;line-height:.92;color:#fff;letter-spacing:-.01em;transform:rotate(-2deg);
+/* ===== zona 2: título em cima do quadro + PRÓXIMO (direita) ===== */
+#title{position:absolute;right:1.5cqw;top:31.1cqh;width:52cqw;z-index:8;text-align:center;white-space:nowrap;pointer-events:none;
+ font-weight:900;font-size:2.75cqh;line-height:1;color:#fff;letter-spacing:-.01em;transform:rotate(-2deg);
  -webkit-text-stroke:2px #141a26;paint-order:stroke fill;
  text-shadow:0 3px 0 #141a26,3px 0 0 #141a26,-2px 0 0 #141a26,0 -2px 0 #141a26,0 7px 14px rgba(30,10,20,.55)}
 #title b{color:#ff2d95;-webkit-text-stroke:2px #141a26;
  text-shadow:0 3px 0 #141a26,3px 0 0 #141a26,-2px 0 0 #141a26,0 -2px 0 #141a26,0 7px 14px rgba(30,10,20,.55)}
-#title .rose{font-size:6.2cqh;vertical-align:-1.2cqh;filter:drop-shadow(0 3px 4px rgba(60,5,25,.7));display:inline-block;animation:roseBob 2.6s ease-in-out infinite}
+#title .rose{font-size:3.6cqh;vertical-align:-.8cqh;filter:drop-shadow(0 3px 4px rgba(60,5,25,.7));display:inline-block;animation:roseBob 2.6s ease-in-out infinite}
 @keyframes roseBob{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(7deg) translateY(-.4cqh) scale(1.12)}}
 #next{position:absolute;right:2cqw;top:16.6cqh;z-index:6;width:33cqw;
  background:linear-gradient(165deg,rgba(30,27,75,.82),rgba(17,24,39,.88));
@@ -149,7 +149,7 @@ body.clean .tools{display:none}
 <div class="game" id="game">
  <img id="painterImg" src="/desenha-pintor.png" alt="">
  <div id="gallery"></div>
- <div id="title">Desenha<br>sua <b>foto</b> <span class="rose">🌹</span></div>
+ <div id="title">Desenha sua <b>foto</b> <span class="rose">🌹</span></div>
  <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
  <div id="queue"></div>
  <div id="bench">
