@@ -15,7 +15,7 @@ body{font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  background:radial-gradient(120% 90% at 50% 42%,transparent 62%,rgba(69,26,3,.20) 100%),
             linear-gradient(180deg,rgba(255,214,140,.14),transparent 30%,transparent 78%,rgba(69,26,3,.14))}
 svg.scene{position:absolute;inset:0;width:100%;height:100%}
-svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 /* ===== zona 1: galeria de retratos no topo ===== */
 #gallery{position:absolute;left:0;right:0;top:1.4cqh;z-index:5;display:flex;justify-content:center;gap:1.4cqw;padding:0 2cqw;overflow:hidden;pointer-events:none}
 #gallery::before{content:"";position:absolute;left:-2%;right:-2%;top:.55cqh;height:1.6cqh;
@@ -234,24 +234,26 @@ body.clean .tools{display:none}
    <path d="M110 560 Q104 620 112 664 Q118 676 132 679 Q120 610 124 528 Q112 534 110 560Z" fill="rgba(30,58,138,.16)"/>
    <rect x="108" y="658" width="84" height="18" rx="7" fill="#6b3f22"/>
    <rect x="141" y="660" width="18" height="14" rx="4" fill="none" stroke="#fbbf24" stroke-width="3.5"/>
-   <!-- braço de trás (lado do quadro) segurando a paleta de tinta,
-        parcialmente escondido atrás do cavalete -->
-   <path d="M192 540 Q238 596 248 656" fill="none" stroke="#1e3a8a" stroke-width="30" stroke-linecap="round"/>
-   <path d="M192 540 Q238 596 248 656" fill="none" stroke="url(#stripes)" stroke-width="22" stroke-linecap="round"/>
-   <path d="M240 642 Q246 656 258 658" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
-   <circle cx="252" cy="666" r="13.5" fill="url(#faceShade)" stroke="#2b2b2b" stroke-width="3"/>
-   <g transform="rotate(10 292 692)">
-    <path d="M242 670 Q292 638 340 670 Q352 716 304 732 Q254 732 242 692Z" fill="url(#wood)" stroke="#8a5a33" stroke-width="3.5"/>
-    <path d="M250 674 Q292 650 332 674" fill="none" stroke="rgba(255,230,190,.65)" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="266" cy="676" r="9.5" fill="#ef4444"/><circle cx="292" cy="665" r="9.5" fill="#f59e0b"/>
-    <circle cx="318" cy="673" r="9.5" fill="#22c55e"/><circle cx="274" cy="700" r="9.5" fill="#3b82f6"/>
-    <circle cx="304" cy="702" r="9.5" fill="#a855f7"/>
-    <g fill="rgba(255,255,255,.75)"><circle cx="263" cy="672" r="3"/><circle cx="289" cy="661" r="3"/><circle cx="315" cy="669" r="3"/><circle cx="271" cy="696" r="3"/><circle cx="301" cy="698" r="3"/></g>
-    <circle cx="256" cy="714" r="7.5" fill="#fff7e0" stroke="#8a5a33" stroke-width="2.5"/>
+   <!-- braço esquerdo segurando a paleta de tinta NA FRENTE, ao lado
+        do corpo, totalmente visível (nada atrás do quadro) -->
+   <path d="M108 540 Q68 598 76 652" fill="none" stroke="#1e3a8a" stroke-width="30" stroke-linecap="round"/>
+   <path d="M108 540 Q68 598 76 652" fill="none" stroke="url(#stripes)" stroke-width="22" stroke-linecap="round"/>
+   <path d="M72 638 Q74 652 86 656" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
+   <g transform="rotate(-10 82 692)">
+    <path d="M27 670 Q77 638 125 670 Q137 716 89 732 Q39 732 27 692Z" fill="url(#wood)" stroke="#8a5a33" stroke-width="3.5"/>
+    <path d="M35 674 Q77 650 117 674" fill="none" stroke="rgba(255,230,190,.65)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="51" cy="676" r="9.5" fill="#ef4444"/><circle cx="77" cy="665" r="9.5" fill="#f59e0b"/>
+    <circle cx="103" cy="673" r="9.5" fill="#22c55e"/><circle cx="59" cy="700" r="9.5" fill="#3b82f6"/>
+    <circle cx="89" cy="702" r="9.5" fill="#a855f7"/>
+    <g fill="rgba(255,255,255,.75)"><circle cx="48" cy="672" r="3"/><circle cx="74" cy="661" r="3"/><circle cx="100" cy="669" r="3"/><circle cx="56" cy="696" r="3"/><circle cx="86" cy="698" r="3"/></g>
+    <circle cx="41" cy="714" r="7.5" fill="#fff7e0" stroke="#8a5a33" stroke-width="2.5"/>
    </g>
+   <!-- mão esquerda por cima da paleta, segurando -->
+   <circle cx="82" cy="664" r="13.5" fill="url(#faceShade)" stroke="#2b2b2b" stroke-width="3"/>
+   <path d="M74 658 q7 6 15 4M73 666 q8 5 16 2" stroke="#d8b48f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
    <!-- pano no bolso -->
-   <path d="M104 676 L130 676 L124 726 Q110 730 100 718Z" fill="#fff7e0" stroke="#d6b25e" stroke-width="2.5" stroke-linejoin="round"/>
-   <circle cx="112" cy="695" r="5.5" fill="#ef4444"/><circle cx="118" cy="710" r="4.5" fill="#3b82f6"/><circle cx="108" cy="714" r="3.6" fill="#22c55e"/>
+   <path d="M170 676 L196 676 L190 726 Q176 730 166 718Z" fill="#fff7e0" stroke="#d6b25e" stroke-width="2.5" stroke-linejoin="round"/>
+   <circle cx="178" cy="695" r="5.5" fill="#ef4444"/><circle cx="184" cy="710" r="4.5" fill="#3b82f6"/><circle cx="174" cy="714" r="3.6" fill="#22c55e"/>
    <!-- cabeça redondinha -->
    <circle cx="95" cy="458" r="13" fill="url(#faceShade)" stroke="#2b2b2b" stroke-width="3.5"/>
    <circle cx="205" cy="458" r="13" fill="url(#faceShade)" stroke="#2b2b2b" stroke-width="3.5"/>
@@ -282,9 +284,9 @@ body.clean .tools{display:none}
   <div id="plate">🎨 aguardando modelo…</div>
  </div>
  <svg id="armLayer" viewBox="0 0 540 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <!-- mão da frente segurando o pincel, desenhando por cima do quadro -->
-  <line id="armOut" x1="148" y1="546" x2="252" y2="600" stroke="#1e3a8a" stroke-width="30" stroke-linecap="round"/>
-  <line id="arm" x1="148" y1="546" x2="252" y2="600" stroke="url(#stripes)" stroke-width="22" stroke-linecap="round"/>
+  <!-- mão direita NA FRENTE segurando o pincel, desenhando por cima do quadro -->
+  <line id="armOut" x1="224" y1="546" x2="252" y2="600" stroke="#1e3a8a" stroke-width="30" stroke-linecap="round"/>
+  <line id="arm" x1="224" y1="546" x2="252" y2="600" stroke="url(#stripes)" stroke-width="22" stroke-linecap="round"/>
   <g id="handTool">
    <g id="tool">
     <line id="toolStick" x1="238" y1="592" x2="282" y2="616" stroke="#b45309" stroke-width="7.5" stroke-linecap="round"/>
@@ -533,7 +535,7 @@ function moveArm(){
   for(const el of[arm,out]){el.setAttribute("x2",cur.x);el.setAttribute("y2",cur.y);}
   hand.setAttribute("cx",cur.x);hand.setAttribute("cy",cur.y);
   const grip=$("handGrip");if(grip)grip.setAttribute("d","M"+(cur.x-8)+" "+(cur.y-6)+" q7 6 15 4M"+(cur.x-9)+" "+(cur.y+2)+" q8 5 16 2");
-  const ang=Math.atan2(cur.y-546,cur.x-148);
+  const ang=Math.atan2(cur.y-546,cur.x-224);
   const ex=cur.x+Math.cos(ang)*34,ey=cur.y+Math.sin(ang)*34;
   stick.setAttribute("x1",cur.x-Math.cos(ang)*16);stick.setAttribute("y1",cur.y-Math.sin(ang)*16);
   stick.setAttribute("x2",ex);stick.setAttribute("y2",ey);
