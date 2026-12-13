@@ -14,7 +14,7 @@ body{font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .game::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
  background:radial-gradient(120% 90% at 50% 42%,transparent 62%,rgba(69,26,3,.20) 100%),
             linear-gradient(180deg,rgba(255,214,140,.14),transparent 30%,transparent 78%,rgba(69,26,3,.14))}
-#painterImg{position:absolute;left:15cqw;top:30.5cqh;height:44.5cqh;z-index:3;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(60,30,0,.35))}
+#painterImg{position:absolute;left:11cqw;top:30.5cqh;height:44.5cqh;z-index:3;pointer-events:none;filter:drop-shadow(0 12px 14px rgba(60,30,0,.35))}
 svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 /* ===== zona 1: galeria de retratos no topo ===== */
 #gallery{position:absolute;left:0;right:0;top:1.4cqh;z-index:5;display:flex;justify-content:center;gap:1.4cqw;padding:0 2cqw;overflow:hidden;pointer-events:none}
@@ -201,19 +201,19 @@ body.clean .tools{display:none}
     <stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#fff6ec"/><stop offset="1" stop-color="#f3ddc8"/>
    </radialGradient>
   </defs>
-  <!-- braço DIREITO desenhando (ombro do lado do cavalete): manga listrada encaixada no ombro + antebraço branco, pincel na mão direita; paleta fica na mão esquerda, atrás -->
-  <line id="armOut" x1="236" y1="440" x2="222" y2="578" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
-  <line id="arm" x1="236" y1="440" x2="222" y2="578" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
-  <circle id="shoulderCap" cx="236" cy="440" r="17.5" fill="url(#stripes)" stroke="#141a26" stroke-width="3.2"/>
-  <line id="foreOut" x1="222" y1="578" x2="234" y2="602" stroke="#141a26" stroke-width="27" stroke-linecap="round"/>
-  <line id="fore" x1="222" y1="578" x2="234" y2="602" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+  <!-- braço ESQUERDO desenhando (outra mão): manga listrada encaixada no ombro esquerdo + antebraço branco cruzando até o cavalete, pincel na mão esquerda; paleta fica na mão direita, atrás do corpo -->
+  <line id="armOut" x1="139" y1="442" x2="205" y2="545" stroke="#141a26" stroke-width="34" stroke-linecap="round"/>
+  <line id="arm" x1="139" y1="442" x2="205" y2="545" stroke="url(#stripes)" stroke-width="26" stroke-linecap="round"/>
+  <circle id="shoulderCap" cx="139" cy="442" r="17.5" fill="url(#stripes)" stroke="#141a26" stroke-width="3.2"/>
+  <line id="foreOut" x1="205" y1="545" x2="248" y2="552" stroke="#141a26" stroke-width="27" stroke-linecap="round"/>
+  <line id="fore" x1="205" y1="545" x2="248" y2="552" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
   <g id="handTool">
    <g id="tool">
-    <line id="toolStick" x1="220" y1="594" x2="262" y2="618" stroke="#8a4b1f" stroke-width="9" stroke-linecap="round"/>
-    <path id="toolTip" d="M262 618 L278 630 L260 632 Z" fill="#374151"/>
+    <line id="toolStick" x1="230" y1="566" x2="282" y2="532" stroke="#8a4b1f" stroke-width="9" stroke-linecap="round"/>
+    <path id="toolTip" d="M282 532 L300 522 L284 546 Z" fill="#374151"/>
    </g>
-   <circle id="hand" cx="234" cy="602" r="14.5" fill="url(#faceShade)" stroke="#141a26" stroke-width="3.2"/>
-   <path id="handGrip" d="M225 596 q8 6 17 4M224 605 q9 5 18 2" stroke="#9aa3ad" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+   <circle id="hand" cx="248" cy="552" r="14.5" fill="url(#faceShade)" stroke="#141a26" stroke-width="3.2"/>
+   <path id="handGrip" d="M240 546 q7 6 15 4M239 554 q8 5 16 2" stroke="#9aa3ad" stroke-width="2.4" fill="none" stroke-linecap="round"/>
   </g>
  </svg>
  <div id="toasts"></div>
@@ -635,11 +635,11 @@ function finishArt(color){
       // COR fiel à foto, nítida: unsharp em dois raios (detalhe fino +
       // médio) sobre a luminância — devolve o craquelê de olhos/cabelo
       // sem halo colorido — + contraste/saturação leves. Nada de blur.
-      const det=((lum[i]-fineL[i])*.95+(lum[i]-blurL[i])*.30)*sharpBoost;
+      const det=((lum[i]-fineL[i])*1.18+(lum[i]-blurL[i])*.46)*sharpBoost; // ultra: detalhe fino + clareza local
       let r=R[i]+det,g=G[i]+det,b=B[i]+det;
       const m=.299*r+.587*g+.114*b;
-      r=m+(r-m)*1.12;g=m+(g-m)*1.12;b=m+(b-m)*1.12;
-      d[j]=clamp((r-128)*1.09+128);d[j+1]=clamp((g-128)*1.09+128);d[j+2]=clamp((b-128)*1.09+128);d[j+3]=255;
+      r=m+(r-m)*1.16;g=m+(g-m)*1.16;b=m+(b-m)*1.16;
+      d[j]=clamp((r-128)*1.11+128);d[j+1]=clamp((g-128)*1.11+128);d[j+2]=clamp((b-128)*1.11+128);d[j+3]=255;
       // CINZA com contraste e nitidez: o rosto continua literal
       let gv=clamp((lum[i]+(lum[i]-blurL[i])*.5-128)*1.14+128);
       gv=255-(255-gv)*.68;                          // clareia: vira desenho, não foto
@@ -733,18 +733,18 @@ function moveArm(){
   let tx=(r.left-game.left+brush.x/W*r.width)*sx;
   let ty=(r.top-game.top+brush.y/H*r.height)*sy;
   if(waving&&Date.now()<waving){ // aceno no Voilà!
-    tx=266+Math.sin(Date.now()/90)*34;ty=398+Math.cos(Date.now()/90)*15;
-  }else if(!current){tx=272+Math.sin(Date.now()/1400)*10;ty=548+Math.cos(Date.now()/1100)*9;}
+    tx=152+Math.sin(Date.now()/90)*30;ty=392+Math.cos(Date.now()/90)*15;
+  }else if(!current){tx=248+Math.sin(Date.now()/1400)*10;ty=552+Math.cos(Date.now()/1100)*9;}
   const arm=$("arm"),out=$("armOut"),hand=$("hand"),stick=$("toolStick"),tip=$("toolTip");
-  const cur=moveArm._p||{x:272,y:548};
+  const cur=moveArm._p||{x:248,y:552};
   cur.x+=(tx-cur.x)*.35;cur.y+=(ty-cur.y)*.35;moveArm._p=cur;
-  const ex2=236+(cur.x-236)*.46,ey2=440+(cur.y-440)*.46+Math.min(58,Math.abs(cur.x-236)*.28+14); // cotovelo a partir do ombro direito
+  const ex2=139+(cur.x-139)*.38,ey2=442+(cur.y-442)*.38+Math.min(86,Math.abs(cur.x-139)*.30+20); // cotovelo a partir do ombro esquerdo, braço cruza até o quadro
   for(const el of[arm,out]){el.setAttribute("x2",ex2);el.setAttribute("y2",ey2);}
   for(const id of["fore","foreOut"]){const el=$(id);el.setAttribute("x1",ex2);el.setAttribute("y1",ey2);el.setAttribute("x2",cur.x);el.setAttribute("y2",cur.y);}
   hand.setAttribute("cx",cur.x);hand.setAttribute("cy",cur.y);
   const grip=$("handGrip");if(grip)grip.setAttribute("d","M"+(cur.x-8)+" "+(cur.y-6)+" q7 6 15 4M"+(cur.x-9)+" "+(cur.y+2)+" q8 5 16 2");
   const ang=Math.atan2(cur.y-ey2,cur.x-ex2);
-  const bang=ang-.55; // pincel cruza a mão direita em diagonal, bem visível dos dois lados
+  const bang=ang-.55; // pincel cruza a mão esquerda em diagonal, ponta pro quadro, bem visível
   const ex=cur.x+Math.cos(bang)*44,ey=cur.y+Math.sin(bang)*44;
   stick.setAttribute("x1",cur.x-Math.cos(bang)*20);stick.setAttribute("y1",cur.y-Math.sin(bang)*20);
   stick.setAttribute("x2",ex);stick.setAttribute("y2",ey);
@@ -1009,6 +1009,43 @@ function idleArtCanvas(entry){
     eye(450,520,30);eye(595,520,30);smile(520,540,66);circ(390,600,44,"rgba(255,255,255,.55)");circ(655,600,44,"rgba(251,113,133,.7)");
     star(215,300,58,P.a);star(830,320,64,P.a);heart(205,760,72,P.a);heart(845,780,80,P.b);
   }else{flower(520,520,260,P.m,P.a);eye(470,500,28);eye(575,500,28);smile(520,520,58);}
+  // ===== ULTRA REALISTA (procedural): luz, sombra, textura de pincel,
+  // profundidade atmosférica e grão de tela sobre a obra =====
+  (function(){
+    // luz direcional quente do canto superior + sombra inferior (volume)
+    let lg=x.createRadialGradient(u(300),u(180),u(80),u(520),u(560),u(900));
+    lg.addColorStop(0,"rgba(255,244,214,.34)");lg.addColorStop(.45,"rgba(255,255,255,.05)");
+    lg.addColorStop(1,"rgba(20,10,40,.34)");
+    x.fillStyle=lg;x.fillRect(0,0,W,H);
+    // névoa de profundidade no horizonte
+    let hz=x.createLinearGradient(0,u(430),0,u(760));
+    hz.addColorStop(0,"rgba(255,255,255,0)");hz.addColorStop(.55,"rgba(255,255,255,.13)");hz.addColorStop(1,"rgba(255,255,255,0)");
+    x.fillStyle=hz;x.fillRect(0,u(430),W,u(330));
+    // pinceladas: milhares de toques curtos com as cores da obra (textura de tinta)
+    const cols=[P.m,P.a,P.b,P.l,"#ffffff","rgba(0,0,0,.55)"];
+    x.lineCap="round";
+    for(let i=0;i<1500;i++){
+      const bx=rnd()*1040,by=rnd()*1040,ang=rnd()*Math.PI,len=14+rnd()*54;
+      x.strokeStyle=cols[Math.floor(rnd()*cols.length)];
+      x.globalAlpha=.028+rnd()*.05;x.lineWidth=u(2+rnd()*5);
+      x.beginPath();x.moveTo(u(bx),u(by));
+      x.quadraticCurveTo(u(bx+Math.cos(ang)*len*.5),u(by+Math.sin(ang)*len*.5-6),
+                         u(bx+Math.cos(ang)*len),u(by+Math.sin(ang)*len));x.stroke();
+    }
+    x.globalAlpha=1;
+    // brilhos especulares (reflexo de luz molhada nos pontos altos)
+    for(let i=0;i<26;i++){const bx=120+rnd()*800,by=100+rnd()*700;
+      const rg=x.createRadialGradient(u(bx),u(by),0,u(bx),u(by),u(26+rnd()*46));
+      rg.addColorStop(0,"rgba(255,255,255,.20)");rg.addColorStop(1,"rgba(255,255,255,0)");
+      x.fillStyle=rg;x.beginPath();x.arc(u(bx),u(by),u(72),0,7);x.fill();}
+    // vinheta cinematográfica
+    let vg=x.createRadialGradient(u(520),u(500),u(360),u(520),u(540),u(860));
+    vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(15,5,30,.38)");
+    x.fillStyle=vg;x.fillRect(0,0,W,H);
+    // grão fino de tela de pintura
+    for(let i=0;i<2600;i++){x.fillStyle=rnd()>.5?"rgba(255,255,255,.05)":"rgba(0,0,0,.05)";
+      x.fillRect(rnd()*W,rnd()*H,1.6,1.6);}
+  })();
   // moldura de brilhos por cima (chamativo)
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
     star(520+Math.cos(a)*455,520+Math.sin(a)*455,20+(i%3)*8,i%2?"#fde047":"#fff");}
