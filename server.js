@@ -431,30 +431,50 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-// ---------- VOZ DA BOQUENILCE (proxy ElevenLabs) ----------
-// POST /api/voz { texto } -> audio/mpeg com a voz dela. A chave e o id
-// da voz ficam SO nas variaveis de ambiente do Render
-// (ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID) — nunca no codigo nem na
-// pagina. Sem as variaveis, responde 503 e o mundo3d fica so no
-// balaozinho (recurso dormente ate o Cleiton configurar a conta
-// Maria Madalena e criar a voz dela la). GET /api/voz diz se esta
-// configurada, para a pagina nem tentar o audio sem configuracao.
-// Cache em memoria para frases repetidas (economia de creditos) e
-// limite por IP para ninguem queimar a cota da conta.
-const vozCache = new Map(); // texto -> { buf, at }
+// ---------- VOZES DA BOQUENILCE E DA MAINHA (proxy ElevenLabs) ----------
+// POST /api/voz { texto, speaker? } -> audio/mpeg. speaker "mainha"
+// usa a conta/voz da Mainha (ELEVENLABS_API_KEY_MAINHA e
+// ELEVENLABS_VOICE_ID_MAINHA); ausente/"boquenilce"/qualquer outro
+// valor usa a Boquenilce (ELEVENLABS_API_KEY e ELEVENLABS_VOICE_ID).
+// Chaves e ids ficam SO nas variaveis de ambiente do Render — nunca
+// no codigo nem na pagina, e nunca sao logados. Sem as variaveis da
+// personagem pedida, responde 503 e a pagina cai no fallback (voz do
+// aparelho/balao). GET /api/voz diz o que esta configurado
+// ({ configurada, mainhaConfigurada }) para a pagina nem tentar o
+// audio sem configuracao. Cache em memoria por personagem+texto
+// (economia de creditos) e limite por IP compartilhado entre as
+// duas vozes, para ninguem queimar a cota das contas.
+const vozCache = new Map(); // "speaker:texto" -> { buf, at }
 const VOZ_CACHE_MAX = 200;
 const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
-const vozRate = new Map(); // ip -> [timestamps]
+const vozRate = new Map(); // ip -> [timestamps] (compartilhado Boquenilce+Mainha)
 const VOZ_RATE_MAX = 30; // por minuto, por IP (a pagina fala no max. 1x/10s)
-function vozConfigurada() {
-  return !!(String(process.env.ELEVENLABS_API_KEY || "").trim() && String(process.env.ELEVENLABS_VOICE_ID || "").trim());
+function vozCredenciais(speaker) {
+  if (speaker === "mainha") {
+    return {
+      apiKey: String(process.env.ELEVENLABS_API_KEY_MAINHA || "").trim(),
+      voiceId: String(process.env.ELEVENLABS_VOICE_ID_MAINHA || "").trim(),
+      settings: { stability: 0.5, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true },
+    };
+  }
+  return {
+    apiKey: String(process.env.ELEVENLABS_API_KEY || "").trim(),
+    voiceId: String(process.env.ELEVENLABS_VOICE_ID || "").trim(),
+    settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true },
+  };
+}
+function vozConfigurada(speaker) {
+  const c = vozCredenciais(speaker);
+  return !!(c.apiKey && c.voiceId);
 }
 function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada() });
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha") });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
+  const speaker = String((body && body.speaker) || "").trim().toLowerCase() === "mainha" ? "mainha" : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
-  if (!vozConfigurada()) return sendJson(res, 503, { ok: false, error: "Voz nao configurada no servidor." });
+  const cred = vozCredenciais(speaker);
+  if (!cred.apiKey || !cred.voiceId) return sendJson(res, 503, { ok: false, error: "Voz nao configurada no servidor." });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
   const now = Date.now();
@@ -463,17 +483,18 @@ function handleVoz(req, res, method, body) {
   hits.push(now);
   vozRate.set(ip, hits);
 
-  const cached = vozCache.get(texto);
+  const cacheKey = speaker + ":" + texto;
+  const cached = vozCache.get(cacheKey);
   if (cached && now - cached.at < VOZ_CACHE_TTL_MS) {
     res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": cached.buf.length, "Cache-Control": "private, max-age=3600" });
     return res.end(cached.buf);
   }
 
-  const voiceId = String(process.env.ELEVENLABS_VOICE_ID).trim();
+  const voiceId = cred.voiceId;
   const payload = JSON.stringify({
     text: texto,
     model_id: String(process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2").trim(),
-    voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.35, use_speaker_boost: true },
+    voice_settings: cred.settings,
   });
   const upstream = https.request({
     hostname: "api.elevenlabs.io",
@@ -481,7 +502,7 @@ function handleVoz(req, res, method, body) {
     method: "POST",
     timeout: 15000,
     headers: {
-      "xi-api-key": String(process.env.ELEVENLABS_API_KEY).trim(),
+      "xi-api-key": cred.apiKey,
       "Content-Type": "application/json",
       "Accept": "audio/mpeg",
       "Content-Length": Buffer.byteLength(payload),
@@ -493,11 +514,11 @@ function handleVoz(req, res, method, body) {
       const buf = Buffer.concat(chunks);
       if (up.statusCode !== 200) {
         // Loga status + detalhe do erro da ElevenLabs (sem a chave) pra diagnostico.
-        console.error("[voz] ElevenLabs respondeu " + up.statusCode + " " + buf.toString("utf8").slice(0, 300) + " (sem audio; pagina fica no balao)");
+        console.error("[voz:" + speaker + "] ElevenLabs respondeu " + up.statusCode + " " + buf.toString("utf8").slice(0, 300) + " (sem audio; pagina fica no balao)");
         return sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
       }
       if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
-      vozCache.set(texto, { buf, at: Date.now() });
+      vozCache.set(cacheKey, { buf, at: Date.now() });
       res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600" });
       res.end(buf);
     });
@@ -511,7 +532,7 @@ function handleVoz(req, res, method, body) {
   upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
   upstream.on("error", (e) => {
     clearTimeout(deadline);
-    console.error("[voz] erro ao falar com a ElevenLabs:", e && e.message);
+    console.error("[voz:" + speaker + "] erro ao falar com a ElevenLabs:", e && e.message);
     if (!res.headersSent) sendJson(res, 502, { ok: false, error: "A voz nao respondeu agora." });
   });
   upstream.on("close", () => clearTimeout(deadline));
@@ -636,6 +657,14 @@ const server = http.createServer((req, res) => {
     // compressão boquenilce-sem-bolsa-rigged.glb, 10,82 MB).
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "boquenilce-sem-bolsa-rigged-opt.glb")).pipe(res);
+  } else if (p === "/mainha-rigged-opt.glb") {
+    // Mainha rigada (3D Valley da foto original sem vassoura, 21 juntas,
+    // Walk/Run/Idle/Wave/Talk/React, 2,6 MB otimizado): anda ao lado da
+    // Boquenilce no mundo3d.html desde 2026-12-13. Subir ao GitHub junto
+    // com o mundo3d.html e este server.js (NAO subir mainha-rigged.glb
+    // sem compressao, 8,4 MB, nem mainha-3dvalley.glb, 9,7 MB).
+    res.writeHead(200, { "Content-Type": "model/gltf-binary" });
+    fs.createReadStream(path.join(__dirname, "mainha-rigged-opt.glb")).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb

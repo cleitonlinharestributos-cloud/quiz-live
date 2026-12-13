@@ -34,6 +34,11 @@
   #speechBubble{position:fixed;left:50%;transform:translateX(-50%);bottom:218px;z-index:5;pointer-events:none;max-width:min(86vw,420px);background:#fff;color:#2a0a3a;border:2px solid #ff2e88;border-radius:18px;padding:10px 16px;font-size:15px;font-weight:800;line-height:1.35;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
   #speechBubble.show{opacity:1}
   #speechBubble:after{content:'';position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-top-color:#ff2e88;border-bottom:0}
+  /* Quem fala: Boquenilce rosa, Mainha laranja, com o nomezinho no balao */
+  #speechBubble .quem{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#ff2e88;margin-bottom:2px}
+  #speechBubble.mainha{border-color:#ff8a00}
+  #speechBubble.mainha:after{border-top-color:#ff8a00}
+  #speechBubble.mainha .quem{color:#e65100}
   /* Painel "Mande um presente" (lado direito, igual aos vídeos de referência
      da live "Boquenilce Lives"): lista cada presente e a reação dele. Os
      presentes entram na fila (ver GIFT_TABLE) e disparam a ação da
@@ -1258,14 +1263,22 @@ let strideWalk = 0.525, strideRun = 0.594;
    deformar os lábios grandes, marca dela. Só mexe enquanto ela fala
    (updateMouth, guiado pelo canal de voz); calada = boca fechada. */
 const mouthUniform = { value: 0 };
-let mouthOpen = 0, mouthForce = null, _mouthLastT = 0;
-function installMouthShader(model){
+const mainhaMouthUniform = { value: 0 };
+let mouthOpen = 0, mainhaMouthOpen = 0, mouthForce = null, _mouthLastT = 0;
+/* cfg: {uniform, qs, off:[x,y,z], centro:[x,y,z], raio:[x,y,z], chave}
+   Boquenilce (padrao) e Mainha (centro medido no GLB sem compressao:
+   labios rosa em x~0,135 y~0,242 z~0, largura z +-0,04, y 0,225-0,26;
+   quantizacao do mainha-rigged-opt.glb). So quem fala mexe a boca. */
+function installMouthShader(model, cfg){
+  cfg = cfg || { uniform: mouthUniform, qs: 6.11437354e-05,
+    off: [-0.13523379, -0.50091332, -0.20272487], centro: [0.098, 0.215, 0.0],
+    raio: [0.052, 0.045, 0.054], chave: 'boq-mouth-v1' };
   model.traverse((o)=>{
     if(!o.isMesh || !o.material || o.userData.mouthShader) return;
     o.userData.mouthShader = true;
     const mat = o.material;
     mat.onBeforeCompile = (shader)=>{
-      shader.uniforms.uMouthOpen = mouthUniform;
+      shader.uniforms.uMouthOpen = cfg.uniform;
       shader.vertexShader = 'uniform float uMouthOpen;\nvarying float vMouthW;\nvarying float vMouthDy;\n' +
         shader.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
         {
@@ -1273,10 +1286,10 @@ function installMouthShader(model){
           // 'transformed' aqui está em coordenadas cruas (0..16383), com
           // escala/translação no nó da malha. Converte p/ espaço bind
           // (altura ~1), calcula a boca e devolve o deslocamento cru.
-          const float QS = 6.11437354e-05;
-          vec3 bp = transformed * QS + vec3(-0.13523379, -0.50091332, -0.20272487);
-          vec3 mp = bp - vec3(0.098, 0.215, 0.0);
-          vec3 mq = vec3(mp.x/0.052, mp.y/0.045, mp.z/0.054);
+          const float QS = ${cfg.qs};
+          vec3 bp = transformed * QS + vec3(${cfg.off[0]}, ${cfg.off[1]}, ${cfg.off[2]});
+          vec3 mp = bp - vec3(${cfg.centro[0]}, ${cfg.centro[1]}, ${cfg.centro[2]});
+          vec3 mq = vec3(mp.x/${cfg.raio[0]}, mp.y/${cfg.raio[1]}, mp.z/${cfg.raio[2]});
           float mw = exp(-dot(mq,mq)*1.35);
           float lower = 1.0 - smoothstep(-0.020, 0.004, mp.y);
           vMouthW = mw; vMouthDy = mp.y;
@@ -1292,7 +1305,7 @@ function installMouthShader(model){
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13,0.015,0.04), clamp(hole*2.2, 0.0, 0.94));
         }`);
     };
-    mat.customProgramCacheKey = () => 'boq-mouth-v1';
+    mat.customProgramCacheKey = () => cfg.chave;
     mat.needsUpdate = true;
   });
 }
@@ -1302,9 +1315,10 @@ function updateMouth(dt){
   const nowMs = performance.now();
   const dtReal = _mouthLastT ? Math.min(0.25, (nowMs - _mouthLastT)/1000) : dt;
   _mouthLastT = nowMs;
-  let target = 0;
+  let target = 0, quemFala = 'boquenilce';
   if(mouthForce !== null) target = mouthForce; // só p/ teste visual
   if(typeof VozChat !== 'undefined' && VozChat.speaking && !preview){
+    quemFala = VozChat.speakerAtual || 'boquenilce';
     const el = performance.now() - VozChat._falaInicio;
     const dur = Math.max(VozChat._falaDurMs || 2000, 1);
     const edge = Math.min(1, el/130, Math.max(0, (dur-el))/160);
@@ -1312,10 +1326,17 @@ function updateMouth(dt){
     const breath = 0.82 + 0.18*Math.sin(el*0.0037);
     target = clampNum(syl*breath*edge, 0, 1);
   }
-  const rate = target > mouthOpen ? 22 : 16; // abre rápido, fecha um tico mais devagar
-  mouthOpen += (target - mouthOpen) * Math.min(1, dtReal*rate); // tempo real: fecha na hora mesmo com FPS baixo
-  if(target === 0 && mouthOpen < 0.01) mouthOpen = 0;
+  // So quem fala mexe a boca; a outra fecha total (regra do Cleiton)
+  const alvoBoq = quemFala === 'boquenilce' ? target : 0;
+  const alvoMainha = quemFala === 'mainha' ? target : 0;
+  const rateB = alvoBoq > mouthOpen ? 22 : 16;
+  mouthOpen += (alvoBoq - mouthOpen) * Math.min(1, dtReal*rateB);
+  if(alvoBoq === 0 && mouthOpen < 0.01) mouthOpen = 0;
   mouthUniform.value = mouthOpen;
+  const rateM = alvoMainha > mainhaMouthOpen ? 20 : 16;
+  mainhaMouthOpen += (alvoMainha - mainhaMouthOpen) * Math.min(1, dtReal*rateM);
+  if(alvoMainha === 0 && mainhaMouthOpen < 0.01) mainhaMouthOpen = 0;
+  mainhaMouthUniform.value = mainhaMouthOpen;
   if(typeof procMouth !== 'undefined' && procMouth){
     procMouth.visible = mouthOpen > 0.03;
     procMouth.scale.y = 0.004 + mouthOpen*0.048;
@@ -1406,6 +1427,116 @@ glbLoader.load('boquenilce-sem-bolsa-rigged-opt.glb', (gltf)=>{
 }, undefined, (err)=>{
   console.warn('[mundo3d] GLB não carregou, usando modelo procedural:', err && err.message);
 });
+
+
+/* ============ MAINHA — andando junto (Cleiton, 2026-12-13) ============
+   Modelo 3D Valley da foto original sem vassoura (mainha-rigged-opt.glb,
+   2,6 MB, 21 juntas, clipes Walk/Run/Idle/Wave/Talk/React + herdados),
+   rigado no Blender (rig_mainha.py + fix_weights_mainha.py). Boquenilce
+   sempre a ESQUERDA, Mainha a DIREITA. Camera um pouco mais longe p/
+   caberem as duas. Quem fala vem um pouquinho pra frente (foco suave);
+   As duas tem voz (2026-12-13): quem fala vem pra frente (setSpeaker),
+   gesto Talk + boca mexendo so da falante, a outra de boca fechada.
+   Quando a Boquenilce fala da Mainha (intencao mainha_*), a Mainha
+   reage (React aditivo) SEM parar de andar e SEM mexer a boca. */
+const mainhaGroup = new THREE.Group();
+mainhaGroup.visible = false;
+scene.add(mainhaGroup);
+let mainhaActive = false, mainhaMixer = null, mainhaClips = {};
+let mainhaBase = null, mainhaBaseName = null, mainhaReactAction = null, mainhaTalkAction = null;
+let mainhaReactUntil = 0;
+const MAINHA_OFF_X = 0.60;               // direita da tela
+const boqOffX = () => mainhaActive ? -0.60 : 0; // Boquenilce a esquerda
+let speakerOverride = null;              // 'boquenilce' | 'mainha' | null
+let focusBoq = 0, focusMainha = 0;       // deslocamento p/ frente (m)
+function setSpeaker(who){ speakerOverride = (who === 'mainha' || who === 'boquenilce') ? who : null; }
+function mainhaReact(){
+  if(!mainhaActive || !mainhaReactAction) return;
+  mainhaReactAction.reset(); mainhaReactAction.setEffectiveWeight(0.9); mainhaReactAction.play();
+  mainhaReactUntil = performance.now() + 2600;
+}
+glbLoader.load('mainha-rigged-opt.glb', (gltf)=>{
+  const model = gltf.scene;
+  model.rotation.y = -Math.PI/2; // frente +x do GLB -> +z, de frente p/ camera
+  model.updateMatrixWorld(true); // obrigatorio antes do Box3 (SkinnedMesh)
+  const s = 2.02 / new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y;
+  model.scale.setScalar(s); // um tico mais baixa que a Boquenilce (2,2 m)
+  model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
+  installMouthShader(model, { uniform: mainhaMouthUniform, qs: 6.11708456e-05,
+    off: [-0.179312646, -0.501365125, -0.234289289], centro: [0.135, 0.242, 0.0],
+    raio: [0.050, 0.040, 0.050], chave: 'mainha-mouth-v1' }); // boca so falando
+  mainhaGroup.add(model);
+  mainhaGroup.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const hips = model.getObjectByName('Hips');
+  const hipsW = new THREE.Vector3();
+  if(hips) hips.getWorldPosition(hipsW);
+  model.position.set(-hipsW.x, -box.min.y, -hipsW.z); // pes no chao, quadril no eixo
+  mainhaMixer = new THREE.AnimationMixer(model);
+  for(const c of gltf.animations) mainhaClips[c.name] = c;
+  // React/Talk aditivos: gesticulam por cima da caminhada, sem deslizar
+  for(const nm of ['React','Talk']){
+    if(mainhaClips[nm]){
+      const clip = THREE.AnimationUtils.makeClipAdditive(mainhaClips[nm].clone());
+      const act = mainhaMixer.clipAction(clip);
+      act.blendMode = THREE.AdditiveAnimationBlendMode;
+      act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true;
+      act.setEffectiveWeight(0);
+      if(nm === 'React') mainhaReactAction = act; else mainhaTalkAction = act;
+    }
+  }
+  mainhaGroup.visible = true;
+  mainhaActive = true;
+  console.log('[mundo3d] Mainha carregada (escala ' + s.toFixed(2) + ', clipes: ' + Object.keys(mainhaClips).join(', ') + ')');
+}, undefined, (err)=>{
+  console.warn('[mundo3d] Mainha nao carregou, Boquenilce segue sozinha:', err && err.message);
+});
+function playMainhaBase(name){
+  if(!mainhaMixer || !mainhaClips[name] || mainhaBaseName === name) return;
+  const next = mainhaMixer.clipAction(mainhaClips[name]);
+  next.reset(); next.setLoop(THREE.LoopRepeat, Infinity); next.clampWhenFinished = false;
+  if(name === 'Walk' || name === 'Run') next.time = mainhaClips[name].duration * 0.37; // fora de fase, mesmo ritmo
+  if(mainhaBase && mainhaBase !== next) mainhaBase.fadeOut(0.25);
+  next.fadeIn(0.25); next.play();
+  mainhaBase = next; mainhaBaseName = name;
+}
+function updateMainha(dt, t){
+  // foco de quem fala: vem um pouquinho pra frente, suave
+  const speaking = (typeof VozChat !== 'undefined' && VozChat.speaking && !preview);
+  const who = speakerOverride || (speaking ? 'boquenilce' : null);
+  const k = Math.min(1, dt * 3.2);
+  focusBoq += ((who === 'boquenilce' ? 0.22 : 0) - focusBoq) * k;
+  focusMainha += ((who === 'mainha' ? 0.22 : 0) - focusMainha) * k;
+  if(!mainhaActive) return;
+  if(preview){
+    mainhaGroup.position.set(BOQ_X + MAINHA_OFF_X, 0, boqZ);
+    mainhaGroup.rotation.y = previewAngle;
+    playMainhaBase('Idle');
+  } else {
+    mainhaGroup.position.set(BOQ_X + boqDriftX + MAINHA_OFF_X, 0, boqZ + focusMainha);
+    mainhaGroup.rotation.y = boqYaw + Math.sin(t * 0.37 + 1.3) * 0.025;
+    mainhaGroup.rotation.z = Math.sin(phase + 2.1) * 0.012 * clampNum(boqSpeed / 1.6, 0, 1);
+    const want = boqSpeed > 2.05 ? 'Run' : (boqSpeed > 0.06 ? 'Walk' : 'Idle');
+    playMainhaBase(want);
+    if(mainhaBase && (mainhaBaseName === 'Walk' || mainhaBaseName === 'Run')){
+      const stride = mainhaBaseName === 'Walk' ? 0.37 : 0.44; // passo medido (A x escala)
+      const v = Math.hypot(boqSpeed, boqLatVel);
+      mainhaBase.timeScale = v > 0.005 ? Math.min(3, (v / stride) * (mainhaClips[mainhaBaseName].duration / 2)) : 0;
+    } else if(mainhaBase) mainhaBase.timeScale = 1;
+  }
+  // gesto Talk enquanto ela for a falante; React apaga suave
+  if(mainhaTalkAction){
+    const talkOn = who === 'mainha';
+    if(talkOn && !mainhaTalkAction.isRunning()){ mainhaTalkAction.reset(); mainhaTalkAction.play(); }
+    const w = mainhaTalkAction.getEffectiveWeight();
+    mainhaTalkAction.setEffectiveWeight(w + ((talkOn ? 0.9 : 0) - w) * Math.min(1, dt * 5));
+  }
+  if(mainhaReactAction && performance.now() > mainhaReactUntil){
+    const w = mainhaReactAction.getEffectiveWeight();
+    if(w > 0) mainhaReactAction.setEffectiveWeight(Math.max(0, w - dt * 2.2));
+  }
+  if(mainhaMixer && !paused) mainhaMixer.update(dt);
+}
 
 /* ============ MODELOS GLB DO CENÁRIO (importação externa) ============
    Reutiliza o mesmo GLTFLoader + MeshoptDecoder da Boquenilce: cada GLB é
@@ -2889,6 +3020,102 @@ const VOZ_MAINHA = {
     ],
   },
 };
+/* MAINHA FALANDO (Cleiton, 2026-12-13): voz dela aprovada no ElevenLabs
+   (conta nova, /api/voz speaker:'mainha'). Ela fala MENOS que a
+   Boquenilce: as vezes ela mesma responde quando perguntam por ela,
+   as vezes entra numa conversinha curta com a filha. Debochada,
+   fiscalizando, conta de luz, cafe, vassoura, novela. Curta, cearense,
+   sem pedir presente, sem preco/Pix/plano. Uma fala por vez. */
+/* Ela mesma respondendo o chat que pergunta por ela ({nome} = quem chamou) */
+const MAINHA_RESPOSTAS = {
+  mainha_cade: [
+    'Tô aqui, {nome}! Do lado dessa menina, fiscalizando tudo!',
+    'Oxente, {nome}, eu tô é aqui! Achou que eu ia ficar em casa?',
+    'Aqui, {nome}, de olho nela pra ela não fazer besteira!',
+    'Tô bem aqui, minha gente! Mainha não perde uma, visse?',
+  ],
+  mainha_fazendo: [
+    'Tô andando e fiscalizando, {nome}! Alguém tem que cuidar dessa menina!',
+    'Oxente, {nome}, tô aqui de olho no povo e nela também!',
+    'Tô passeando, {nome}, mas já varri a casa antes de sair, visse?',
+    'Tô aqui, {nome}, contando quantas vezes ela fala oxente!',
+  ],
+  mainha_beijo: [
+    'Recebi o beijo, {nome}! Obrigada, meu bem, Deus te abençoe!',
+    'Oxente, {nome}, que carinho bom! Um abraço bem forte pra tu!',
+    'Beijo recebido, {nome}! Mainha agradece, toda faceira!',
+    'Eita, {nome}, assim eu fico toda boba! Obrigada, visse?',
+  ],
+  mainha_bem: [
+    'Tô bem, graças a Deus, {nome}! Só a conta de luz que me tira o sono!',
+    'Tô ótima, {nome}! Com saúde e com a língua afiada, como sempre!',
+    'Bem demais, {nome}! Só reclamei do preço do café hoje, mas tô bem!',
+    'Oxente, {nome}, tô bem! Quem não tá bem é quem deve na bodega!',
+  ],
+  mainha_chama: [
+    'Chamou, {nome}? Tô aqui! Pode falar, meu bem!',
+    'Oxente, {nome}, eu já tava aqui, só tava fiscalizando calada!',
+    'Pronto, {nome}, apareci! O que foi que essa menina aprontou?',
+    'Tô aqui, minha gente! Mainha chegou, podem se comportar!',
+  ],
+  mainha: [
+    'Oxente, {nome}, falaram de mim? Tô aqui, pode falar comigo!',
+    'É comigo, {nome}? Mainha tá escutando tudo, visse?',
+    'Eita, {nome}, ouvi meu nome! Tô de olho em vocês também!',
+    'Fala, {nome}, meu bem! Mainha tá aqui pra conversar!',
+  ],
+};
+/* Fala ambiente dela sozinha, por periodo do dia */
+const MAINHA_AMBIENTE = {
+  manha: [
+    'Boquenilce, tu já tomou café ou vai ficar só andando?',
+    'De manhã cedo e essa menina já tá na rua, minha gente!',
+    'Já varri a casa, já fiz café, agora vou fiscalizar ela!',
+    'Oxente, o preço do pão subiu de novo! Assim não dá, visse?',
+    'Acorda cedo, minha filha, que o dia não espera ninguém!',
+  ],
+  tarde: [
+    'Depois do almoço eu queria descansar, mas ela me arrastou pra rua!',
+    'Tô aqui andando, mas minha televisão tá me esperando em casa!',
+    'Oxente, esse sol tá de rachar! Cadê a sombra, minha gente?',
+    'Boquenilce, anda direito, menina, o povo tá olhando!',
+    'À tarde eu gosto é de um cafezinho e de fiscalizar a vizinhança!',
+  ],
+  noite: [
+    'Boquenilce, já tá de noite! Não vai demorar pra voltar pra casa!',
+    'Minha novela tá começando e eu aqui na rua com essa menina!',
+    'Oxente, de noite eu gosto é de chazinho e de dormir cedo!',
+    'Anda logo, minha filha, que amanhã eu acordo cedo pra varrer!',
+    'A conta de luz veio alta de novo! Vou apagar tudo quando chegar!',
+  ],
+  sempre: [
+    'Tô de olho em tudo, minha gente! Mainha não perde nada!',
+    'Boquenilce, se comporta, visse? Tô fiscalizando!',
+    'Oxente, essa menina fala demais! Puxou a quem, será?',
+    'Mainha aqui, firme e forte, cuidando da minha filha!',
+    'Quem manda aqui sou eu, visse? Ela só faz o barulho!',
+  ],
+};
+/* Conversinhas curtas das duas: [quem, texto] em ordem, uma por vez.
+   periodo: manha/tarde/noite/sempre. */
+const DIALOGOS = [
+  { periodo:'sempre', linhas:[['boquenilce','Mainha, tu tá gostando do passeio?'],['mainha','Tô gostando, mas se tu se comportar, eu gosto mais!']] },
+  { periodo:'sempre', linhas:[['mainha','Boquenilce, tu já varreu a casa hoje?'],['boquenilce','Ô derrota, Mainha! Varri sim, o mesmo canto cinco vezes, igual tu!']] },
+  { periodo:'sempre', linhas:[['boquenilce','Minha gente, Mainha tá fiscalizando tudo hoje!'],['mainha','Tô mesmo! E tô vendo quem tá se comportando, visse?']] },
+  { periodo:'sempre', linhas:[['mainha','Essa menina fala que só! Não sei a quem puxou!'],['boquenilce','Oxente, Mainha, puxei a tu todinha, visse?']] },
+  { periodo:'sempre', linhas:[['boquenilce','Mainha, manda um abraço pra galera!'],['mainha','Um abraço bem forte pra todo mundo, meus bem!']] },
+  { periodo:'sempre', linhas:[['mainha','Boquenilce, anda direito que o povo tá olhando!'],['boquenilce','Tô andando direitinho, Mainha, toda faceira!']] },
+  { periodo:'manha', linhas:[['mainha','Tu tomou café, Boquenilce? Tá fraquinha desse jeito!'],['boquenilce','Tomei, Mainha! Café forte igual o teu, visse?']] },
+  { periodo:'manha', linhas:[['boquenilce','Mainha acordou cedo hoje, minha gente!'],['mainha','Acordei cedo, varri a casa e ainda vim te fiscalizar!']] },
+  { periodo:'tarde', linhas:[['mainha','Depois do almoço eu queria um cochilo, mas olha onde eu tô!'],['boquenilce','Oxente, Mainha, passear comigo é melhor que cochilo!']] },
+  { periodo:'tarde', linhas:[['boquenilce','Mainha, tá com calor, mulher?'],['mainha','Tô sim! Esse sol do Ceará não perdoa ninguém, visse?']] },
+  { periodo:'noite', linhas:[['mainha','Boquenilce, minha novela já vai começar!'],['boquenilce','Calma, Mainha, a gente já volta! Só mais um pouquinho!']] },
+  { periodo:'noite', linhas:[['boquenilce','Fala baixo, minha gente, que Mainha quer dormir cedo!'],['mainha','Quero mesmo! Amanhã acordo cedo pra varrer a casa!']] },
+  { periodo:'sempre', linhas:[['mainha','A conta de luz veio um absurdo esse mês!'],['boquenilce','Ô derrota, Mainha! A gente apaga tudo e acende vela!']] },
+  { periodo:'sempre', linhas:[['boquenilce','Mainha, tu me ama, né?'],['mainha','Amo, minha filha! Só não deixo tu fazer besteira!']] },
+  { periodo:'sempre', linhas:[['mainha','Quem tá aí na live, se comporta, visse? Mainha tá vendo!'],['boquenilce','Minha gente, Mainha fiscaliza até vocês!']] },
+  { periodo:'sempre', linhas:[['boquenilce','Eita, Mainha, olha que cidade bonita!'],['mainha','Bonita mesmo, minha filha! Mas em casa é melhor, visse?']] },
+];
 /* Animação que acompanha cada intenção (sorteada entre as opções,
    para não repetir sempre o mesmo gesto). Reusa a máquina de estados. */
 
@@ -3142,7 +3369,9 @@ function vozClassificar(texto){
 const VozChat = {
   enabled: true,
   configurada: null, // null = ainda não sabe; false = servidor sem chave (só balão)
+  configuradaMainha: null, // idem, voz da Mainha (conta nova dela)
   speaking: false,
+  speakerAtual: null, // 'boquenilce' | 'mainha' | null (uma por vez)
   queue: [],
   lastSpokeAt: 0,
   lastThanksAt: 0,
@@ -3159,6 +3388,9 @@ const VozChat = {
   lastJoinGreetAt: 0,  // última saudação de entrada falada (ritmo de 27 s)
   lastAmbientAt: 0,    // última fala ambiente/evento
   _ambientNextAt: 0,   // próxima fala ambiente agendada
+  _dialogo: [],        // linhas restantes da conversinha das duas
+  _dialogoTimer: 0,
+  _dialogoNextAt: 0,   // próxima conversinha ambiente (45-90 s)
   _unlocked: false,
   minIntervalMs: VOZ_MIN_INTERVAL_MS,
 
@@ -3196,12 +3428,13 @@ const VozChat = {
   /* Pergunta ao servidor se a voz está configurada (chave+voz no
      Render). Sem configuração, ela fala só no balãozinho. */
   async _checarConfig(){
-    if(!/^https?:$/.test(location.protocol)) { this.configurada = false; return; }
+    if(!/^https?:$/.test(location.protocol)) { this.configurada = false; this.configuradaMainha = false; return; }
     try{
       const r = await fetch('/api/voz', { method:'GET' });
       const d = await r.json().catch(() => null);
       this.configurada = !!(d && d.configurada);
-    }catch(_){ this.configurada = false; }
+      this.configuradaMainha = !!(d && d.mainhaConfigurada);
+    }catch(_){ this.configurada = false; this.configuradaMainha = false; }
   },
 
   /* Navegador só deixa tocar áudio depois de um toque na tela:
@@ -3217,10 +3450,16 @@ const VozChat = {
     }catch(_){ this._unlocked = false; }
   },
 
-  _balao(texto, ms){
+  _balao(texto, ms, speaker){
     const el = document.getElementById('speechBubble');
     if(!el) return;
-    el.textContent = texto;
+    el.classList.toggle('mainha', speaker === 'mainha');
+    el.innerHTML = '';
+    const quem = document.createElement('span');
+    quem.className = 'quem';
+    quem.textContent = speaker === 'mainha' ? 'Mainha' : 'Boquenilce';
+    el.appendChild(quem);
+    el.appendChild(document.createTextNode(texto));
     el.classList.add('show');
     clearTimeout(this._balaoTimer);
     this._balaoTimer = setTimeout(() => el.classList.remove('show'), ms);
@@ -3232,45 +3471,97 @@ const VozChat = {
   _falar(intent, nome, alvo, animar){
     return this._falarTexto(this._frase(intent, nome, alvo), intent, nome, animar);
   },
-  _falarTexto(texto, intent, nome, animar){
-    this.lastReply = { intent, nome: nome || null, texto, at: Date.now() };
+  _falarTexto(texto, intent, nome, animar, speaker){
+    speaker = speaker === 'mainha' ? 'mainha' : 'boquenilce';
+    this.lastReply = { intent, nome: nome || null, texto, speaker, at: Date.now() };
     this.lastSpokeAt = Date.now();
     this.speaking = true;
+    this.speakerAtual = speaker;
+    setSpeaker(speaker); // quem fala vem um pouquinho pra frente
     const token = ++this._token;
-    const durMs = Math.min(6500, Math.max(2000, texto.length * 62));
+    const durMs = Math.min(6500, Math.max(2000, texto.length * (speaker === 'mainha' ? 68 : 62)));
     this._falaInicio = performance.now();
     this._falaDurMs = durMs;
-    this._balao(texto, durMs + 600);
-    if(animar){
+    this._balao(texto, durMs + 600, speaker);
+    if(animar && speaker === 'boquenilce'){
       const opcoes = VOZ_ANIM[intent] || ['aceno'];
       triggerAction(opcoes[(Math.random()*opcoes.length)|0], {});
     }
+    // Boquenilce falando da Mainha: ela reage sem falar (boca fechada)
+    if(speaker === 'boquenilce' && intent && intent.startsWith('mainha')) mainhaReact();
     clearTimeout(this._speakTimer);
     this._speakTimer = setTimeout(() => this._fimFala(token), durMs);
     try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
-    this._tocarAudio(texto, token);
+    this._tocarAudio(texto, token, speaker);
     return texto;
   },
   _fimFala(token){
     if(token !== this._token) return;
     this.speaking = false;
+    this.speakerAtual = null;
+    setSpeaker(null);
+    // Conversinha das duas: proxima linha depois de um respiro curto,
+    // sem atropelar presente (presente cancela o dialogo no _pararAudio)
+    if(this._dialogo.length && this.enabled && !preview && !paused
+       && !currentAction && !giftQueue.length){
+      this.speaking = true; // segura o canal no respiro (ninguem atropela)
+      clearTimeout(this._dialogoTimer);
+      this._dialogoTimer = setTimeout(() => {
+        if(!this.enabled || preview || paused || currentAction || giftQueue.length){
+          this._dialogo = []; this.speaking = false; this._pump(); return;
+        }
+        const linha = this._dialogo.shift();
+        this._falarTexto(linha[1], 'dialogo', null, false, linha[0]);
+      }, 750);
+      return;
+    }
+    this._dialogo = [];
     this._pump();
+  },
+  /* Conversinha curta das duas (ambiente): uma fala por vez, quem
+     fala vem pra frente, a outra de boca fechada ouvindo. */
+  _iniciarDialogo(){
+    if(!mainhaActive || this.speaking || !this.enabled) return false;
+    const periodo = vozPeriodo();
+    const opcoes = DIALOGOS.filter(d => d.periodo === 'sempre' || d.periodo === periodo);
+    const d = opcoes[this._pegarDoSaquinho('dialogo_' + periodo, opcoes.map((_,i)=>i))];
+    this._dialogo = d.linhas.slice(1);
+    this.lastAmbientAt = Date.now();
+    this._dialogoNextAt = Date.now() + rand(45000, 90000);
+    this._ambientNextAt = Date.now() + rand(12000, 25000);
+    this._falarTexto(d.linhas[0][1], 'dialogo', null, false, d.linhas[0][0]);
+    return true;
+  },
+  /* Mainha falando sozinha (ambiente, por periodo) */
+  _falarMainhaAmbiente(){
+    if(!mainhaActive || this.speaking || !this.enabled) return false;
+    const periodo = vozPeriodo();
+    const frases = (MAINHA_AMBIENTE[periodo] || []).concat(MAINHA_AMBIENTE.sempre);
+    const texto = this._pegarDoSaquinho('mainha_ambiente_' + periodo, frases);
+    this.lastAmbientAt = Date.now();
+    this._ambientNextAt = Date.now() + rand(12000, 25000);
+    this._falarTexto(texto, 'mainha_ambiente', null, false, 'mainha');
+    return true;
   },
   /* Voz em tempo real: primeiro tenta a voz dela no ElevenLabs
      (servidor). Se nao der (sem chave, chave de outra conta,
      creditos acabados), fala na hora com a voz pt-BR do proprio
      aparelho — automatico, sem ficar muda. Quando a chave certa
      entrar no Render, a voz dela assume sozinha. */
-  async _tocarAudio(texto, token){
-    if(!this.configurada){ this._falarNavegador(texto, token); return; }
+  async _tocarAudio(texto, token, speaker){
+    const cfg = speaker === 'mainha' ? this.configuradaMainha : this.configurada;
+    if(!cfg){ this._falarNavegador(texto, token, speaker); return; }
     try{
       const r = await fetch('/api/voz', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ texto }),
+        body: JSON.stringify({ texto, speaker: speaker === 'mainha' ? 'mainha' : 'boquenilce' }),
       });
-      if(r.status === 503){ this.configurada = false; this._falarNavegador(texto, token); return; }
-      if(!r.ok){ this._falarNavegador(texto, token); return; }
+      if(r.status === 503){
+        if(speaker === 'mainha') this.configuradaMainha = false; else this.configurada = false;
+        this._falarNavegador(texto, token, speaker); return;
+      }
+      if(!r.ok){ this._falarNavegador(texto, token, speaker); return; }
       const blob = await r.blob();
       if(token !== this._token) return; // presente interrompeu no meio
       if(!this._audio) this._audio = new Audio();
@@ -3278,8 +3569,8 @@ const VozChat = {
       this._audioUrl = URL.createObjectURL(blob);
       this._audio.src = this._audioUrl;
       const p = this._audio.play();
-      if(p && p.catch) p.catch(() => { this._unlocked = false; this._falarNavegador(texto, token); });
-    }catch(_){ this._falarNavegador(texto, token); }
+      if(p && p.catch) p.catch(() => { this._unlocked = false; this._falarNavegador(texto, token, speaker); });
+    }catch(_){ this._falarNavegador(texto, token, speaker); }
   },
 
   /* Escolhe a melhor voz feminina pt-BR do aparelho. */
@@ -3302,7 +3593,7 @@ const VozChat = {
     }catch(_){ return null; }
   },
 
-  _falarNavegador(texto, token){
+  _falarNavegador(texto, token, speaker){
     if(token !== this._token || !this.enabled) return;
     try{
       if(!window.speechSynthesis) return;
@@ -3310,15 +3601,19 @@ const VozChat = {
       const v = this._vozNavegador();
       if(v) u.voice = v;
       u.lang = 'pt-BR';
-      u.rate = 1.06;   // fala rapidinha, do jeitinho dela
-      u.pitch = 0.85;  // um pouco mais grave que a voz padrao
+      if(speaker === 'mainha'){ u.rate = 0.92; u.pitch = 0.62; } // madura e firme
+      else { u.rate = 1.06; u.pitch = 0.85; } // rapidinha, do jeitinho dela
       speechSynthesis.speak(u);
     }catch(_){ /* sem voz do aparelho: fica no balao */ }
   },
   _pararAudio(){
     this._token++;
     clearTimeout(this._speakTimer);
+    clearTimeout(this._dialogoTimer);
+    this._dialogo = []; // presente interrompe: conversinha cancelada
     this.speaking = false;
+    this.speakerAtual = null;
+    setSpeaker(null);
     try{ if(this._audio){ this._audio.pause(); this._audio.removeAttribute('src'); } }catch(_){}
     try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
   },
@@ -3357,7 +3652,15 @@ const VozChat = {
     const item = liveEntered ? this.queue.shift() : null; // chat só depois do Entrar
     if(item){
       this.userLast.set(item.chave, now);
-      this._falar(item.intent, item.nome, item.target, true);
+      // Perguntaram pela Mainha: metade das vezes ELA mesma responde
+      // (pelo nome de quem chamou); na outra, a Boquenilce conta dela
+      if(MAINHA_RESPOSTAS[item.intent] && mainhaActive && Math.random() < 0.5){
+        const texto = this._pegarDoSaquinho('mainha_resp_' + item.intent, MAINHA_RESPOSTAS[item.intent])
+          .replace(/\{nome\}/g, item.nome);
+        this._falarTexto(texto, item.intent, item.nome, false, 'mainha');
+      } else {
+        this._falar(item.intent, item.nome, item.target, true);
+      }
       return;
     }
     this._pumpJoin(now); // sem resposta de chat esperando: saudação de entrada
@@ -3453,8 +3756,13 @@ const VozChat = {
   _ambientTick(){
     const now = Date.now();
     if(!this._ambientNextAt) this._ambientNextAt = now + rand(9000, 16000);
+    if(!this._dialogoNextAt) this._dialogoNextAt = now + rand(45000, 90000);
     if(now < this._ambientNextAt) return;
     if(!this._canalLivreAmbiente(8000)){ this._ambientNextAt = now + 4000; return; }
+    // De vez em quando (45-90 s) as duas conversam; as vezes a Mainha
+    // fala sozinha. Boquenilce segue sendo a principal.
+    if(mainhaActive && now >= this._dialogoNextAt && this._iniciarDialogo()) return;
+    if(mainhaActive && Math.random() < 0.18 && this._falarMainhaAmbiente()) return;
     const ctx = contextoCidade();
     let cat;
     if(ctx && Math.random() < 0.5) cat = ctx;
@@ -4333,6 +4641,8 @@ function jointPos(j){
 }
 window.__mundo3d = {
   get glbActive(){ return glbActive; },
+  get mainha(){ return { active: mainhaActive, clip: mainhaBaseName, focusBoq: +focusBoq.toFixed(3), focusMainha: +focusMainha.toFixed(3), speaker: speakerOverride }; },
+  setSpeaker,
   get rig(){ return { active: rigActive, clip: rigActionName, clips: Object.keys(rigClips), durations: Object.fromEntries(Object.entries(rigClips).map(([n,c])=>[n, +c.duration.toFixed(3)])) }; },
   get footL(){ return jointPos(footLJoint); },
   get footR(){ return jointPos(footRJoint); },
@@ -4382,7 +4692,7 @@ window.__mundo3d = {
   get locomotion(){ return { speed:+boqSpeed.toFixed(3), latVel:+boqLatVel.toFixed(3), yaw:+boqYaw.toFixed(3), driftX:+boqDriftX.toFixed(3), laneTarget:+laneTarget.toFixed(3), gestureStarted, actionStarted: currentAction ? !!currentAction.started : null, clip: rigActionName, timeScale: rigAction ? +rigAction.timeScale.toFixed(3) : null }; },
   laneTo(x){ laneTarget = clampNum(x, -0.95, 0.95); laneT = rand(7, 14); return laneTarget; },
   gestureNow(){ if(!currentAction) startAmbientGesture(); return state; },
-  get boca(){ return { open:+mouthOpen.toFixed(3), speaking: VozChat.speaking }; },
+  get boca(){ return { open:+mouthOpen.toFixed(3), mainhaOpen:+mainhaMouthOpen.toFixed(3), speaking: VozChat.speaking, speaker: VozChat.speakerAtual }; },
   forcarBoca(v){ mouthForce = (v === null || v === undefined) ? null : clampNum(v, 0, 1); return mouthForce; },
   get segCount(){ return segments.length; },
   get gifts(){ return (typeof GIFT_TABLE !== 'undefined') ? GIFT_TABLE.map(g => g.gift + ' → ' + g.reaction + ' (' + g.action + ')') : []; },
@@ -4398,13 +4708,15 @@ window.__mundo3d = {
   get liveConnector(){ return LiveConnector; },
   /* VOZ AUTOMÁTICA (só leitura/teste): estado do canal de voz e o
      cérebro de chat, para conferir intenções/frases sem live. */
-  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, speaking: VozChat.speaking, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), joinPending: VozChat.joinPending.map(it => it.nome), lastJoinGreetAt: VozChat.lastJoinGreetAt, lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
+  get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, configuradaMainha: VozChat.configuradaMainha, speaking: VozChat.speaking, speaker: VozChat.speakerAtual, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), joinPending: VozChat.joinPending.map(it => it.nome), lastJoinGreetAt: VozChat.lastJoinGreetAt, lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
   get vozChat(){ return VozChat; },
   vozClassificar: (t) => vozClassificar(t),
   vozNome: (n) => vozLimparNome(n),
   vozFrase: (intent, nome, alvo) => VozChat._frase(intent, nome, alvo),
   vozLinha: (cat) => VozChat._linhaAmbiente(cat),
   falarAmbiente: (cat) => VozChat.speakAmbient(cat, true),
+  falarMainha: () => VozChat._falarMainhaAmbiente(),
+  dialogo: () => VozChat._iniciarDialogo(),
   endActionNow(){ if(currentAction) endAction(); },
   get dayNight(){ return dayNight; },
   get scenario(){ return {car: !!scenarioAssets.car, lamp: !!scenarioAssets.lamp, tree: !!scenarioAssets.tree, carsAreGLB}; },
@@ -4479,7 +4791,7 @@ function animate(){
     previewAngle += dt * 0.55;
     boq.rotation.y = previewAngle;
     if(!glbActive){ legL.rotation.x = 0; legR.rotation.x = 0; armL.rotation.x = 0; armR.rotation.x = 0; }
-    boq.position.set(BOQ_X, 0, boqZ);
+    boq.position.set(BOQ_X + boqOffX(), 0, boqZ);
   } else if(!paused){
     // LOCOMOÇÃO SEM DESLIZAR: a velocidade real persegue o alvo com
     // aceleração/freio limitados; boqZ, fase do passo procedural e o
@@ -4502,7 +4814,7 @@ function animate(){
       laneT -= dt;
       if(laneT <= 0){
         for(let tries=0; tries<6; tries++){
-          const cand = rand(-0.95, 0.95);
+          const cand = mainhaActive ? rand(-0.38, 0.38) : rand(-0.95, 0.95);
           if(Math.abs(cand - boqDriftX) > 0.65){ laneTarget = cand; break; }
           laneTarget = cand;
         }
@@ -4514,7 +4826,7 @@ function animate(){
       : 0;
     boqLatVel += clampNum(desiredLat - boqLatVel, -1.5*dt, 1.5*dt);
     if(Math.abs(laneTarget - boqDriftX) < 0.03 && Math.abs(boqLatVel) < 0.04) boqLatVel = 0;
-    boqDriftX = clampNum(boqDriftX + boqLatVel*dt, -1.05, 1.05);
+    boqDriftX = clampNum(boqDriftX + boqLatVel*dt, mainhaActive ? -0.5 : -1.05, mainhaActive ? 0.5 : 1.05);
     const targetYaw = boqSpeed > 0.15 ? clampNum(Math.atan2(boqLatVel, boqSpeed), -0.62, 0.62) : 0;
     const dyaw = targetYaw - boqYaw;
     boqYaw += clampNum(dyaw * Math.min(1, dt*7), -2.4*dt, 2.4*dt);
@@ -4596,7 +4908,7 @@ function animate(){
   }
   if(!preview){
     const jumpY = (state==='jump' && gestureStarted && !currentAction) ? Math.sin(Math.min(stateT/ambientDur,1)*Math.PI) * 0.34 : 0;
-    boq.position.set(BOQ_X + boqDriftX, jumpY, boqZ); // pes no chao, exceto no pulinho sorteado
+    boq.position.set(BOQ_X + boqDriftX + boqOffX(), jumpY, boqZ + focusBoq); // pes no chao, exceto no pulinho sorteado
     boq.rotation.y = glbActive ? 0 : boqYaw; // GLB gira no glbGroup; procedural gira aqui
     // inclinação leve pra frente e balanço do quadril proporcionais à velocidade
     const moveK = clampNum(boqSpeed/1.6, 0, 1);
@@ -4617,7 +4929,7 @@ function animate(){
     // re-export do GLB desloque o quadril. O guarda |off| > 0,1 impede
     // corrigir com a pose de repouso (off ~0,02) caso a medida caia antes
     // do clipe estar valendo — tenta de novo no próximo quadro.
-    if(!rigCentered && rigActive && glbModel && hipsJoint && rigActionName === 'Walk' && rigAction && rigAction.getEffectiveWeight() > 0.9){
+    if(!rigCentered && focusBoq < 0.02 && rigActive && glbModel && hipsJoint && rigActionName === 'Walk' && rigAction && rigAction.getEffectiveWeight() > 0.9){
       const hv = new THREE.Vector3();
       hipsJoint.getWorldPosition(hv);
       const off = hv.z - boqZ; // ~-1,02
@@ -4631,6 +4943,7 @@ function animate(){
   // ETAPA 3: pose da ação atual por cima da pose base (sem sobreposição).
   // ETAPA 4/8: fogos reaproveitados (pool fixo, sem alocação por explosão).
   updateMouth(dt); // boca só mexe falando; calada fecha
+  updateMainha(dt, t); // Mainha ao lado + foco de quem fala
   if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
   for(const v of vehicles){
@@ -4721,7 +5034,7 @@ function animate(){
      A câmera mira o meio do corpo dela (y=1,15) a partir de y=1,95, para
      ela ficar centrada com o céu acima e um pedaço de rua abaixo dos pés.
      A lógica frontal não muda: ela continua sempre de frente para a câmera. */
-  const CAM_FRONT_DIST = 3.2;
+  const CAM_FRONT_DIST = mainhaActive ? 4.35 : 3.2; // as duas cabem, um pouco mais longe
   const headY = 1.9;
   if(preview){
     camPos.set(BOQ_X, 1.35, boqZ + CAM_FRONT_DIST);
