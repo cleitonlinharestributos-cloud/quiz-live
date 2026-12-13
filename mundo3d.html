@@ -4414,6 +4414,53 @@ const camTarget = new THREE.Vector3();
 const camPos = new THREE.Vector3();
 let firstFrame = false;
 
+/* ============ TRÂNSITO: anti-travamento (2026-12-13) ============
+   Cleiton viu um veículo longe na avenida "bugado, não sai dali".
+   Causas possíveis na lógica antiga: freio p/ travessia sem timeout
+   (obstáculo que demora some da frente, mas o alvo continuava 0),
+   fila atrás de veículo parado (distância segura com alvo 0 para
+   sempre) — nenhum dos dois tinha recuperação. Watchdog:
+   - freando p/ travessia por >8 s: ignora aquele obstáculo por 6 s
+     (evento de travessia dura no máx. ~13 s e cruza a faixa bem antes);
+   - velocidade ~0 por >5 s: se estiver longe (>28 m, quase fora de
+     vista) recicla p/ reentrada sorteada; se estiver perto, força
+     retomada suave (forceGo) — exceto com pedestre/bichinho bem na
+     frente da faixa, aí espera até 11 s antes de arrancar devagar. */
+function vehicleWatchdog(v, dt, relDist, obstacle, obstacleClose){
+  v.stuckT = v.stuckT || 0; v.brakeT = v.brakeT || 0;
+  v.ignoreEvT = v.ignoreEvT || 0; v.forceGoT = v.forceGoT || 0;
+  if(v.ignoreEvT > 0) v.ignoreEvT -= dt;
+  if(obstacle && v.ignoreEvT <= 0){
+    v.brakeT += dt;
+    if(v.brakeT > 8 && !obstacleClose){ v.ignoreEvT = 6; v.brakeT = 0; }
+  } else if(!obstacle) v.brakeT = 0;
+  if(v.speed < 0.35) v.stuckT += dt;
+  else v.stuckT = Math.max(0, v.stuckT - dt * 2);
+  if(v.forceGoT > 0) v.forceGoT -= dt;
+  if(v.stuckT > 5){
+    if(relDist > 28){ v.stuckT = 0; v.brakeT = 0; v.forceGoT = 0; return 'recycle'; }
+    if(!obstacleClose || v.stuckT > 11) v.forceGoT = 3;
+  }
+  return null;
+}
+function vehicleTargetFloor(v){
+  return v.forceGoT > 0 ? Math.min(v.baseSpeed || 3, 2.2) : 0;
+}
+/* Reentrada em distância sorteada (o trânsito não passa em compasso
+   fixo) — usada na reciclagem normal e pelo watchdog anti-travamento. */
+function respawnVehicle(v){
+  const ahead = v.dir > 0 ? -1 : 1; // reentra pelo lado de onde vem
+  v.g.position.z = boqZ + ahead * rand(58, 85);
+  v.baseSpeed = v.isBus ? rand(4.2, 5.8) : (v.isMoto ? rand(6, 10.5) : rand(3.8, 7));
+  v.speed = v.baseSpeed; v.speedTarget = v.baseSpeed; v.prevSpeed = v.baseSpeed;
+  v.stuckT = 0; v.brakeT = 0; v.forceGoT = 0; v.ignoreEvT = 0;
+  if(v.isMoto){ // moto de outra cor na próxima passagem
+    v.g.traverse(o => { if(o.userData && o.userData.isMotoPaint) o.material = motoPaintMat(MOTO_COLORS[(Math.random()*MOTO_COLORS.length)|0]); });
+  } else if(v.paintMesh && !v.isBus){ // carro de outra cor na próxima passagem
+    v.paintMesh.material = carPaintMat(CAR_COLORS[(Math.random()*CAR_COLORS.length)|0]);
+  }
+}
+
 function animate(){
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -4593,17 +4640,32 @@ function animate(){
       v.speedT -= dt;
       if(v.speedT <= 0){ v.speedTarget = v.baseSpeed * rand(0.72, 1.28); v.speedT = rand(3, 8); }
       let target = v.speedTarget;
+      let leaderGap = Infinity;
       for(const o of vehicles){ // distância segura na mesma faixa
-        if(o===v || Math.abs(o.lane - v.lane) > 0.6) continue;
+        if(o===v || Math.abs(o.lane - v.lane) > 0.6 || o.dir !== v.dir) continue;
         const gap = (o.g.position.z - v.g.position.z) * v.dir;
-        if(gap > 0 && gap < 11) target = Math.min(target, Math.max(0, o.speed + (gap-7.5)*0.9));
+        if(gap > 0 && gap < 11){
+          leaderGap = Math.min(leaderGap, gap);
+          target = Math.min(target, Math.max(0, o.speed + (gap-7.5)*0.9));
+        }
       }
-      for(const ev of cityEvents){ // freia para pedestre/bichinho atravessando
+      let obstacle = false, obstacleClose = false;
+      if(!(v.ignoreEvT > 0)) for(const ev of cityEvents){ // freia para pedestre/bichinho atravessando
         if(ev.kind!=='pedestrian' && ev.kind!=='dog' && ev.kind!=='cat') continue;
         const eo = ev.objs[0]; if(!eo) continue;
         const dz = (eo.position.z - v.g.position.z) * v.dir;
-        if(dz > 3.5 && dz < 17 && Math.abs(eo.position.x - v.lane) < 2.8)
+        if(dz > 3.5 && dz < 17 && Math.abs(eo.position.x - v.lane) < 2.8){
+          obstacle = true;
+          if(dz < 7 && Math.abs(eo.position.x - v.lane) < 1.3) obstacleClose = true;
           target = Math.min(target, Math.max(0, (dz-5.5)*0.55));
+        }
+      }
+      // anti-travamento: parado demais retoma (sem bater em quem vai
+      // na frente: o piso de velocidade respeita a distância do líder)
+      const floor = vehicleTargetFloor(v);
+      if(floor > 0){
+        const cap = leaderGap === Infinity ? floor : Math.max(0, (leaderGap - 6.5) * 0.8);
+        target = Math.max(target, Math.min(floor, cap));
       }
       const dv = target - v.speed;
       const maxDv = (dv < 0 ? 3.4 : 1.7) * dt; // freia mais rápido do que acelera
@@ -4621,19 +4683,14 @@ function animate(){
       }
       if(v.isMoto) v.g.rotation.z = Math.sin(t*1.35 + (v.phase||0)) * 0.05; // moto inclinando de leve
       if(v.tailMat) v.tailMat.color.setHex(accel < -0.45 ? 0xff2a2a : 0xa81616);
+      // anti-travamento: parado longe recicla; parado perto retoma
+      if(vehicleWatchdog(v, dt, Math.abs(v.g.position.z - boqZ), obstacle, obstacleClose) === 'recycle')
+        respawnVehicle(v);
     }
-    // reentrada em distância sorteada: o trânsito não passa em compasso fixo
-    if(v.g.position.z > boqZ + 55 || v.g.position.z < boqZ - 55){
-      const ahead = v.dir > 0 ? -1 : 1; // reentra pelo lado de onde vem
-      v.g.position.z = boqZ + ahead * rand(58, 85);
-      v.baseSpeed = v.isBus ? rand(4.2, 5.8) : (v.isMoto ? rand(6, 10.5) : rand(3.8, 7));
-      v.speed = v.baseSpeed; v.speedTarget = v.baseSpeed; v.prevSpeed = v.baseSpeed;
-      if(v.isMoto){ // moto de outra cor na próxima passagem
-        v.g.traverse(o => { if(o.userData && o.userData.isMotoPaint) o.material = motoPaintMat(MOTO_COLORS[(Math.random()*MOTO_COLORS.length)|0]); });
-      } else if(v.paintMesh && !v.isBus){ // carro de outra cor na próxima passagem
-        v.paintMesh.material = carPaintMat(CAR_COLORS[(Math.random()*CAR_COLORS.length)|0]);
-      }
-    }
+    // reentrada em distância sorteada (e guarda contra posição/velocidade inválida)
+    if(!isFinite(v.g.position.z) || !isFinite(v.speed) ||
+       v.g.position.z > boqZ + 55 || v.g.position.z < boqZ - 55)
+      respawnVehicle(v);
     // deriva lateral suave dentro da faixa (moto serpenteia um pouco mais)
     v.g.position.x = v.lane + Math.sin(t*0.35 + (v.phase||0)) * (v.isMoto ? 0.30 : 0.09);
   }
