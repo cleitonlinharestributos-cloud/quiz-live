@@ -143,6 +143,12 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 #msg b{color:#fda4af}
 #status{margin-top:.7cqh;font-weight:700;font-size:1.65cqh;color:#e0f2fe;text-shadow:0 1px 5px rgba(0,0,0,.7);min-height:2cqh}
 #status b{color:#86efac}
+/* botão da música de fundo (valsa original gerada no navegador) */
+#musicBtn{position:absolute;right:2cqw;top:10.4cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;
+ display:grid;place-items:center;border-radius:50%;cursor:pointer;font-size:3.1cqw;line-height:1;
+ background:rgba(17,24,39,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+ border:1.5px solid rgba(255,255,255,.65);box-shadow:0 6px 16px rgba(20,8,36,.45)}
+#musicBtn.off{opacity:.55;filter:grayscale(1)}
 .tools{position:fixed;left:6px;bottom:6px;z-index:9;display:flex;gap:6px;flex-wrap:wrap}
 .tools button{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px}
 body.clean .tools{display:none}
@@ -160,6 +166,7 @@ body.clean .tools{display:none}
   <div id="howto">🎨 Comente <b>EU</b> para fazer seu desenho<br>e entrar na fila · 🌹 Rosa fura a fila!</div>
   <div id="msg">🎨 Comente <b>EU</b> para entrar na fila!</div>
  </div>
+ <button id="musicBtn" type="button" title="Música de fundo" aria-label="Ligar ou desligar a música de fundo">🎵</button>
  <div id="title">Desenha sua <b>foto</b> <span class="rose">🌹</span></div>
  <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
  <div id="queue"></div>
@@ -253,6 +260,141 @@ function speak(t,kind){
   }catch(_){speaking=false;speakingKind="";}
 }
 document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
+/* ---------- música de fundo SEM direitos autorais ----------
+   Valsa de café francês ORIGINAL, composta aqui no código e tocada
+   pelo WebAudio do navegador: nenhum arquivo, nenhuma licença, nada
+   de música conhecida. Acordeão (dois osciladores desafinados de
+   leve, jeito musette) + baixo no tempo 1 + acordes suaves nos
+   tempos 2 e 3, em loop de 16 compassos, volume baixinho.
+   Começa no primeiro toque na tela (regra do navegador) e o botão
+   🎵 liga/desliga. Pausa sozinha quando a aba fica escondida e
+   abaixa o volume enquanto o narrador fala. */
+const MUS_BEAT=60/138; // andamento da valsa (3/4)
+const MUS_CHORDS={ // baixo (tempo 1) + notas do acorde (tempos 2 e 3)
+ Am:{bass:45,notes:[57,60,64]}, E7:{bass:40,notes:[56,59,62]},
+ Dm:{bass:38,notes:[57,62,65]}, C:{bass:48,notes:[55,60,64]},
+ G7:{bass:43,notes:[59,62,65]}, F:{bass:41,notes:[57,60,65]}
+};
+// Melodia original: [nota MIDI, tempo em que entra, duração em tempos]
+const MUS_BARS=[
+ ["Am",[[76,0,1],[72,1,1],[69,2,1]]],
+ ["E7",[[71,0,1.5],[68,1.5,.5],[71,2,1]]],
+ ["Am",[[72,0,2],[71,2,1]]],
+ ["Am",[[69,0,1],[76,1,1],[72,2,1]]],
+ ["Dm",[[74,0,1],[77,1,1],[76,2,1]]],
+ ["Am",[[72,0,1],[69,1,1],[71,2,1]]],
+ ["E7",[[72,0,1.5],[71,1.5,.5],[68,2,1]]],
+ ["Am",[[69,0,3]]],
+ ["C", [[76,0,1],[79,1,1],[76,2,1]]],
+ ["G7",[[74,0,1],[71,1,1],[74,2,1]]],
+ ["C", [[72,0,2],[76,2,1]]],
+ ["F", [[77,0,1],[76,1,1],[74,2,1]]],
+ ["Dm",[[74,0,1],[77,1,1],[81,2,1]]],
+ ["Am",[[79,0,1],[76,1,1],[72,2,1]]],
+ ["E7",[[71,0,1],[74,1,1],[68,2,1]]],
+ ["Am",[[69,0,2],[76,2,1]]]
+];
+let musOn=true;try{musOn=localStorage.getItem("desenha_musica")!=="0";}catch(_){}
+let musCtx=null,musMaster=null,musTimer=null,musBar=0,musNext=0,musStarted=false;
+const musFreq=m=>440*Math.pow(2,(m-69)/12);
+function musEnv(t,dur,peak,attack,release){
+  const g=musCtx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(peak,t+attack);
+  g.gain.setValueAtTime(peak,Math.max(t+attack,t+dur-release));
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(musMaster);return g;
+}
+function musAccordion(midi,t,dur){
+  const f=musFreq(midi),g=musEnv(t,dur,.052,.045,.09);
+  const flt=musCtx.createBiquadFilter();flt.type="lowpass";flt.frequency.value=1900;flt.Q.value=.6;
+  flt.connect(g);
+  for(const det of[-6,6]){ // musette: par desafinado de leve
+    const o=musCtx.createOscillator();o.type="sawtooth";o.frequency.value=f;o.detune.value=det;
+    o.connect(flt);o.start(t);o.stop(t+dur+.05);
+  }
+  const vib=musCtx.createOscillator(),vg=musCtx.createGain(); // vibrato suave
+  vib.frequency.value=5.2;vg.gain.value=3.5;
+  vib.connect(vg);vg.connect(flt.frequency);vib.start(t);vib.stop(t+dur+.05);
+}
+function musBass(midi,t){
+  const g=musEnv(t,MUS_BEAT*.95,.13,.015,.12);
+  const o=musCtx.createOscillator();o.type="triangle";o.frequency.value=musFreq(midi);
+  o.connect(g);o.start(t);o.stop(t+MUS_BEAT);
+  const sub=musCtx.createOscillator(),sg=musEnv(t,MUS_BEAT*.9,.05,.015,.12);
+  sub.type="sine";sub.frequency.value=musFreq(midi-12);
+  sub.connect(sg);sub.start(t);sub.stop(t+MUS_BEAT);
+}
+function musChord(notes,t){
+  for(const midi of notes){
+    const g=musEnv(t,MUS_BEAT*.8,.030,.012,.16);
+    const o=musCtx.createOscillator();o.type="triangle";o.frequency.value=musFreq(midi);
+    o.connect(g);o.start(t);o.stop(t+MUS_BEAT*.85);
+  }
+}
+function musScheduleBar(bar,t){
+  const[chordName,melody]=MUS_BARS[bar%MUS_BARS.length];
+  const chord=MUS_CHORDS[chordName];
+  musBass(chord.bass,t);                       // tempo 1: baixo
+  musChord(chord.notes,t+MUS_BEAT);            // tempo 2: acorde
+  musChord(chord.notes,t+MUS_BEAT*2);          // tempo 3: acorde
+  for(const[midi,beat,dur]of melody)
+    musAccordion(midi,t+beat*MUS_BEAT,dur*MUS_BEAT*.96);
+}
+function musTick(){
+  if(!musCtx)return;
+  // abaixa enquanto o narrador fala, volta depois
+  musMaster.gain.setTargetAtTime(speaking?.32:.9,musCtx.currentTime,.25);
+  while(musNext<musCtx.currentTime+.18){
+    musScheduleBar(musBar,musNext);
+    musBar=(musBar+1)%MUS_BARS.length;         // loop sem emenda
+    musNext+=MUS_BEAT*3;
+  }
+}
+function musStart(){
+  if(!musOn)return;
+  try{
+    if(!musCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      musCtx=new AC();
+      musMaster=musCtx.createGain();musMaster.gain.value=.9;
+      const comp=musCtx.createDynamicsCompressor();
+      musMaster.connect(comp);comp.connect(musCtx.destination);
+    }
+    musCtx.resume();
+    if(musTimer)return;
+    musStarted=true;
+    musNext=Math.max(musNext,musCtx.currentTime+.06);
+    musTick();
+    musTimer=setInterval(musTick,40);
+  }catch(_){}
+}
+function musStop(){
+  if(musTimer){clearInterval(musTimer);musTimer=null;}
+  if(musCtx)try{musCtx.suspend();}catch(_){}
+}
+function musPaintBtn(){
+  const b=$("musicBtn");if(!b)return;
+  b.textContent=musOn?"🎵":"🔇";
+  b.classList.toggle("off",!musOn);
+  b.title=musOn?"Música de fundo ligada (toque para desligar)":"Música de fundo desligada (toque para ligar)";
+}
+$("musicBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  musOn=!musOn;
+  try{localStorage.setItem("desenha_musica",musOn?"1":"0");}catch(_){}
+  musPaintBtn();
+  if(musOn)musStart();else musStop();
+});
+musPaintBtn();
+// navegador só libera áudio depois de um toque: começa no primeiro
+document.addEventListener("pointerdown",musStart);
+document.addEventListener("keydown",musStart);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)musStop();
+  else if(musOn&&musStarted)musStart();
+});
 /* ---------- estado ---------- */
 let queue=[];              // [{user,nick,pic,pri,roses,color}]
 let current=null;          // quem está sendo desenhado
@@ -719,7 +861,7 @@ $("rst").onclick=()=>{
   $("msg").innerHTML="🎨 Comente <b>EU</b> para fazer seu desenho!";
 };
 /* Gancho de teste local (não afeta o jogo): */
-window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},
+window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,MUS_BARS,MUS_CHORDS,MUS_BEAT,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},get musOn(){return musOn;},
  get queue(){return queue;},get current(){return current;},get gallery(){return gallery;}};
 </script>
 </body>
@@ -745,6 +887,10 @@ REGRAS DO DESENHA SUA FOTO (implementadas neste arquivo):
 - FOTO: carregada pelo proxy /api/foto do servidor (resolve o CORS do CDN
   do TikTok para poder desenhar no canvas); se falhar, tenta direto e, por
   último, um retrato gerado com a inicial do nome.
+- MÚSICA: valsa de café francês ORIGINAL gerada no navegador (WebAudio,
+  melodia composta no código, sem arquivo e sem direitos autorais), volume
+  baixo, botão 🎵 no canto superior direito liga/desliga (lembra a escolha),
+  começa no primeiro toque na tela e pausa com a aba escondida.
 - INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1) recebendo
   chat/gift/join com user/nick/pic. Demo: ?demo=1 com modelos simulados.
 -->
