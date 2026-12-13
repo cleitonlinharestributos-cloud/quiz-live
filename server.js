@@ -1629,6 +1629,20 @@ function destroyRoom(room) {
 // chegou (o "B" do CORTES MILIONÁRIO) e morreu aqui dentro. Por isso
 // os testes locais passavam: o chat simulado usava o formato antigo
 // ({comment, user:{uniqueId}}) e nunca o formato real do proto.
+function bigAvatarVariants(s) {
+  // NITIDEZ: URL de avatar do TikTok costuma trazer o tamanho no caminho
+  // (/aweme/100x100/, ~c5_100x100, cropcenter:100:100...). Gera a variante
+  // 720x720 da mesma foto — se a assinatura recusar, o jogo cai pra
+  // original (ele prova todas as candidatas e fica com a maior).
+  const out = [];
+  const add = (v) => { if (v && v !== s && !out.includes(v)) out.push(v); };
+  add(s.replace(/\/aweme\/\d+x\d+\//, "/aweme/720x720/"));
+  add(s.replace(/c5_\d+x\d+/, "c5_720x720"));
+  add(s.replace(/cropcenter:\d+:\d+/, "cropcenter:720:720"));
+  add(s.replace(/_\d+x\d+(?=\.)/, "_720x720"));
+  add(s.replace(/\/(?:\d{2,3})x(?:\d{2,3})\//, "/720x720/"));
+  return out;
+}
 function picCandidates(u, d) {
   // Foto de perfil pode vir em vários campos/formatos conforme o evento:
   // avatarLarge/Medium/Thumb {urlList:[...]}, profilePictureUrl string,
@@ -1650,14 +1664,19 @@ function picCandidates(u, d) {
     push(src.profilePictureUrl); push(src.profilePictureUrls); push(src.profilePicture);
     push(src.avatarUrl); push(src.avatar);
   }
-  return out.slice(0, 6);
+  // Variantes grandes primeiro (o jogo escolhe a maior que carregar);
+  // originais depois como reserva. pic (avatar na tela) segue a original.
+  const pics = [];
+  for (const u2 of out) for (const v of bigAvatarVariants(u2)) if (!pics.includes(v)) pics.push(v);
+  for (const u2 of out) if (!pics.includes(u2)) pics.push(u2);
+  return { pic: out[0] || "", pics: pics.slice(0, 10) };
 }
 function who(d) {
   const u = (d && d.user) || d || {};
   const id = u.displayId || u.idStr || u.secUid || u.id || d.uniqueId || u.uniqueId || "";
   const nick = u.nickname || d.nickname || id;
-  const pics = picCandidates(u, d);
-  return { id: String(id || ""), nick: String(nick || "").slice(0, 30), pic: pics[0] || "", pics };
+  const { pic, pics } = picCandidates(u, d);
+  return { id: String(id || ""), nick: String(nick || "").slice(0, 30), pic, pics };
 }
 
 function onChat(room, d) {
