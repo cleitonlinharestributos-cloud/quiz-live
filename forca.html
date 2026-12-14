@@ -123,6 +123,25 @@ body.clean .tools{display:none}
 [hidden]{display:none!important}
 #musicBtn{position:fixed;right:10px;bottom:46px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer}
 #musicBtn.off{opacity:.45}
+
+/* Vencedor da rodada: destaque com foto, nome e pontos (pedido do Cleiton) */
+#roundWinner{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle at 50% 42%,rgba(255,215,0,.28),rgba(10,0,24,.55) 70%)}
+#roundWinner.show{opacity:1}
+#roundWinner .rw-card{position:relative;text-align:center;background:linear-gradient(160deg,#3b0764,#831843 55%,#b45309);border:4px solid #ffd700;border-radius:28px;padding:26px 34px 24px;box-shadow:0 0 60px rgba(255,215,0,.75),0 18px 50px rgba(0,0,0,.6);color:#fff;font-family:inherit;max-width:min(86vw,430px);transform:scale(.7)}
+#roundWinner.show .rw-card{animation:rwPop .55s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes rwPop{0%{transform:scale(.7) rotate(-3deg)}60%{transform:scale(1.06) rotate(1deg)}100%{transform:scale(1) rotate(0)}}
+#roundWinner .rw-crown{font-size:52px;line-height:1;animation:rwBounce 1s ease-in-out infinite alternate}
+@keyframes rwBounce{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-9px) rotate(5deg)}}
+#roundWinner .rw-photo{position:relative;width:148px;height:148px;margin:6px auto 10px;border-radius:50%;border:5px solid #ffd700;background:#33409e;display:grid;place-items:center;font-size:64px;font-weight:900;overflow:hidden;box-shadow:0 0 34px rgba(255,215,0,.9)}
+#roundWinner .rw-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#roundWinner .rw-title{font-size:clamp(19px,5.4vw,27px);font-weight:900;letter-spacing:.06em;color:#ffe873;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#roundWinner .rw-name{font-size:clamp(26px,7.5vw,40px);font-weight:900;line-height:1.15;margin:4px 0;word-break:break-word}
+#roundWinner .rw-sub{font-size:clamp(14px,4vw,18px);opacity:.95}
+#roundWinner .rw-pts{margin-top:10px;display:inline-block;background:#ffd700;color:#3b0764;font-weight:900;font-size:clamp(18px,5vw,25px);border-radius:99px;padding:7px 22px}
+#roundWinner .rw-conf{position:absolute;inset:0;overflow:hidden}
+#roundWinner .rw-conf i{position:absolute;top:-4%;width:10px;height:16px;border-radius:2px;opacity:0}
+#roundWinner.show .rw-conf i{animation:rwFall 2.6s ease-in forwards}
+@keyframes rwFall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(108vh) rotate(720deg);opacity:.9}}
 </style>
 </head>
 <body>
@@ -559,6 +578,7 @@ function pickWord(){
   return pick;
 }
 function startRound(){
+  roundSnapshot(players);
   const pick=pickWord();
   round++;word=pick.word;revealed=word.split("").map(ch=>ch===" ");
   tried=new Set();lives=MAX_LIVES;errors=0;shield=false;
@@ -652,6 +672,7 @@ function endRound(won,why,opts){
     sayGame("Tempo esgotado! A palavra era "+word+". Vamos para a próxima rodada!"+leader(),voiceOn?after:null,4000);
   }
   if(!voiceOn)scheduleNext();
+  celebrateRound(players,t=>sayGame(t));
 }
 let nextTimer=null;
 function scheduleNext(){
@@ -1101,6 +1122,34 @@ attemptAutoplay();
 [600,1800,4000].forEach(function(ms){
   setTimeout(function(){if(!audioUnlocked)attemptAutoplay();},ms);
 });
+
+/* ---------- VENCEDOR DA RODADA (pedido do Cleiton) ----------
+   Ao encerrar a rodada: destaque grande com foto de perfil, nome e
+   total de pontos DA RODADA (snapshot no inicio, delta no fim), e o
+   narrador fala: "Parabens para [nome], que teve a melhor pontuacao
+   nessa rodada! Total de pontos: X!" Sem pedir presente, sem dinheiro:
+   so pontos de brincadeira. */
+var roundBase=null,roundWinTimer=null;
+function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
+function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
+function showRoundWinner(best,sayFn){
+  if(!best||!(best.roundPts>0))return false;
+  var nm=clean(best.nick)||"um jogador";
+  var el=document.getElementById("roundWinner");
+  if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
+  var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
+  for(var k=0;k<36;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';animation-delay:'+(Math.random()*.7)+'s"></i>';
+  el.innerHTML='<div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+  clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
+  var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
+  try{if(sayFn)sayFn(txt);}catch(_){}
+  return true;
+}
+function celebrateRound(src,sayFn,absentBase){return showRoundWinner(roundBest(src,absentBase),sayFn);}
+window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:roundSnapshot,best:roundBest};
 </script>
 </body>
 </html>

@@ -30,7 +30,7 @@
 {"@type":"WebApplication","@id":"https://live-interativa-ttk.onrender.com/#app","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","applicationCategory":"GameApplication","operatingSystem":"Web","browserRequirements":"Requer um navegador moderno com JavaScript","inLanguage":"pt-BR","image":"https://live-interativa-ttk.onrender.com/logo.png","description":"Jogos interativos para live no TikTok: Quiz, Bingo, Arena da Treta, Desenha sua foto e Boquenilce Mundo 3D, com o chat jogando pelos comentários.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL","description":"30 minutos grátis todo dia"}},
 {"@type":"ItemList","name":"Jogos da Live Interativa TTK","itemListElement":[
 {"@type":"ListItem","position":1,"name":"Boquenilce — Mundo 3D","url":"https://live-interativa-ttk.onrender.com/mundo3d"},
-{"@type":"ListItem","position":2,"name":"Quiz do Milhão","url":"https://live-interativa-ttk.onrender.com/jogo"},
+{"@type":"ListItem","position":2,"name":"Quiz dos Pontos","url":"https://live-interativa-ttk.onrender.com/jogo"},
 {"@type":"ListItem","position":3,"name":"Bingo da Live","url":"https://live-interativa-ttk.onrender.com/bingo"},
 {"@type":"ListItem","position":4,"name":"Desenha sua foto","url":"https://live-interativa-ttk.onrender.com/desenha-foto"},
 {"@type":"ListItem","position":5,"name":"Arena da Treta","url":"https://live-interativa-ttk.onrender.com/arena"},
@@ -327,7 +327,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   <div class="hero" id="hero">
    <div class="big" id="heroBig">💰</div>
    <div class="badge" id="heroBadge">NOVO JOGO</div>
-   <h2 id="heroTitle">Quiz do Milhão</h2>
+   <h2 id="heroTitle">Quiz dos Pontos</h2>
    <p id="heroDesc">Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.</p>
    <div class="btns">
     <button class="play" id="heroPlay"><i>▶</i>Jogar agora</button>
@@ -362,7 +362,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
     </button>
     <button class="test" id="cardMundo3dTest">▶ Ver teste</button>
    </div>
-   <div class="card" data-c="quiz" data-n="quiz do milhão perguntas">
+   <div class="card" data-c="quiz" data-n="quiz dos pontos perguntas">
     <button class="card" id="cardQuiz">
      <div class="thumb t1"><span class="tag">QUIZ</span>💰<em>QUIZ DO MILHÃO</em></div>
      <div class="name"><small>Chat vs Quiz</small></div>
@@ -581,7 +581,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
     <h4>🎮 O que vem no Plus</h4>
     <p>Os 11 jogos 2D pro chat jogar junto, sem limite de partidas:</p>
     <ul class="game-chips">
-     <li>❓ Quiz do Milhão</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
+     <li>❓ Quiz dos Pontos</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
      <li>⚔️ Arena da Treta</li><li>🪁 Duelo de Pipas</li><li>🔍 Caça-Palavras</li>
      <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🎨 Desenha sua foto</li><li>🔮 Cigano das Cartas</li>
     </ul>
@@ -653,7 +653,7 @@ let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
 /* Jogo escolhido pelo clique no card/banner. O botão Jogar do painel
    Conectar abre ESTE jogo — nunca o banner rotativo nem um padrão.
    Fica salvo para sobreviver a recarregar a página no meio da conexão. */
-const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz do Milhão","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹","/cigano":"Cigano das Cartas 🔮"};
+const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹","/cigano":"Cigano das Cartas 🔮"};
 let selectedGame=null;
 function selectGame(path,isMundo){
   if(!GAME_PATHS[path])return;
@@ -1002,7 +1002,7 @@ function testCigano(){want=false;primeAudio();location.href="/cigano?demo=1&audi
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
- {emoji:"💰",badge:"NOVO JOGO",title:"Quiz do Milhão",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
+ {emoji:"❓",badge:"NOVO JOGO",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
  {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#ff2d95,#7c3aed 50%,#0891b2)",play:playArena,test:testArena},
@@ -1011,7 +1011,7 @@ const HERO=[
  {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#78350f,#451a03 60%,#166534)",play:playForca,test:testForca},
  {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
  {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},
- {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura. Rosa fura a fila!",bg:"linear-gradient(135deg,#0ea5e9,#f472b6 60%,#be123c)",play:playFoto,test:testFoto},
+ {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura, ao vivo!",bg:"linear-gradient(135deg,#0ea5e9,#f472b6 60%,#be123c)",play:playFoto,test:testFoto},
  {emoji:"🔮",badge:"NOVO",title:"Cigano das Cartas",desc:"Comente EU, AMOR, SAÚDE, FAMÍLIA ou FINANCEIRO: o cigano abre suas cartas e fala com você pelo nome.",bg:"linear-gradient(135deg,#4c1d95,#be185d 55%,#0b0620)",play:playCigano,test:testCigano},
 ];
 let heroIdx=0,heroTimer=null;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Quiz do Milhão · Live</title>
+<title>Quiz dos Pontos · Live</title>
 <style>:root{--gold:#ff2e88;--gold2:#a855f7;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 80% 0%,rgba(255,46,136,.28),transparent 45%),radial-gradient(circle at 10% 100%,rgba(168,85,247,.25),transparent 50%),#0a0018}
@@ -103,6 +103,25 @@ body.clean .tools{display:none}
 #musicBtn.off{opacity:.45}
 #back{position:fixed;right:10px;bottom:10px;z-index:6;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:5px 12px;font-size:12px;text-decoration:none}
 #back[hidden]{display:none}
+
+/* Vencedor da rodada: destaque com foto, nome e pontos (pedido do Cleiton) */
+#roundWinner{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(circle at 50% 42%,rgba(255,215,0,.28),rgba(10,0,24,.55) 70%)}
+#roundWinner.show{opacity:1}
+#roundWinner .rw-card{position:relative;text-align:center;background:linear-gradient(160deg,#3b0764,#831843 55%,#b45309);border:4px solid #ffd700;border-radius:28px;padding:26px 34px 24px;box-shadow:0 0 60px rgba(255,215,0,.75),0 18px 50px rgba(0,0,0,.6);color:#fff;font-family:inherit;max-width:min(86vw,430px);transform:scale(.7)}
+#roundWinner.show .rw-card{animation:rwPop .55s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes rwPop{0%{transform:scale(.7) rotate(-3deg)}60%{transform:scale(1.06) rotate(1deg)}100%{transform:scale(1) rotate(0)}}
+#roundWinner .rw-crown{font-size:52px;line-height:1;animation:rwBounce 1s ease-in-out infinite alternate}
+@keyframes rwBounce{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-9px) rotate(5deg)}}
+#roundWinner .rw-photo{position:relative;width:148px;height:148px;margin:6px auto 10px;border-radius:50%;border:5px solid #ffd700;background:#33409e;display:grid;place-items:center;font-size:64px;font-weight:900;overflow:hidden;box-shadow:0 0 34px rgba(255,215,0,.9)}
+#roundWinner .rw-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#roundWinner .rw-title{font-size:clamp(19px,5.4vw,27px);font-weight:900;letter-spacing:.06em;color:#ffe873;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+#roundWinner .rw-name{font-size:clamp(26px,7.5vw,40px);font-weight:900;line-height:1.15;margin:4px 0;word-break:break-word}
+#roundWinner .rw-sub{font-size:clamp(14px,4vw,18px);opacity:.95}
+#roundWinner .rw-pts{margin-top:10px;display:inline-block;background:#ffd700;color:#3b0764;font-weight:900;font-size:clamp(18px,5vw,25px);border-radius:99px;padding:7px 22px}
+#roundWinner .rw-conf{position:absolute;inset:0;overflow:hidden}
+#roundWinner .rw-conf i{position:absolute;top:-4%;width:10px;height:16px;border-radius:2px;opacity:0}
+#roundWinner.show .rw-conf i{animation:rwFall 2.6s ease-in forwards}
+@keyframes rwFall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(108vh) rotate(720deg);opacity:.9}}
 </style>
 </head>
 <body>
@@ -380,7 +399,7 @@ const say=sayGame;
 /* confete colorido quando alguém acerta — só visual, não mexe no jogo */
 function burstConfetti(n){const c=document.getElementById("confetti");if(!c)return;const cols=["#ff2e88","#ff6b6b","#4ecdc4","#a78bfa","#f472b6","#7dffb0","#38bdf8","#ff2e88"];for(let k=0;k<(n||24);k++){const s=document.createElement("i");s.className="cf";s.style.left=(Math.random()*100)+"%";s.style.background=cols[k%cols.length];s.style.animationDelay=(Math.random()*.25)+"s";c.appendChild(s);setTimeout(()=>s.remove(),1800);}}
 
-function start(){askId++;voicePending.length=0; /* saudacao atual termina; intro entra na fila atras dela */build();i=0;ask();}
+function start(){askId++;voicePending.length=0;roundSnapshot(players); /* saudacao atual termina; intro entra na fila atras dela */build();i=0;ask();}
 function ask(){
   const my=++askId,cq=Q[i];
   /* A votação já abre junto com a pergunta: o voto conta desde o
@@ -393,7 +412,7 @@ function ask(){
   $("hint").textContent="Vote comentando A, B, C ou D!";$("msg").textContent="DIGITE A, B, C OU D NO CHAT!";
   drawOpts();setT();clearInterval(timer);
   timer=setInterval(()=>{if(my!==askId)return;t--;setT();if(t===10&&phase==="vote")sayGame(R(["Faltam dez segundos! Corre, chat!","Tá acabando o tempo! Votem!","Dez segundos! Última chance!"]));if(t<=0)reveal();},1000);
-  const intro=i===0?R(["Olá, pessoal! Bem-vindos ao Quiz do Milhão! Hoje o chat inteiro joga junto! ","Chegou a hora! Quiz do Milhão, valendo um milhão de pontos! Vocês estão prontos? "]):"";
+  const intro=i===0?R(["Olá, pessoal! Bem-vindos ao Quiz dos Pontos! Hoje o chat inteiro joga junto! ","Chegou a hora! Quiz dos Pontos, valendo um milhão de pontos! Vocês estão prontos? "]):"";
   const hook=i===Q.length-1?"Atenção, atenção! Esta é a pergunta final! Respirem fundo! ":i>=10?R(["Agora a coisa ficou séria! ","Essa é das difíceis! ","Segura o coração! "]):i>=5?R(["Subiu o nível! ","Vamos lá, valendo mais! ","Hora de esquentar! "]):i>0?R(["Vamos lá! ","Próxima! ","Bora! "]):"";
   const cta=R(["Podem votar!","Mandem a letra no chat!","Valendo! Votem agora!"]);
   const txt=intro+hook+"Pergunta "+(i+1)+", valendo "+spk(L[i])+". "+cq.q+" "+cq.o.map((o,k)=>"Alternativa "+"ABCD"[k]+": "+o+".").join(" ")+" "+cta;
@@ -428,17 +447,17 @@ function reveal(){
       const hits=n?" "+n+(n===1?" pessoa acertou":" pessoas acertaram")+" e ganharam pontos!":"";
       if(ok){
         if(i===Q.length-1){
-          $("hint").textContent="🏆 UM MILHÃO!";$("msg").textContent="O CHAT GANHOU "+fmt(L[i]).toUpperCase()+"!";phase="idle";
-          sayGame(R(["É isso mesmo! Parabéns, pessoal! Vocês ganharam um milhão de pontos! Que partida!","Acertaram! Um milhão de pontos! O chat é fera!"])+hits+leader(),()=>{if(my===askId)ended();},3500);return;
+          $("hint").textContent="🏆 UM MILHÃO DE PONTOS!";$("msg").textContent="O CHAT GANHOU "+fmt(L[i]).toUpperCase()+"!";phase="idle";
+          sayGame(R(["É isso mesmo! Parabéns, pessoal! Vocês ganharam um milhão de pontos! Que partida!","Acertaram! Um milhão de pontos! O chat é fera!"])+hits,()=>{if(my===askId)ended();},3500);celebrateRound(players,t=>sayGame(t));return;
         }
         burstConfetti(30);
         $("hint").textContent="✅ Resposta certa!";
-        const mile=i===4?"Primeira garantia! Quinhentos reais no bolso! ":i===9?"Segunda garantia! Dez mil reais no bolso! ":"";
+        const mile=i===4?"Primeira marca alcançada! Quinhentos pontos garantidos! ":i===9?"Segunda marca alcançada! Dez mil pontos garantidos! ":"";
         sayGame(R(["Acertou!","Isso aí!","Mandaram bem!","Resposta certa!"])+" "+mile+"Vocês já têm "+spk(L[i])+"."+hits+(i%3===2?leader():"")+" "+R(["Bora pra próxima!","Vamos continuar!","Será que vai até o fim?"]),()=>{if(my===askId){i++;ask();}},3500);
       }else{
         let safe=0;SAFE.forEach(k=>{if(i>k)safe=L[k];});
         $("hint").textContent="❌ Errou!";$("msg").textContent="O CHAT LEVA "+fmt(safe).toUpperCase();phase="idle";
-        sayGame(R(["Ahh, não foi dessa vez!","Ihh, errou!","Que pena, resposta errada!"])+" A correta era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". "+(safe?"O chat leva "+spk(safe)+".":"O chat não leva nada desta vez.")+hits+leader()+" "+R(["Nova rodada já já! Fiquem ligados!","Mas calma, já vai começar outra rodada!"]),()=>{if(my===askId)ended();},3500);
+        sayGame(R(["Ahh, não foi dessa vez!","Ihh, errou!","Que pena, resposta errada!"])+" A correta era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". "+(safe?"O chat fica com "+spk(safe)+".":"O chat não pontua desta vez.")+hits+" "+R(["Nova rodada já já! Fiquem ligados!","Mas calma, já vai começar outra rodada!"]),()=>{if(my===askId)ended();},3500);celebrateRound(players,t=>sayGame(t));
       }
     },1200);
   },1500);
@@ -452,7 +471,7 @@ function skipNoVotes(){
   phase="reveal";setT();drawOpts(true,-1);
   $("hint").textContent="❌ Ninguém votou!";
   $("msg").textContent="A RESPOSTA CERTA ERA "+("ABCD"[cq.a]);
-  sayGame("Ninguém votou nessa pergunta. A resposta certa era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". Vamos para a próxima!",()=>{if(my!==askId)return;if(i===Q.length-1){phase="idle";ended();}else{i++;ask();}},3500);
+  sayGame("Ninguém votou nessa pergunta. A resposta certa era a alternativa "+"ABCD"[cq.a]+": "+cq.o[cq.a]+". Vamos para a próxima!",()=>{if(my!==askId)return;if(i===Q.length-1){phase="idle";ended();}else{i++;ask();}},3500);if(i===Q.length-1)celebrateRound(players,t=>sayGame(t));
 }
 
 /* ---------- eventos da live ---------- */
@@ -785,6 +804,34 @@ build();drawRank();updDiag();connect();
   (document.querySelector(".stage")||document.body).appendChild(b);
   paint();
 })();
+
+/* ---------- VENCEDOR DA RODADA (pedido do Cleiton) ----------
+   Ao encerrar a rodada: destaque grande com foto de perfil, nome e
+   total de pontos DA RODADA (snapshot no inicio, delta no fim), e o
+   narrador fala: "Parabens para [nome], que teve a melhor pontuacao
+   nessa rodada! Total de pontos: X!" Sem pedir presente, sem dinheiro:
+   so pontos de brincadeira. */
+var roundBase=null,roundWinTimer=null;
+function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
+function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
+function showRoundWinner(best,sayFn){
+  if(!best||!(best.roundPts>0))return false;
+  var nm=clean(best.nick)||"um jogador";
+  var el=document.getElementById("roundWinner");
+  if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
+  var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
+  for(var k=0;k<36;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';animation-delay:'+(Math.random()*.7)+'s"></i>';
+  el.innerHTML='<div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+  clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
+  var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
+  try{if(sayFn)sayFn(txt);}catch(_){}
+  return true;
+}
+function celebrateRound(src,sayFn,absentBase){return showRoundWinner(roundBest(src,absentBase),sayFn);}
+window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:roundSnapshot,best:roundBest};
 </script>
 </body>
 </html>
