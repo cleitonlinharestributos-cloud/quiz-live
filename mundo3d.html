@@ -1386,78 +1386,31 @@ function updateMouth(dt){
     procMouth.scale.y = 0.004 + mouthOpen*0.048;
   }
 }
-/* ============ AVATAR 3D IA — VIDA PROCEDURAL (spec 2026-12-14) ============
-   Camada de vida sobre o esqueleto real (21 juntas), aplicada DEPOIS do
-   AnimationMixer a cada quadro: respiração, olhar ao redor (volta pra
-   câmera), postura/balanço de peso, gesto de falar com os antebraços
-   (o GLB da Boquenilce não tem clipe Talk; a Mainha tem) e emoção
-   (inclinação da cabeça). Todos os clipes animam todas as juntas, então
-   o mixer sobrescreve a pose a cada quadro e o acréscimo não acumula;
-   pausado, a camada não roda (mixer congelado).
-   PISCAR: o GLB não tem morph target nem osso de pálpebra (olhos são
-   pintura na textura) — piscar de verdade exige shape key no Blender e
-   re-export. O relógio do piscar já roda (blinkPhase) p/ ligar no morph
-   quando existir; nada é fingido na tela. */
+/* ============ AVATAR 3D IA — SEM DISTORÇÃO PROCEDURAL ============
+   Correção pedida pelo Cleiton (2026-12-14): a camada procedural
+   anterior girava pescoço/cabeça de forma aleatória e deixou as duas
+   bagunçadas. Ela foi DESLIGADA: nada de olhar ao redor, inclinação
+   de emoção, transferência de peso/postura ou gesto de antebraço
+   por cima do rig. Quem manda no corpo são só os clipes originais
+   (Walk/Idle e ações), com as duas andando normalzinhas e de frente.
+   Resta apenas uma respiração quase imperceptível no peito
+   (0,0035 rad ≈ 0,2°), sem tocar pescoço, cabeça, coluna, ombros
+   ou braços. A boca continua no updateMouth (lip sync), intacta.
+   register/setEmotion seguem existindo p/ não quebrar chamadas e o
+   painel/debug; emoção não move mais o corpo. */
 const AvatarLife = {
   chars: {}, emotion: 'neutra', emotionUntil: 0,
   register(name, model){
     const g = n => model.getObjectByName(n);
-    this.chars[name] = { bones:{ head:g('Head'), neck:g('Neck'), chest:g('Chest'), spine:g('Spine'),
-      uaL:g('UpperArm_L'), uaR:g('UpperArm_R'), faL:g('Forearm_L'), faR:g('Forearm_R'),
-      shL:g('Shoulder_L'), shR:g('Shoulder_R') },
+    this.chars[name] = { bones:{ chest:g('Chest') },
       gazeYaw:0, gazePitch:0, gazeYawT:0, gazePitchT:0, gazeNextAt:0,
-      breathPhase: Math.random()*6.28, blinkNextAt: performance.now()+rand(1800,4200), blinkPhase:0,
-      swayPhase: Math.random()*6.28 };
+      breathPhase: Math.random()*6.28, blinkNextAt:0, blinkPhase:0 };
   },
   setEmotion(e, ms){ this.emotion = e; this.emotionUntil = performance.now() + (ms||3500); },
   update(dt, t){
     if(paused) return;
-    const now = performance.now();
-    const speakingWho = (typeof VozChat !== 'undefined' && VozChat.speaking && !preview) ? (VozChat.speakerAtual||'boquenilce') : null;
-    for(const [name,c] of Object.entries(this.chars)){
-      const b = c.bones; if(!b.head) continue;
-      const falando = speakingWho === name;
-      // respiração: peito/coluna, mais funda falando
-      const br = Math.sin(t*1.55 + c.breathPhase) * (falando ? 0.020 : 0.013);
-      if(b.chest) b.chest.rotation.z += br;          // eixo local: z = inclinar p/ frente (frente +x)
-      if(b.spine) b.spine.rotation.z += br*0.55;
-      if(b.shL) b.shL.rotation.x += br*0.8;
-      if(b.shR) b.shR.rotation.x -= br*0.8;
-      // postura: transferência de peso lenta e irregular
-      const sway = Math.sin(t*0.42 + c.swayPhase)*0.014 + Math.sin(t*0.17 + c.swayPhase*2)*0.010;
-      if(b.spine) b.spine.rotation.x += sway;
-      if(b.chest) b.chest.rotation.x += sway*0.6;
-      // olhar: alvo novo a cada 2,5–6 s; maioria das vezes câmera (0,0)
-      if(now > c.gazeNextAt){
-        c.gazeNextAt = now + rand(2500, 6000);
-        if(falando || Math.random() < 0.55){ c.gazeYawT = rand(-0.06,0.06); c.gazePitchT = rand(-0.03,0.03); }
-        else { c.gazeYawT = rand(-0.34,0.34); c.gazePitchT = rand(-0.10,0.08); }
-      }
-      const k = Math.min(1, dt*3.4);
-      c.gazeYaw += (c.gazeYawT-c.gazeYaw)*k; c.gazePitch += (c.gazePitchT-c.gazePitch)*k;
-      // emoção: inclinação de cabeça (só quem fala / Boquenilce)
-      let tilt = 0;
-      if(now < this.emotionUntil && (falando || name==='boquenilce')){
-        if(this.emotion==='feliz') tilt = 0.10; else if(this.emotion==='surpresa') tilt = -0.07;
-        else if(this.emotion==='carinho') tilt = 0.14;
-      }
-      b.head.rotation.y += c.gazeYaw*0.72 + Math.sin(t*0.9 + c.swayPhase)*0.012;
-      b.head.rotation.z += c.gazePitch*0.72 + (falando ? Math.sin(t*5.1)*0.016 : 0);
-      b.head.rotation.x += tilt + sway*0.5;
-      if(b.neck){ b.neck.rotation.y += c.gazeYaw*0.28; b.neck.rotation.z += c.gazePitch*0.28; }
-      // gesto de falar: antebraços alternando no ritmo da fala (sem lutar
-      // com clipe de ação/presente — aí o clipe manda)
-      const gestoLivre = falando && !currentAction && (name==='mainha' || state==='walk' || state==='look' || state==='stop');
-      if(gestoLivre){
-        const g1 = Math.sin(t*4.6 + c.swayPhase), g2 = Math.sin(t*4.6 + c.swayPhase + Math.PI);
-        if(b.faL) b.faL.rotation.z += g1*0.11;
-        if(b.faR) b.faR.rotation.z += g2*0.11;
-        if(b.uaL) b.uaL.rotation.x += g2*0.045;
-        if(b.uaR) b.uaR.rotation.x += g1*0.045;
-      }
-      // relógio do piscar (ver nota acima: sem morph, ainda não aparece)
-      if(now > c.blinkNextAt){ c.blinkNextAt = now + rand(2200,5200); c.blinkPhase = 1; }
-      if(c.blinkPhase > 0) c.blinkPhase = Math.max(0, c.blinkPhase - dt*7);
+    for(const c of Object.values(this.chars)){
+      if(c.bones.chest) c.bones.chest.rotation.z += Math.sin(t*1.55 + c.breathPhase) * 0.0035;
     }
   }
 };
@@ -5237,7 +5190,7 @@ function animate(){
   // ETAPA 4/8: fogos reaproveitados (pool fixo, sem alocação por explosão).
   updateMouth(dt); // boca só mexe falando; calada fecha
   updateMainha(dt, t); // Mainha ao lado + foco de quem fala
-  AvatarLife.update(dt, t); // respiração/olhar/postura/gesto sobre o rig
+  AvatarLife.update(dt, t); // só respiração mínima no peito; sem girar pescoço/cabeça
   if(obsMode && (animate._obsN = ((animate._obsN||0)+1) % 10) === 0) obsHideCity();
   if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
