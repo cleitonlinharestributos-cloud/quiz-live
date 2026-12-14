@@ -7,13 +7,13 @@
 html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden}
 .stage{position:relative;width:100vw;height:100dvh;max-width:56.25dvh;margin:0 auto;overflow:hidden;background:#0b0620;container-type:size}
 .bgwrap{position:absolute;inset:0;overflow:hidden}
-.bg{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;animation:breathe 5.2s ease-in-out infinite;transform-origin:50% 62%}
-@keyframes breathe{0%,100%{transform:scale(1.015) translateY(0)}50%{transform:scale(1.035) translateY(-.45%)}}
-.head{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;clip-path:ellipse(27% 17% at 50% 38%);animation:headmove 7s ease-in-out infinite;transform-origin:50% 40%}
-@keyframes headmove{0%,100%{transform:rotate(0deg) translate(0,0)}25%{transform:rotate(.7deg) translate(.25%,.15%)}55%{transform:rotate(-.8deg) translate(-.3%,.3%)}80%{transform:rotate(.4deg) translate(.15%,-.1%)}}
-.speaking .head{animation:headtalk .9s ease-in-out infinite}
-@keyframes headtalk{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(.8deg) translateY(.35%)}65%{transform:rotate(-.7deg) translateY(.15%)}}
-.mouth{position:absolute;left:46.8%;top:42.6%;width:6.4%;height:1.15%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(60,10,10,.55),transparent 70%);opacity:0;transform:scaleY(.4)}
+.bg{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;animation:breathe 6.4s ease-in-out infinite;transform-origin:50% 78%}
+@keyframes breathe{0%,100%{transform:scale(1.008) translateY(0)}50%{transform:scale(1.02) translateY(-.28%)}}
+.head{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;clip-path:ellipse(30% 18% at 49% 32%);animation:headmove 8s ease-in-out infinite;transform-origin:49% 44%;will-change:transform}
+@keyframes headmove{0%,100%{transform:rotate(0deg) translate(0,0)}22%{transform:rotate(1.1deg) translate(.35%,.12%)}48%{transform:rotate(-.4deg) translate(.1%,.42%)}72%{transform:rotate(-1.2deg) translate(-.38%,.1%)}88%{transform:rotate(.5deg) translate(-.12%,-.08%)}}
+.speaking .head{animation:headtalk 2.1s ease-in-out infinite}
+@keyframes headtalk{0%,100%{transform:rotate(0deg) translate(0,0)}25%{transform:rotate(1deg) translate(.28%,.3%)}55%{transform:rotate(-.6deg) translate(-.1%,.5%)}80%{transform:rotate(-1.1deg) translate(-.3%,.18%)}}
+.mouth{position:absolute;left:47%;top:38.35%;width:6.9%;height:1%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(50,8,8,.5),transparent 70%);opacity:0;transform:scaleY(.4)}
 .speaking .mouth{opacity:1;animation:mouth .28s ease-in-out infinite alternate}
 @keyframes mouth{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
 .glow{position:absolute;right:-6%;bottom:8%;width:42%;height:26%;background:radial-gradient(circle,rgba(255,180,60,.38),transparent 65%);animation:flick 1.6s ease-in-out infinite;pointer-events:none}
@@ -66,7 +66,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .clean .backbtn{display:none}
 </style></head><body>
 <div class="stage" id="stage">
- <div class="bgwrap"><div class="bg"></div><div class="head"></div><div class="mouth"></div><div class="glow"></div></div>
+ <div class="bgwrap"><div class="bg"></div><div class="head"><div class="mouth"></div></div><div class="glow"></div></div>
  <div class="topbar">
   <div class="goal">❤️ META DE CURTIDAS DE OURO: <b id="likes">0</b> / 5.000<div class="goalbar"><i id="goalFill"></i></div></div>
   <div class="banner" id="banner">🔮 Comente <b>EU</b> ou <b>AMOR</b> · <b>SAÚDE</b> · <b>FAMÍLIA</b> · <b>FINANCEIRO</b> e entre na fila!</div>
