@@ -35,14 +35,14 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .cats{position:absolute;right:1.8cqw;top:12.5cqh;z-index:5;width:28.5cqw;display:flex;flex-direction:column;gap:.45cqh;text-align:center}
 .cat{background:rgba(8,4,32,.75);border:1px solid rgba(255,255,255,.25);border-radius:1.6cqw;padding:.5cqh 1.2cqw;font-size:2.8cqw;font-weight:900;letter-spacing:.02em;white-space:nowrap}
 .cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
-.bubble{position:absolute;left:6cqw;right:6cqw;bottom:29.4cqh;z-index:6;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
+.bubble{position:absolute;left:2cqw;right:auto;width:54cqw;bottom:32cqh;z-index:6;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
 .bubble.show{display:block;animation:pop .35s ease}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 .bubble .who{color:#67e8f9;font-weight:900;font-size:3.3cqw;display:inline}
 .bubble .ask{opacity:.85;font-size:2.8cqw;font-style:italic;display:inline;margin-left:1.5cqw}
 .bubble .say{font-size:3.35cqw;line-height:1.25;margin-top:.25cqh}
-.cards{position:absolute;left:0;right:0;bottom:14.8cqh;z-index:6;display:flex;justify-content:center;gap:2.6cqw;perspective:900px}
-.card3{width:19cqw;height:13cqh;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.4,1)}
+.cards{display:none;position:absolute;left:2cqw;right:auto;bottom:15.5cqh;z-index:6;justify-content:flex-start;gap:2cqw;perspective:900px}
+.card3{width:16cqw;height:11cqh;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.4,1)}
 .card3.flip{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:2.4cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;border:2px solid #d4af37;box-shadow:0 8px 22px rgba(0,0,0,.55)}
 .back{background:radial-gradient(circle at 50% 38%,#3b1d7a,#150838 72%);font-size:6.5cqw}
