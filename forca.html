@@ -431,7 +431,7 @@ function voicePump(){
   if(blockedVoice.length){flushBlockedVoice();return;}
   if(!voicePending.length)return;
   const n=voicePending.shift();
-  voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
+  voiceSpeakNow(n.text,n.kind||"game",n.cb,n.silentMs);
 }
 function voiceSpeakNow(text,kind,cb,silentMs,cachedUrl){
   const a={kind:kind,done:false,fb:0,text:text,cb:cb,silentMs:silentMs};
@@ -449,18 +449,20 @@ function voiceSpeakNow(text,kind,cb,silentMs,cachedUrl){
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){}
-  if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
-  if(voiceActive||blockedVoice.length){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  if(voiceActive||blockedVoice.length){voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs});while(voicePending.length>6){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}return;}
   voiceSpeakNow(text,"game",cb,silentMs);
 }
 function sayGift(text){
   if(!voiceOn)return;
-  if(voiceActive){
-    const a=voiceActive;
-    if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
-    voiceKillActive();
-  }
   try{greetQ.length=0;greetVoice=null;}catch(_){}
+  if(voiceActive&&voiceActive.kind!=="greet"){
+    /* nao corta a fala do jogo: agradecimento entra na frente da
+       fila e sai logo que a fala atual terminar */
+    let i=0;while(i<voicePending.length&&voicePending[i].kind==="gift")i++;
+    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0});
+    return;
+  }
+  if(voiceActive)voiceKillActive(); /* so saudacao/convite e interrompido */
   voiceSpeakNow(text,"gift",null,0);
 }
 function sayGreet(text){

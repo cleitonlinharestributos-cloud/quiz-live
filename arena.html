@@ -160,7 +160,7 @@ function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts);}
    fala quando nenhuma fala do jogo está tocando, e é cortada se o jogo
    falar. Sem fila: se a voz do jogo está falando, a saudação é pulada.
    speak(t,"gift") é o agradecimento a quem deu presente: prioridade
-   MÁXIMA — interrompe qualquer fala na hora, sem esperar, sem 30s. */
+   MÁXIMA — entra na frente da fila sem cortar a fala atual (so interrompe saudacao/convite). */
 let speaking=false,speakingKind="";
 /* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
@@ -190,18 +190,33 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
   }
 }
 let speakToken=0;
+
+/* Fila da voz (pedido do Cleiton): ninguem corta a fala no meio.
+   A fala atual termina; jogo entra na fila (max 5, sem repetir a
+   mesma); presente entra na frente da fila e so interrompe
+   saudacao/convite ("greet") — fala do jogo e agradecimento
+   anterior terminam antes. Saudacao/convite nao enfileira: so
+   fala com a voz livre, pra nao ficar velha. */
+let speakQueue=[];
+function speakEnqueue(t,kind){
+  if(kind==="greet")return;
+  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
+  else speakQueue.push({t:t,kind:kind});
+  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+}
+function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
 function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
   try{
     if(speaking){
-      if(kind==="gift"){speakToken++;narratorStop();speaking=false;speakingKind="";} /* presente fura a fila: interrompe tudo */
-      else if(kind==="game"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
-      else return;
+      if(kind==="gift"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";} /* presente so interrompe saudacao/convite */
+      else{speakEnqueue(t,kind);return;} /* termina a fala atual, depois a fila */
     }
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";}},1.02,1,null);
+    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}},1.02,1,null);
   }catch(_){speaking=false;speakingKind="";}
 }
 /* ---------- lutador: foto num círculo, pontos em cima, nome embaixo ---------- */
@@ -474,7 +489,7 @@ $("simGift").onclick=()=>{
 /* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";narratorStop();}}
+function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;speaking=false;speakingKind="";narratorStop();}}
 setVoice(voiceOn);
 document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=()=>{
@@ -507,7 +522,7 @@ function queueJoin(e){
     while(joinQ.length>9)joinQ.shift();
   }catch(_){}
 }
-function voiceFreeNow(){return voiceOn&&(!speaking);}
+function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();

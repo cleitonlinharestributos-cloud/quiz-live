@@ -244,7 +244,7 @@ try{Object.assign(players,JSON.parse(localStorage.getItem(RK_KEY)||"{}"));}catch
    speak(t,"game"): narração do jogo (palavra achada, fim da rodada).
    Se a voz já está falando, a fala do jogo é descartada (sem fila).
    speak(t,"gift"): agradecimento a quem deu presente — prioridade
-   MÁXIMA: interrompe qualquer fala na hora, sem esperar, sem 30s,
+   MÁXIMA: entra na frente da fila sem cortar a fala atual (so interrompe saudacao/convite),
    sem fila, mesmo com o jogo rolando. */
 let speaking=false,speakingKind="";
 /* Áudio automático ao máximo: o menu prime o áudio no clique do Jogar
@@ -314,6 +314,22 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   }
 }
 let speakToken=0;
+
+/* Fila da voz (pedido do Cleiton): ninguem corta a fala no meio.
+   A fala atual termina; jogo entra na fila (max 5, sem repetir a
+   mesma); presente entra na frente da fila e so interrompe
+   saudacao/convite ("greet") — fala do jogo e agradecimento
+   anterior terminam antes. Saudacao/convite nao enfileira: so
+   fala com a voz livre, pra nao ficar velha. */
+let speakQueue=[];
+function speakEnqueue(t,kind){
+  if(kind==="greet")return;
+  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
+  else speakQueue.push({t:t,kind:kind});
+  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+}
+function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind,true);}
 function speak(t,kind,force){
   if(!voiceOn||!t)return;
   kind=kind||"game";
@@ -327,12 +343,12 @@ function speak(t,kind,force){
   }
   try{
     if(speaking){
-      if(kind==="gift"||(kind==="game"&&speakingKind==="greet")){speakToken++;narratorStop();speaking=false;speakingKind="";}
-      else return; /* jogo não enfileira: fala descartada, sem fila */
+      if(kind==="gift"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
+      else{speakEnqueue(t,kind);return;} /* termina a fala atual, depois a fila */
     }
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";}};
+    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}};
     /* se o navegador segurar o áudio sem avisar, libera a voz depois */
     setTimeout(finish,Math.min(20000,2500+t.length*110));
     narratorPlay(t,()=>tok===speakToken,finish,1.02,1,null,()=>{
@@ -494,7 +510,7 @@ function onComment(e){
 /* ---------- presente: 1 palavra achada pra você, com o seu @ ----------
    Revela uma palavra ainda não achada e dá 10 pontos para quem mandou
    o presente, com o @ dele na lista. A voz agradece na hora, com
-   prioridade máxima (interrompe tudo, sem fila, sem 30s). */
+   prioridade máxima (frente da fila, sem cortar a fala atual). */
 function onGift(e){
   const p=info(e);p.gift=true;
   const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
@@ -594,7 +610,7 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const p=R(arr);onGift({user:Object.keys(players).find(k=>players[k]===p),nick:p.nick,pic:p.pic});
 };
-function setVoice(on){voiceOn=on;if(!on){pendingSpeak=null;speaking=false;narratorStop();}}
+function setVoice(on){voiceOn=on;if(!on){pendingSpeak=null;speakQueue.length=0;speaking=false;narratorStop();}}
 setVoice(voiceOn);
 $("rst").onclick=newRound;
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
@@ -637,7 +653,7 @@ function queueJoin(e){
     while(joinQ.length>9)joinQ.shift();
   }catch(_){}
 }
-function voiceFreeNow(){return voiceOn&&(!speaking);}
+function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();
@@ -869,7 +885,7 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   quem achou primeiro) e marcada em verde na grade. A voz narra o acerto.
 - PRESENTE: revela 1 palavra ainda não achada PARA QUEM MANDOU, com o
   @ dele na lista, +10 pts. A voz agradece na hora com prioridade
-  MÁXIMA: interrompe qualquer fala, sem fila, sem 30s, mesmo com o
+  MÁXIMA: frente da fila sem cortar a fala atual, mesmo com o
   jogo rolando. Quem deu presente ganha 🎁 no ranking.
 - RANKING SEMANAL: top 5 por pontos, salvo no navegador por semana
   (chave rk_caca_<@>_<ano>-W<semana>), com coroa no 1º lugar.

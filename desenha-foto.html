@@ -254,9 +254,25 @@ let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice"
    Homem adulto, humanizado e natural: POST /api/voz speaker "pintor"
    (ElevenLabs masculino se configurado, senão Edge AntonioNeural).
    Liga/desliga nas Configurações do menu (cfg_voz/cfg_narrador).
-   Presente tem prioridade MÁXIMA: interrompe qualquer fala na hora.
+   Presente tem prioridade MÁXIMA: entra na frente da fila sem cortar a fala atual.
    Se o servidor não responder, cai na voz masculina do aparelho. */
 let speaking=false,speakingKind="",speakToken=0,lastInviteSpeak=0,lastQueueSpeak=0;
+/* Fila da voz (pedido do Cleiton): ninguem corta a fala no meio.
+   A fala atual termina; jogo entra na fila (max 5, sem repetir a
+   mesma); presente entra na frente da fila e so interrompe
+   saudacao/convite ("greet") — fala do jogo e agradecimento
+   anterior terminam antes. Saudacao/convite nao enfileira: so
+   fala com a voz livre, pra nao ficar velha. */
+let speakQueue=[];
+function speakEnqueue(t,kind){
+  if(kind==="greet")return;
+  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
+  else speakQueue.push({t:t,kind:kind});
+  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+}
+function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
+
 const pintorAudio=new Audio();pintorAudio.preload="auto";
 /* ÁUDIO O MAIS AUTOMÁTICO POSSÍVEL: o menu já primeia no clique em Jogar
    e navega com &audio=1 + sessionStorage audio_unlocked. Com essa marca,
@@ -291,18 +307,19 @@ function pintorDeviceVoice(t,done){
     speechSynthesis.cancel();speechSynthesis.speak(u);
   }catch(_){done();}
 }
+function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
 async function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
   if(speaking){
-    if(kind!=="gift"&&!(kind==="game"&&speakingKind==="greet"))return;
-    speakToken++; // cancela a fala anterior, mesmo se ainda estiver buscando o áudio
+    if(!(kind==="gift"&&speakingKind==="greet")){speakEnqueue(t,kind);return;} // termina a fala atual, depois a fila
+    speakToken++; // presente so interrompe saudacao/convite
     try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}
     try{speechSynthesis.cancel();}catch(_){}
   }
   const tok=++speakToken;
   speaking=true;speakingKind=kind;
-  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";}};
+  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}};
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:t,speaker:"pintor"})});
@@ -345,7 +362,7 @@ function queueJoin(e){
     while(joinQ.length>9)joinQ.shift();
   }catch(_){}
 }
-function voiceFreeNow(){return voiceOn&&(!speaking);}
+function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();

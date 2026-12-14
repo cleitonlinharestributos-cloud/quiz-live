@@ -255,20 +255,33 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
   }
 }
 let speakToken=0;
+
+/* Fila da voz (pedido do Cleiton): ninguem corta a fala no meio.
+   A fala atual termina; jogo entra na fila (max 5, sem repetir a
+   mesma); presente entra na frente da fila e so interrompe
+   saudacao/convite ("greet") — fala do jogo e agradecimento
+   anterior terminam antes. Saudacao/convite nao enfileira: so
+   fala com a voz livre, pra nao ficar velha. */
+let speakQueue=[];
+function speakEnqueue(t,kind){
+  if(kind==="greet")return;
+  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
+  else speakQueue.push({t:t,kind:kind});
+  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+}
+function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
 function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
   try{
     if(speaking){
-      if(kind==="gift"){speakToken++;narratorStop();speaking=false;speakingKind="";gamePending=null;}
-      else if(kind==="game"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
-      else if(kind==="game"&&!gamePending){gamePending=t;return;}
-      else return;
+      if(kind==="gift"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
+      else{speakEnqueue(t,kind);return;} /* termina a fala atual, depois a fila */
     }
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";
-      if(gamePending){const g=gamePending;gamePending=null;speak(g,"game");}}},1.02,1,null);
+    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}},1.02,1,null);
   }catch(_){speaking=false;speakingKind="";}
 }
 /* ---------- carrinhos e motos em SVG, vistos de cima ----------
@@ -651,7 +664,7 @@ $("simJoin").onclick=()=>{
 /* Voz do narrador: configurada na engrenagem ⚙️ Configurações do menu (cfg_voz/cfg_narrador). Começa OFF;
    quem faz a live toca uma vez para ligar (o toque é o gesto que o
    navegador exige para falar) e de novo para desligar. */
-function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";gamePending=null;narratorStop();}}
+function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;speaking=false;speakingKind="";gamePending=null;narratorStop();}}
 setVoice(voiceOn);
 document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=()=>{
@@ -686,7 +699,7 @@ function queueJoin(e){
     while(joinQ.length>9)joinQ.shift();
   }catch(_){}
 }
-function voiceFreeNow(){return voiceOn&&(!speaking);}
+function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();
@@ -882,7 +895,7 @@ REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
   por 8s (🛡️, protege do óleo), +10 pontos no ranking, e joga óleo no líder:
   o líder escorrega (animação) e volta 5%. Se quem deu o presente É o líder,
   o óleo cai no 2º colocado; com escudo, o óleo não pega. A voz agradece na
-  hora com prioridade MÁXIMA — interrompe qualquer fala, sem fila, sem 30s,
+  hora com prioridade MÁXIMA — frente da fila sem cortar a fala atual,
   mesmo com a corrida rolando.
 - ANEL DE TURBO: o círculo/anel dourado ao redor do carro só aparece para
   quem ganhou turbo POR PRESENTE, e some quando o turbo acaba. Não fica em

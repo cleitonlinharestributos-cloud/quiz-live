@@ -434,7 +434,7 @@ function voiceStopAll(){
 function voicePump(){
   if(voiceActive||!voicePending.length)return;
   const n=voicePending.shift();
-  voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
+  voiceSpeakNow(n.text,n.kind||"game",n.cb,n.silentMs);
 }
 function voiceSpeakNow(text,kind,cb,silentMs){
   const a={kind:kind,done:false,fb:0,text:text,cb:cb,silentMs:silentMs};
@@ -456,8 +456,7 @@ function voiceSpeakNow(text,kind,cb,silentMs){
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){} /* jogo falou: saudação pendente descartada, não enfileirada */
-  if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
-  if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  if(voiceActive){voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs});while(voicePending.length>6){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}return;}
   voiceSpeakNow(text,"game",cb,silentMs);
 }
 /* ---------- presente: prioridade MÁXIMA na voz ----------
@@ -476,12 +475,15 @@ function sayGame(text,cb,silentMs){
    sayGift — o resto da voz não precisa mexer. */
 function sayGift(text){
   if(!voiceOn)return;
-  if(voiceActive){
-    const a=voiceActive;
-    if(a.kind==="game"&&a.cb)voicePending.unshift({text:a.text,cb:a.cb,silentMs:a.silentMs});
-    voiceKillActive();
-  }
   try{greetQ.length=0;greetVoice=null;}catch(_){}
+  if(voiceActive&&voiceActive.kind!=="greet"){
+    /* nao corta a fala do jogo: agradecimento entra na frente da
+       fila e sai logo que a fala atual terminar */
+    let i=0;while(i<voicePending.length&&voicePending[i].kind==="gift")i++;
+    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0});
+    return;
+  }
+  if(voiceActive)voiceKillActive(); /* so saudacao/convite e interrompido */
   voiceSpeakNow(text,"gift",null,0);
 }
 
@@ -537,7 +539,7 @@ function drawFromBag(n){
   return out;
 }
 function start(){
-  askId++;voicePending.length=0;if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
+  askId++;voicePending.length=0; /* saudacao atual termina; intro entra na fila atras dela */
   seq=drawFromBag(ROUNDS);r=0;round();
 }
 function nletters(d){return [...d.w].filter(c=>/\p{L}/u.test(c)).length;}
