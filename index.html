@@ -775,11 +775,11 @@ function stopRetryCountdown(){clearInterval(retryCountdown);retryCountdown=null;
 function startRetryCountdown(sec, baseMsg){
   stopRetryCountdown();
   let left=sec;
-  const show=()=>{ if(state!=="error")return; $("st").textContent=baseMsg+" Tentando de novo em "+left+"s."; };
+  const show=()=>{ if(state!=="error"&&state!=="waiting")return; $("st").textContent=baseMsg+" Tentando de novo em "+left+"s."; };
   show();
   retryCountdown=setInterval(()=>{
     left--;
-    if(left<=0){ stopRetryCountdown(); if(state==="error")$("st").textContent=baseMsg+" Tentando de novo agora..."; }
+    if(left<=0){ stopRetryCountdown(); if(state==="error"||state==="waiting")$("st").textContent=baseMsg+" Tentando de novo agora..."; }
     else show();
   },1000);
 }
@@ -790,7 +790,7 @@ function setState(s, message, retryIn){
   st.className="st";
   if(s==="idle"){stopRetryCountdown();tx.textContent="Nenhuma sessão ativa";st.textContent="";}
   else if(s==="connecting"){stopRetryCountdown();tx.textContent="Conectando @"+name+"...";st.textContent="Conectando...";}
-  else if(s==="waiting"){stopRetryCountdown();tx.textContent="@"+name+" · aguardando a live ⏳";st.textContent=message||"⏳ Aguardando você entrar ao vivo no TikTok...";}
+  else if(s==="waiting"){tx.textContent="@"+name+" · aguardando a live ⏳";const msg=message||"⏳ Aguardando você entrar ao vivo no TikTok...";st.textContent=msg;if(retryIn&&retryIn>0)startRetryCountdown(retryIn,msg);else stopRetryCountdown();}
   else if(s==="error"){
     // Mostra a mensagem exata que o servidor mandou, no topo e no #st,
     // em vez de só "aguardando a live" — é o diagnóstico do que falhou.
@@ -819,7 +819,7 @@ function openWs(){
       const was=state;
       if(m.state==="connected") setState("connected");
       else if(m.state==="error") setState("error", m.message, m.retryIn);
-      else if(m.state==="waiting") setState("waiting", m.message);
+      else if(m.state==="waiting") setState("waiting", m.message, m.retryIn);
       else setState("connecting");
       if(m.state==="connected"&&was!=="connected")toast("Live conectada! Escolha um jogo.");
     }catch(_){}

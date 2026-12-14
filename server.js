@@ -5,7 +5,16 @@ const fs = require("fs");
 const path = require("path");
 const https = require("https");
 const { WebSocketServer } = require("ws");
-const { TikTokLiveConnection, WebcastEvent, ControlEvent } = require("tiktok-live-connector");
+const TikTokLib = require("tiktok-live-connector");
+const { TikTokLiveConnection, WebcastEvent, ControlEvent } = TikTokLib;
+// Rotas individuais da biblioteca (2.5.0) para sondar "está ao vivo?" em
+// MAIS DE UMA fonte ao mesmo tempo. O fetchIsLive() da biblioteca retorna
+// na PRIMEIRA fonte que responde (HTML), mesmo se ela disser "offline"
+// (status 4) — no começo da live, ou com o IP do Render, essa fonte pode
+// estar atrasada/bloqueada e a sala nunca tentava conectar de verdade
+// (caso 2026-12-14 12:46: live no ar há 34s, site "offline", connects=0).
+const fetchRoomInfoFromHtmlRoute = TikTokLib.fetchRoomInfoFromHtmlRoute;
+const fetchRoomInfoFromApiLiveRoute = TikTokLib.fetchRoomInfoFromApiLiveRoute;
 const crypto = require("crypto");
 let QRCode = null;
 try { QRCode = require("qrcode"); } catch (_) { console.error("AVISO: pacote qrcode nao instalado - o QR do Pix nao sera gerado"); }
@@ -16,6 +25,8 @@ const IDLE_MS = 30_000;        // fecha a sala 30s depois da última tela sair
 const MIN_GAP_MS = 200;        // 1 comando a cada 0,2s por usuário (anti-spam; a janela de voto é 60s)
 const CONNECT_TIMEOUT_MS = 60_000; // teto de segurança: o connect() com a chave Euler leva ~5s quando a live está no ar; sem chave dá 401 em ~3s. O valor antigo (15s) matava a conexão antes do conector terminar o passo lento fetchRoomInfo (medido: 7s a 22s), então a sala nunca chegava em "connected" — o jogo rodava no manual, mas nenhum voto do chat chegava.
 const ISLIVE_TIMEOUT_MS = 12_000; // checagem rápida "está ao vivo?" antes de assinar o websocket
+const PROBE_RETRY_MS = 6_000;     // aguardando a live aparecer: sondar de novo rápido (não 30s)
+const CONNECT_OVERRIDE_MS = 45_000; // fontes dizem offline: tentar conectar mesmo assim no máximo 1x/45s
 const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 
 // ---------- CONTAS, TESTE GRATIS E PAGAMENTO PIX DIRETO ----------
@@ -1469,6 +1480,14 @@ wss.on("connection", (ws, req) => {
   if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
   send(ws, { type: "status", state: room.status, message: room.statusMessage || undefined, retryIn: room.retryInSec || undefined });
+  // Tela nova (clicou Conectar / abriu o jogo) com a sala aguardando ou em
+  // erro e retry longe: sondar AGORA em vez de esperar o backoff acabar —
+  // é exatamente o momento em que a pessoa acabou de entrar ao vivo.
+  if ((room.status === "waiting" || room.status === "error") && room.retryTimer && Date.now() - (room.lastProbeAt || 0) > 4000) {
+    clearTimeout(room.retryTimer); room.retryTimer = null; room.retryInSec = 0;
+    setStatus(room, "connecting");
+    connectRoom(room);
+  }
 
   ws.on("close", () => {
     room.clients.delete(ws);
@@ -1505,7 +1524,7 @@ wss.on("connection", (ws, req) => {
 function createRoom(name) {
   const room = {
     name, conn: null, clients: new Set(), lastVote: new Map(), greeted: new Set(),
-    status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false,
+    status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false, lastProbeAt: 0, lastConnectAttemptAt: 0, intentionalDisconnect: false,
     // Contadores do que REALMENTE chegou do TikTok (para o /diag e os Logs):
     // decodedTotal conta TODOS os eventos decodificados (chat, entrada,
     // presente, contagem de espectadores, controle...). Se ele fica em 0
@@ -1515,7 +1534,7 @@ function createRoom(name) {
     // mostrou 0: o "B" morreu dentro do onChat, que lia d.comment e
     // d.user.uniqueId — campos que não existem no proto cru (é
     // d.content e d.user.displayId). Ver who()/onChat() abaixo.
-    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false },
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false, connectAttempts: 0, lastProbe: null },
     watchdogTimer: null,
   };
   rooms.set(name, room);
@@ -1544,9 +1563,59 @@ function classifyError(err) {
   const t = errText(err).toLowerCase();
   if (t.includes("timeout") || t.includes("timed out") || t.includes("etimedout")) return "TikTok não respondeu — possível bloqueio do Render";
   if (t.includes("401") || t.includes("anonymous access") || t.includes("api key")) return "Chave Euler inválida ou expirada — crie uma nova chave grátis em eulerstream.com e coloque em SIGN_API_KEY no Render";
-  if (t.includes("sign") || t.includes("blocked") || t.includes("bloque") || t.includes("403") || t.includes("429") || t.includes("forbidden") || t.includes("rate limit")) return "TikTok bloqueou a conexão do servidor (Render)";
+  if (t.includes("business plan") || t.includes("402")) return "Euler pediu plano pago para essa consulta — a assinatura do chat segue pela chave configurada";
+  if (t.includes("captcha") || t.includes("sigi_state") || t.includes("blocked") || t.includes("bloque") || t.includes("403") || t.includes("forbidden")) return "TikTok bloqueou a consulta do servidor (Render) — tentando de novo";
+  if (t.includes("429") || t.includes("rate limit")) return "Limite de consultas atingido (TikTok/Euler) — aguardando para tentar de novo";
+  if (t.includes("sign")) return "Falha na assinatura Euler da conexão — tentando de novo";
+  if (t.includes("room id") || t.includes("roomid")) return "Não consegui achar a sala da live ainda — tentando de novo";
   if (t.includes("offline") || t.includes("isn't online") || t.includes("not online")) return "Live não encontrada ou offline";
-  return "Live não encontrada ou offline";
+  // NUNCA mascarar erro desconhecido como "offline": era isso que fazia a
+  // tela dizer "live offline" com a live no ar, escondendo o motivo real.
+  return "Erro ao conectar com o TikTok — tentando de novo";
+}
+
+// Sonda "está ao vivo?" em duas fontes INDEPENDENTES em paralelo:
+// HTML da página /live (SIGI_STATE) e API api-live/user/room. Se QUALQUER
+// uma disser ao vivo (status != 4), está ao vivo — e devolve o roomId
+// dessa fonte, para o connect() não depender da fonte atrasada.
+// (A 3ª fonte da biblioteca, Euler fetchRoomId, exige plano Business —
+// medido: 401 "requires a Business plan" — por isso não entra na sonda;
+// quem prova de verdade é a tentativa de conexão assinada, ver abaixo.)
+async function probeLive(conn, name) {
+  const args = { webClient: conn.webClient, apiClient: conn.apiClient, uniqueId: name };
+  const one = async (fn, pick) => {
+    if (typeof fn !== "function") return { error: "rota indisponível nesta versão da biblioteca" };
+    try {
+      const r = await Promise.race([
+        fn(args),
+        new Promise((_, rej) => setTimeout(() => rej(new Error("probe timeout")), ISLIVE_TIMEOUT_MS)),
+      ]);
+      const { status, roomId } = pick(r);
+      return { status: status ?? null, roomId: roomId ? String(roomId) : null, live: status != null && status !== 4 };
+    } catch (err) { return { error: errText(err) }; }
+  };
+  const [html, api] = await Promise.all([
+    one(fetchRoomInfoFromHtmlRoute, (r) => ({ status: r?.liveRoom?.status, roomId: r?.user?.roomId })),
+    one(fetchRoomInfoFromApiLiveRoute, (r) => ({ status: r?.data?.liveRoom?.status, roomId: r?.data?.user?.roomId })),
+  ]);
+  // Fallback p/ biblioteca sem as rotas individuais: fetchIsLive antigo.
+  if (html.error && api.error && /indisponível/.test(html.error)) {
+    try {
+      const live = await Promise.race([conn.fetchIsLive(), new Promise((_, rej) => setTimeout(() => rej(new Error("isLive timeout")), ISLIVE_TIMEOUT_MS))]);
+      return { live: !!live, roomId: null, sources: { fetchIsLive: { live: !!live } } };
+    } catch (err) { return { live: null, roomId: null, sources: { fetchIsLive: { error: errText(err) } } }; }
+  }
+  const winner = [api, html].find((x) => x.live);
+  const answered = [html, api].some((x) => x.status != null);
+  return {
+    live: winner ? true : answered ? false : null,
+    roomId: winner?.roomId || api.roomId || html.roomId || null,
+    sources: { html, api },
+  };
+}
+function probeSummary(probe) {
+  const f = (x) => !x ? "?" : x.error ? "erro" : `status=${x.status}`;
+  return `html:${f(probe.sources.html)} api:${f(probe.sources.api)}`;
 }
 
 // Teste de conexão usado pelo botão "Testar conexão" da página inicial e
@@ -1554,15 +1623,14 @@ function classifyError(err) {
 // tocar no jogo. Devolve a versão da biblioteca + o erro real, para o
 // Cleiton mandar o texto exato se ainda falhar.
 async function testConnection(name) {
-  const base = { room: name, connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, node: process.version, signApiKeySet: !!process.env.SIGN_API_KEY, at: new Date().toISOString() };
-  const conn = new TikTokLiveConnection(name, { signApiKey: process.env.SIGN_API_KEY, fetchRoomInfoOnConnect: false });
+  const base = { room: name, connectorVersion: CONNECTOR_VERSION, declaredVersion: DECLARED_CONNECTOR, node: process.version, signApiKeySet: !!process.env.SIGN_API_KEY, proxyConfigured: !!proxyAgents, at: new Date().toISOString() };
+  const conn = new TikTokLiveConnection(name, { signApiKey: process.env.SIGN_API_KEY, fetchRoomInfoOnConnect: false, ...(proxyAgents || {}) });
   try {
-    const live = await Promise.race([
-      conn.fetchIsLive(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("isLive timeout")), ISLIVE_TIMEOUT_MS)),
-    ]);
-    if (!live) return { ...base, ok: false, isLive: false, message: "Live não encontrada ou offline", error: "fetchIsLive=false (a conta existe, mas não está ao vivo agora)" };
-    return { ...base, ok: true, isLive: true, message: "Live no ar ✅ — dá para conectar e receber o chat", error: "" };
+    const probe = await probeLive(conn, name);
+    const sources = probe.sources;
+    if (probe.live) return { ...base, ok: true, isLive: true, roomId: probe.roomId, sources, message: "Live no ar ✅ — dá para conectar e receber o chat", error: "" };
+    if (probe.live === false) return { ...base, ok: false, isLive: false, roomId: probe.roomId, sources, message: "As fontes do TikTok ainda mostram offline — se você acabou de entrar ao vivo, aguarde alguns segundos; o botão Conectar tenta mesmo assim e fica aguardando a live aparecer", error: `sonda offline (${probeSummary(probe)})` };
+    return { ...base, ok: false, isLive: null, sources, message: "Não consegui confirmar se está ao vivo (consultas ao TikTok falharam) — o botão Conectar tenta a conexão mesmo assim", error: `sonda sem resposta (${probeSummary(probe)})` };
   } catch (err) {
     return { ...base, ok: false, isLive: null, message: classifyError(err), error: errText(err) };
   } finally {
@@ -1630,6 +1698,7 @@ function connectRoom(room) {
   // "connected" para sempre — a tela mentia "ao vivo ✅ conectado" com o
   // websocket morto. AGORA: avisa na tela e no log, com o motivo.
   conn.on(ControlEvent.DISCONNECTED, (info) => {
+    if (room.intentionalDisconnect) { room.intentionalDisconnect = false; return; }
     room.stats.disconnects++;
     room.stats.lastDisconnect = { at: new Date().toISOString(), code: info && info.code, reason: info && info.reason != null ? String(info.reason) : "" };
     console.error(`[${room.name}] websocket do TikTok desconectou: code=${room.stats.lastDisconnect.code} reason=${room.stats.lastDisconnect.reason || "(vazio)"}`);
@@ -1647,29 +1716,31 @@ function connectRoom(room) {
 }
 
 async function connectRoomAsync(room, conn) {
-  // Checagem rápida: a live está no ar? Se não estiver, nem tenta assinar
-  // o websocket (economiza a cota da chave Euler). Se a checagem falhar por
-  // erro de rede, segue para o connect() mesmo assim — o Euler independe
-  // da raspagem do HTML do TikTok.
-  try {
-    const live = await Promise.race([
-      conn.fetchIsLive(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("isLive timeout")), ISLIVE_TIMEOUT_MS)),
-    ]);
-    if (room.closed || room.conn !== conn) return;
-    if (!live) {
-      console.error(`[${room.name}] erro:`, "usuário offline (fetchIsLive=false)");
-      setStatus(room, "error", "Live não encontrada ou offline");
-      scheduleRetry(room);
+  // Sonda em duas fontes (HTML + API). Se qualquer uma disser ao vivo,
+  // conecta já com o roomId dela. Se as duas disserem offline, NÃO barra
+  // a conexão para sempre (era o bug: live no ar, site "offline", nenhuma
+  // tentativa real): tenta conectar mesmo assim 1x a cada 45s — a
+  // assinatura Euler é quem sabe a verdade — e entre tentativas fica em
+  // "waiting" sondando a cada 6s, para pegar a live assim que ela
+  // aparecer nas fontes (começo de live demora a propagar).
+  room.lastProbeAt = Date.now();
+  const probe = await probeLive(conn, room.name).catch((err) => ({ live: null, roomId: null, sources: {}, error: errText(err) }));
+  if (room.closed || room.conn !== conn) return;
+  room.stats.lastProbe = { at: new Date().toISOString(), live: probe.live, roomId: probe.roomId, sources: probe.sources };
+  console.log(`[${room.name}] sonda ao vivo: live=${probe.live} (${probeSummary(probe)}) roomId=${probe.roomId || "?"}`);
+  let overrideOffline = false;
+  if (!probe.live) {
+    const sinceAttempt = Date.now() - (room.lastConnectAttemptAt || 0);
+    if (sinceAttempt < CONNECT_OVERRIDE_MS) {
+      setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
+      scheduleRetry(room, PROBE_RETRY_MS);
       return;
     }
-  } catch (err) {
-    if (room.closed || room.conn !== conn) return;
-    console.error(`[${room.name}] aviso:`, "fetchIsLive falhou, tentando conectar mesmo assim:", errText(err));
+    overrideOffline = true;
+    console.log(`[${room.name}] fontes dizem offline, mas tentando conectar mesmo assim (assinatura Euler decide)`);
   }
-  // O conn.connect() pode travar para sempre sem resolver nem rejeitar
-  // quando o TikTok bloqueia o IP do Render. Sem timeout a sala ficava
-  // presa em "connecting" e o usuário só via "Conectando..." na tela.
+  room.lastConnectAttemptAt = Date.now();
+  room.stats.connectAttempts++;
   let settled = false;
   room.connectTimer = setTimeout(() => {
     if (settled || room.closed) return;
@@ -1680,7 +1751,7 @@ async function connectRoomAsync(room, conn) {
     setStatus(room, "error", msg);
     scheduleRetry(room);
   }, CONNECT_TIMEOUT_MS);
-  conn.connect()
+  conn.connect(probe.roomId || undefined)
     .then(() => {
       if (settled) return;
       settled = true; clearTimeout(room.connectTimer); room.connectTimer = null;
@@ -1689,6 +1760,25 @@ async function connectRoomAsync(room, conn) {
       room.stats.connectedAt = new Date().toISOString();
       setStatus(room, "connected");
       console.log(`[${room.name}] ao vivo ✅ conectado — chat liberado (sala ${conn.roomId || "?"})`);
+      if (overrideOffline) {
+        // Conectou contra as fontes: confirmar pela info da sala. Se ela
+        // disser status=4 (offline de verdade), desconecta e volta a
+        // aguardar — sem mentir "conectado" numa sala morta. Se a
+        // consulta falhar, mantém a conexão (o cão de guarda abaixo
+        // derruba se nenhum evento chegar).
+        conn.fetchRoomInfo().then((info) => {
+          if (room.closed || room.conn !== conn) return;
+          if (info?.data?.status === 4) {
+            console.log(`[${room.name}] sala confirmada offline (status=4) — voltando a aguardar a live`);
+            room.intentionalDisconnect = true;
+            try { conn.disconnect(); } catch (_) {}
+            setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
+            scheduleRetry(room, PROBE_RETRY_MS);
+          } else {
+            console.log(`[${room.name}] sala confirmada ao vivo (status=${info?.data?.status}) apesar das fontes — chat liberado ✅`);
+          }
+        }).catch((err) => console.error(`[${room.name}] aviso: fetchRoomInfo de confirmação falhou, mantendo conexão:`, errText(err)));
+      }
       // CÃO DE GUARDA: "connected" só diz que o websocket abriu. Se em 30s
       // nenhum evento decodificado chegar (nem chat, nem entrada, nem
       // contagem de espectadores), o push está mudo — avisa no log e no
@@ -1704,6 +1794,14 @@ async function connectRoomAsync(room, conn) {
         if (room.closed || room.conn !== conn) return;
         if (room.stats.decodedTotal === decodedAtConnect) {
           room.stats.noEventsWarning = true;
+          if (overrideOffline) {
+            console.error(`[${room.name}] conectado contra as fontes e nenhum evento em 30s — sala provavelmente offline, voltando a aguardar`);
+            room.intentionalDisconnect = true;
+            try { conn.disconnect(); } catch (_) {}
+            setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
+            scheduleRetry(room, PROBE_RETRY_MS);
+            return;
+          }
           console.error(`[${room.name}] AVISO: conectado há 30s e o TikTok não mandou NENHUM evento (frames WS: ${room.stats.wsFrames}, decodificados: ${room.stats.decodedTotal}) — o push do TikTok está mudo/bloqueado para este servidor. Veja o /diag e considere TIKTOK_PROXY.`);
         }
       }, 30_000);
@@ -1713,19 +1811,25 @@ async function connectRoomAsync(room, conn) {
       settled = true; clearTimeout(room.connectTimer); room.connectTimer = null;
       // Log completo (message + info) para aparecer nos Logs do Render.
       console.error(`[${room.name}] erro:`, errText(err));
-      setStatus(room, "error", classifyError(err));
-      scheduleRetry(room);
+      const msg = classifyError(err);
+      if (msg === "Live não encontrada ou offline") {
+        setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
+        scheduleRetry(room, PROBE_RETRY_MS);
+      } else {
+        setStatus(room, "error", msg);
+        scheduleRetry(room);
+      }
     });
 }
 
-function scheduleRetry(room) {
+function scheduleRetry(room, fixedWaitMs) {
   if (room.closed || room.retryTimer || room.clients.size === 0) return;
-  const wait = Math.min(30_000, 2000 * 2 ** room.retries++);
+  const wait = fixedWaitMs || Math.min(30_000, 2000 * 2 ** room.retries++);
   room.retryInSec = Math.ceil(wait / 1000);
   room.retryTimer = setTimeout(() => { room.retryTimer = null; room.retryInSec = 0; connectRoom(room); }, wait);
   // Avisa o cliente quanto tempo falta, sem mudar a mensagem base do erro.
-  if (room.status === "error" && room.statusMessage) {
-    broadcast(room, { type: "status", state: "error", message: room.statusMessage, retryIn: room.retryInSec });
+  if ((room.status === "error" || room.status === "waiting") && room.statusMessage) {
+    broadcast(room, { type: "status", state: room.status, message: room.statusMessage, retryIn: room.retryInSec });
   }
 }
 
@@ -1914,7 +2018,7 @@ function onLike(room, d) {
 function setStatus(room, state, message) {
   room.status = state;
   room.statusMessage = message || "";
-  if (state !== "error") room.retryInSec = 0;
+  if (state !== "error" && state !== "waiting") room.retryInSec = 0;
   broadcast(room, { type: "status", state, message: message || undefined, retryIn: room.retryInSec || undefined });
 }
 function send(ws, obj) {
@@ -1934,4 +2038,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
