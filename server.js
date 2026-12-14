@@ -480,6 +480,17 @@ function vozCredenciais(speaker) {
       settings: { stability: 0.55, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true },
     };
   }
+  if (speaker === "cris" || speaker === "greg") {
+    // So usa ElevenLabs se houver voz masculina configurada p/ ele
+    // (ELEVENLABS_VOICE_ID_CRIS / _GREG); sem isso cai direto no Edge,
+    // nunca na voz da Boquenilce.
+    const suf = speaker.toUpperCase();
+    return {
+      apiKey: String(process.env["ELEVENLABS_API_KEY_" + suf] || "").trim(),
+      voiceId: String(process.env["ELEVENLABS_VOICE_ID_" + suf] || "").trim(),
+      settings: { stability: 0.5, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true },
+    };
+  }
   if (speaker === "mainha") {
     return {
       apiKey: String(process.env.ELEVENLABS_API_KEY_MAINHA || "").trim(),
@@ -505,6 +516,9 @@ const VOZ_EDGE = {
   pintor: { voice: "pt-BR-AntonioNeural", rate: "+6%", pitch: "-6Hz" },
   // Narrador dos outros jogos: normal, sem sotaque regional marcado.
   narrador: { voice: "pt-BR-FranciscaNeural", rate: "+10%", pitch: "+0Hz" },
+  // Cris e Greg (Mundo 3D novo): vozes masculinas jovens e distintas.
+  cris: { voice: "pt-BR-AntonioNeural", rate: "+10%", pitch: "+24Hz" },
+  greg: { voice: "pt-BR-AntonioNeural", rate: "+2%", pitch: "+4Hz" },
 };
 function vozCacheGet(key) {
   const c = vozCache.get(key);
@@ -839,7 +853,7 @@ async function handleVoz(req, res, method, body) {
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
   const spk = String((body && body.speaker) || "").trim().toLowerCase();
-  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
+  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" || spk === "cris" || spk === "greg" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
 
   // Cache e pedido igual ja em andamento NAO contam no limite: em live
@@ -879,7 +893,7 @@ async function handleVoz(req, res, method, body) {
     }
     // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
     // fallback — 503 e a pagina usa a voz masculina do aparelho.
-    if (speaker === "pintor") return null;
+    if (speaker === "pintor" || speaker === "cris" || speaker === "greg") return null; // voz masculina: sem Google (feminina)
     try {
       const buf = await vozGoogle(texto);
       vozCacheSet(speaker + ":google:" + texto, buf);
@@ -892,7 +906,7 @@ async function handleVoz(req, res, method, body) {
   vozInFlight.set(flightKey, gerar);
   try {
     const r = await gerar;
-    if (!r) return sendJson(res, 503, { ok: false, error: speaker === "pintor" ? "A voz masculina nao respondeu agora." : "A voz nao respondeu agora." });
+    if (!r) return sendJson(res, 503, { ok: false, error: (speaker === "pintor" || speaker === "cris" || speaker === "greg") ? "A voz masculina nao respondeu agora." : "A voz nao respondeu agora." });
     return vozEnviar(res, r.buf, r.provedor);
   } finally {
     if (vozInFlight.get(flightKey) === gerar) vozInFlight.delete(flightKey);
@@ -1005,7 +1019,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/cris-greg": "cris-greg.html", "/live-prototipo": "live-prototipo.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
@@ -1129,6 +1143,12 @@ const server = http.createServer((req, res) => {
     // sem compressao, 8,4 MB, nem mainha-3dvalley.glb, 9,7 MB).
     res.writeHead(200, { "Content-Type": "model/gltf-binary" });
     fs.createReadStream(path.join(__dirname, "mainha-rigged-opt.glb")).pipe(res);
+  } else if (p === "/cris.glb" || p === "/greg.glb") {
+    // Cris e Greg (GLBs image-to-3D das imagens aprovadas, ~720 KB cada,
+    // malha única sem rig — o rig/skinning é feito por código no
+    // cris-greg.html). Subir junto com cris-greg.html e este server.js.
+    res.writeHead(200, { "Content-Type": "model/gltf-binary", "Cache-Control": "public, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (/^\/assets\/[a-z0-9_-]+\.glb$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // Modelos GLB do cenário (carro, poste, árvore — ver assets/ASSETS.md):
     // servidos para o mundo3d.html carregar com GLTFLoader. Só aceita .glb
@@ -1521,7 +1541,7 @@ wss.on("connection", (ws, req) => {
   // estiver ligada a uma conta com teste gratis ou plano pago. O menu
   // (sem text=1) nao e travado, para o dono poder entrar e pagar.
   // Demo (?demo=1) nao abre WebSocket, entao nao e afetado.
-  ws.isMundo = q.get("game") === "mundo3d";
+  ws.isMundo = q.get("game") === "mundo3d" || q.get("game") === "crisgreg"; // Cris e Greg = mesmo acesso Premium do Mundo 3D
   ws.isGame = q.get("text") === "1" || ws.isMundo;
   if (ws.isGame) {
     const acc = accountByRoom(name);
@@ -2068,7 +2088,7 @@ function onLike(room, d) {
   if (real > 0) room.totalLikes = Math.max(room.totalLikes || 0, real);
   else room.totalLikes = (room.totalLikes || 0) + n;
   room.stats.totalLikes = room.totalLikes;
-  broadcast(room, { type: "like", user: w.id, nick: w.nick, count: n, totalLikeCount: room.totalLikes });
+  broadcast(room, { type: "like", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, count: n, totalLikeCount: room.totalLikes });
 }
 
 // ---------- utilidades ----------

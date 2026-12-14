@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CRIS E GREG — MUNDO 3D</title>
+<meta name="theme-color" content="#87bfe8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#87bfe8;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  #app{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%}
+  /* TOP 10 CURTIDAS — lado direito, igual à referência (Caosverso) */
+  #topLikes{position:fixed;right:8px;top:41%;z-index:6;pointer-events:none;width:min(46vw,190px);color:#fff}
+  #topLikes h2{font-size:15px;font-weight:900;letter-spacing:.4px;color:#ff3355;text-shadow:0 1px 4px rgba(0,0,0,.75),0 0 10px rgba(0,0,0,.35);margin-bottom:5px;white-space:nowrap}
+  #topLikes ol{list-style:none}
+  #topLikes li{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;line-height:1.25;padding:2.5px 0;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+  #topLikes .pos{width:17px;text-align:center;font-size:12px;flex:none}
+  #topLikes img,#topLikes .avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:1.5px solid rgba(255,255,255,.85);background:linear-gradient(135deg,#f59e0b,#ec4899);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+  #topLikes .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe9f0}
+  #topLikes .qtd{color:#ff4d6d;font-weight:900;white-space:nowrap}
+  #topLikes .vazio{color:#fff;font-size:12px;opacity:.92}
+  /* Comentário do chat — lado esquerdo, igual à referência */
+  #commentBubble{position:fixed;left:12px;top:52%;z-index:6;pointer-events:none;max-width:60vw;display:flex;gap:9px;align-items:flex-start;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
+  #commentBubble.show{opacity:1;transform:none}
+  #commentBubble img,#commentBubble .avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #fff;background:linear-gradient(135deg,#38bdf8,#a855f7);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+  #commentBubble .quem{font-size:16px;font-weight:900;color:#ffd23e;text-shadow:0 1px 4px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw}
+  #commentBubble .texto{font-size:17px;font-weight:800;color:#fff;line-height:1.25;text-shadow:0 1px 5px rgba(0,0,0,.9);word-break:break-word}
+  /* Balão de fala de quem está falando (Cris azul / Greg vermelho) */
+  #speechBubble{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);bottom:19%;z-index:7;pointer-events:none;max-width:min(84vw,400px);background:#fff;color:#17233b;border:3px solid #2563eb;border-radius:18px;padding:9px 15px;font-size:15.5px;font-weight:800;line-height:1.35;text-align:center;box-shadow:0 6px 22px rgba(0,0,0,.45);opacity:0;transition:opacity .25s,transform .25s}
+  #speechBubble.show{opacity:1;transform:translateX(-50%)}
+  #speechBubble.greg{border-color:#dc2626}
+  #speechBubble .quem{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#2563eb;margin-bottom:2px}
+  #speechBubble.greg .quem{color:#dc2626}
+  #giftAlert{position:fixed;top:13%;left:50%;transform:translateX(-50%);z-index:8;pointer-events:none;max-width:92vw;background:rgba(10,16,34,.85);border:1.5px solid #ffd23e;border-radius:14px;padding:9px 16px;color:#fff;font-size:14px;font-weight:800;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4);display:none}
+  #siteFooter{position:fixed;left:50%;transform:translateX(-50%);bottom:9px;z-index:6;color:#fff;font-size:13.5px;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.85);white-space:nowrap;pointer-events:none}
+  #startScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,rgba(10,20,45,.25),rgba(10,20,45,.72));color:#fff;text-align:center;padding:24px}
+  #startScreen .logo{font-size:34px;font-weight:900;letter-spacing:.5px;text-shadow:0 3px 14px rgba(0,0,0,.6)}
+  #startScreen .logo span{color:#ffd23e}
+  #startScreen p{font-size:15px;font-weight:600;max-width:340px;line-height:1.45;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  #btnEnter{border:0;border-radius:16px;padding:16px 46px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,#2563eb,#dc2626);box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer}
+  #btnEnter:active{transform:scale(.96)}
+  #loadErr{position:fixed;left:10px;right:10px;bottom:44px;z-index:30;display:none;background:#7f1d1d;color:#fff;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="topLikes" aria-label="Top 10 curtidas"><h2>❤️ TOP 10 CURTIDAS</h2><ol id="topLikesList"><li class="vazio">Aguardando curtidas…</li></ol></div>
+<div id="commentBubble" aria-live="polite"></div>
+<div id="speechBubble" aria-live="polite"></div>
+<div id="giftAlert" role="status"></div>
+<div id="siteFooter">live-interativa-ttk.onrender.com</div>
+<div id="startScreen">
+  <div class="logo">CRIS E GREG <span>— MUNDO 3D</span></div>
+  <p>Os dois caminhando pela avenida, respondendo o chat pelo nome e agradecendo presente. Toque para entrar.</p>
+  <button id="btnEnter">▶ Entrar</button>
+</div>
+<div id="loadErr"></div>
+<script>document.getElementById('siteFooter').textContent=location.host;</script>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const Q = new URLSearchParams(location.search);
+const DEMO = Q.get('demo') === '1';
+const CLEAN = Q.get('clean') === '1' || DEMO;
+window.addEventListener('error', e => {
+  const el = document.getElementById('loadErr');
+  el.style.display = 'block'; el.textContent = 'Erro ao carregar: ' + (e.message || e.error);
+});
+
+/* ================= CENA / CÂMERA (mesmo padrão do mundo3d.html) ================= */
+const IS_MOBILE = matchMedia('(pointer: coarse)').matches || innerWidth < 700;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fd0ef);
+scene.fog = new THREE.Fog(0xa8d2ee, 55, 155);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 240);
+camera.position.set(0, 1.92, 4.75);
+const renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, IS_MOBILE ? 1.25 : 1.6));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.getElementById('app').appendChild(renderer.domElement);
+function resize(){ camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
+addEventListener('resize', resize); resize();
+
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a7a63, 0.72));
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
+sun.position.set(14, 26, 10); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
+sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20;
+sun.shadow.camera.far = 70; sun.shadow.bias = -0.0004;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xbfe0ff, 0.55); fill.position.set(-8, 10, 18); scene.add(fill);
+
+const mat = (c, r = 0.75, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+function canvasTex(w, h, draw){
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+/* ================= AVENIDA ESTILO GTA (mundo anda, eles caminham no centro) ================= */
+let WORLD_SPEED = 2.35; const BASE_SPEED = 2.35;
+const scrollers = []; // {obj, span} — recicla em z
+function scroll(obj, span = 150){ scrollers.push({ obj, span }); scene.add(obj); return obj; }
+
+const asphaltTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#5d5f63'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++){ const v=42+Math.random()*62|0; g.fillStyle = `rgba(${v},${v},${v+3},.32)`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); }
+  for (let i = 0; i < 9; i++){ g.fillStyle = 'rgba(35,36,40,.20)'; g.beginPath(); g.ellipse(Math.random()*w, Math.random()*h, 18+Math.random()*42, 8+Math.random()*20, Math.random()*3, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(30,30,34,.45)'; g.lineWidth = 1.4;
+  for (let i = 0; i < 6; i++){ g.beginPath(); let x = Math.random()*w, y = Math.random()*h; g.moveTo(x, y); for (let s = 0; s < 5; s++){ x += (Math.random()-.5)*46; y += Math.random()*30; g.lineTo(x, y); } g.stroke(); }
+});
+asphaltTex.wrapS = asphaltTex.wrapT = THREE.RepeatWrapping; asphaltTex.repeat.set(2, 26);
+const road = new THREE.Mesh(new THREE.PlaneGeometry(15, 170), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: .96 }));
+road.rotation.x = -Math.PI/2; road.position.set(0, 0, -72); road.receiveShadow = true; scene.add(road);
+
+// faixa dupla amarela no centro (eles caminham sobre ela, igual à referência)
+const yellowMat = mat(0xf5c518, .6);
+for (const x of [-0.16, 0.16]){
+  const line = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.012, 170), yellowMat);
+  line.position.set(x, 0.008, -72); line.receiveShadow = true; scene.add(line);
+}
+// faixas brancas tracejadas das pistas (rolam com o mundo)
+const dashMat = mat(0xf4f4f0, .65);
+for (const x of [-3.7, 3.7]) for (let i = 0; i < 22; i++){
+  const d = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.012, 2.4), dashMat);
+  d.position.set(x, 0.008, 10 - i * 7); scroll(d, 154);
+}
+// faixas de pedestre periódicas
+for (let k = 0; k < 4; k++){
+  const g = new THREE.Group();
+  for (let i = 0; i < 9; i++){
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.012, 3.1), dashMat);
+    s.position.set(-6.4 + i * 1.6, 0.009, 0); s.receiveShadow = true; g.add(s);
+  }
+  g.position.z = -18 - k * 38; scroll(g, 152);
+}
+// calçadas + meio-fio
+const walkTex = canvasTex(128, 128, (g, w, h) => {
+  g.fillStyle = '#b7ab98'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++){ g.fillStyle = `rgba(90,80,64,${Math.random()*.25})`; g.fillRect(Math.random()*w, Math.random()*h, 2, 2); }
+  g.strokeStyle = 'rgba(80,70,55,.55)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h);
+});
+walkTex.wrapS = walkTex.wrapT = THREE.RepeatWrapping; walkTex.repeat.set(1.4, 60);
+for (const side of [-1, 1]){
+  const sw = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 170), new THREE.MeshStandardMaterial({ map: walkTex, roughness: .95 }));
+  sw.position.set(side * 9.8, 0.08, -72); sw.receiveShadow = true; scene.add(sw);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.18, 170), mat(0x9a9184, .9));
+  curb.position.set(side * 7.55, 0.09, -72); scene.add(curb);
+}
+
+// prédios com fachada de janelas (textura desenhada, sem baixar nada)
+function facadeTex(base, glass){
+  return canvasTex(512, 768, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, base); grad.addColorStop(1, '#00000033');
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    g.fillStyle = grad; g.fillRect(0, 0, w, h);
+    // textura de parede: manchas, juntas e sujeira escorrida
+    for (let i = 0; i < 1600; i++){ g.fillStyle = `rgba(0,0,0,${Math.random()*.08})`; g.fillRect(Math.random()*w, Math.random()*h, 16, 7); }
+    for (let i = 0; i < 500; i++){ g.fillStyle = `rgba(255,255,255,${Math.random()*.06})`; g.fillRect(Math.random()*w, Math.random()*h, 12, 5); }
+    g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 2;
+    for (let y = 0; y < h; y += 64){ g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    const cols = 6, rows = 11, top = 26, bottom = h - 118; // térreo = loja
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++){
+      const cw = (w-56)/cols, ch = (bottom-top)/rows;
+      const x = 28 + c * cw, y = top + r * ch;
+      // moldura + peitoril
+      g.fillStyle = 'rgba(240,238,232,.85)'; g.fillRect(x-3, y-3, cw-16, ch-18);
+      g.fillStyle = 'rgba(60,58,54,.55)'; g.fillRect(x-5, y+ch-22, cw-12, 5);
+      const lit = Math.random() < 0.13, curt = Math.random() < 0.3;
+      const wg = g.createLinearGradient(x, y, x+cw, y+ch);
+      wg.addColorStop(0, lit ? '#ffe9a8' : '#9fc6e8'); wg.addColorStop(.45, lit ? '#f7cf7d' : glass); wg.addColorStop(1, lit ? '#e8b45e' : '#16283c');
+      g.fillStyle = wg; g.fillRect(x, y, cw-22, ch-24);
+      if (curt){ g.fillStyle = 'rgba(245,242,235,.75)'; g.fillRect(x, y, (cw-22)*.42, ch-24); }
+      g.fillStyle = 'rgba(255,255,255,.5)'; // reflexo diagonal do vidro
+      g.beginPath(); g.moveTo(x+6, y+ch-24); g.lineTo(x+(cw-22)*.55, y); g.lineTo(x+(cw-22)*.8, y); g.lineTo(x+22, y+ch-24); g.fill();
+      g.fillStyle = 'rgba(30,32,36,.8)'; g.fillRect(x+(cw-22)/2-1.5, y, 3, ch-24); // caixilho
+      if (Math.random() < 0.22){ // ar-condicionado de janela
+        g.fillStyle = '#c9ccd0'; g.fillRect(x+4, y+ch-38, cw-34, 15);
+        g.fillStyle = 'rgba(0,0,0,.35)';
+        for (let k = 0; k < 4; k++) g.fillRect(x+7, y+ch-35+k*3.4, cw-40, 1.6);
+      }
+      g.fillStyle = 'rgba(40,38,34,.20)'; g.fillRect(x+3, y+ch-17, cw-28, 13); // sujeira sob a janela
+    }
+    // térreo: vitrine de loja com toldo e letreiro
+    const lojas = ['CAFÉ', 'MERCADO', 'PIZZA', 'FARMÁCIA', 'LANCHES', 'MODA', 'PADARIA', 'BARBEARIA'];
+    const cores = ['#b91c1c', '#1d4ed8', '#047857', '#b45309', '#7c3aed', '#0f766e'];
+    const cor = cores[Math.random()*cores.length|0];
+    g.fillStyle = '#2b2f36'; g.fillRect(0, bottom, w, h-bottom);
+    g.fillStyle = cor; g.fillRect(0, bottom, w, 40);
+    g.fillStyle = '#fff'; g.font = '900 27px Arial'; g.textAlign = 'center';
+    g.fillText(lojas[Math.random()*lojas.length|0], w/2, bottom+30);
+    for (let i = 0; i < 4; i++){
+      const x = 22 + i * ((w-44)/4);
+      const vg = g.createLinearGradient(x, bottom+48, x, h);
+      vg.addColorStop(0, '#bfe0f2'); vg.addColorStop(1, '#33506b');
+      g.fillStyle = vg; g.fillRect(x, bottom+48, (w-44)/4-12, h-bottom-58);
+      g.fillStyle = 'rgba(255,255,255,.45)';
+      g.beginPath(); g.moveTo(x+8, h-10); g.lineTo(x+52, bottom+48); g.lineTo(x+78, bottom+48); g.lineTo(x+34, h-10); g.fill();
+      g.fillStyle = 'rgba(255,214,120,.55)'; g.fillRect(x+6, h-34, (w-44)/4-24, 16); // luz de dentro
+    }
+  });
+}
+const facades = [
+  facadeTex('#6f87a3', '#223d57'), facadeTex('#b3a284', '#35485a'),
+  facadeTex('#5f748e', '#1d3249'), facadeTex('#9c8a6e', '#3d4f5e'),
+  facadeTex('#7690ab', '#274863'), facadeTex('#8f7f66', '#2f4353'),
+];
+const roofMat = mat(0x555b63, .95);
+function building(side, z){
+  const w = 9 + Math.random() * 7, d = 9 + Math.random() * 6, h = 13 + Math.random() * 26;
+  const tex = facades[Math.random() * facades.length | 0];
+  const sideM = new THREE.MeshStandardMaterial({ map: tex, roughness: .85 });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [sideM, sideM, roofMat, roofMat, sideM, sideM]);
+  b.position.set(side * (13.8 + w / 2 + Math.random() * 3), h / 2, z);
+  b.castShadow = false; b.receiveShadow = true;
+  // caixa d'água / ar-condicionado no topo
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w * .34, 1.1, d * .34), mat(0x6b7280, .9));
+  top.position.y = h / 2 + 0.55; b.add(top);
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.09, d * .92),
+    mat([0xb91c1c,0x1d4ed8,0x047857,0xb45309][Math.random()*4|0], .8));
+  awn.position.set(side > 0 ? -w/2 - 0.35 : w/2 + 0.35, -h/2 + 3.1, 0);
+  awn.rotation.z = side > 0 ? 0.32 : -0.32; awn.castShadow = true; b.add(awn);
+  return scroll(b, 160);
+}
+for (const side of [-1, 1]) for (let i = 0; i < 11; i++) building(side, 8 - i * 15 - Math.random() * 4);
+// skyline distante (silhuetas azuladas, igual ao fundo da referência)
+for (let i = 0; i < 26; i++){
+  const h = 22 + Math.random() * 42;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(7 + Math.random() * 9, h, 7),
+    new THREE.MeshStandardMaterial({ map: facades[i % facades.length], roughness: 1 }));
+  const sx = -62 + i * 5 + Math.random() * 3;
+  b.position.set(Math.abs(sx) < 13 ? sx + Math.sign(sx || 1) * 16 : sx, h / 2, -118 - Math.random() * 22);
+  scene.add(b);
+}
+// palmeiras + postes
+function palm(x, z){
+  const g = new THREE.Group();
+  const trunkMat = mat(0x8a6f52, .95);
+  let px = 0, py = 0;
+  for (let i = 0; i < 6; i++){
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.11 - i * .008, 0.13 - i * .008, 1.15, 7), trunkMat);
+    px += i * 0.045; seg.position.set(px, py + 0.55, 0); seg.rotation.z = -0.07 * i;
+    seg.castShadow = true; g.add(seg); py += 1.08;
+  }
+  const leafMat = mat(0x3f8f4f, .9);
+  for (let i = 0; i < 9; i++){
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.13, 2.15, 5), leafMat);
+    const a = i / 9 * Math.PI * 2;
+    leaf.position.set(px + Math.cos(a) * 0.88, py + 0.42, Math.sin(a) * 0.88);
+    leaf.rotation.set(Math.sin(a) * 2.15, 0, -Math.cos(a) * 2.15);
+    leaf.scale.z = 0.28; leaf.castShadow = true; g.add(leaf);
+  }
+  g.position.set(x, 0.16, z); return scroll(g, 160);
+}
+function lamp(x, z){
+  const g = new THREE.Group(), m = mat(0x3c4652, .6, .5);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 5.6, 8), m);
+  pole.position.y = 2.8; pole.castShadow = true; g.add(pole);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.09, 0.09), m);
+  arm.position.set(x > 0 ? -0.8 : 0.8, 5.55, 0); g.add(arm);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.1, 0.24), mat(0xf8f3d8, .4));
+  head.position.set(x > 0 ? -1.55 : 1.55, 5.5, 0); g.add(head);
+  g.position.set(x, 0.16, z); return scroll(g, 160);
+}
+for (let i = 0; i < 9; i++){
+  palm(-9.2, 6 - i * 18 - Math.random() * 5);
+  palm(9.2, -3 - i * 18 - Math.random() * 5);
+  lamp(-7.9, -8 - i * 19); lamp(7.9, 1 - i * 19);
+}
+// carros passando nas pistas (atrás deles, igual à referência)
+function wheel(r, wdt, hubColor = 0xd6d9de){
+  const g = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(r * 0.78, r * 0.24, 12, 28), mat(0x14161a, .92));
+  tire.castShadow = true; g.add(tire);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.62, wdt, 20),
+    new THREE.MeshStandardMaterial({ color: hubColor, roughness: .3, metalness: .85 }));
+  rim.rotation.x = Math.PI / 2; g.add(rim);
+  for (let i = 0; i < 5; i++){
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(r * 0.16, r * 1.08, wdt * 1.04),
+      new THREE.MeshStandardMaterial({ color: 0x2c2f34, roughness: .45, metalness: .7 }));
+    spoke.rotation.z = i / 5 * Math.PI; g.add(spoke);
+  }
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, wdt * 1.1, 14), mat(0x8f959e, .35, .8));
+  cap.rotation.x = Math.PI / 2; g.add(cap);
+  return g;
+}
+function carSideTex(colorCss){
+  return canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = colorCss; g.fillRect(0, 0, w, h);
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(255,255,255,.34)'); gr.addColorStop(.4, 'rgba(255,255,255,0)');
+    gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; // portas e maçanetas
+    for (const x of [128, 268, 392]){ g.beginPath(); g.moveTo(x, 18); g.lineTo(x, h-14); g.stroke(); }
+    g.fillStyle = 'rgba(20,22,26,.75)';
+    for (const x of [238, 362]) g.fillRect(x, 44, 34, 8);
+    g.fillStyle = 'rgba(255,255,255,.20)'; g.fillRect(0, 96, w, 7); // friso
+    g.fillStyle = 'rgba(0,0,0,.55)'; // caixas de roda
+    for (const x of [92, 420]){ g.beginPath(); g.arc(x, h, 62, Math.PI, 0); g.fill(); }
+  });
+}
+function car(color, police = false){
+  const g = new THREE.Group();
+  const css = '#' + color.toString(16).padStart(6, '0');
+  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: .24, metalness: .35, clearcoat: .85, clearcoatRoughness: .25 });
+  const sideM = new THREE.MeshPhysicalMaterial({ map: carSideTex(police ? '#f2f4f6' : css), roughness: .26, metalness: .3, clearcoat: .8 });
+  const body = new THREE.Mesh(new RoundedBoxGeometry(1.82, 0.58, 4.5, 4, 0.13),
+    [sideM, sideM, paint, paint, paint, paint]);
+  body.position.y = 0.56; body.castShadow = true; g.add(body);
+  const hood = new THREE.Mesh(new RoundedBoxGeometry(1.7, 0.3, 1.05, 3, 0.1), paint);
+  hood.position.set(0, 0.72, 1.78); hood.rotation.x = 0.1; hood.castShadow = true; g.add(hood);
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0x101c26, roughness: .08, metalness: .4, clearcoat: 1 });
+  const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.62, 0.56, 2.25, 4, 0.16), glassM);
+  cabin.position.set(0, 1.08, -0.22); cabin.castShadow = true; g.add(cabin);
+  const roof = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.09, 1.7, 3, 0.04), paint);
+  roof.position.set(0, 1.38, -0.28); roof.castShadow = true; g.add(roof);
+  for (const sx of [-1, 1]){ // colunas + retrovisores
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.52, 0.09), paint);
+    pil.position.set(sx * 0.79, 1.08, 0.82); pil.rotation.x = 0.42; g.add(pil);
+    const mir = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.12, 0.07, 2, 0.03), paint);
+    mir.position.set(sx * 0.99, 1.02, 0.78); mir.castShadow = true; g.add(mir);
+  }
+  const wheels = [];
+  for (const [x, z] of [[-.84, 1.5], [.84, 1.5], [-.84, -1.5], [.84, -1.5]]){
+    const w = wheel(0.36, 0.24); w.rotation.y = Math.PI / 2; w.position.set(x, 0.36, z);
+    g.add(w); wheels.push(w);
+  }
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xd8dce2, roughness: .22, metalness: .9 });
+  const grille = new THREE.Mesh(new RoundedBoxGeometry(1.05, 0.2, 0.07, 2, 0.03), mat(0x17191d, .5, .5));
+  grille.position.set(0, 0.52, 2.27); g.add(grille);
+  for (let i = 0; i < 3; i++){
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.028, 0.02), chrome);
+    bar.position.set(0, 0.46 + i * 0.06, 2.31); g.add(bar);
+  }
+  for (const x of [-0.63, 0.63]){
+    const hl = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.15, 0.08, 2, 0.035),
+      new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffedb0, emissiveIntensity: .85, roughness: .2 }));
+    hl.position.set(x, 0.66, 2.26); g.add(hl);
+    const tl = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.12, 0.07, 2, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0xc81e1e, emissive: 0x7f1d1d, emissiveIntensity: .7, roughness: .25 }));
+    tl.position.set(x, 0.68, -2.26); g.add(tl);
+  }
+  for (const z of [2.3, -2.3]){
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.15, 0.02), mat(0xf4f6f8, .4));
+    plate.position.set(0, 0.34, z); g.add(plate);
+    const bump = new THREE.Mesh(new RoundedBoxGeometry(1.86, 0.2, 0.22, 2, 0.07), mat(0x22252b, .6));
+    bump.position.set(0, 0.3, z * 0.99); bump.castShadow = true; g.add(bump);
+  }
+  if (police){
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.3, 4.52), mat(0x1e3a8a, .35, .3));
+    stripe.position.y = 0.52; stripe.scale.set(1, 1, 0.999); g.add(stripe);
+    const barM = mat(0x1c1f24, .5);
+    const bar = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.11, 0.34, 2, 0.04), barM);
+    bar.position.set(0, 1.5, -0.28); g.add(bar);
+    g.userData.lights = [];
+    for (const [x, c] of [[-0.34, 0xff2222], [0.34, 0x2266ff]]){
+      const dome = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.15, 0.3, 2, 0.05),
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: .2, transparent: true, opacity: .92 }));
+      dome.position.set(x, 1.6, -0.28); g.add(dome); g.userData.lights.push(dome);
+      const glow = new THREE.PointLight(c, 0, 9); glow.position.set(x, 1.75, -0.28);
+      g.add(glow); g.userData.lights.push(glow);
+    }
+  }
+  g.userData.wheels = wheels;
+  return g;
+}
+/* Bicicleta detalhada (presente rosa) */
+function bicycle(color = 0xdc2626){
+  const g = new THREE.Group();
+  const frameM = new THREE.MeshStandardMaterial({ color, roughness: .3, metalness: .6 });
+  const tube = (x1, y1, x2, y2, r = 0.024, m = frameM) => {
+    const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx, dy);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
+    t.position.set(0, (y1+y2)/2, (x1+x2)/2); t.rotation.x = Math.atan2(dx, dy);
+    t.castShadow = true; g.add(t); return t;
+  };
+  const wheels = [];
+  for (const z of [0.52, -0.52]){
+    const w = new THREE.Group();
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.032, 10, 36), mat(0x17191d, .9));
+    tire.castShadow = true; w.add(tire);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.012, 8, 36), mat(0xc9ced6, .3, .85));
+    w.add(rim);
+    for (let i = 0; i < 8; i++){
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.63, 4), mat(0xb9bfc9, .35, .8));
+      sp.rotation.z = i / 8 * Math.PI; w.add(sp);
+    }
+    w.rotation.y = Math.PI / 2; w.position.set(0, 0.36, z); g.add(w); wheels.push(w);
+  }
+  tube(-0.52, 0.36, -0.08, 0.42); tube(-0.08, 0.42, 0.42, 0.86); // chainstay + down tube
+  tube(0.42, 0.86, -0.2, 0.9); tube(-0.2, 0.9, -0.08, 0.42);    // top tube + seat tube
+  tube(-0.52, 0.36, -0.2, 0.9, 0.018); tube(0.42, 0.86, 0.52, 0.36, 0.02); // seatstay + fork
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.06, 0.3, 2, 0.03), mat(0x26221f, .75));
+  seat.position.set(0, 0.94, -0.22); seat.castShadow = true; g.add(seat);
+  tube(0.42, 0.86, 0.46, 1.02, 0.02);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 10), mat(0x2c2f34, .4, .7));
+  bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.03, 0.46); bar.castShadow = true; g.add(bar);
+  for (const sx of [-1, 1]){
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.13, 10), mat(0x1c1c1e, .85));
+    grip.rotation.z = Math.PI / 2; grip.position.set(sx * 0.24, 1.03, 0.46); g.add(grip);
+  }
+  const crank = new THREE.Group(); crank.position.set(0, 0.42, -0.08); g.add(crank);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 8, 24), mat(0x3a3e45, .4, .8));
+  ring.rotation.y = Math.PI / 2; crank.add(ring);
+  for (const sx of [-1, 1]){
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.045), mat(0x2c2f34, .45, .7));
+    arm.position.x = sx * 0.09; crank.add(arm);
+    const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.11), mat(0x1c1c1e, .85));
+    pedal.position.set(sx * 0.13, sx * 0.17, 0); crank.add(pedal);
+  }
+  g.userData = { wheels, crank, seatY: 0.97, barPos: new THREE.Vector3(0, 1.03, 0.46) };
+  return g;
+}
+/* Moto detalhada (fuga da polícia) */
+function motorcycle(color = 0x111827){
+  const g = new THREE.Group();
+  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: .22, metalness: .4, clearcoat: .9 });
+  const dark = mat(0x1b1e24, .55, .5), chrome = mat(0xc9ced6, .25, .9);
+  const wheels = [];
+  for (const z of [0.78, -0.78]){
+    const w = wheel(0.37, 0.13, 0x3a3e45); w.rotation.y = Math.PI / 2; w.position.set(0, 0.37, z);
+    g.add(w); wheels.push(w);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.03, 20), chrome);
+    disc.rotation.z = Math.PI / 2; disc.position.set(0.05, 0.37, z); g.add(disc);
+  }
+  const tank = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), paint);
+  tank.scale.set(0.72, 0.62, 1.55); tank.position.set(0, 0.86, 0.08); tank.castShadow = true; g.add(tank);
+  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.13, 0.78, 3, 0.05), mat(0x191919, .8));
+  seat.position.set(0, 0.84, -0.52); seat.rotation.x = -0.06; seat.castShadow = true; g.add(seat);
+  const tail = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.16, 0.42, 2, 0.05), paint);
+  tail.position.set(0, 0.8, -0.92); tail.rotation.x = 0.22; g.add(tail);
+  const engine = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.42, 0.62, 3, 0.08), mat(0x2e3238, .4, .75));
+  engine.position.set(0, 0.42, -0.05); engine.castShadow = true; g.add(engine);
+  for (let i = 0; i < 4; i++){
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.5), mat(0x454b54, .45, .7));
+    fin.position.set(0, 0.3 + i * 0.09, -0.05); g.add(fin);
+  }
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.95, 14), chrome);
+  exhaust.rotation.x = Math.PI / 2 - 0.12; exhaust.position.set(0.24, 0.34, -0.55); exhaust.castShadow = true; g.add(exhaust);
+  for (const sx of [-1, 1]){ // garfo dianteiro + balança
+    const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.95, 10), chrome);
+    fork.position.set(sx * 0.09, 0.72, 0.66); fork.rotation.x = 0.42; fork.castShadow = true; g.add(fork);
+    const swing = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.09, 0.72), dark);
+    swing.position.set(sx * 0.13, 0.4, -0.48); g.add(swing);
+    const peg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.09), dark);
+    peg.position.set(sx * 0.3, 0.34, -0.12); g.add(peg);
+  }
+  const shield = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.5, 0.05, 2, 0.02),
+    new THREE.MeshPhysicalMaterial({ color: 0x9fc6e8, roughness: .08, metalness: .1, transparent: true, opacity: .45, clearcoat: 1 }));
+  shield.position.set(0, 1.12, 0.62); shield.rotation.x = 0.5; g.add(shield);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.16, 18),
+    new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffe9a0, emissiveIntensity: .9, roughness: .2 }));
+  head.rotation.x = Math.PI / 2; head.position.set(0, 0.92, 0.72); g.add(head);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 10), dark);
+  bar.rotation.z = Math.PI / 2; bar.position.set(0, 1.06, 0.42); bar.castShadow = true; g.add(bar);
+  for (const sx of [-1, 1]){
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.15, 10), mat(0x141414, .9));
+    grip.rotation.z = Math.PI / 2; grip.position.set(sx * 0.3, 1.06, 0.42); g.add(grip);
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), dark);
+    stalk.position.set(sx * 0.34, 1.22, 0.42); stalk.rotation.z = sx * 0.5; g.add(stalk);
+    const mir = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.1, 0.03, 2, 0.02), dark);
+    mir.position.set(sx * 0.42, 1.34, 0.42); g.add(mir);
+  }
+  const fender = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 8, 20, 1.7), paint);
+  fender.rotation.y = Math.PI / 2; fender.rotation.x = 0.4; fender.position.set(0, 0.37, 0.78); g.add(fender);
+  g.userData = { wheels, seatY: 0.92, barPos: new THREE.Vector3(0, 1.06, 0.42) };
+  return g;
+}
+const cars = [];
+const carColors = [0x2b2f36, 0xb8bcc2, 0x7a1f1f, 0x274b73, 0xe8e8e6, 0x3c3f45, 0x8c5a2b];
+for (let i = 0; i < 7; i++){
+  const c = car(carColors[i % carColors.length]);
+  const toward = i % 2 === 0; // pista da direita vem em direção à câmera, esquerda vai embora
+  c.position.set(toward ? 5.2 : -5.2, 0, -11 - i * 15);
+  if (!toward) c.rotation.y = Math.PI;
+  c.userData.speed = toward ? 7.5 + Math.random() * 3 : -(6 + Math.random() * 3);
+  scene.add(c); cars.push(c);
+}
+
+/* ================= CRIS E GREG (personagens 3D articulados) =================
+   Cris: cabelo castanho claro repartido, camisa branca de botão, calça
+   bege, tênis branco. Greg: pele morena, cabelo preto cacheado, colete
+   azul-marinho com gola vermelha sobre manga branca, jeans claro.
+   Caminham em direção à câmera sobre a faixa amarela, igual à referência. */
+function capsule(r, len, material){
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), material);
+  m.castShadow = true; return m;
+}
+function ball(r, material, sx = 1, sy = 1, sz = 1){
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), material);
+  m.scale.set(sx, sy, sz); m.castShadow = true; return m;
+}
+function makeBoy(cfg){
+  const skin = mat(cfg.skin, .62), hairM = mat(cfg.hair, .82);
+  const shirtM = mat(cfg.shirt, .8), pantsM = mat(cfg.pants, .85);
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+
+  // pernas (quadril -> joelho -> tênis)
+  const legs = [];
+  for (const side of [-1, 1]){
+    const hip = new THREE.Group(); hip.position.set(side * 0.115, 0.99, 0); body.add(hip);
+    const thigh = capsule(0.088, 0.3, pantsM); thigh.position.y = -0.22; hip.add(thigh);
+    const knee = new THREE.Group(); knee.position.y = -0.45; hip.add(knee);
+    const shin = capsule(0.068, 0.3, pantsM); shin.position.y = -0.21; knee.add(shin);
+    const shoe = new THREE.Group(); shoe.position.set(0, -0.47, 0.035); knee.add(shoe);
+    const shoeBody = ball(0.085, mat(0xf5f5f2, .55), 0.95, 0.62, 1.75); shoeBody.position.y = 0.035; shoe.add(shoeBody);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 0.3), mat(0xd9d9d4, .7));
+    sole.position.set(0, 0.005, 0.01); sole.castShadow = true; shoe.add(sole);
+    legs.push({ hip, knee, shoe });
+  }
+  // quadril + tronco (camisa/colete)
+  const pelvis = ball(0.2, pantsM, 1.08, 0.72, 0.78); pelvis.position.y = 1.02; body.add(pelvis);
+  const torso = capsule(0.205, 0.34, shirtM);
+  torso.scale.set(1.04, 1, 0.68); torso.position.y = 1.3; body.add(torso);
+  const chest = ball(0.2, shirtM, 1.1, 0.92, 0.7); chest.position.y = 1.47; body.add(chest);
+  if (cfg.vest){
+    // Greg: colete azul-marinho aberto, camiseta branca no meio, gola vermelha
+    const inner = ball(0.15, mat(0xf7f7f4, .8), 0.52, 1.28, 0.34);
+    inner.position.set(0, 1.37, 0.125); body.add(inner);
+    for (const side of [-1, 1]){
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.27, 0.025), mat(0xd92b2b, .7));
+      collar.position.set(side * 0.062, 1.52, 0.16); collar.rotation.z = side * 0.38; collar.rotation.x = -0.12;
+      collar.castShadow = true; body.add(collar);
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.02), mat(0x16264d, .85));
+      pocket.position.set(side * 0.14, 1.18, 0.145); body.add(pocket);
+    }
+  } else {
+    // Cris: camisa branca de botão — gola, vista e botões
+    for (const side of [-1, 1]){
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.12, 0.022), mat(0xececea, .8));
+      collar.position.set(side * 0.058, 1.59, 0.135); collar.rotation.z = side * 0.5; collar.rotation.x = -0.25;
+      body.add(collar);
+    }
+    const placket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.52, 0.018), mat(0xe4e4e0, .8));
+    placket.position.set(0, 1.33, 0.163); body.add(placket);
+    for (let i = 0; i < 5; i++){
+      const b = ball(0.014, mat(0xb9bec6, .4), 1, 1, 0.55);
+      b.position.set(0, 1.52 - i * 0.105, 0.176); body.add(b);
+    }
+  }
+  // braços (ombro -> cotovelo -> mão), manga branca nos dois
+  const arms = [];
+  for (const side of [-1, 1]){
+    const shoulder = new THREE.Group(); shoulder.position.set(side * 0.245, 1.5, 0); body.add(shoulder);
+    const upper = capsule(0.063, 0.24, mat(0xf7f7f4, .8)); upper.position.y = -0.17; shoulder.add(upper);
+    const elbow = new THREE.Group(); elbow.position.y = -0.35; shoulder.add(elbow);
+    const fore = capsule(0.052, 0.22, mat(0xf7f7f4, .8)); fore.position.y = -0.15; elbow.add(fore);
+    const hand = ball(0.062, skin, 0.82, 1.18, 0.95); hand.position.y = -0.34; elbow.add(hand);
+    const thumb = ball(0.026, skin, 1, 1.5, 1); thumb.position.set(-side * 0.045, -0.33, 0.035); elbow.add(thumb);
+    shoulder.rotation.z = side * 0.1;
+    arms.push({ shoulder, elbow, side });
+  }
+  // pescoço + cabeça com rosto
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.14, 12), skin);
+  neck.position.y = 1.63; neck.castShadow = true; body.add(neck);
+  const head = new THREE.Group(); head.position.y = 1.66; body.add(head);
+  const skull = ball(0.172, skin, 0.92, 1.08, 0.97); skull.position.y = 0.13; head.add(skull);
+  const jaw = ball(0.13, skin, 0.88, 0.78, 0.9); jaw.position.set(0, 0.015, 0.025); head.add(jaw);
+  for (const side of [-1, 1]){
+    const ear = ball(0.04, skin, 0.55, 1, 0.8); ear.position.set(side * 0.158, 0.12, 0); head.add(ear);
+    const eyeW = ball(0.026, mat(0xffffff, .35), 1, 1.08, 0.6); eyeW.position.set(side * 0.06, 0.155, 0.15); head.add(eyeW);
+    const iris = ball(0.0145, mat(0x2a1c12, .3), 1, 1.08, 0.6); iris.position.set(side * 0.06, 0.156, 0.166); head.add(iris);
+    const glint = ball(0.0055, mat(0xffffff, .2), 1, 1, 0.6); glint.position.set(side * 0.055, 0.163, 0.177); head.add(glint);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.013, 0.014), hairM);
+    brow.position.set(side * 0.064, 0.212, 0.152); brow.rotation.z = -side * 0.12; head.add(brow);
+    const cheek = ball(0.034, new THREE.MeshStandardMaterial({ color: 0xf2a18c, roughness: 1, transparent: true, opacity: .38 }), 1.15, 0.75, 0.5);
+    cheek.position.set(side * 0.098, 0.075, 0.125); head.add(cheek);
+  }
+  const nose = ball(0.027, skin, 0.85, 1.25, 1); nose.position.set(0, 0.1, 0.168); head.add(nose);
+  // boca: abre só quando ele fala (regra: um fala por vez)
+  const mouth = ball(0.032, mat(0x8c3a34, .55), 1.25, 0.32, 0.55);
+  mouth.position.set(0, 0.032, 0.148); head.add(mouth);
+  const teeth = ball(0.026, mat(0xffffff, .35), 1.15, 0.3, 0.5);
+  teeth.position.set(0, 0.042, 0.152); teeth.visible = false; head.add(teeth);
+
+  if (cfg.curly){
+    // Greg: cabelo preto cacheado (cachos em volta do topo da cabeça)
+    for (let i = 0; i < 34; i++){
+      const a = (i / 34) * Math.PI * 2, ring = i % 3;
+      const r = 0.145 - ring * 0.038, y = 0.235 + ring * 0.045;
+      const curl = ball(0.041 - ring * 0.005, hairM, 1, 0.92, 1);
+      curl.position.set(Math.cos(a) * r, y + Math.sin(i * 7.3) * 0.012, Math.sin(a) * r * 0.96 - 0.012);
+      head.add(curl);
+    }
+    const top = ball(0.15, hairM, 0.98, 0.72, 0.98); top.position.set(0, 0.285, -0.015); head.add(top);
+  } else {
+    // Cris: cabelo castanho claro, franja varrida pro lado
+    const cap = ball(0.178, hairM, 0.96, 0.84, 0.99); cap.position.set(0, 0.215, -0.04); head.add(cap);
+    const fringe = ball(0.14, hairM, 1.1, 0.44, 0.78); fringe.position.set(0.035, 0.255, 0.075); fringe.rotation.z = -0.16; head.add(fringe);
+    const sweep = ball(0.1, hairM, 1.25, 0.5, 0.9); sweep.position.set(-0.07, 0.265, 0.07); sweep.rotation.z = 0.28; head.add(sweep);
+    for (const side of [-1, 1]){
+      const sideHair = ball(0.085, hairM, 0.55, 1.25, 0.95);
+      sideHair.position.set(side * 0.148, 0.16, -0.02); head.add(sideHair);
+    }
+  }
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { root, body, head, mouth, teeth, legs, arms, name: cfg.name, phase: cfg.phase, speaking: false, gesture: 0, wave: 0, look: 0, lookTarget: 0 };
+}
+const cris = makeBoy({ name: 'Cris', skin: 0xf0c096, hair: 0x6e4525, shirt: 0xf7f7f4, pants: 0xb8a888, phase: 0 });
+const greg = makeBoy({ name: 'Greg', skin: 0x8a5a3b, hair: 0x17130f, shirt: 0x1d3263, pants: 0x7fa8c9, vest: true, curly: true, phase: Math.PI * 0.92 });
+cris.root.position.set(-0.53, 0, 0);
+greg.root.position.set(0.53, 0, 0.12);
+scene.add(cris.root, greg.root);
+const boys = [cris, greg];
+cris.homeX = -0.53; greg.homeX = 0.53; cris.pose = 'walk'; greg.pose = 'walk';
+
+/* ================= GLB REAL + AUTO-RIG POR CÓDIGO =================
+   cris.glb / greg.glb: malha única texturizada, SEM esqueleto.
+   O rig é criado aqui: ossos posicionados por proporção do corpo e
+   pesos de skinning calculados por região (cabeça/tronco/braços/
+   pernas) com transições suaves — caminhada, aceno, gesto, bicicleta
+   e moto saem da rotação desses ossos. Boca por shader (só quem
+   fala), igual ao Mundo 3D. Se o GLB falhar, fica o procedural. */
+const _smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function autoRigBoy(boy, url, height){
+  new GLTFLoader().load(url, gltf => {
+    let src = null;
+    gltf.scene.traverse(o => { if (o.isMesh && !src) src = o; });
+    if (!src) return;
+    const geo = src.geometry.clone();
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox, size = new THREE.Vector3(); bb.getSize(size);
+    const sc = height / size.y, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++)
+      pos.setXYZ(i, (pos.getX(i) - cx) * sc, (pos.getY(i) - bb.min.y) * sc, (pos.getZ(i) - cz) * sc);
+    pos.needsUpdate = true;
+    const H = height;
+    // ossos: [nome, pai, x, y] em fração da altura
+    const defs = [
+      ['hips', -1, 0, .52], ['spine', 0, 0, .62], ['chest', 1, 0, .74],
+      ['neck', 2, 0, .845], ['head', 3, 0, .885],
+      ['shL', 2, -.105, .805], ['elL', 5, -.16, .625], ['wrL', 6, -.19, .47],
+      ['shR', 2, .105, .805], ['elR', 8, .16, .625], ['wrR', 9, .19, .47],
+      ['hipL', 0, -.055, .52], ['kneeL', 11, -.062, .285], ['ankL', 12, -.068, .05],
+      ['hipR', 0, .055, .52], ['kneeR', 14, .062, .285], ['ankR', 15, .068, .05],
+    ];
+    const bones = defs.map(([name, parent, x, y]) => {
+      const b = new THREE.Bone(); b.name = name;
+      const px = parent >= 0 ? defs[parent][2] : 0, py = parent >= 0 ? defs[parent][3] : 0;
+      b.position.set((x - px) * H, (y - py) * H, 0);
+      return b;
+    });
+    defs.forEach(([, parent], i) => { if (parent >= 0) bones[parent].add(bones[i]); });
+    const B = {}; defs.forEach(([n], i) => B[n] = i);
+    const skinIndex = new Uint16Array(pos.count * 4);
+    const skinWeight = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++){
+      const xn = pos.getX(i) / H, yn = pos.getY(i) / H;
+      let inf = []; // [boneIdx, peso]
+      const add = (idx, w) => { if (w > 0.001) inf.push([idx, w]); };
+      if (yn > 0.795){ // cabeça/pescoço/peito
+        const wHead = _smooth(.825, .87, yn), wNeck = _smooth(.795, .845, yn) * (1 - wHead);
+        add(B.head, wHead); add(B.neck, wNeck); add(B.chest, 1 - wHead - wNeck);
+      } else if (Math.abs(xn) > 0.098 && yn > 0.35){ // braço (lado pelo sinal de x)
+        const L = xn < 0, sh = L ? B.shL : B.shR, el = L ? B.elL : B.elR, wr = L ? B.wrL : B.wrR;
+        const wWr = 1 - _smooth(.445, .505, yn);
+        const wEl = (1 - wWr) * (1 - _smooth(.60, .67, yn));
+        let wSh = 1 - wWr - wEl;
+        const wChest = wSh * _smooth(.76, .81, yn) * (1 - _smooth(.10, .15, Math.abs(xn)));
+        add(wr, wWr); add(el, wEl); add(sh, wSh - wChest); add(B.chest, wChest);
+      } else if (yn < 0.565){ // pernas (mistura no meio) + quadril no topo
+        const tR = _smooth(-.018, .018, xn);
+        const wAnk = 1 - _smooth(.04, .10, yn);
+        const wKnee = (1 - wAnk) * (1 - _smooth(.255, .325, yn));
+        let wHip = 1 - wAnk - wKnee;
+        const wHips = wHip * _smooth(.485, .555, yn);
+        wHip -= wHips;
+        add(B.ankL, wAnk * (1 - tR)); add(B.ankR, wAnk * tR);
+        add(B.kneeL, wKnee * (1 - tR)); add(B.kneeR, wKnee * tR);
+        add(B.hipL, wHip * (1 - tR)); add(B.hipR, wHip * tR);
+        add(B.hips, wHips);
+      } else { // tronco
+        const wChest = _smooth(.665, .735, yn);
+        const wSpine = (1 - wChest) * _smooth(.545, .615, yn);
+        add(B.chest, wChest); add(B.spine, wSpine); add(B.hips, 1 - wChest - wSpine);
+      }
+      inf.sort((a, b) => b[1] - a[1]); inf = inf.slice(0, 4);
+      const sum = inf.reduce((a, [, w]) => a + w, 0) || 1;
+      inf.forEach(([idx, w], k) => { skinIndex[i * 4 + k] = idx; skinWeight[i * 4 + k] = w / sum; });
+    }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+    const material = src.material.clone();
+    const mouthUniform = { value: 0 };
+    material.onBeforeCompile = shader => {
+      shader.uniforms.uMouth = mouthUniform;
+      shader.vertexShader = 'uniform float uMouth;\nvarying float vMouthW;\nvarying float vMouthDy;\n' +
+        shader.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        {
+          vec3 mp = position - vec3(0.0, ${(0.862 * H).toFixed(4)}, ${(0.082 * H).toFixed(4)});
+          vec3 mq = vec3(mp.x / ${(0.034 * H).toFixed(4)}, mp.y / ${(0.02 * H).toFixed(4)}, mp.z / ${(0.05 * H).toFixed(4)});
+          float mw = exp(-dot(mq, mq) * 1.5) * step(0.0, position.z);
+          float lower = 1.0 - smoothstep(-${(0.008 * H).toFixed(4)}, ${(0.003 * H).toFixed(4)}, mp.y);
+          vMouthW = mw; vMouthDy = mp.y;
+          transformed.y -= uMouth * ${(0.013 * H).toFixed(4)} * mw * lower;
+          transformed.y += uMouth * ${(0.003 * H).toFixed(4)} * mw * (1.0 - lower);
+        }`);
+      shader.fragmentShader = 'uniform float uMouth;\nvarying float vMouthW;\nvarying float vMouthDy;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float hole = vMouthW * (1.0 - smoothstep(0.0, ${(0.009 * H).toFixed(4)}, abs(vMouthDy + uMouth * ${(0.004 * H).toFixed(4)}))) * uMouth;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.03, 0.05), clamp(hole * 2.4, 0.0, 0.92));
+        }`);
+    };
+    material.customProgramCacheKey = () => 'cg-mouth-' + boy.name;
+    const mesh = new THREE.SkinnedMesh(geo, material);
+    mesh.castShadow = true; mesh.frustumCulled = false;
+    mesh.add(bones[0]);
+    mesh.bind(new THREE.Skeleton(bones));
+    const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.add(mesh); // GLB olha p/ -z: vira de frente p/ câmera
+    boy.root.add(holder);
+    boy.body.visible = false; // esconde o procedural
+    const boneMap = {}; defs.forEach(([n], i) => boneMap[n] = bones[i]);
+    boy.rig = { bones: boneMap, mouthUniform, holder, height: H };
+    boy.pose = boy.pose || 'walk';
+  }, undefined, err => console.warn('GLB falhou, fica procedural:', url, err));
+}
+
+autoRigBoy(cris, 'cris.glb', 1.58);
+autoRigBoy(greg, 'greg.glb', 1.46);
+let speaker = null;
+
+function animateRigBoy(b, t, dt){
+  const bn = b.rig.bones, pose = b.pose || 'walk';
+  b.gesture = Math.max(0, b.gesture - dt * 0.55);
+  b.wave = Math.max(0, b.wave - dt * 0.4);
+  b.look += (b.lookTarget - b.look) * Math.min(1, dt * 3.2);
+  const ph = t * 5.6 + b.phase, s = Math.sin(ph), c = Math.cos(ph);
+  // boca só de quem fala
+  const mouthT = b.speaking ? 0.35 + Math.abs(Math.sin(t * 13.5)) * 0.65 : 0;
+  b.rig.mouthUniform.value += (mouthT - b.rig.mouthUniform.value) * Math.min(1, dt * 20);
+  if (pose === 'bike'){
+    const pp = t * 7.2 + b.phase, ps = Math.sin(pp), pc = Math.cos(pp);
+    bn.hips.rotation.set(0.12, 0, Math.sin(pp) * 0.05);
+    bn.spine.rotation.x = 0.3; bn.chest.rotation.x = 0.14; bn.neck.rotation.x = -0.34;
+    bn.head.rotation.y = b.look;
+    bn.hipL.rotation.x = -1.02 + ps * 0.5; bn.hipR.rotation.x = -1.02 - ps * 0.5;
+    bn.kneeL.rotation.x = 1.18 + pc * 0.55; bn.kneeR.rotation.x = 1.18 - pc * 0.55;
+    bn.ankL.rotation.x = -0.25 - ps * 0.2; bn.ankR.rotation.x = -0.25 + ps * 0.2;
+    bn.shL.rotation.set(-0.92, 0, -0.28); bn.shR.rotation.set(-0.92, 0, 0.28);
+    bn.elL.rotation.x = -0.32; bn.elR.rotation.x = -0.32;
+    b.root.position.y = b.rig.seatY - 0.52 * b.rig.height + Math.abs(Math.sin(pp)) * 0.02;
+  } else if (pose === 'moto'){
+    const vib = Math.sin(t * 47) * 0.006;
+    bn.hips.rotation.set(0.1, 0, vib);
+    bn.spine.rotation.x = 0.36; bn.chest.rotation.x = 0.16; bn.neck.rotation.x = -0.42;
+    bn.head.rotation.y = b.look + Math.sin(t * 1.7) * 0.14; // olhando pra trás de vez em quando
+    bn.hipL.rotation.x = -1.28; bn.hipR.rotation.x = -1.28;
+    bn.kneeL.rotation.x = 1.52; bn.kneeR.rotation.x = 1.52;
+    bn.ankL.rotation.x = -0.3; bn.ankR.rotation.x = -0.3;
+    bn.shL.rotation.set(-0.88, 0, -0.34); bn.shR.rotation.set(-0.88, 0, 0.34);
+    bn.elL.rotation.x = -0.38; bn.elR.rotation.x = -0.38;
+    b.root.position.y = b.rig.seatY - 0.52 * b.rig.height + vib;
+  } else { // walk
+    b.root.position.y = Math.abs(c) * 0.04;
+    bn.hips.rotation.set(0.03, s * 0.09, s * 0.045);
+    bn.spine.rotation.set(0.04, -s * 0.06, 0);
+    bn.chest.rotation.set(0.02, -s * 0.08, -s * 0.03);
+    bn.neck.rotation.x = -0.04;
+    bn.head.rotation.y = b.look + Math.sin(t * 0.7 + b.phase) * 0.06;
+    bn.head.rotation.x = Math.sin(ph * 2) * 0.02 + (b.speaking ? Math.sin(t * 6.2) * 0.03 : 0);
+    bn.hipL.rotation.x = s * 0.62; bn.hipR.rotation.x = -s * 0.62;
+    bn.kneeL.rotation.x = Math.max(0, -c) * 0.95 + 0.05;
+    bn.kneeR.rotation.x = Math.max(0, c) * 0.95 + 0.05;
+    bn.ankL.rotation.x = -s * 0.3; bn.ankR.rotation.x = s * 0.3;
+    // braços ao contrário das pernas; gesto/aceno por cima
+    let shLx = -s * 0.55, shLz = -0.07, elLx = -0.38 - Math.abs(s) * 0.3;
+    let shRx = s * 0.55, shRz = 0.07, elRx = -0.38 - Math.abs(s) * 0.3;
+    if (b.speaking){ shRx = -0.6 + Math.sin(t * 7.5) * 0.32 * Math.max(b.gesture, .55); elRx = -0.8 + Math.cos(t * 7.5) * 0.3; }
+    if (b.wave > 0){ shLx = -2.7; shLz = -0.4 + Math.sin(t * 11) * 0.4; elLx = -0.2; }
+    const k = Math.min(1, dt * 14);
+    bn.shL.rotation.x += (shLx - bn.shL.rotation.x) * k;
+    bn.shL.rotation.z += (shLz - bn.shL.rotation.z) * k;
+    bn.elL.rotation.x += (elLx - bn.elL.rotation.x) * k;
+    bn.shR.rotation.x += (shRx - bn.shR.rotation.x) * k;
+    bn.shR.rotation.z += (shRz - bn.shR.rotation.z) * k;
+    bn.elR.rotation.x += (elRx - bn.elR.rotation.x) * k;
+  }
+  const targetZ = (b === cris ? 0 : 0.12) + (speaker === b && pose === 'walk' ? 0.22 : 0);
+  b.root.position.z += (targetZ - b.root.position.z) * Math.min(1, dt * 3.5);
+}
+function animateBoy(b, t, dt){
+  if (b.rig) return animateRigBoy(b, t, dt);
+  const ph = t * 5.6 + b.phase;
+  const s = Math.sin(ph), c = Math.cos(ph);
+  b.legs[0].hip.rotation.x = s * 0.58;
+  b.legs[1].hip.rotation.x = -s * 0.58;
+  b.legs[0].knee.rotation.x = Math.max(0, -c) * 0.85 + 0.06;
+  b.legs[1].knee.rotation.x = Math.max(0, c) * 0.85 + 0.06;
+  b.legs[0].shoe.rotation.x = -s * 0.28;
+  b.legs[1].shoe.rotation.x = s * 0.28;
+  // braços balançam ao contrário das pernas; quem fala gesticula / acena
+  b.gesture = Math.max(0, b.gesture - dt * 0.55);
+  b.wave = Math.max(0, b.wave - dt * 0.4);
+  for (let i = 0; i < 2; i++){
+    const a = b.arms[i], swing = (i === 0 ? -s : s) * 0.5;
+    let rx = swing, rz = a.side * 0.1, elbow = -0.32 - Math.abs(swing) * 0.35;
+    if (b.speaking && i === 1){ // gesticula com o braço direito enquanto fala
+      rx = -0.55 + Math.sin(t * 7.5) * 0.3 * Math.max(b.gesture, .55);
+      elbow = -0.75 + Math.cos(t * 7.5) * 0.3;
+    }
+    if (b.wave > 0 && i === 0){ // acena com o esquerdo (presente/entrada)
+      rx = -2.65; rz = a.side * 0.35 + Math.sin(t * 11) * 0.38; elbow = -0.25;
+    }
+    a.shoulder.rotation.x += (rx - a.shoulder.rotation.x) * Math.min(1, dt * 14);
+    a.shoulder.rotation.z += (rz - a.shoulder.rotation.z) * Math.min(1, dt * 10);
+    a.elbow.rotation.x += (elbow - a.elbow.rotation.x) * Math.min(1, dt * 14);
+  }
+  b.body.position.y = Math.abs(c) * 0.045;
+  b.body.rotation.z = s * 0.035;
+  b.body.rotation.y = s * 0.07;
+  // olhar: de vez em quando um olha pro outro / pra câmera
+  b.look += (b.lookTarget - b.look) * Math.min(1, dt * 3.2);
+  b.head.rotation.y = b.look + Math.sin(t * 0.7 + b.phase) * 0.06;
+  b.head.rotation.x = Math.sin(ph * 2) * 0.022 + (b.speaking ? Math.sin(t * 6.2) * 0.035 : 0);
+  // boca só de quem fala
+  const open = b.speaking ? 0.35 + Math.abs(Math.sin(t * 13.5)) * 1.15 : 0.32;
+  b.mouth.scale.y += (open - b.mouth.scale.y) * Math.min(1, dt * 22);
+  b.teeth.visible = b.speaking && b.mouth.scale.y > 0.75;
+  // quem fala vem um pouquinho pra frente
+  const targetZ = (b === cris ? 0 : 0.12) + (speaker === b ? 0.22 : 0);
+  b.root.position.z += (targetZ - b.root.position.z) * Math.min(1, dt * 3.5);
+}
+setInterval(() => { // trocam olhares de vez em quando
+  const b = boys[Math.random() < .5 ? 0 : 1];
+  b.lookTarget = (b === cris ? 0.42 : -0.42) * (Math.random() < .55 ? 1 : 0);
+  setTimeout(() => b.lookTarget = 0, 1600 + Math.random() * 1400);
+}, 4200);
+
+
+/* ================= AÇÕES DE PRESENTE =================
+   Rosa 🌹 = ele pega a bicicleta e pedala. Outro presente = a
+   polícia vem atrás e ele foge de moto (luzes piscando, mundo
+   acelera). Alterna quem faz a ação; dura ~9s e volta a caminhar. */
+const bikeObj = bicycle(0xdc2626); bikeObj.visible = false; scene.add(bikeObj);
+const motoObj = motorcycle(0x111827); motoObj.scale.setScalar(0.88); motoObj.visible = false; scene.add(motoObj);
+const policeObj = car(0xf2f4f6, true); policeObj.visible = false; scene.add(policeObj);
+const action = { type: null, boy: null, until: 0 };
+let actionBoyIdx = 0;
+function startAction(type){
+  const boy = boys[actionBoyIdx++ % 2];
+  endAction(true);
+  action.type = type; action.boy = boy; action.until = Date.now() + 9000;
+  boy.pose = type;
+  const veh = type === 'bike' ? bikeObj : motoObj;
+  veh.visible = true;
+  veh.position.set(boy.homeX, 0, (boy === cris ? 0 : 0.12) + (type === 'bike' ? 0.18 : 0.38));
+  if (boy.rig) boy.rig.seatY = veh.userData.seatY * veh.scale.y;
+  boy.root.position.x = boy.homeX;
+  if (type === 'police' || type === 'moto'){
+    policeObj.visible = true;
+    policeObj.position.set(boy.homeX, 0, -6.6);
+    WORLD_SPEED = 9.5;
+  } else WORLD_SPEED = 4.6;
+}
+function endAction(silent){
+  if (action.boy){
+    action.boy.pose = 'walk';
+    action.boy.root.position.y = 0;
+    action.boy.root.position.x = action.boy.homeX;
+  }
+  action.type = null; action.boy = null;
+  bikeObj.visible = motoObj.visible = policeObj.visible = false;
+  WORLD_SPEED = BASE_SPEED;
+}
+function updateAction(t, dt){
+  if (!action.type) return;
+  if (Date.now() > action.until) return endAction();
+  const boy = action.boy, veh = action.type === 'bike' ? bikeObj : motoObj;
+  veh.position.z = boy.root.position.z + (action.type === 'bike' ? 0.18 : 0.38);
+  veh.rotation.z = Math.sin(t * (action.type === 'bike' ? 7.2 : 2.2) + boy.phase) * (action.type === 'bike' ? 0.045 : 0.02);
+  const spin = dt * WORLD_SPEED / 0.36;
+  for (const w of veh.userData.wheels) w.rotation.x -= spin;
+  if (veh.userData.crank) veh.userData.crank.rotation.x -= dt * 7.2;
+  if (policeObj.visible){
+    policeObj.position.z += ((-5.9 + Math.sin(t * 1.4) * 0.5) - policeObj.position.z) * Math.min(1, dt * 1.6);
+    policeObj.position.x = boy.homeX + Math.sin(t * 2.1) * 0.35;
+    for (const w of policeObj.userData.wheels) w.rotation.x -= dt * WORLD_SPEED / 0.36;
+    const phase = Math.floor(t * 6) % 2 === 0;
+    const [domeR, glowR, domeB, glowB] = policeObj.userData.lights;
+    domeR.material.emissiveIntensity = phase ? 2.6 : 0.05; glowR.intensity = phase ? 14 : 0;
+    domeB.material.emissiveIntensity = phase ? 0.05 : 2.6; glowB.intensity = phase ? 0 : 14;
+  }
+}
+
+/* ================= HUD: TOP 10 CURTIDAS + COMENTÁRIO ================= */
+const likesByUser = new Map();
+const topList = document.getElementById('topLikesList');
+function avatarHtml(pic, nick, cls){
+  const ini = (nick || '?').trim().charAt(0).toUpperCase() || '?';
+  return pic ? `<img src="${pic}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=\\'avatar\\'>${ini}</span>'">`
+             : `<span class="avatar">${ini}</span>`;
+}
+function renderTopLikes(){
+  const top = [...likesByUser.values()].sort((a, b) => b.n - a.n).slice(0, 10);
+  if (!top.length){ topList.innerHTML = '<li class="vazio">Aguardando curtidas…</li>'; return; }
+  const medal = ['🥇', '🥈', '🥉'];
+  topList.innerHTML = top.map((u, i) =>
+    `<li><span class="pos">${medal[i] || (i + 1)}</span>${avatarHtml(u.pic, u.nick)}<span class="nome">@${u.nick}</span><span class="qtd">${u.n} ❤️</span></li>`
+  ).join('');
+}
+function addLikes(user, nick, pic, count){
+  if (!user && !nick) return;
+  const key = user || nick;
+  const cur = likesByUser.get(key) || { nick: nick || user, pic: '', n: 0 };
+  cur.n += Math.max(1, count || 1);
+  if (nick) cur.nick = nick;
+  if (pic) cur.pic = pic;
+  likesByUser.set(key, cur);
+  renderTopLikes();
+}
+const commentBubble = document.getElementById('commentBubble');
+let commentTimer = 0;
+function showComment(nick, pic, text){
+  commentBubble.innerHTML = `${avatarHtml(pic, nick)}<div><div class="quem">⭐ ${nick}</div><div class="texto"></div></div>`;
+  commentBubble.querySelector('.texto').textContent = text;
+  commentBubble.classList.add('show');
+  clearTimeout(commentTimer);
+  commentTimer = setTimeout(() => commentBubble.classList.remove('show'), 6500);
+}
+const giftAlert = document.getElementById('giftAlert');
+let giftTimer = 0;
+function showGiftAlert(nick, giftName){
+  giftAlert.textContent = `🎁 ${nick} mandou ${giftName || 'um presente'}!`;
+  giftAlert.style.display = 'block';
+  clearTimeout(giftTimer);
+  giftTimer = setTimeout(() => giftAlert.style.display = 'none', 5200);
+}
+
+/* ================= VOZ: um fala por vez, alternando Cris/Greg ================= */
+const speechBubble = document.getElementById('speechBubble');
+let entered = CLEAN, voiceOn = true, speakingNow = false, lastSpeakEnd = 0;
+const speechQueue = []; // {boy, texto, prio, at}
+let nextBoy = 0;
+function pickBoy(){ const b = boys[nextBoy % 2]; nextBoy++; return b; }
+function queueSpeech(boy, texto, prio = 1){
+  const item = { boy: boy || pickBoy(), texto: String(texto).slice(0, 190), prio, at: Date.now() };
+  if (prio >= 3) speechQueue.unshift(item); else speechQueue.push(item);
+  while (speechQueue.length > 3) speechQueue.splice(speechQueue.findIndex(i => i.prio < 3), 1);
+  pumpSpeech();
+}
+async function pumpSpeech(){
+  if (speakingNow || !entered || !voiceOn) return;
+  const item = speechQueue.shift();
+  if (!item) return;
+  if (Date.now() - item.at > 11000 && item.prio < 3) return pumpSpeech(); // fala velha não fala
+  speakingNow = true; speaker = item.boy;
+  item.boy.speaking = true; item.boy.gesture = 1;
+  speechBubble.className = 'show' + (item.boy === greg ? ' greg' : '');
+  speechBubble.innerHTML = `<span class="quem">${item.boy.name}</span>`;
+  speechBubble.appendChild(document.createTextNode(item.texto));
+  const done = () => {
+    item.boy.speaking = false; speaker = null; speakingNow = false; lastSpeakEnd = Date.now();
+    setTimeout(() => { if (!speakingNow) speechBubble.classList.remove('show'); }, 900);
+    setTimeout(pumpSpeech, 420);
+  };
+  try {
+    const r = await fetch('/api/voz', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto: item.texto, speaker: item.boy === greg ? 'greg' : 'cris' }),
+    });
+    if (!r.ok) throw new Error('voz ' + r.status);
+    const url = URL.createObjectURL(await r.blob());
+    const audio = new Audio(url);
+    audio.onended = () => { URL.revokeObjectURL(url); done(); };
+    audio.onerror = () => { URL.revokeObjectURL(url); deviceVoice(item, done); };
+    await audio.play();
+  } catch (e) { deviceVoice(item, done); }
+}
+function deviceVoice(item, done){
+  if (!window.speechSynthesis) return setTimeout(done, 1800);
+  const u = new SpeechSynthesisUtterance(item.texto);
+  u.lang = 'pt-BR';
+  const vs = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang));
+  const male = vs.find(v => /antonio|daniel|ricardo|male|homem/i.test(v.name)) || vs[0];
+  if (male) u.voice = male;
+  u.pitch = item.boy === greg ? 0.92 : 1.14;
+  u.rate = item.boy === greg ? 1.0 : 1.06;
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+  setTimeout(() => { if (speakingNow && speaker === item.boy) { try { speechSynthesis.cancel(); } catch (_) {} done(); } }, 14000);
+}
+
+/* ================= CÉREBRO DO CHAT (responde pelo nome, sem repetir) ================= */
+const cleanName = n => String(n || 'amigo').replace(/[@_]+/g, ' ').trim().split(/\s+/)[0].slice(0, 18) || 'amigo';
+const bags = new Map();
+function frase(cat, opcoes, nome){
+  if (!bags.has(cat) || !bags.get(cat).length)
+    bags.set(cat, [...opcoes].sort(() => Math.random() - .5));
+  return bags.get(cat).pop().replaceAll('{nome}', nome);
+}
+const RESPOSTAS = [
+  [/abra[çc]o/i, ['Um abraço bem forte pra você, {nome}! 🫂', 'Abraço recebido e devolvido, {nome}! Valeu demais!', '{nome}, abraço apertado daqui da avenida!']],
+  [/beijo/i, ['Um beijo pra você, {nome}! 😘', 'Beijo mandado, {nome}! Obrigado pelo carinho!']],
+  [/te amo|amo voc|f[ãa]\b|sou f/i, ['A gente também te ama, {nome}! ❤️', '{nome}, fã número um da caminhada! Valeu!']],
+  [/^(oi|ol[áa]|e a[íi]|salve|opa)\b/i, ['Oi, {nome}! Chega mais, caminha com a gente!', 'E aí, {nome}! Que bom te ver na live!', 'Salve, {nome}! Bora caminhar junto!']],
+  [/nome de voc|quem (s[ãa]o|é) voc/i, ['Eu sou o Cris e esse aqui é o Greg, {nome}!', 'Cris e Greg, {nome}! Direto da avenida pra tua tela!']],
+  [/idade|quantos anos/i, ['A gente é jovem, {nome}, energia de sobra pra caminhar!', 'Idade é segredo, {nome}, mas o pique é de garoto!']],
+  [/onde voc|que cidade|los santos/i, ['Tamo caminhando pela avenida, {nome}, estilo Los Santos!', 'Aqui na cidade grande, {nome}, só no passinho!']],
+  [/tchau|vou sair|fui\b/i, ['Tchau, {nome}! Volta logo, viu?', 'Falou, {nome}! A caminhada continua te esperando!']],
+  [/kkk|haha|engra[çc]ado/i, ['Kkkk, {nome}, tu é demais!', 'Rindo junto contigo, {nome}! 😂']],
+  [/parab[ée]ns|show|top\b|muito bom/i, ['Valeu, {nome}! Você que é top!', 'Obrigado, {nome}! Bora que a live tá boa!']],
+  [/curtida|like|tap/i, ['Isso aí, {nome}, tap tap na tela pra gente subir no top curtidas!', 'Bora, {nome}, cada curtida conta no ranking ali do lado!']],
+];
+const GENERICAS = [
+  'Boa, {nome}! Conta mais pra gente!',
+  'Entendi, {nome}! E aí, tá curtindo a caminhada?',
+  '{nome}, adorei teu comentário! Fica com a gente!',
+  'Isso aí, {nome}! A live fica melhor contigo aqui!',
+  'Fala mais, {nome}, tamo ouvindo daqui da avenida!',
+];
+const MODERA = /(https?:|www\.|\.com\b|whats|pix|cpf|\b\d{4,}[-.\s]?\d{4,}\b)/i;
+let lastChatReply = 0;
+function onChat(user, nick, pic, comment){
+  const texto = String(comment || '').trim();
+  if (!texto || texto.length > 140) return;
+  showComment(nick || user, pic, texto);
+  if (!entered || MODERA.test(texto)) return;
+  if (Date.now() - lastChatReply < 2600) return; // ritmo: não atropela, não vira lista
+  lastChatReply = Date.now();
+  const nome = cleanName(nick || user);
+  for (const [re, opcoes] of RESPOSTAS)
+    if (re.test(texto)) return queueSpeech(null, frase(re.source, opcoes, nome), 2);
+  if (texto.includes('?'))
+    return queueSpeech(null, frase('pergunta', [
+      'Boa pergunta, {nome}! A gente acha que sim, e tu, o que acha?',
+      '{nome}, pergunta difícil! Mas caminhando a gente descobre junto!',
+    ], nome), 2);
+  queueSpeech(null, frase('generica', GENERICAS, nome), 2);
+}
+const AMBIENTE = [
+  ['cris', 'Bora, galera! Tap tap na tela pra subir no top curtidas!'],
+  ['greg', 'Caminhada boa é com a live cheia! Chega mais, pessoal!'],
+  ['cris', 'Olha essa avenida, Greg! Hoje a gente anda longe!'],
+  ['greg', 'Anda longe e com estilo, Cris! Comenta aí de onde vocês são!'],
+  ['cris', 'Quem tá no top curtidas ali do lado? Bora disputar, minha gente!'],
+  ['greg', 'Manda um oi no chat que a gente responde pelo nome!'],
+  ['cris', 'Cidade grande, sol bonito e a live bombando!'],
+  ['greg', 'Não para não, Cris! O passo tá perfeito hoje!'],
+];
+let ambientIdx = 0;
+setInterval(() => {
+  if (!entered || speakingNow || speechQueue.length || Date.now() - lastSpeakEnd < 9000) return;
+  const [quem, texto] = AMBIENTE[ambientIdx++ % AMBIENTE.length];
+  queueSpeech(quem === 'greg' ? greg : cris, texto, 0);
+}, 15000);
+let joinBuffer = [], lastJoinGreet = 0;
+function onJoin(nick){
+  joinBuffer.push(cleanName(nick));
+  if (Date.now() - lastJoinGreet < 22000 || !entered) return;
+  lastJoinGreet = Date.now();
+  const nomes = [...new Set(joinBuffer)].slice(0, 2); joinBuffer = [];
+  const b = pickBoy(); b.wave = 1;
+  queueSpeech(b, nomes.length > 1
+    ? `Bem-vindos, ${nomes[0]} e ${nomes[1]}! Chega mais pra caminhada!`
+    : `Bem-vindo, ${nomes[0]}! Chega mais pra caminhada!`, 1);
+}
+function onGift(nick, pic, giftName, giftId){
+  showGiftAlert(nick, giftName);
+  const nome = cleanName(nick);
+  const isRose = /rosa|rose/i.test(giftName || '');
+  if (isRose){
+    startAction('bike');
+    queueSpeech(action.boy, frase('rosa', [
+      `Valeu pela rosa, ${nome}! Peguei a bicicleta! 🚲🌹`,
+      `Obrigado, ${nome}! Rosa recebida, bora pedalar!`,
+    ], nome), 3);
+  } else {
+    startAction('moto');
+    queueSpeech(action.boy, frase('fuga', [
+      `Valeu, ${nome}! Ih, a polícia! Fugi de moto! 🏍️🚨`,
+      `Obrigado, ${nome}! Corre, que a polícia vem aí!`,
+    ], nome), 3);
+  }
+  const outro = boys.find(b => b !== action.boy); outro.wave = 1.2;
+}
+
+/* ================= CONEXÃO COM A LIVE (mesmo WebSocket do site) ================= */
+function connectLive(){
+  if (DEMO || location.protocol === 'file:') return;
+  const room = (Q.get('room') || 'boquenilceoficial.com').replace(/^@/, '').toLowerCase();
+  if (!/^[a-z0-9_.]{2,24}$/.test(room)) return;
+  const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  const ws = new WebSocket(proto + location.host + '/?room=' + encodeURIComponent(room) + '&game=crisgreg');
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (m.type === 'chat') onChat(m.user, m.nick, m.pic, m.comment);
+    else if (m.type === 'join') onJoin(m.nick || m.user);
+    else if (m.type === 'gift') onGift(m.nick || m.user, m.pic, m.giftName, m.giftId);
+    else if (m.type === 'like') addLikes(m.user, m.nick, m.pic, m.count);
+  };
+  ws.onclose = () => setTimeout(connectLive, 5000);
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
+}
+connectLive();
+
+/* ================= DEMO (teste/print, sem live) ================= */
+if (DEMO){
+  const demoTop = [['Gabriel Fer', 630], ['miguel_da', 573], ['fer_nandxz', 345], ['Santurine', 342],
+    ['IN LEAO', 334], ['BRLX', 315], ['Isaaa', 300], ['Amandinha', 294], ['Keven', 260], ['Maria Clara', 231]];
+  demoTop.forEach(([n, q]) => addLikes(n, n, '', q));
+  setTimeout(() => showComment('Amandinha', '', 'CRIS EU SOU MUITO SUA FÃA'), 600);
+  if (Q.get('fala') === '1') setTimeout(() => queueSpeech(cris, 'Oi, Amandinha! Um abraço bem forte pra você!', 2), 900);
+}
+
+/* ================= ENTRAR / LOOP ================= */
+const startScreen = document.getElementById('startScreen');
+if (CLEAN) startScreen.style.display = 'none';
+document.getElementById('btnEnter').onclick = () => {
+  entered = true; startScreen.style.display = 'none';
+  queueSpeech(cris, 'E aí, galera! Eu sou o Cris!', 2);
+  queueSpeech(greg, 'E eu sou o Greg! Bora caminhar com a gente!', 2);
+};
+window.__crisGreg = { onChat, onGift, onJoin, addLikes, queueSpeech, cris, greg, startAction, endAction, action };
+if (Q.get('acao') === 'bicicleta') setTimeout(() => startAction('bike'), 700);
+if (Q.get('acao') === 'policia') setTimeout(() => startAction('moto'), 700);
+
+const clock = new THREE.Clock();
+let elapsed = 0;
+function tick(){
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+  const t = elapsed;
+  // mundo anda em direção à câmera (eles caminham no lugar, no centro)
+  asphaltTex.offset.y -= dt * WORLD_SPEED / (170 / 26);
+  walkTex.offset.y -= dt * WORLD_SPEED / (170 / 60);
+  for (const s of scrollers){
+    s.obj.position.z += dt * WORLD_SPEED;
+    if (s.obj.position.z > 14) s.obj.position.z -= s.span;
+  }
+  for (const c of cars){
+    if (c.userData.wheels) for (const w of c.userData.wheels) w.rotation.x -= dt * (WORLD_SPEED + c.userData.speed) / 0.36;
+    c.position.z += dt * (WORLD_SPEED + c.userData.speed);
+    if (c.position.z > 16) c.position.z = -130 - Math.random() * 20;
+    if (c.position.z < -150) c.position.z = 12;
+  }
+  updateAction(t, dt);
+  animateBoy(cris, t, dt);
+  animateBoy(greg, t, dt);
+  // câmera acompanhando, leve balanço de caminhada
+  camera.position.x = Math.sin(t * 0.45) * 0.14;
+  camera.position.y = 1.92 + Math.sin(t * 5.6) * 0.018 + (action.type === 'moto' ? Math.sin(t * 31) * 0.012 : 0);
+  camera.lookAt(0, 1.02, 0);
+  renderer.render(scene, camera);
+}
+tick();
+
+</script>
+</body>
+</html>
