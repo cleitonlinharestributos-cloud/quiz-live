@@ -8,6 +8,8 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .stage{position:relative;width:100vw;height:100dvh;max-width:56.25dvh;margin:0 auto;overflow:hidden;background:#0b0620;container-type:size}
 .bgwrap{position:absolute;inset:0;overflow:hidden}
 .bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:url(/cigano-fundo.jpg) center/cover no-repeat}
+/* boca falando: abertura sutil sobre os labios, guiada pela amplitude da voz */
+.mouth{position:absolute;left:48.1cqw;top:38.45cqh;width:7.6cqw;height:2.1cqh;border-radius:50%;pointer-events:none;opacity:0;transform:scaleY(.2);transform-origin:50% 50%;background:radial-gradient(ellipse at 50% 50%,rgba(24,6,6,.96) 0%,rgba(58,18,16,.78) 52%,rgba(58,18,16,0) 78%);filter:blur(.22cqw);will-change:transform,opacity}
 .topbar{position:absolute;top:.8cqh;left:2cqw;right:2cqw;z-index:5;display:flex;flex-direction:column;gap:.45cqh}
 .goal{background:rgba(8,4,32,.78);border:1px solid rgba(255,205,90,.55);border-radius:2cqw;padding:.45cqh 2cqw;font-weight:800;font-size:2.7cqw;text-align:center;letter-spacing:.02em}
 .goal b{color:#ffd76a}.goalbar{height:.6cqh;background:rgba(255,255,255,.16);border-radius:99px;margin-top:.35cqh;overflow:hidden}
@@ -27,12 +29,23 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .cat b{order:2}
 .cat b{font-size:2.9cqw;font-weight:800;color:#ffe9a8}
 .cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
-.bubble{position:absolute;left:2cqw;right:auto;width:46cqw;bottom:35.5cqh;z-index:9;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
-.bubble.show{display:block;animation:pop .35s ease}
-@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
-.bubble .who{color:#67e8f9;font-weight:900;font-size:3.3cqw;display:inline}
-.bubble .ask{opacity:.85;font-size:2.8cqw;font-style:italic;display:inline;margin-left:1.5cqw}
-.bubble .say{font-size:3.35cqw;line-height:1.25;margin-top:.25cqh}
+.bubble{position:absolute;left:4cqw;right:4cqw;top:49cqh;z-index:9;background:rgba(10,6,38,.78);border:1.5px solid rgba(167,139,250,.85);border-radius:3.4cqw;padding:1.1cqh 3.4cqw;display:none;align-items:center;gap:3cqw;box-shadow:0 0 22px rgba(124,58,237,.45)}
+.bubble.show{display:flex;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.94) translateY(1cqh);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.bubble .bava{flex:none}
+.bubble .bava img,.bubble .bava .ini{width:11.5cqw;height:11.5cqw;border-radius:50%;object-fit:cover;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:5.5cqw;font-weight:900;color:#fff}
+.bubble .bmain{flex:1;min-width:0}
+.bubble .who{color:#22d3ee;font-weight:900;font-size:4.1cqw;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bubble .ask{opacity:.92;font-size:3.1cqw;margin-top:.15cqh}
+.bubble .say{font-size:3.55cqw;line-height:1.28;margin-top:.45cqh;border-left:.55cqw solid #22d3ee;padding-left:2.2cqw;font-weight:600}
+.bubble .wave{flex:none;display:flex;align-items:center;gap:.8cqw;height:5cqh;opacity:.5;padding-right:.5cqw}
+.bubble .wave i{width:1cqw;border-radius:99px;background:#a78bfa;height:30%}
+.speaking .bubble .wave{opacity:1}
+.speaking .bubble .wave i{animation:waveb .7s ease-in-out infinite alternate}
+.speaking .bubble .wave i:nth-child(2){animation-delay:.14s}
+.speaking .bubble .wave i:nth-child(3){animation-delay:.28s}
+.speaking .bubble .wave i:nth-child(4){animation-delay:.42s}
+@keyframes waveb{from{height:16%}to{height:96%}}
 .cards{position:absolute;inset:0;z-index:7;pointer-events:none;perspective:1100px}
 .pulled{position:absolute;left:5cqw;bottom:15.5cqh;width:20cqw;height:19.5cqh;opacity:0;transform-origin:50% 100%;transform:rotate(-6deg) translateY(2cqh) scale(.92);transition:transform .55s ease,opacity .3s ease;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
 .pulled.grab{opacity:1;transform:rotate(-6deg) translateY(0) scale(.92)}
@@ -75,7 +88,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
   <div class="cat" data-c="financeiro"><span class="gift">🍦</span><b>Financeiro</b></div>
   <div class="cat" data-c="amor"><span class="gift">🌹</span><b>Amor</b></div>
  </div>
- <div class="bubble" id="bubble"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div>
+ <div class="bubble" id="bubble"><div class="bava" id="bAva"></div><div class="bmain"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div><div class="wave"><i></i><i></i><i></i><i></i></div></div>
  <div class="cards" id="cards"></div>
  <div class="queue"><div class="qt" id="qTitle">🕐 FILA AO VIVO — aguardando interações…</div><div class="qrow" id="qRow"></div><div class="disc">🔮 Entretenimento — as cartas são só diversão, sem previsão.</div></div>
  <div class="status" id="status">Conectando com a live...</div>
@@ -107,10 +120,31 @@ const cigAudio=new Audio();cigAudio.preload="auto";
 const AUDIO_PRIMED=(function(){try{if(P.get("audio")==="1")return true;const v=sessionStorage.getItem("audio_unlocked");return !!v&&v!=="0";}catch(_){return P.get("audio")==="1";}})();
 let audioUnlocked=false,pendingSpeak=null;
 function setSpeakingUI(on){$("stage").classList.toggle("speaking",!!on);}
-function stopMouthSync(){}
-function startMouthSync(){}
-function mouthPulseKick(){}
-function startMouthPulse(){}
+/* boca natural: amplitude real da voz (AnalyserNode); fallback pulso de silabas */
+let mouthCtx=null,mouthAnalyser=null,mouthSrcDone=false,mouthRAF=0,mouthLevel=0,mouthMode="",mouthKick=0;
+function mouthPaint(lv){const m=$("mouth");if(!m)return;const o=Math.max(0,Math.min(1,lv));
+ m.style.opacity=o<.04?"0":String(.35+o*.65);
+ m.style.transform="scaleY("+(0.18+o*1.15).toFixed(3)+") scaleX("+(1-o*.12).toFixed(3)+")";}
+function mouthLoop(t){mouthRAF=requestAnimationFrame(mouthLoop);let target=0;
+ if(mouthMode==="analyser"&&mouthAnalyser){const buf=new Uint8Array(mouthAnalyser.fftSize);mouthAnalyser.getByteTimeDomainData(buf);
+  let sum=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;sum+=v*v;}
+  target=Math.min(1,Math.sqrt(sum/buf.length)*4.2);}
+ else if(mouthMode==="pulse"){const ph=(t%1500)/1500;const syll=Math.max(0,Math.sin(t/95))*(ph<.82?1:.15);
+  target=Math.min(1,syll*.75+mouthKick);mouthKick*=.9;}
+ mouthLevel+=(target-mouthLevel)*(target>mouthLevel?.55:.28); /* abre rapido, fecha suave */
+ mouthPaint(mouthLevel);}
+function mouthStart(mode){mouthMode=mode;if(!mouthRAF)mouthRAF=requestAnimationFrame(mouthLoop);}
+function stopMouthSync(){mouthMode="";mouthLevel=0;if(mouthRAF)cancelAnimationFrame(mouthRAF);mouthRAF=0;mouthPaint(0);}
+function startMouthSync(){try{
+  if(!mouthCtx)mouthCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(mouthCtx.state==="suspended")mouthCtx.resume();
+  if(mouthCtx.state!=="running"&&!mouthSrcDone){startMouthPulse();return;} /* nao roteia audio p/ ctx suspenso */
+  if(!mouthSrcDone){const src=mouthCtx.createMediaElementSource(cigAudio);mouthAnalyser=mouthCtx.createAnalyser();
+   mouthAnalyser.fftSize=512;mouthAnalyser.smoothingTimeConstant=.55;src.connect(mouthAnalyser);mouthAnalyser.connect(mouthCtx.destination);mouthSrcDone=true;}
+  mouthStart("analyser");
+ }catch(_){startMouthPulse();}}
+function mouthPulseKick(){mouthKick=.55;}
+function startMouthPulse(){mouthStart("pulse");}
 const MALE_RE=/antonio|antônio|daniel|felipe|ricardo|fabio|fábio|jorge|paulo|carlos|marcelo|rafael|bruno|lucas|mateus|thiago|andre|andré|fernando|rodrigo|gustavo|leonardo|eduardo|miguel|francisco|joao|joão|pedro|male|masculin/i;
 const FEMALE_RE=/francisca|thalita|maria|ana|julia|júlia|fernanda|camila|luciana|vitoria|vitória|female|feminin|google português/i;
 function maleDeviceVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
@@ -227,7 +261,7 @@ function fill(t,p,cards){return t.replaceAll("{n}",p.nick)
  .replaceAll("{c1}",cards[0][0]).replaceAll("{m1}",cards[0][3])
  .replaceAll("{c2}",cards[1][0]).replaceAll("{m2}",cards[1][3])
  .replaceAll("{c3}",cards[2][0]).replaceAll("{m3}",cards[2][3]);}
-function showBubble(p,ask,say){$("bWho").textContent=p.nick;$("bAsk").textContent=ask?('"'+ask+'"'):"";$("bSay").textContent=say;$("bubble").classList.add("show");}
+function showBubble(p,ask,say){$("bAva").innerHTML=avatarHTML(p);$("bWho").textContent=p.nick;$("bAsk").textContent=ask?('"'+ask+'"'):"";$("bSay").textContent=say;$("bubble").classList.add("show");}
 function markCat(cat){document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("on",el.dataset.c===cat));}
 function drawCards(){const pool=[...TAROT],out=[];for(let i=0;i<3;i++)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return out;}
 /* ---- arte das cartas: tarô desenhado em SVG (sem emoji) ---- */
