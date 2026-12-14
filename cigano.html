@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cigano das Cartas 🔮 · Comente EU e entre na fila!</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden}
+.stage{position:relative;width:100vw;height:100dvh;max-width:56.25dvh;margin:0 auto;overflow:hidden;background:#0b0620;container-type:size}
+.bgwrap{position:absolute;inset:0;overflow:hidden}
+.bg{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;animation:breathe 5.2s ease-in-out infinite;transform-origin:50% 62%}
+@keyframes breathe{0%,100%{transform:scale(1.015) translateY(0)}50%{transform:scale(1.035) translateY(-.45%)}}
+.head{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;clip-path:ellipse(27% 17% at 50% 38%);animation:headmove 7s ease-in-out infinite;transform-origin:50% 40%}
+@keyframes headmove{0%,100%{transform:rotate(0deg) translate(0,0)}25%{transform:rotate(.7deg) translate(.25%,.15%)}55%{transform:rotate(-.8deg) translate(-.3%,.3%)}80%{transform:rotate(.4deg) translate(.15%,-.1%)}}
+.speaking .head{animation:headtalk .9s ease-in-out infinite}
+@keyframes headtalk{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(.8deg) translateY(.35%)}65%{transform:rotate(-.7deg) translateY(.15%)}}
+.mouth{position:absolute;left:46.8%;top:42.6%;width:6.4%;height:1.15%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(60,10,10,.55),transparent 70%);opacity:0;transform:scaleY(.4)}
+.speaking .mouth{opacity:1;animation:mouth .28s ease-in-out infinite alternate}
+@keyframes mouth{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
+.glow{position:absolute;right:-6%;bottom:8%;width:42%;height:26%;background:radial-gradient(circle,rgba(255,180,60,.38),transparent 65%);animation:flick 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes flick{0%,100%{opacity:.75}45%{opacity:1}70%{opacity:.85}}
+.spark{position:absolute;border-radius:50%;background:#ffe9a8;box-shadow:0 0 8px 2px rgba(255,210,110,.8);animation:rise linear infinite;pointer-events:none}
+@keyframes rise{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(-46cqh) translateX(3cqw);opacity:0}}
+.topbar{position:absolute;top:1.2cqh;left:2.5cqw;right:2.5cqw;z-index:5;display:flex;flex-direction:column;gap:.7cqh}
+.goal{background:rgba(8,4,32,.82);border:1px solid rgba(255,205,90,.65);border-radius:2.4cqw;padding:.75cqh 3cqw;font-weight:800;font-size:3.5cqw;text-align:center;letter-spacing:.02em}
+.goal b{color:#ffd76a}.goalbar{height:.9cqh;background:rgba(255,255,255,.16);border-radius:99px;margin-top:.55cqh;overflow:hidden}
+.goalbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f59e0b,#ffd76a,#fff2b0);border-radius:99px;transition:width .6s}
+.banner{background:linear-gradient(90deg,rgba(124,29,120,.92),rgba(190,24,93,.92));border:1.5px solid rgba(255,215,106,.8);border-radius:3cqw;padding:.9cqh 3cqw;text-align:center;font-weight:900;font-size:4.3cqw;line-height:1.22;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.banner b{color:#ffe9a8}
+.vips{position:absolute;left:2.5cqw;top:19cqh;z-index:5;width:38cqw;display:flex;flex-direction:column;gap:.55cqh}
+.vips h4{font-size:3cqw;letter-spacing:.12em;color:#ffd76a;background:rgba(8,4,32,.8);border:1px solid rgba(255,205,90,.5);border-radius:1.6cqw;padding:.45cqh 2cqw}
+.vip{display:flex;align-items:center;gap:1.6cqw;background:rgba(10,6,38,.82);border:1px solid rgba(167,139,250,.55);border-radius:2cqw;padding:.5cqh 1.8cqw;font-size:3.1cqw;font-weight:700}
+.vip img,.vip .ini{width:6.4cqw;height:6.4cqw;border-radius:50%;object-fit:cover;flex:none;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-weight:900}
+.vip .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vip .pos{color:#ffd76a;font-weight:900}
+.cats{position:absolute;right:2.5cqw;top:19cqh;z-index:5;display:flex;flex-direction:column;gap:.7cqh;text-align:right}
+.cat{background:rgba(8,4,32,.78);border:1px solid rgba(255,255,255,.28);border-radius:2cqw;padding:.65cqh 2.4cqw;font-size:3.4cqw;font-weight:900;letter-spacing:.03em}
+.cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
+.bubble{position:absolute;left:4cqw;right:4cqw;bottom:28cqh;z-index:6;background:rgba(12,6,44,.88);border:1.5px solid rgba(167,139,250,.8);border-radius:3.4cqw;padding:1.1cqh 3.4cqw;display:none}
+.bubble.show{display:block;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.bubble .who{color:#67e8f9;font-weight:900;font-size:4cqw}
+.bubble .ask{opacity:.85;font-size:3.3cqw;font-style:italic}
+.bubble .say{font-size:4.15cqw;line-height:1.3;margin-top:.3cqh}
+.cards{position:absolute;left:0;right:0;bottom:11.5cqh;z-index:6;display:flex;justify-content:center;gap:3.4cqw;perspective:900px}
+.card3{width:23cqw;height:15.5cqh;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.4,1)}
+.card3.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:2.4cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;border:2px solid #d4af37;box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.back{background:radial-gradient(circle at 50% 38%,#3b1d7a,#150838 72%);font-size:8cqw}
+.front{background:linear-gradient(160deg,#fff7dd,#f3dfae);color:#3a2403;transform:rotateY(180deg);text-align:center;padding:0 1cqw}
+.front .ic{font-size:8.5cqw;line-height:1}.front .nm{font-weight:900;font-size:3.6cqw;line-height:1.1}
+.queue{position:absolute;left:2.5cqw;right:2.5cqw;bottom:5.4cqh;z-index:6;background:rgba(8,4,32,.85);border:1px solid rgba(167,139,250,.6);border-radius:3cqw;padding:.8cqh 3cqw}
+.queue .qt{font-size:3.2cqw;font-weight:900;letter-spacing:.08em;color:#c4b5fd}
+.qrow{display:flex;gap:2cqw;margin-top:.5cqh;align-items:center;min-height:7cqw}
+.qp{display:flex;flex-direction:column;align-items:center;width:11cqw;font-size:2.5cqw;font-weight:700}
+.qp img,.qp .ini{width:7.6cqw;height:7.6cqw;border-radius:50%;object-fit:cover;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:3.6cqw;font-weight:900;border:2px solid rgba(255,215,106,.7)}
+.qp span{max-width:11cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp.pri img,.qp.pri .ini{border-color:#ff5d8f;box-shadow:0 0 10px rgba(255,93,143,.8)}
+.status{position:absolute;left:0;right:0;bottom:.7cqh;text-align:center;font-size:3cqw;opacity:.92;z-index:6;text-shadow:0 1px 6px #000}
+.disc{position:absolute;left:0;right:0;bottom:2.1cqh;text-align:center;font-size:2.4cqw;opacity:.75;z-index:5;text-shadow:0 1px 6px #000}
+.ctl{position:absolute;right:2.5cqw;top:47cqh;z-index:9;display:flex;flex-direction:column;gap:1cqh}
+.ctl button{width:9cqw;height:9cqw;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:4.4cqw;cursor:pointer}
+.testbar{position:absolute;left:2.5cqw;bottom:16.5cqh;z-index:9;display:flex;gap:1.6cqw}
+.testbar button{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:.7cqh 3cqw;font-size:3.2cqw;font-weight:700;cursor:pointer}
+.clean .testbar{display:none}
+.backbtn{position:absolute;left:2.5cqw;top:40cqh;z-index:9;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:.7cqh 3cqw;font-size:3.2cqw;cursor:pointer}
+.clean .backbtn{display:none}
+</style></head><body>
+<div class="stage" id="stage">
+ <div class="bgwrap"><div class="bg"></div><div class="head"></div><div class="mouth"></div><div class="glow"></div></div>
+ <div class="topbar">
+  <div class="goal">❤️ META DE CURTIDAS DE OURO: <b id="likes">0</b> / 5.000<div class="goalbar"><i id="goalFill"></i></div></div>
+  <div class="banner" id="banner">🔮 Comente <b>EU</b> ou <b>AMOR</b> · <b>SAÚDE</b> · <b>FAMÍLIA</b> · <b>FINANCEIRO</b> e entre na fila!</div>
+ </div>
+ <div class="vips"><h4>👑 TOP 3 VIPS</h4><div id="vipList"></div></div>
+ <div class="cats" id="cats">
+  <div class="cat" data-c="saude">🎩 JOGAR<br>SAÚDE</div>
+  <div class="cat" data-c="familia">🧸 JOGAR<br>FAMÍLIA</div>
+  <div class="cat" data-c="financeiro">💸 JOGAR<br>FINANCEIRO</div>
+  <div class="cat" data-c="amor">💖 JOGAR<br>AMOR</div>
+ </div>
+ <div class="bubble" id="bubble"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div>
+ <div class="cards" id="cards"></div>
+ <div class="disc">🔮 Brincadeira de entretenimento — as cartas são só diversão, sem previsão de verdade.</div>
+ <div class="queue"><div class="qt" id="qTitle">🕐 FILA AO VIVO — aguardando interações…</div><div class="qrow" id="qRow"></div></div>
+ <div class="status" id="status">Conectando com a live...</div>
+ <div class="ctl"><button id="musBtn" title="Música">🎵</button><button id="narratorBtn" title="Narrador">🎙️</button></div>
+ <button class="backbtn" id="back">← Voltar</button>
+ <div class="testbar"><button id="sim">Simular EU</button><button id="simGift">Simular presente</button></div>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),R=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+const clean=s=>String(s||"").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu,"").replace(/\s+/g," ").trim().slice(0,26);
+const P=new URLSearchParams(location.search),room=P.get("room"),DEMO=!!P.get("demo");
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return true;}})();
+if(P.get("clean"))document.body.classList.add("clean");
+$("back").onclick=()=>{location.href="/";};
+/* faíscas douradas subindo */
+for(let i=0;i<16;i++){const s=document.createElement("div");s.className="spark";const z=2+Math.random()*4;s.style.cssText="left:"+(4+Math.random()*92)+"%;bottom:"+(6+Math.random()*16)+"%;width:"+z+"px;height:"+z+"px;animation-duration:"+(5+Math.random()*7)+"s;animation-delay:-"+(Math.random()*8)+"s";$("stage").appendChild(s);}
+/* ---------- voz DO CIGANO (só ele fala neste jogo) ----------
+   Homem místico, grave e humanizado: POST /api/voz speaker "cigano"
+   (ElevenLabs se configurado, senão Edge AntonioNeural grave/lento).
+   Fila sem cortar a fala; presente entra na frente sem cortar. */
+let speaking=false,speakingKind="",speakToken=0;const speakQueue=[];
+function speakEnqueue(t,kind){if(kind==="greet")return;if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+ if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t,kind});}
+ else speakQueue.push({t,kind});
+ while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}}
+function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
+const cigAudio=new Audio();cigAudio.preload="auto";
+const AUDIO_PRIMED=(function(){try{if(P.get("audio")==="1")return true;const v=sessionStorage.getItem("audio_unlocked");return !!v&&v!=="0";}catch(_){return P.get("audio")==="1";}})();
+let audioUnlocked=false,pendingSpeak=null;
+function setSpeakingUI(on){$("stage").classList.toggle("speaking",!!on);}
+function deviceVoice(t,done){try{const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.92;u.pitch=.68;
+ const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
+ const m=vs.find(v=>/antonio|daniel|felipe|ricardo|male|masculin/i.test(v.name));
+ if(m)u.voice=m;else if(vs.length)u.voice=vs[0];u.onend=u.onerror=done;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(_){done();}}
+function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";setSpeakingUI(false);try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
+async function speak(t,kind){
+ if(!voiceOn||!t)return;kind=kind||"game";
+ if(speaking){if(!(kind==="gift"&&speakingKind==="greet")){speakEnqueue(t,kind);return;}
+  speakToken++;try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+ const tok=++speakToken;speaking=true;speakingKind=kind;setSpeakingUI(true);duckMusic(true);
+ const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";setSpeakingUI(false);duckMusic(false);speakNext();}};
+ try{
+  const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:t,speaker:"cigano"})});
+  if(tok!==speakToken)return;if(!r.ok)throw new Error("voz "+r.status);
+  const blob=await r.blob();if(tok!==speakToken)return;
+  const url=URL.createObjectURL(blob);cigAudio.src=url;
+  cigAudio.onended=cigAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
+  await cigAudio.play();audioUnlocked=true;pendingSpeak=null;
+ }catch(e){if(tok!==speakToken)return;
+  if(e&&e.name==="NotAllowedError"){if(!(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift"))pendingSpeak={t,kind,at:Date.now()};done();return;}
+  deviceVoice(t,done);}
+}
+function voiceFree(){return voiceOn&&!speaking&&!speakQueue.length;}
+/* ---------- música mística contínua (original, sem direitos) ---------- */
+let musCtx=null,musGain=null,musOn=true,musTimer=null,musStep=0;
+try{musOn=localStorage.getItem("cigano_musica")!=="0";}catch(_){}
+const MUS_NOTES=[220,261.63,293.66,329.63,392,440,523.25,587.33,659.25];
+const MUS_SEQ=[0,2,4,5,4,2,1,2,0,2,4,7,5,4,2,1];
+function musNote(f,t,dur,vol,type){const o=musCtx.createOscillator(),g=musCtx.createGain();o.type=type||"sine";o.frequency.value=f;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(g);g.connect(musGain);o.start(t);o.stop(t+dur+.05);}
+function musTick(){if(!musCtx||!musOn)return;const t=musCtx.currentTime+.05,s=musStep%16;
+ musNote(MUS_NOTES[MUS_SEQ[s]],t,1.15,.16,"triangle");
+ if(s%4===0)musNote(MUS_NOTES[MUS_SEQ[s]]/2,t,2.2,.14,"sine");
+ if(s%8===4)musNote(MUS_NOTES[MUS_SEQ[s]]*2,t,1.4,.035,"sine");
+ musStep++;}
+function startMusic(){if(!musOn)return;
+ try{if(!musCtx){musCtx=new(window.AudioContext||window.webkitAudioContext)();musGain=musCtx.createGain();musGain.gain.value=.5;musGain.connect(musCtx.destination);}
+  if(musCtx.state==="suspended")musCtx.resume();
+  if(!musTimer){musTick();musTimer=setInterval(musTick,620);}}catch(_){}}
+function duckMusic(on){if(musGain&&musCtx)try{musGain.gain.linearRampToValueAtTime(on?.16:.5,musCtx.currentTime+.25);}catch(_){}}
+function paintMus(){$("musBtn").textContent=musOn?"🎵":"🔇";$("musBtn").style.opacity=musOn?"1":".45";}
+$("musBtn").onclick=()=>{musOn=!musOn;try{localStorage.setItem("cigano_musica",musOn?"1":"0");}catch(_){}paintMus();if(musOn)startMusic();else if(musGain)musGain.gain.value=0;if(musOn&&musGain)musGain.gain.value=speaking?.16:.5;};
+paintMus();
+/* destrave de áudio: qualquer gesto + tentativa automática ao abrir */
+function unlockAudio(){audioUnlocked=true;startMusic();
+ if(pendingSpeak&&!speaking&&voiceOn&&Date.now()-pendingSpeak.at<60000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}}
+["pointerdown","touchstart","click","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)startMusic();});
+if(AUDIO_PRIMED||DEMO){let tries=0;const iv=setInterval(()=>{startMusic();if(musCtx&&musCtx.state==="running")clearInterval(iv);if(++tries>14)clearInterval(iv);},700);}
+/* botão do narrador abaixo da música */
+function paintNarr(){$("narratorBtn").textContent=voiceOn?"🎙️":"🔇";$("narratorBtn").style.opacity=voiceOn?"1":".45";}
+$("narratorBtn").onclick=()=>{const on=!voiceOn;
+ try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+ setVoice(on);paintNarr();if(on)speak("O cigano voltou a falar, minha gente!","greet");};
+paintNarr();
+/* ---------- o jogo ---------- */
+const CATS={amor:{label:"AMOR",icon:"💖"},saude:{label:"SAÚDE",icon:"🎩"},familia:{label:"FAMÍLIA",icon:"🧸"},financeiro:{label:"FINANCEIRO",icon:"💸"},geral:{label:"CARTAS",icon:"🔮"}};
+const TAROT=[
+ ["O Sol","☀️","alegria e caminho aberto"],["A Lua","🌙","intuição forte, escuta teu coração"],["A Estrela","⭐","esperança renovada e brilho próprio"],
+ ["O Mundo","🌍","um ciclo bonito se fechando"],["A Roda da Fortuna","🎡","a sorte girando a teu favor"],["O Mago","🪄","tu tens a ferramenta certa na mão"],
+ ["A Imperatriz","👑","cuidado, abundância e carinho"],["O Imperador","🏰","firmeza e decisão com calma"],["Os Enamorados","💞","escolha feita com o coração"],
+ ["O Carro","🏎️","avanço com coragem"],["A Força","🦁","força mansa vencendo o medo"],["O Eremita","🏮","um tempo de reflexão boa"],
+ ["A Temperança","🕊️","equilíbrio e paciência"],["O Julgamento","📯","um chamado novo chegando"],["A Torre","🗼","mudança que liberta"],
+ ["O Diabo","😈","cuidado com tentação boba"],["A Morte","🦋","fim de ciclo, começo novo"],["O Enforcado","🙃","olhar por outro ângulo"],
+ ["A Justiça","⚖️","verdade aparecendo"],["A Sacerdotisa","🔮","segredo bom guardado"],["O Louco","🎈","aventura leve no caminho"],
+ ["O Hierofante","📜","conselho de quem sabe"],["Ás de Copas","🏆","sentimento novo transbordando"],["Ás de Ouros","🪙","oportunidade dourada"],
+ ["Ás de Espadas","⚔️","clareza na decisão"],["Ás de Paus","🔥","energia nova pra começar"]];
+const OPEN=["Senta comigo, {n}. As cartas já estão falando de ti.","{n}, que bom te ver. Respira fundo, vou abrir tuas cartas.","Chega mais, {n}. A lua de hoje tá do teu lado.","{n}, senti tua energia daqui. Vamos ver o que as cartas dizem."];
+const MID={amor:["No amor, {c1} mostra {m1}. E {c2} sussurra: {m2}.","Teu coração, {n}: {c1} fala de {m1}, e {c2} completa com {m2}."],
+ saude:["Na tua energia, {c1} mostra {m1}. {c2} lembra: {m2}. Cuida de ti com carinho.","{n}, {c1} pede {m1}. E {c2} traz {m2}."],
+ familia:["Na família, {c1} mostra {m1}. {c2} abraça com {m2}.","{n}, tua casa: {c1} fala de {m1} e {c2} de {m2}."],
+ financeiro:["Nos teus caminhos de prosperidade, {c1} mostra {m1}. {c2} aponta {m2}.","{n}, {c1} brilha com {m1}, e {c2} confirma {m2}."],
+ geral:["{c1} abre com {m1}. {c2} segue com {m2}.","Olha só, {n}: {c1}, {m1}. E {c2}, {m2}."]};
+const CLOSE=["E {c3} fecha a leitura: {m3}. Guarda isso no peito, {n}. É brincadeira, mas o carinho é de verdade.",
+ "Por fim, {c3}: {m3}. Vai com fé, {n}, e volta pra contar pra gente.",
+ "{c3} na última carta: {m3}. Que tua noite seja leve, {n}."];
+const CHATTER=["Comenta EU aí, minha gente, que o cigano abre tuas cartas!","Quer saber do amor? Comenta AMOR! Saúde, família, financeiro: comenta a palavra!",
+ "Senta comigo na tenda: comenta EU e entra na fila!","Chama os amigos pra tirar as cartas também, é só comentar!"];
+let queue=[],current=null,reading=false,likes=0,readCount=0;
+const vips=new Map();let chatterIdx=0,lastChatter=Date.now();
+const joinQ=[],joinSeen=new Map();let lastJoinSay=0;
+function avatarHTML(p){if(!p.pic)return '<div class="ini">'+esc((p.nick||"?")[0].toUpperCase())+"</div>";
+ const src=p.pic.charAt(0)==="/"?p.pic:"/api/foto?u="+encodeURIComponent(p.pic);
+ return '<img src="'+esc(src)+'" alt="" onerror="this.outerHTML=\'<div class=ini>'+esc((p.nick||"?")[0].toUpperCase())+'</div>\'">';}
+function renderQueue(){
+ $("qTitle").textContent=queue.length?("🕐 FILA AO VIVO — "+queue.length+" esperando"):"🕐 FILA AO VIVO — aguardando interações…";
+ $("qRow").innerHTML=queue.slice(0,6).map(p=>'<div class="qp'+(p.pri?" pri":"")+'">'+avatarHTML(p)+"<span>"+esc(p.nick)+"</span></div>").join("")+(queue.length>6?'<div class="qp"><div class="ini">+'+(queue.length-6)+"</div><span>na fila</span></div>":"");
+}
+function renderVips(){
+ const top=[...vips.values()].sort((a,b)=>b.score-a.score).slice(0,3);
+ $("vipList").innerHTML=top.length?top.map((p,i)=>'<div class="vip">'+avatarHTML(p)+'<span class="nm">'+esc(p.nick)+'</span><span class="pos">'+(i+1)+'º</span></div>').join(""):'<div class="vip"><span class="nm">Aguardando VIPs…</span></div>';
+}
+function addVip(e,pts){const key=String(e.user||e.nick||"");if(!key)return;
+ const cur=vips.get(key)||{nick:clean(e.nick)||"amigo",pic:e.pic||"",score:0};
+ cur.score+=pts;if(e.pic)cur.pic=e.pic;vips.set(key,cur);renderVips();}
+function setLikes(n){likes=Math.max(0,n);$("likes").textContent=likes.toLocaleString("pt-BR");$("goalFill").style.width=Math.min(100,likes/5000*100)+"%";}
+function fill(t,p,cards){return t.replaceAll("{n}",p.nick)
+ .replaceAll("{c1}",cards[0][0]).replaceAll("{m1}",cards[0][2])
+ .replaceAll("{c2}",cards[1][0]).replaceAll("{m2}",cards[1][2])
+ .replaceAll("{c3}",cards[2][0]).replaceAll("{m3}",cards[2][2]);}
+function showBubble(p,ask,say){$("bWho").textContent=p.nick;$("bAsk").textContent=ask?('"'+ask+'"'):"";$("bSay").textContent=say;$("bubble").classList.add("show");}
+function markCat(cat){document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("on",el.dataset.c===cat));}
+function drawCards(){const pool=[...TAROT],out=[];for(let i=0;i<3;i++)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return out;}
+function renderCards(cards){$("cards").innerHTML=cards.map(c=>'<div class="card3"><div class="face back">🔮</div><div class="face front"><div class="ic">'+c[1]+'</div><div class="nm">'+esc(c[0])+"</div></div></div>").join("");}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function readFor(p){
+ reading=true;current=p;markCat(p.cat);
+ const cards=drawCards();renderCards(cards);
+ const open=fill(R(OPEN),p,cards);
+ showBubble(p,p.ask,open);speak(open,"game");
+ await wait(3400);
+ const els=document.querySelectorAll(".card3");
+ els[0].classList.add("flip");await wait(1500);els[1].classList.add("flip");
+ const mid=fill(R(MID[p.cat]||MID.geral),p,cards);
+ showBubble(p,p.ask,mid);speak(mid,"game");
+ await wait(5200);
+ els[2].classList.add("flip");await wait(900);
+ const close=fill(R(CLOSE),p,cards);
+ showBubble(p,p.ask,close);speak(close,"game");
+ readCount++;addVip(p,1);
+ await wait(5600);
+ reading=false;current=null;markCat("");
+ setTimeout(nextInQueue,600);
+}
+function nextInQueue(){if(reading||!queue.length)return;const p=queue.shift();renderQueue();readFor(p);}
+function enterQueue(e,cat,ask,pri){
+ const nick=clean(e.nick)||"amigo",key=String(e.user||nick);
+ if(current&&current.key===key)return false;
+ if(queue.some(q=>q.key===key))return false;
+ if(queue.length>=30)return false;
+ const p={key,nick,pic:e.pic||"",cat:cat||"geral",ask:ask||"",pri:!!pri};
+ if(pri)queue.unshift(p);else queue.push(p);
+ renderQueue();nextInQueue();return true;
+}
+const CAT_RE=[["amor",/\bamor\b/],["saude",/\bsaude\b/],["familia",/\bfamilia\b/],["financeiro",/\bfinanceiro\b|\bdinheiro\b|\bprosperidade\b/]];
+function onComment(e){
+ const t=norm(e.comment||"");
+ for(const[cat,re]of CAT_RE)if(re.test(t)){enterQueue(e,cat,e.comment,false);return;}
+ if(/\b(eu|me|quero|cartas?|cigano|leitura|tira pra mim|fala pra mim)\b/.test(t))enterQueue(e,"geral",e.comment,false);
+}
+function onGift(e){
+ const nick=clean(e.nick)||"amigo";addVip(e,5);
+ speak("Obrigado pelo presente, "+nick+"! Tu furaste a fila, senta aqui comigo!","gift");
+ enterQueue(e,"geral","presente 🎁",true);
+}
+function queueJoin(e){const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+ const key=String((e&&e.user)||nm),now=Date.now();
+ if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;joinSeen.set(key,now);
+ if(!joinQ.some(x=>x.key===key))joinQ.push({key,nm,at:now});while(joinQ.length>9)joinQ.shift();}
+setInterval(()=>{
+ if(!voiceFree())return;const now=Date.now();
+ while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+ if(joinQ.length&&now-lastJoinSay>=20000){
+  const names=joinQ.splice(0,3).map(x=>x.nm);lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  speak("Olá, "+quem+"! Que bom que chegaram na tenda. Comenta EU que eu abro tuas cartas!","greet");return;}
+ if(!reading&&!queue.length&&now-lastChatter>=30000){lastChatter=now;speak(CHATTER[chatterIdx++%CHATTER.length],"greet");}
+},2500);
+function status(m){const s=$("status");
+ if(m.state==="connected")s.innerHTML="ao vivo ✅ conectado";
+ else if(m.state==="error")s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");
+ else s.textContent="Conectando com a live...";}
+function handle(m){
+ if(m.type==="status")return status(m);
+ if(m.type==="chat")return onComment(m);
+ if(m.type==="gift")return onGift(m);
+ if(m.type==="join")return queueJoin(m);
+ if(m.type==="like"){setLikes(likes+(m.count||m.likeCount||1));addVip(m,1);return;}
+}
+function connect(){if(!room||DEMO)return;
+ const proto=location.protocol==="https:"?"wss":"ws";let w;
+ try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
+ w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
+ w.onclose=()=>setTimeout(connect,3000);}
+renderQueue();renderVips();renderCards(drawCards());
+if(DEMO){$("status").innerHTML="🧪 <b>DEMO</b> — pessoas simuladas entrando na fila";}
+else if(room)connect();
+else $("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";
+/* demo */
+const DEMO_PEOPLE=[["eunicelucena","/desenha-teste-mulher.jpg","fala pra mim"],["Marlon","/desenha-teste-homem.jpg","AMOR"],["ana clara","/desenha-teste-mulher.jpg","SAÚDE"],["joaozin","/desenha-teste-homem.jpg","FINANCEIRO"],["Denise","/desenha-teste-mulher.jpg","FAMÍLIA"],["Caramelo","/desenha-teste-cachorro.jpg","EU"]];
+let demoN=0;
+function demoChat(gift){const m=DEMO_PEOPLE[demoN%DEMO_PEOPLE.length];demoN++;
+ if(gift)handle({type:"gift",user:"dm"+demoN,nick:m[0],pic:m[1],giftName:"Rosa"});
+ else handle({type:"chat",user:"dm"+demoN,nick:m[0],pic:m[1],comment:m[2]});
+ setLikes(likes+Math.floor(20+Math.random()*80));}
+if(DEMO){for(let i=0;i<3;i++)setTimeout(()=>demoChat(false),600+i*900);
+ setInterval(()=>{if(queue.length<4)demoChat(Math.random()<.2);},11000);}
+$("sim").onclick=()=>demoChat(false);
+$("simGift").onclick=()=>demoChat(true);
+window.__ciganoTest={handle,enterQueue,onComment,onGift,get queue(){return queue;},get reading(){return reading;},get current(){return current;},get likes(){return likes;},get readCount(){return readCount;},TAROT,speak,get voiceOn(){return voiceOn;},get musOn(){return musOn;}};
+</script></body></html>
