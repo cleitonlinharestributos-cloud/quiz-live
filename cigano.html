@@ -104,7 +104,9 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .vip .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vip .pos{color:#ffd76a;font-weight:900}
 .cats{position:absolute;right:1.8cqw;top:12.5cqh;z-index:5;width:23cqw;display:flex;flex-direction:column;gap:.45cqh;text-align:center}
-.cat{background:rgba(8,4,32,.75);border:1px solid rgba(255,255,255,.25);border-radius:1.6cqw;padding:.3cqh .6cqw;font-size:4.6cqw;line-height:1.12;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:1.4cqw}
+.cat{background:rgba(8,4,32,.75);border:1px solid rgba(255,255,255,.25);border-radius:1.6cqw;padding:.3cqh 1cqw;font-size:4.6cqw;line-height:1.12;white-space:nowrap;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:1.4cqw}
+.cat .gift{flex:0 0 auto;order:1}
+.cat b{order:2}
 .cat b{font-size:2.9cqw;font-weight:800;color:#ffe9a8}
 .cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
 .bubble{position:absolute;left:2cqw;right:auto;width:46cqw;bottom:35.5cqh;z-index:9;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
@@ -185,10 +187,10 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
  </div>
  <div class="vips"><h4>👑 TOP 3 VIPS</h4><div id="vipList"></div></div>
  <div class="cats" id="cats">
-  <div class="cat" data-c="saude">❤️<b>Saúde</b></div>
-  <div class="cat" data-c="familia">🍩<b>Família</b></div>
-  <div class="cat" data-c="financeiro">🍦<b>Financeiro</b></div>
-  <div class="cat" data-c="amor">🌹<b>Amor</b></div>
+  <div class="cat" data-c="saude"><span class="gift">❤️</span><b>Saúde</b></div>
+  <div class="cat" data-c="familia"><span class="gift">🍩</span><b>Família</b></div>
+  <div class="cat" data-c="financeiro"><span class="gift">🍦</span><b>Financeiro</b></div>
+  <div class="cat" data-c="amor"><span class="gift">🌹</span><b>Amor</b></div>
  </div>
  <div class="bubble" id="bubble"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div>
  <div class="handpatch"></div><div class="deckglow"></div>
