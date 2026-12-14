@@ -127,9 +127,136 @@
   #btnEnter{border:0;border-radius:16px;padding:16px 42px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff2e88,#a855f7);box-shadow:0 6px 24px rgba(255,46,136,.55);cursor:pointer}
   #btnEnter:active{transform:scale(.96)}
   #startScreen .foto{width:150px;max-height:38vh;object-fit:cover;object-position:top;border-radius:20px;border:3px solid #ff2e88;box-shadow:0 10px 34px rgba(0,0,0,.6)}
+
+
+
+
+
+/*SAFE-LIVE-START*/
+#likesGoal{position:fixed;left:50%;transform:translateX(-50%);top:12.5dvh;z-index:5;width:min(88vw,430px);background:rgba(10,4,28,.88);border:2px solid #ff2d95;border-radius:99px;padding:6px 16px 8px;color:#fff;font-weight:900;font-size:15px;line-height:1.15;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none}
+#likesGoal b{color:#ffd23e;font-variant-numeric:tabular-nums}
+#likesGoal .lg-track{height:8px;margin-top:4px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden}
+#likesGoal .lg-fill{height:100%;width:0%;background:linear-gradient(90deg,#ff2d95,#ffd23e);border-radius:99px;transition:width .35s ease}
+#likesGoal.lg-hit{animation:lgPulse .5s ease 4}
+@keyframes lgPulse{50%{transform:translateX(-50%) scale(1.04);box-shadow:0 0 26px rgba(255,210,62,.95)}}
+#likesCeleb{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%) scale(.7);z-index:9998;pointer-events:none;opacity:0;text-align:center;background:linear-gradient(160deg,#831843,#b45309);border:4px solid #ffd700;border-radius:26px;padding:20px 26px;color:#fff;font-weight:900;font-size:clamp(20px,6vw,30px);line-height:1.2;box-shadow:0 0 54px rgba(255,215,0,.8);max-width:88vw;transition:opacity .3s,transform .3s}
+#likesCeleb.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#likesCeleb small{display:block;font-size:clamp(14px,4vw,18px);color:#ffe873;margin-top:6px}
+#likesCeleb .lg-hearts{font-size:34px;letter-spacing:6px}
+body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
+/* TOP 3/presentes e endereço fora das áreas cobertas pelo TikTok */
+#topSupporters{top:19dvh!important}
+#giftPanel{top:19dvh!important}
+#siteFooter{bottom:20.5dvh!important}
+#giftAlert{top:17dvh!important}
+/*SAFE-LIVE-END*/
 </style>
 </head>
 <body>
+<!--LIKES-GOAL-START-->
+<script>
+/* Meta de curtidas (todos os jogos): conta as curtidas reais da live
+   (evento "like" do servidor), mostra progresso, comemora ao bater e
+   sobe pra próxima meta. Narrador pede tap tap (curtida, nunca
+   presente) em prioridade baixa, sem atropelar fala do jogo. */
+(function(){
+ var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
+ var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
+ if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
+ var key="likesGoal_"+room,total=0,gi=0,celebrating=false;
+ try{var s=JSON.parse(localStorage.getItem(key)||"null");
+   if(s&&s.day===new Date().toDateString()){total=s.total|0;gi=Math.min(s.gi|0,GOALS.length-1);}
+ }catch(_){}
+ function goal(){return gi<GOALS.length?GOALS[gi]:GOALS[GOALS.length-1]+(gi-GOALS.length+1)*25000;}
+ function fmt(n){return n.toLocaleString("pt-BR");}
+ function save(){try{localStorage.setItem(key,JSON.stringify({day:new Date().toDateString(),total:total,gi:gi}));}catch(_){}}
+ var bar,fill,txt,celeb;
+ function build(){
+   if(document.getElementById("likesGoal"))return;
+   bar=document.createElement("div");bar.id="likesGoal";
+   bar.innerHTML='<span id="lgTxt"></span><div class="lg-track"><div class="lg-fill" id="lgFill"></div></div>';
+   celeb=document.createElement("div");celeb.id="likesCeleb";
+   var game=document.querySelector(".game");
+   if(game&&!/desenha-foto/.test(location.pathname)){
+     var first=game.querySelector(":scope > .topbar, :scope > .hud, :scope > .title");
+     if(first&&first.nextSibling)game.insertBefore(bar,first.nextSibling);
+     else if(first)game.appendChild(bar);
+     else game.insertBefore(bar,game.firstChild);
+   }else if(game){game.appendChild(bar);}
+   else document.body.appendChild(bar);
+   document.body.appendChild(celeb);
+   fill=bar.querySelector("#lgFill");txt=bar.querySelector("#lgTxt");paint();
+ }
+ function paint(){
+   if(!txt)return;var g=goal();
+   txt.innerHTML="❤️ META DE CURTIDAS: <b>"+fmt(total)+"</b> / <b>"+fmt(g)+"</b>";
+   fill.style.width=Math.min(100,total/g*100)+"%";
+ }
+ function narrate(text,kind){
+   try{
+     if(kind==="greet"&&typeof window.sayGreet==="function")return window.sayGreet(text);
+     if(typeof window.speak==="function")return window.speak(text,kind||"greet");
+     if(kind!=="greet"&&typeof window.sayGame==="function")return window.sayGame(text);
+   }catch(_){}
+ }
+ var TAP_LINES=[
+  "Bora, minha gente! Tap tap na tela pra bater a meta de curtidas!",
+  "Tap tap na tela, galera! Cada curtida ajuda a bater a meta!",
+  "Minha gente, bora bater a meta! Tap tap na tela, sem parar!",
+  "Quem tá assistindo, tap tap na tela! A meta de curtidas tá chegando!"];
+ var tapIdx=0;
+ setInterval(function(){
+   if(!document.body.classList.contains("clean")&&!room)return;
+   if(celebrating)return;
+   narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
+ },100000);
+ setTimeout(function(){
+   if(document.body.classList.contains("clean")||room)
+     narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
+ },45000);
+ function celebrate(hit,next){
+   if(!celeb)return;
+   celeb.innerHTML='<div class="lg-hearts">❤️🎉❤️</div>META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas ❤️</small>';
+   celeb.classList.add("show");bar.classList.add("lg-hit");
+   setTimeout(function(){celeb.classList.remove("show");bar.classList.remove("lg-hit");celebrating=false;paint();},4200);
+   var extra="";
+   try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
+   narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
+ }
+ function add(n){
+   n=Math.max(0,Math.floor(Number(n)||0));if(!n)return;
+   total+=n;var hit=0;
+   while(total>=goal()){hit=goal();gi++;}
+   save();
+   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
+   else paint();
+ }
+ /* Escuta o mesmo WebSocket do jogo sem mexer no handler dele. */
+ var OrigWS=window.WebSocket;
+ if(OrigWS&&!OrigWS.__likesGoal){
+   var Wrapped=function(url,protocols){
+     var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
+     try{ws.addEventListener("message",function(ev){
+       try{var m=JSON.parse(ev.data);if(m&&m.type==="like")add(m.count||m.likeCount||1);}catch(_){}
+     });}catch(_){}
+     return ws;
+   };
+   Wrapped.prototype=OrigWS.prototype;
+   Wrapped.CONNECTING=OrigWS.CONNECTING;Wrapped.OPEN=OrigWS.OPEN;
+   Wrapped.CLOSING=OrigWS.CLOSING;Wrapped.CLOSED=OrigWS.CLOSED;
+   Wrapped.__likesGoal=true;window.WebSocket=Wrapped;
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
+ else build();
+ window.__likesGoal={add:add,get total(){return total;},get goal(){return goal();}};
+})();
+</script>
+<!--LIKES-GOAL-END-->
+
+
+
+
+
 <div id="app"></div>
 <div id="loading"><div class="logo">BOQUENILCE <span>— MUNDO 3D</span></div><p>Carregando a cidade…</p><p class="err" id="loadErr"></p></div>
 <div id="hud" style="display:none">
@@ -3204,6 +3331,9 @@ const DIALOGOS = [
 const VOZ_FALAS = {
   cidade: [
     'Oxente, minha gente, essa cidade tá bonita demais hoje!',
+    'Bora, minha gente! Tap tap na tela pra bater a meta de curtidas, visse?',
+    'Tap tap na tela, galera! Cada curtida ajuda a bater a meta!',
+    'Minha gente, bora bater a meta de curtidas! Tap tap sem parar!',
     'Eita, que rua movimentada! Adoro passear por aqui, visse?',
     'Minha gente, olha esses prédios! A cidade cresceu, viu?',
     'Ô derrota, quase tropecei na calçada! Tô bem, tô bem!',
