@@ -217,6 +217,8 @@ const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
+/* Palavra vai INTEIRA e minuscula pra voz: nada de soletrar nem ler como sigla (pedido do Cleiton). */
+const sayWord=w=>String(w).toLowerCase();
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
 /* O menu destrava o audio no clique em Jogar e navega com &audio=1 +
@@ -659,17 +661,17 @@ function endRound(won,why,opts){
     if(why==="guess"&&opts.guesser){
       const gn=clean(opts.guesser.nick)||"Alguém";
       $("msg").textContent="🎯 "+gn.toUpperCase()+" ACERTOU A PALAVRA INTEIRA: "+word+"! +50 PTS!";
-      sayGame("Acertou a palavra inteira! "+gn+" chutou "+word+" e ganhou cinquenta pontos! Parabéns!"+leader(),voiceOn?after:null,4000);
+      sayGame("Acertou a palavra inteira! "+gn+" chutou "+sayWord(word)+" e ganhou cinquenta pontos! Parabéns!"+leader(),voiceOn?after:null,4000);
     }else{
       $("msg").textContent="🎉 O CHAT ACERTOU A PALAVRA: "+word+"!";
-      sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+word+"! Quem votou nas letras certas ganhou cinquenta pontos de bônus!"+leader(),voiceOn?after:null,4000);
+      sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+sayWord(word)+"! Quem votou nas letras certas ganhou cinquenta pontos de bônus!"+leader(),voiceOn?after:null,4000);
     }
   }else if(why==="hang"){
     $("msg").textContent="💀 O BONECO FOI ENFORCADO! A PALAVRA ERA: "+word;
-    sayGame("Ah, não! O boneco foi enforcado! A palavra era "+word+". Na próxima rodada o chat se vinga!"+leader(),voiceOn?after:null,4000);
+    sayGame("Ah, não! O boneco foi enforcado! A palavra era "+sayWord(word)+". Na próxima rodada o chat se vinga!"+leader(),voiceOn?after:null,4000);
   }else{
     $("msg").textContent="⏰ TEMPO ESGOTADO! A PALAVRA ERA: "+word;
-    sayGame("Tempo esgotado! A palavra era "+word+". Vamos para a próxima rodada!"+leader(),voiceOn?after:null,4000);
+    sayGame("Tempo esgotado! A palavra era "+sayWord(word)+". Vamos para a próxima rodada!"+leader(),voiceOn?after:null,4000);
   }
   if(!voiceOn)scheduleNext();
   celebrateRound(players,t=>sayGame(t));

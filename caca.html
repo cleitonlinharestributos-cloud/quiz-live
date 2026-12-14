@@ -242,6 +242,11 @@ function updateThemeUI(){
   document.title="Caça-Palavras do Chat · "+currentTheme.name;
   $("themeLabel").innerHTML="⭐ TEMA: <b>"+esc(currentTheme.name)+"</b> · ache a palavra e comente no chat!";
 }
+/* Palavra achada vai INTEIRA pra voz (pedido do Cleiton: nada de
+   soletrar letra por letra). Minuscula pra TTS nao ler como sigla;
+   compostas ganham espaco pra pronunciar direito. */
+const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
+const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
 const PTS=[10,5,3,1];          // 1º a achar: 10 · 2º: 5 · 3º: 3 · demais: 1
 const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
@@ -513,8 +518,8 @@ function onWord(e,word){
   p.pts+=pts;
   const first=finders.length===1;
   $("msg").textContent=(first?"🎉 ":"✅ ")+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
-  if(first)speak(clean(p.nick)+" achou a palavra "+word.split("").join(" ")+"! Mais dez pontos!");
-  else speak(clean(p.nick)+" também achou "+word+"! Mais "+pts+" pontos!");
+  if(first)speak(clean(p.nick)+" achou a palavra "+sayWord(word)+"! Mais dez pontos!");
+  else speak(clean(p.nick)+" também achou "+sayWord(word)+"! Mais "+pts+" pontos!");
   drawGrid();drawWords();drawRank();
   if(Object.keys(foundBy).length===WORDS.length)endRound(true);
 }
@@ -539,7 +544,7 @@ function onGift(e){
     const finders=foundBy[word]||(foundBy[word]=[]);
     if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});p.pts+=GIFT_PTS;}
     $("msg").textContent="🎁 "+clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
-    speak("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou a palavra "+word+"!","gift");
+    speak("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou a palavra "+sayWord(word)+"!","gift");
     drawGrid();drawWords();drawRank();
     if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
   }else{
