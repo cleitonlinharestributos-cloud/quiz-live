@@ -35,19 +35,28 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .cats{position:absolute;right:1.8cqw;top:12.5cqh;z-index:5;width:28.5cqw;display:flex;flex-direction:column;gap:.45cqh;text-align:center}
 .cat{background:rgba(8,4,32,.75);border:1px solid rgba(255,255,255,.25);border-radius:1.6cqw;padding:.5cqh 1.2cqw;font-size:2.8cqw;font-weight:900;letter-spacing:.02em;white-space:nowrap}
 .cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
-.bubble{position:absolute;left:2cqw;right:auto;width:54cqw;bottom:32cqh;z-index:6;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
+.bubble{position:absolute;left:2cqw;right:auto;width:49cqw;bottom:32cqh;z-index:6;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
 .bubble.show{display:block;animation:pop .35s ease}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 .bubble .who{color:#67e8f9;font-weight:900;font-size:3.3cqw;display:inline}
 .bubble .ask{opacity:.85;font-size:2.8cqw;font-style:italic;display:inline;margin-left:1.5cqw}
 .bubble .say{font-size:3.35cqw;line-height:1.25;margin-top:.25cqh}
-.cards{display:none;position:absolute;left:2cqw;right:auto;bottom:15.5cqh;z-index:6;justify-content:flex-start;gap:2cqw;perspective:900px}
-.card3{width:16cqw;height:11cqh;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,1.4,.4,1)}
-.card3.flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;border-radius:2.4cqw;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqh;border:2px solid #d4af37;box-shadow:0 8px 22px rgba(0,0,0,.55)}
-.back{background:radial-gradient(circle at 50% 38%,#3b1d7a,#150838 72%);font-size:6.5cqw}
-.front{background:linear-gradient(160deg,#fff7dd,#f3dfae);color:#3a2403;transform:rotateY(180deg);text-align:center;padding:0 1cqw}
-.front .ic{font-size:7cqw;line-height:1}.front .nm{font-weight:900;font-size:3.1cqw;line-height:1.1}
+/* carta tirada do baralho NA MÃO dele (maço à direita, ~x57-77% / baixo):
+   nasce sobre o maço, sobe pra perto da mão, vira, ele explica, pousa na mesa */
+.cards{position:absolute;inset:0;z-index:7;pointer-events:none;perspective:1100px}
+.pulled{position:absolute;left:57cqw;bottom:14.6cqh;width:21.5cqw;height:20.8cqh;opacity:0;
+ transform-origin:50% 92%;transform:translate(3.2cqw,2.6cqh) rotate(8deg) scale(.5);
+ transition:transform 1.15s cubic-bezier(.25,.9,.3,1.12),opacity .3s ease;
+ filter:drop-shadow(0 10px 18px rgba(0,0,0,.65))}
+.pulled.out{opacity:1;transform:translate(-4.5cqw,-3.6cqh) rotate(-4deg) scale(1)}
+.pulled.laid{transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.4);transition:transform .85s cubic-bezier(.3,.8,.35,1),opacity .3s}
+.pin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.35,.15,.25,1)}
+.pulled.flip .pin{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:1.7cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+ border:2px solid #c9a227;background:#f3e3b8}
+.face svg{display:block;width:100%;height:100%}
+.face.front{transform:rotateY(180deg)}
+.pulled.flip{filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,205,90,.45))}
 .queue{position:absolute;left:2cqw;right:2cqw;bottom:3.6cqh;z-index:6;background:rgba(8,4,32,.82);border:1px solid rgba(167,139,250,.55);border-radius:2.4cqw;padding:.55cqh 2.4cqw}
 .queue .qt{font-size:2.8cqw;font-weight:900;letter-spacing:.08em;color:#c4b5fd}
 .qrow{display:flex;gap:1.6cqw;margin-top:.35cqh;align-items:center;min-height:6cqw}
@@ -213,15 +222,15 @@ paintNarr();
 /* ---------- o jogo ---------- */
 const CATS={amor:{label:"AMOR",icon:"💖"},saude:{label:"SAÚDE",icon:"🎩"},familia:{label:"FAMÍLIA",icon:"🧸"},financeiro:{label:"FINANCEIRO",icon:"💸"},geral:{label:"CARTAS",icon:"🔮"}};
 const TAROT=[
- ["O Sol","☀️","alegria e caminho aberto"],["A Lua","🌙","intuição forte, escuta teu coração"],["A Estrela","⭐","esperança renovada e brilho próprio"],
- ["O Mundo","🌍","um ciclo bonito se fechando"],["A Roda da Fortuna","🎡","a sorte girando a teu favor"],["O Mago","🪄","tu tens a ferramenta certa na mão"],
- ["A Imperatriz","👑","cuidado, abundância e carinho"],["O Imperador","🏰","firmeza e decisão com calma"],["Os Enamorados","💞","escolha feita com o coração"],
- ["O Carro","🏎️","avanço com coragem"],["A Força","🦁","força mansa vencendo o medo"],["O Eremita","🏮","um tempo de reflexão boa"],
- ["A Temperança","🕊️","equilíbrio e paciência"],["O Julgamento","📯","um chamado novo chegando"],["A Torre","🗼","mudança que liberta"],
- ["O Diabo","😈","cuidado com tentação boba"],["A Morte","🦋","fim de ciclo, começo novo"],["O Enforcado","🙃","olhar por outro ângulo"],
- ["A Justiça","⚖️","verdade aparecendo"],["A Sacerdotisa","🔮","segredo bom guardado"],["O Louco","🎈","aventura leve no caminho"],
- ["O Hierofante","📜","conselho de quem sabe"],["Ás de Copas","🏆","sentimento novo transbordando"],["Ás de Ouros","🪙","oportunidade dourada"],
- ["Ás de Espadas","⚔️","clareza na decisão"],["Ás de Paus","🔥","energia nova pra começar"]];
+ ["O Sol","XIX","sol","alegria e caminho aberto"],["A Lua","XVIII","lua","intuição forte, escuta teu coração"],["A Estrela","XVII","estrela","esperança renovada e brilho próprio"],
+ ["O Mundo","XXI","mundo","um ciclo bonito se fechando"],["A Roda da Fortuna","X","roda","a sorte girando a teu favor"],["O Mago","I","mago","tu tens a ferramenta certa na mão"],
+ ["A Imperatriz","III","imperatriz","cuidado, abundância e carinho"],["O Imperador","IV","imperador","firmeza e decisão com calma"],["Os Enamorados","VI","enamorados","escolha feita com o coração"],
+ ["O Carro","VII","carro","avanço com coragem"],["A Força","VIII","forca","força mansa vencendo o medo"],["O Eremita","IX","eremita","um tempo de reflexão boa"],
+ ["A Temperança","XIV","temperanca","equilíbrio e paciência"],["O Julgamento","XX","julgamento","um chamado novo chegando"],["A Torre","XVI","torre","mudança que liberta"],
+ ["O Diabo","XV","diabo","cuidado com tentação boba"],["A Morte","XIII","morte","fim de ciclo, começo novo"],["O Enforcado","XII","enforcado","olhar por outro ângulo"],
+ ["A Justiça","XI","justica","verdade aparecendo"],["A Sacerdotisa","II","sacerdotisa","segredo bom guardado"],["O Louco","0","louco","aventura leve no caminho"],
+ ["O Hierofante","V","hierofante","conselho de quem sabe"],["Ás de Copas","Ás","copas","sentimento novo transbordando"],["Ás de Ouros","Ás","ouros","oportunidade dourada"],
+ ["Ás de Espadas","Ás","espadas","clareza na decisão"],["Ás de Paus","Ás","paus","energia nova pra começar"]];
 const OPEN=["Senta comigo, {n}. As cartas já estão falando de ti.","{n}, que bom te ver. Respira fundo, vou abrir tuas cartas.","Chega mais, {n}. A lua de hoje tá do teu lado.","{n}, senti tua energia daqui. Vamos ver o que as cartas dizem."];
 const MID={amor:["No amor, {c1} mostra {m1}. E {c2} sussurra: {m2}.","Teu coração, {n}: {c1} fala de {m1}, e {c2} completa com {m2}."],
  saude:["Na tua energia, {c1} mostra {m1}. {c2} lembra: {m2}. Cuida de ti com carinho.","{n}, {c1} pede {m1}. E {c2} traz {m2}."],
@@ -252,30 +261,298 @@ function addVip(e,pts){const key=String(e.user||e.nick||"");if(!key)return;
  cur.score+=pts;if(e.pic)cur.pic=e.pic;vips.set(key,cur);renderVips();}
 function setLikes(n){likes=Math.max(0,n);$("likes").textContent=likes.toLocaleString("pt-BR");$("goalFill").style.width=Math.min(100,likes/5000*100)+"%";}
 function fill(t,p,cards){return t.replaceAll("{n}",p.nick)
- .replaceAll("{c1}",cards[0][0]).replaceAll("{m1}",cards[0][2])
- .replaceAll("{c2}",cards[1][0]).replaceAll("{m2}",cards[1][2])
- .replaceAll("{c3}",cards[2][0]).replaceAll("{m3}",cards[2][2]);}
+ .replaceAll("{c1}",cards[0][0]).replaceAll("{m1}",cards[0][3])
+ .replaceAll("{c2}",cards[1][0]).replaceAll("{m2}",cards[1][3])
+ .replaceAll("{c3}",cards[2][0]).replaceAll("{m3}",cards[2][3]);}
 function showBubble(p,ask,say){$("bWho").textContent=p.nick;$("bAsk").textContent=ask?('"'+ask+'"'):"";$("bSay").textContent=say;$("bubble").classList.add("show");}
 function markCat(cat){document.querySelectorAll(".cat").forEach(el=>el.classList.toggle("on",el.dataset.c===cat));}
 function drawCards(){const pool=[...TAROT],out=[];for(let i=0;i<3;i++)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);return out;}
-function renderCards(cards){$("cards").innerHTML=cards.map(c=>'<div class="card3"><div class="face back">🔮</div><div class="face front"><div class="ic">'+c[1]+'</div><div class="nm">'+esc(c[0])+"</div></div></div>").join("");}
+/* ---- arte das cartas: tarô desenhado em SVG (sem emoji) ---- */
+const SKY={sol:["#ffe9a8","#f7b733"],lua:["#1b2350","#4a3a7a"],estrela:["#16204d","#3d5a80"],
+ mundo:["#a8d8ea","#f6e3b4"],roda:["#2a1a5e","#7a3a6e"],mago:["#f6d8a8","#d98a4a"],
+ imperatriz:["#f9dcc4","#a8c686"],imperador:["#e8c39e","#9a5a3a"],enamorados:["#fbc2d4","#f7a072"],
+ carro:["#bfe3f0","#e8c39e"],forca:["#f6e3b4","#d9a05a"],eremita:["#232946","#5a4a7a"],
+ temperanca:["#cdeac0","#f6e3b4"],julgamento:["#ffe9a8","#f2a65a"],torre:["#3a3a5e","#7a4a3a"],
+ diabo:["#2a0a12","#6e1423"],morte:["#f2d5a0","#8a7a5a"],enforcado:["#c9d6df","#7a8a9a"],
+ justica:["#e8e0c8","#b8a888"],sacerdotisa:["#1b2350","#5a4a8a"],louco:["#a8d8ea","#f6e3b4"],
+ hierofante:["#e8dcc0","#a8885a"],copas:["#bfe3f0","#e8f4f8"],ouros:["#f6e3b4","#d9b45a"],
+ espadas:["#d6e4f0","#f6e3b4"],paus:["#f6d8a8","#a8c686"]};
+function fig(x,y,sc,robe,skin,hair,extra){
+ return '<g transform="translate('+x+' '+y+') scale('+sc+')">'
+ +'<path d="M-26 118 L-16 18 Q0 4 16 18 L26 118 Q0 128 -26 118Z" fill="'+robe+'"/>'
+ +'<path d="M-16 18 L-4 118 M16 18 L4 118" stroke="rgba(0,0,0,.22)" stroke-width="3" fill="none"/>'
+ +'<path d="M-14 34 Q-34 58 -30 84" stroke="'+robe+'" stroke-width="11" fill="none" stroke-linecap="round"/>'
+ +'<path d="M14 34 Q34 58 30 84" stroke="'+robe+'" stroke-width="11" fill="none" stroke-linecap="round"/>'
+ +'<circle cx="-30" cy="88" r="6" fill="'+skin+'"/><circle cx="30" cy="88" r="6" fill="'+skin+'"/>'
+ +'<path d="M-15 -6 Q-17 26 -9 34 L9 34 Q17 26 15 -6 Q0 -16 -15 -6Z" fill="'+hair+'"/>'
+ +'<ellipse cx="0" cy="8" rx="11.5" ry="14" fill="'+skin+'"/>'
+ +'<circle cx="-4.2" cy="7" r="1.5" fill="#2a1a12"/><circle cx="4.2" cy="7" r="1.5" fill="#2a1a12"/>'
+ +'<path d="M-4 15 Q0 18 4 15" stroke="#8a4a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+ +(extra||"")+'</g>';}
+function crown(x,y,sc,col){return '<g transform="translate('+x+' '+y+') scale('+sc+')">'
+ +'<path d="M-16 8 L-13 -10 L-5 0 L0 -14 L5 0 L13 -10 L16 8Z" fill="'+col+'" stroke="#8a6a14" stroke-width="1.5"/>'
+ +'<circle cx="0" cy="2" r="3" fill="#c0392b"/><circle cx="-9" cy="3" r="2.2" fill="#2471a3"/><circle cx="9" cy="3" r="2.2" fill="#1e8449"/></g>';}
+function rays(cx,cy,r1,r2,n,col){let s="";for(let i=0;i<n;i++){const a=i/n*Math.PI*2;
+ s+='<line x1="'+(cx+Math.cos(a)*r1).toFixed(1)+'" y1="'+(cy+Math.sin(a)*r1).toFixed(1)
+ +'" x2="'+(cx+Math.cos(a+.12)*r2).toFixed(1)+'" y2="'+(cy+Math.sin(a+.12)*r2).toFixed(1)
+ +'" stroke="'+col+'" stroke-width="4" stroke-linecap="round"/>';}return s;}
+function stars(n,seed){let s="",v=seed;const rnd=()=>{v=(v*9301+49297)%233280;return v/233280;};
+ for(let i=0;i<n;i++){const x=18+rnd()*164,y=34+rnd()*240,r=1.4+rnd()*2.6;
+  s+='<path d="M'+x.toFixed(0)+' '+(y-r*2.2).toFixed(0)+' L'+(x+r*.7).toFixed(0)+' '+(y-r*.7).toFixed(0)
+  +' L'+(x+r*2.2).toFixed(0)+' '+y.toFixed(0)+' L'+(x+r*.7).toFixed(0)+' '+(y+r*.7).toFixed(0)
+  +' L'+x.toFixed(0)+' '+(y+r*2.2).toFixed(0)+' L'+(x-r*.7).toFixed(0)+' '+(y+r*.7).toFixed(0)
+  +' L'+(x-r*2.2).toFixed(0)+' '+y.toFixed(0)+' L'+(x-r*.7).toFixed(0)+' '+(y-r*.7).toFixed(0)
+  +'Z" fill="#ffe9a8" opacity="'+(0.55+rnd()*0.45).toFixed(2)+'"/>';}return s;}
+function ground(col){return '<path d="M8 292 Q60 262 104 284 Q150 262 192 290 L192 312 L8 312Z" fill="'+col+'"/>';}
+function motifSVG(m){
+ switch(m){
+ case "sol":return rays(100,128,52,78,16,"#e67e22")
+  +'<circle cx="100" cy="128" r="50" fill="url(#gld)"/><circle cx="100" cy="128" r="50" fill="none" stroke="#b9770e" stroke-width="3"/>'
+  +'<circle cx="84" cy="120" r="4.5" fill="#7a4a12"/><circle cx="116" cy="120" r="4.5" fill="#7a4a12"/>'
+  +'<path d="M82 140 Q100 156 118 140" stroke="#7a4a12" stroke-width="4" fill="none" stroke-linecap="round"/>'
+  +'<circle cx="72" cy="136" r="7" fill="#f1948a" opacity=".65"/><circle cx="128" cy="136" r="7" fill="#f1948a" opacity=".65"/>'
+  +ground("#7a9a4a")+'<g fill="#c0392b"><circle cx="42" cy="282" r="6"/><circle cx="66" cy="292" r="5"/><circle cx="140" cy="288" r="6"/><circle cx="162" cy="280" r="5"/></g>'
+  +'<g stroke="#4a7a3a" stroke-width="3"><path d="M42 288v12M66 297v10M140 294v10M162 285v12"/></g>';
+ case "lua":return stars(26,7)
+  +'<path d="M128 52 A62 62 0 1 0 128 196 A48 48 0 1 1 128 52Z" fill="url(#gld)" stroke="#b9770e" stroke-width="2.5"/>'
+  +'<circle cx="76" cy="112" r="4" fill="#5a4a7a"/><path d="M62 132 Q74 140 86 132" stroke="#5a4a7a" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+  +'<path d="M18 300 L52 214 L76 300Z M124 300 L152 222 L182 300Z" fill="#2c2c4a"/>'
+  +'<path d="M84 312 Q100 262 116 312Z" fill="#3d5a80" opacity=".85"/>'
+  +'<g fill="#1c1c34"><ellipse cx="52" cy="272" rx="13" ry="8"/><circle cx="64" cy="264" r="6"/><path d="M40 268 l-12 -8 3 14Z"/>'
+  +'<ellipse cx="150" cy="276" rx="12" ry="7.5"/><circle cx="139" cy="268" r="5.5"/><path d="M161 272 l11 -7 -2 13Z"/></g>';
+ case "estrela":return stars(20,21)
+  +'<path d="M100 44 L112 104 L172 116 L122 146 L134 206 L100 168 L66 206 L78 146 L28 116 L88 104Z" fill="url(#gld)" stroke="#b9770e" stroke-width="2.5"/>'
+  +'<circle cx="100" cy="128" r="15" fill="#fff7dd"/><circle cx="94" cy="124" r="2.6" fill="#7a4a12"/><circle cx="106" cy="124" r="2.6" fill="#7a4a12"/>'
+  +'<path d="M92 134 Q100 140 108 134" stroke="#7a4a12" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+  +'<path d="M8 292 Q54 268 100 288 Q146 268 192 292 L192 312 L8 312Z" fill="#2e5a7a"/>'
+  +'<g stroke="#a8d8ea" stroke-width="3" fill="none" stroke-linecap="round"><path d="M30 296 q12 -7 24 0"/><path d="M84 300 q12 -7 24 0"/><path d="M140 296 q12 -7 24 0"/></g>'
+  +fig(58,196,.52,"#7a4a8a","#e8b48a","#2a1a12");
+ case "mundo":return '<ellipse cx="100" cy="168" rx="62" ry="104" fill="none" stroke="#4a7a3a" stroke-width="13"/>'
+  +'<ellipse cx="100" cy="168" rx="62" ry="104" fill="none" stroke="#6a9a4a" stroke-width="13" stroke-dasharray="4 14"/>'
+  +'<g fill="#c0392b"><circle cx="44" cy="108" r="5"/><circle cx="156" cy="108" r="5"/><circle cx="44" cy="228" r="5"/><circle cx="156" cy="228" r="5"/></g>'
+  +fig(100,88,.95,"#2471a3","#e8b48a","#4a2c14",'<path d="M-26 60 Q0 44 26 60 L20 96 Q0 84 -20 96Z" fill="#7a3a6e"/>')
+  +'<path d="M66 66 L100 44 L134 66" stroke="#c9a227" stroke-width="5" fill="none"/>'+stars(8,4);
+ case "roda":return stars(14,9)
+  +'<circle cx="100" cy="166" r="82" fill="none" stroke="url(#gld)" stroke-width="15"/>'
+  +'<circle cx="100" cy="166" r="82" fill="none" stroke="#8a6a14" stroke-width="2"/>'
+  +'<circle cx="100" cy="166" r="30" fill="#3b1d7a" stroke="#c9a227" stroke-width="4"/>'
+  +rays(100,166,32,72,8,"#c9a227")
+  +'<g fill="#ffe9a8" font-family="Georgia,serif" font-size="21" font-weight="bold" text-anchor="middle">'
+  +'<text x="100" y="98">T</text><text x="168" y="174">A</text><text x="100" y="248">R</text><text x="32" y="174">O</text></g>'
+  +'<path d="M58 312 L100 240 L142 312Z" fill="#241243"/>';
+ case "mago":return '<path d="M14 74 Q100 30 186 74 Q100 52 14 74Z" fill="#4a7a3a"/>'
+  +'<g fill="#c0392b"><circle cx="46" cy="62" r="6"/><circle cx="154" cy="62" r="6"/></g>'
+  +fig(100,76,.92,"#922b21","#e8b48a","#2a1a12",'<path d="M-30 88 L-58 30" stroke="#7a4a12" stroke-width="5" stroke-linecap="round"/><circle cx="-60" cy="26" r="7" fill="url(#gld)"/>')
+  +'<rect x="34" y="238" width="132" height="14" rx="3" fill="#7a4a2a"/><path d="M46 252v44M154 252v44" stroke="#5a3418" stroke-width="9"/>'
+  +'<path d="M58 238 l0 -22 q10 -8 20 0 l0 22Z" fill="url(#gld)"/><circle cx="104" cy="224" r="13" fill="url(#gld)" stroke="#8a6a14" stroke-width="2"/>'
+  +'<path d="M132 238 L146 202" stroke="#95a5a6" stroke-width="6" stroke-linecap="round"/><path d="M124 224 h18" stroke="#7a4a12" stroke-width="5"/>';
+ case "imperatriz":return ground("#6a9a4a")
+  +'<path d="M52 292 L52 130 Q52 96 100 96 Q148 96 148 130 L148 292Z" fill="#8a5a7a"/>'
+  +'<path d="M62 292 L62 140 Q62 108 100 108 Q138 108 138 140 L138 292Z" fill="#a86a94"/>'
+  +fig(100,104,.9,"#1e8449","#f0c8a0","#c98a2a",crown(0,-16,.85,"url(#gld)"))
+  +'<circle cx="100" cy="206" r="17" fill="url(#gld)" stroke="#8a6a14" stroke-width="2"/>'
+  +'<path d="M100 194 q9 12 0 24 q-9 -12 0 -24" fill="#1e8449"/>'
+  +'<g fill="#e8c39e"><path d="M26 300 q4 -34 14 -44 q2 26 -4 44Z"/><path d="M160 300 q-2 -34 -12 -44 q0 26 4 44Z"/></g>';
+ case "imperador":return '<path d="M8 300 L52 196 L84 300Z M116 300 L152 188 L192 300Z" fill="#8a6a5a"/>'
+  +'<path d="M50 296 L50 118 L150 118 L150 296Z" fill="#6e2c00"/><path d="M60 296 L60 130 L140 130 L140 296Z" fill="#922b21"/>'
+  +fig(100,108,.92,"#7a1f1f","#d99a68","#3a2412",crown(0,-16,.9,"url(#gld)")
+   +'<path d="M-11 16 Q0 34 11 16 L8 34 Q0 40 -8 34Z" fill="#d5d8dc"/>')
+  +'<circle cx="140" cy="196" r="15" fill="url(#gld)" stroke="#8a6a14" stroke-width="2"/><path d="M140 172v10M132 177h16" stroke="#8a6a14" stroke-width="4"/>'
+  +'<path d="M58 196 v-34" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/><circle cx="58" cy="156" r="7" fill="url(#gld)"/>';
+ case "enamorados":return rays(100,86,34,54,12,"#e67e22")+'<circle cx="100" cy="86" r="32" fill="url(#gld)"/>'
+  +'<path d="M100 196 C70 166 44 186 52 208 C58 226 84 236 100 254 C116 236 142 226 148 208 C156 186 130 166 100 196Z" fill="#c0392b" stroke="#7a1f1f" stroke-width="2.5"/>'
+  +fig(56,158,.68,"#2471a3","#d99a68","#2a1a12")+fig(144,158,.68,"#b03a6e","#f0c8a0","#6e3a12")
+  +ground("#7a9a4a");
+ case "carro":return '<path d="M30 168 L100 92 L170 168Z" fill="#922b21"/><path d="M30 168 L100 92 L170 168" fill="none" stroke="#c9a227" stroke-width="4"/>'
+  +'<g fill="#ffe9a8"><circle cx="76" cy="140" r="4"/><circle cx="100" cy="126" r="4"/><circle cx="124" cy="140" r="4"/></g>'
+  +fig(100,120,.72,"#1a5276","#e8b48a","#2a1a12",crown(0,-14,.7,"url(#gld)"))
+  +'<rect x="38" y="216" width="124" height="42" rx="8" fill="#7a4a2a"/><rect x="38" y="216" width="124" height="13" fill="#c9a227"/>'
+  +'<circle cx="62" cy="276" r="21" fill="none" stroke="#5a3418" stroke-width="8"/><circle cx="138" cy="276" r="21" fill="none" stroke="#5a3418" stroke-width="8"/>'
+  +'<g fill="#2c2c34"><path d="M22 252 q-8 -34 16 -40 q22 -4 26 18 l-4 22Z"/><circle cx="34" cy="206" r="11"/>'
+  +'<path d="M178 252 q8 -34 -16 -40 q-22 -4 -26 18 l4 22Z"/><circle cx="166" cy="206" r="11"/></g>'+ground("#9a8a6a");
+ case "forca":return '<path d="M52 96 q48 -34 96 0 q-48 26 -96 0Z" fill="none" stroke="url(#gld)" stroke-width="7"/>'
+  +fig(72,104,.78,"#f4f1e6","#f0c8a0","#8a5a2a")
+  +'<g><ellipse cx="128" cy="238" rx="46" ry="27" fill="#d99a3a"/>'
+  +'<circle cx="90" cy="214" r="27" fill="#b9770e"/><circle cx="90" cy="214" r="19" fill="#e8b45a"/>'
+  +'<circle cx="83" cy="210" r="2.8" fill="#3a2403"/><circle cx="97" cy="210" r="2.8" fill="#3a2403"/>'
+  +'<path d="M84 222 Q90 227 96 222" stroke="#7a4a12" stroke-width="2.6" fill="none"/>'
+  +'<path d="M168 230 q26 -6 20 -34" stroke="#d99a3a" stroke-width="8" fill="none" stroke-linecap="round"/>'
+  +'<path d="M104 260v34M150 260v34" stroke="#d99a3a" stroke-width="13" stroke-linecap="round"/></g>'+ground("#7a9a4a");
+ case "eremita":return stars(18,13)+'<path d="M8 312 L70 196 L118 312Z M84 312 L142 216 L192 312Z" fill="#2c3550"/>'
+  +fig(96,110,.95,"#3a3a4a","#d99a68","#d5d8dc",'<path d="M-13 14 Q0 40 13 14 L9 44 Q0 50 -9 44Z" fill="#d5d8dc"/>'
+   +'<path d="M30 84 L52 66" stroke="#3a3a4a" stroke-width="10" stroke-linecap="round"/>')
+  +'<g><path d="M140 52 h26 l5 14 h-36Z" fill="#5a4a2a"/><rect x="138" y="66" width="30" height="42" rx="5" fill="#3a2c12"/>'
+  +'<circle cx="153" cy="87" r="24" fill="#ffd76a" opacity=".35"/><path d="M153 72 q11 14 0 30 q-11 -16 0 -30" fill="#ffd76a"/>'
+  +'<path d="M140 108 h26 l-4 12 h-18Z" fill="#5a4a2a"/></g>'
+  +'<path d="M58 196 L44 300" stroke="#7a4a2a" stroke-width="7" stroke-linecap="round"/>';
+ case "temperanca":return '<path d="M100 120 C56 78 26 84 22 118 C44 112 52 132 74 140Z M100 120 C144 78 174 84 178 118 C156 112 148 132 126 140Z" fill="#f4f1e6" stroke="#c9b896" stroke-width="2"/>'
+  +fig(100,104,.88,"#aed6f1","#f0c8a0","#c98a2a",'<circle cx="0" cy="-20" r="13" fill="none" stroke="url(#gld)" stroke-width="4"/>')
+  +'<path d="M56 190 q12 -16 24 0 l-4 20 h-16Z" fill="url(#gld)"/><path d="M122 214 q12 -16 24 0 l-4 20 h-16Z" fill="url(#gld)"/>'
+  +'<path d="M78 196 Q102 206 124 218" stroke="#5dade2" stroke-width="5" fill="none" stroke-linecap="round"/>'
+  +'<path d="M8 300 Q54 276 100 296 Q146 276 192 300 L192 312 L8 312Z" fill="#5dade2" opacity=".8"/>'
+  +rays(100,64,20,34,10,"#e67e22");
+ case "julgamento":return rays(100,92,40,62,14,"#e67e22")
+  +'<path d="M52 150 C30 108 62 76 100 92 C138 76 170 108 148 150 C126 132 74 132 52 150Z" fill="#f4f1e6"/>'
+  +fig(100,96,.6,"#f9e8c8","#f0c8a0","#c98a2a")
+  +'<path d="M112 140 L158 196 L146 206 L104 156Z" fill="url(#gld)"/><path d="M146 196 l26 8 -14 22 -16 -16Z" fill="#f4f1e6" stroke="#c0392b" stroke-width="2"/>'
+  +'<path d="M146 196 l26 8 -6 10 -24 -8Z" fill="#c0392b"/>'
+  +'<g fill="#5a4a3a"><rect x="30" y="252" width="34" height="52" rx="14"/><rect x="83" y="262" width="34" height="42" rx="14"/><rect x="136" y="252" width="34" height="52" rx="14"/></g>'
+  +ground("#8a7a5a");
+ case "torre":return '<path d="M118 34 L86 118 L108 118 L76 196 L140 104 L114 104 L146 34Z" fill="#ffd76a" stroke="#e67e22" stroke-width="2.5"/>'
+  +'<path d="M62 312 L68 140 L132 140 L138 312Z" fill="#7a7a8a"/><path d="M62 140 L58 108 L78 124 L88 100 L102 122 L116 100 L128 124 L142 108 L138 140Z" fill="#5a5a6a"/>'
+  +'<g fill="#2c2c3a"><rect x="88" y="168" width="24" height="34" rx="11"/><rect x="88" y="226" width="24" height="34" rx="11"/></g>'
+  +'<path d="M68 200 h64M66 262 h68" stroke="rgba(0,0,0,.25)" stroke-width="4"/>'
+  +'<g fill="#e67e22"><path d="M88 168 q12 -18 24 0 q-12 8 -24 0"/><path d="M44 150 q8 -14 18 -2 q-9 7 -18 2"/><path d="M140 158 q10 -12 18 0 q-9 7 -18 0"/></g>'
+  +'<path d="M8 312 L52 272 L84 312Z M116 312 L152 276 L192 312Z" fill="#3a3a4a"/>';
+ case "diabo":return '<path d="M100 128 C58 84 24 92 20 130 C44 120 56 142 80 150Z M100 128 C142 84 176 92 180 130 C156 120 144 142 120 150Z" fill="#3a1420"/>'
+  +fig(100,108,.9,"#4a1420","#a85a4a","#1c0a10",'<path d="M-12 -8 Q-26 -34 -34 -36 Q-24 -16 -18 -4Z M12 -8 Q26 -34 34 -36 Q24 -16 18 -4Z" fill="#e8dcc0"/>'
+   +'<circle cx="-4.2" cy="7" r="2.2" fill="#ffd76a"/><circle cx="4.2" cy="7" r="2.2" fill="#ffd76a"/>')
+  +'<path d="M128 196 L128 262" stroke="#7a4a12" stroke-width="7" stroke-linecap="round"/>'
+  +'<path d="M128 176 q14 16 0 34 q-14 -18 0 -34" fill="#e67e22"/>'
+  +'<path d="M52 312 L66 252 h68 L148 312Z" fill="#2a0a12"/><circle cx="100" cy="252" r="9" fill="none" stroke="#c9a227" stroke-width="4"/>';
+ case "morte":return rays(150,84,26,42,12,"#e67e22")+'<circle cx="150" cy="84" r="25" fill="url(#gld)"/>'
+  +'<path d="M8 312 L58 220 L96 312Z" fill="#6a7a5a"/><path d="M120 312 L162 238 L192 312Z" fill="#7a8a6a"/>'
+  +'<g><ellipse cx="82" cy="196" rx="34" ry="24" fill="#f4f1e6"/><circle cx="52" cy="176" r="17" fill="#f4f1e6"/>'
+  +'<circle cx="47" cy="173" r="4.5" fill="#2c2c34"/><path d="M40 186 h20" stroke="#2c2c34" stroke-width="3"/>'
+  +'<g stroke="#b8b0a0" stroke-width="4"><path d="M72 178v34M88 176v38M104 180v32"/></g>'
+  +'<path d="M66 218 v52M102 218 v52" stroke="#e8e0cc" stroke-width="10" stroke-linecap="round"/></g>'
+  +'<path d="M118 150 Q150 96 178 128" stroke="#7a4a2a" stroke-width="6" fill="none"/>'
+  +'<path d="M178 128 l-16 -26 q26 2 24 24Z" fill="#95a5a6"/>'
+  +'<g fill="#f4f1e6"><circle cx="36" cy="292" r="6"/><circle cx="164" cy="296" r="6"/></g>'
+  +'<g fill="#c0392b"><circle cx="36" cy="292" r="2.4"/><circle cx="164" cy="296" r="2.4"/></g>';
+ case "enforcado":return '<path d="M24 84 h152" stroke="#7a4a2a" stroke-width="13" stroke-linecap="round"/>'
+  +'<path d="M34 84 v216M166 84 v216" stroke="#5a3418" stroke-width="13"/>'
+  +'<g fill="#4a7a3a"><ellipse cx="34" cy="70" rx="17" ry="10"/><ellipse cx="166" cy="70" rx="17" ry="10"/></g>'
+  +'<path d="M100 84 v44" stroke="#c9a227" stroke-width="5"/>'
+  +'<g transform="translate(100 236) rotate(180)">'+fig(0,-104,.82,"#2471a3","#e8b48a","#6e3a12",
+   '<path d="M-8 118 L26 84" stroke="#922b21" stroke-width="13" stroke-linecap="round"/>')+'</g>'
+  +'<circle cx="100" cy="252" r="30" fill="#ffd76a" opacity=".28"/>';
+ case "justica":return '<path d="M44 300 L44 120 M156 300 L156 120" stroke="#8a7a5a" stroke-width="15"/>'
+  +'<path d="M30 120 h140" stroke="#8a7a5a" stroke-width="13"/>'
+  +fig(100,112,.88,"#922b21","#f0c8a0","#3a2412",crown(0,-15,.75,"url(#gld)"))
+  +'<g stroke="#5a4a2a" stroke-width="4"><path d="M52 176 h44M52 176 l-13 30M52 176 l13 30M96 176 l-13 30M96 176 l13 30"/></g>'
+  +'<path d="M26 206 q13 12 26 0Z M70 206 q13 12 26 0Z" fill="url(#gld)"/>'
+  +'<path d="M140 150 v86" stroke="#95a5a6" stroke-width="7" stroke-linecap="round"/><path d="M140 236 l-7 20 h14Z" fill="#95a5a6"/>'
+  +'<path d="M126 162 h28" stroke="#c9a227" stroke-width="6"/>';
+ case "sacerdotisa":return stars(12,17)
+  +'<path d="M34 300 L34 104 M166 300 L166 104" stroke="#3a3a5a" stroke-width="19"/>'
+  +'<path d="M34 104 h132" stroke="#2c2c4a" stroke-width="15"/>'
+  +'<path d="M44 118 Q100 150 156 118 L156 300 L44 300Z" fill="#4a3a7a" opacity=".55"/>'
+  +'<g fill="#c0392b"><circle cx="66" cy="170" r="5"/><circle cx="134" cy="170" r="5"/><circle cx="66" cy="232" r="5"/><circle cx="134" cy="232" r="5"/></g>'
+  +fig(100,116,.88,"#2e5a8a","#f0c8a0","#1c1c34",'<path d="M-16 -14 A17 17 0 1 0 16 -14 A13 13 0 1 1 -16 -14Z" fill="url(#gld)"/>')
+  +'<rect x="74" y="216" width="52" height="34" rx="5" fill="#f4f1e6" transform="rotate(-4 100 233)"/>'
+  +'<text x="100" y="240" font-family="Georgia,serif" font-size="19" font-weight="bold" fill="#3a2c6e" text-anchor="middle">TORA</text>';
+ case "louco":return rays(158,72,22,36,12,"#e67e22")+'<circle cx="158" cy="72" r="21" fill="url(#gld)"/>'
+  +'<path d="M8 312 L8 238 L104 222 L128 312Z" fill="#8a7a6a"/><path d="M104 222 L192 262 L192 312 L128 312Z" fill="#a8c8d8"/>'
+  +fig(76,116,.82,"#b03a6e","#e8b48a","#c98a2a",'<path d="M30 84 L62 30" stroke="#7a4a2a" stroke-width="5" stroke-linecap="round"/>'
+   +'<circle cx="68" cy="26" r="15" fill="#c0392b"/><path d="M56 16 q12 -8 24 0" stroke="#7a1f1f" stroke-width="4" fill="none"/>')
+  +'<g fill="#f4f1e6"><ellipse cx="140" cy="252" rx="21" ry="12"/><circle cx="160" cy="240" r="10"/>'
+  +'<path d="M122 246 q-14 -10 -8 -24" stroke="#f4f1e6" stroke-width="7" fill="none" stroke-linecap="round"/>'
+  +'<path d="M128 262 v22M152 262 v22" stroke="#e8e0cc" stroke-width="8" stroke-linecap="round"/></g>'
+  +'<circle cx="163" cy="238" r="2.4" fill="#2c2c34"/>';
+ case "hierofante":return '<path d="M40 300 L40 116 M160 300 L160 116" stroke="#8a7a5a" stroke-width="16"/>'
+  +fig(100,108,.9,"#922b21","#e8b48a","#d5d8dc",'<path d="M-17 6 L-12 -30 L0 -40 L12 -30 L17 6Z" fill="#f4f1e6" stroke="#c9a227" stroke-width="2.5"/>'
+   +'<path d="M0 -34 v30M-9 -24 h18" stroke="#c9a227" stroke-width="4"/>'
+   +'<path d="M-11 16 Q0 36 11 16 L8 38 Q0 44 -8 38Z" fill="#d5d8dc"/>')
+  +'<path d="M140 168 v84" stroke="#c9a227" stroke-width="6"/><path d="M140 168 v-22M128 158 h24M132 146 h16" stroke="#c9a227" stroke-width="5"/>'
+  +fig(56,222,.5,"#2471a3","#d99a68","#2a1a12")+fig(144,222,.5,"#1e8449","#f0c8a0","#6e3a12");
+ case "copas":return '<path d="M8 120 Q60 92 100 116 Q140 92 192 120 L192 312 L8 312Z" fill="#a8d0e0" opacity=".55"/>'
+  +'<path d="M44 168 C30 128 52 104 100 104 C148 104 170 128 156 168 C146 198 122 212 100 212 C78 212 54 198 44 168Z" fill="url(#gld)" stroke="#8a6a14" stroke-width="3"/>'
+  +'<ellipse cx="100" cy="108" rx="54" ry="13" fill="#5dade2"/>'
+  +'<path d="M92 212 h16 l4 40 h-24Z" fill="url(#gld)"/><ellipse cx="100" cy="258" rx="38" ry="10" fill="url(#gld)" stroke="#8a6a14" stroke-width="2"/>'
+  +'<path d="M100 66 C84 50 62 62 68 78 C72 90 90 96 100 108 C110 96 128 90 132 78 C138 62 116 50 100 66Z" fill="#c0392b"/>'
+  +'<g stroke="#5dade2" stroke-width="5" fill="none" stroke-linecap="round"><path d="M52 150 q-16 26 -8 52"/><path d="M148 150 q16 26 8 52"/><path d="M100 226 v22"/></g>'
+  +'<g fill="#f4f1e6"><path d="M28 92 q16 -18 32 -6 q-16 12 -32 6Z"/><circle cx="62" cy="84" r="6"/></g>';
+ case "ouros":return ground("#7a9a4a")+stars(6,3)
+  +'<circle cx="100" cy="168" r="76" fill="url(#gld)" stroke="#8a6a14" stroke-width="4"/>'
+  +'<circle cx="100" cy="168" r="62" fill="none" stroke="#b9770e" stroke-width="3"/>'
+  +'<path d="M100 118 L126 168 L100 218 L74 168Z" fill="none" stroke="#8a6a14" stroke-width="5"/>'
+  +'<path d="M74 168 h52M100 118 v100" stroke="#8a6a14" stroke-width="3"/>'
+  +'<g fill="#c0392b"><circle cx="42" cy="282" r="6"/><circle cx="158" cy="282" r="6"/></g>'
+  +'<path d="M30 120 q-14 30 4 52 M170 120 q14 30 -4 52" stroke="#4a7a3a" stroke-width="7" fill="none" stroke-linecap="round"/>';
+ case "espadas":return rays(100,96,58,80,12,"#d9b45a")
+  +'<path d="M100 44 L112 76 L108 232 L100 252 L92 232 L88 76Z" fill="#d6e4f0" stroke="#7a8a9a" stroke-width="2.5"/>'
+  +'<path d="M100 60 v176" stroke="#95a5a6" stroke-width="3"/>'
+  +'<path d="M58 238 h84" stroke="#c9a227" stroke-width="11" stroke-linecap="round"/>'
+  +'<path d="M100 244 v34" stroke="#5a3418" stroke-width="13" stroke-linecap="round"/><circle cx="100" cy="286" r="11" fill="url(#gld)"/>'
+  +'<path d="M52 128 C34 104 58 84 76 100 C62 108 62 124 74 134Z M148 128 C166 104 142 84 124 100 C138 108 138 124 126 134Z" fill="#f4f1e6" stroke="#c9b896" stroke-width="2"/>'
+  +'<circle cx="100" cy="112" r="17" fill="none" stroke="#4a7a3a" stroke-width="6"/>';
+ case "paus":return ground("#7a9a4a")
+  +'<path d="M92 300 C96 220 94 140 104 62 L122 66 C112 148 114 226 112 300Z" fill="#7a4a2a"/>'
+  +'<path d="M104 84 q-34 -22 -48 4 q26 16 48 -4ZM110 130 q36 -20 48 8 q-28 14 -48 -8ZM102 182 q-32 -16 -44 8 q24 12 44 -8Z" fill="#4a7a3a"/>'
+  +'<g fill="#c0392b"><circle cx="66" cy="82" r="6"/><circle cx="146" cy="132" r="6"/><circle cx="66" cy="186" r="6"/></g>'
+  +'<path d="M40 140 C22 116 46 96 64 112 C50 120 50 136 62 146Z M160 210 C178 186 154 166 136 182 C150 190 150 206 138 216Z" fill="#f4f1e6" stroke="#c9b896" stroke-width="2"/>'
+  +rays(158,66,20,32,10,"#e67e22");
+ }
+ return "";}
+function cardFaceSVG(c){
+ const sky=SKY[c[2]]||["#f6e3b4","#d9b45a"];
+ const nm=c[0].toUpperCase(),fs=nm.length>16?15.5:(nm.length>11?18:21);
+ let speck="";let v=c[0].length*37+11;const rnd=()=>{v=(v*9301+49297)%233280;return v/233280;};
+ for(let i=0;i<36;i++)speck+='<circle cx="'+(rnd()*200).toFixed(0)+'" cy="'+(rnd()*340).toFixed(0)+'" r="'+(0.7+rnd()*1.6).toFixed(1)+'" fill="#8a6a3a" opacity="'+(0.05+rnd()*0.1).toFixed(2)+'"/>';
+ return '<svg viewBox="0 0 200 340" preserveAspectRatio="none" aria-label="'+esc(c[0])+'">'
+ +'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient>'
+ +'<radialGradient id="gld" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffeeb0"/><stop offset=".55" stop-color="#f2c94c"/><stop offset="1" stop-color="#c9930a"/></radialGradient></defs>'
+ +'<rect width="200" height="340" fill="#f3e3b8"/><rect x="7" y="7" width="186" height="326" fill="url(#sky)"/>'
+ +motifSVG(c[2])+speck
+ +'<rect x="7" y="7" width="186" height="326" fill="none" stroke="#8a6a14" stroke-width="3"/>'
+ +'<rect x="13" y="13" width="174" height="314" fill="none" stroke="#c9a227" stroke-width="1.6"/>'
+ +'<text x="100" y="38" font-family="Georgia,serif" font-size="20" font-weight="bold" letter-spacing="3" fill="#3a2403" text-anchor="middle" stroke="#f3e3b8" stroke-width="3.5" paint-order="stroke">'+esc(c[1])+'</text>'
+ +'<rect x="18" y="296" width="164" height="30" rx="4" fill="#f7ecd0" stroke="#8a6a14" stroke-width="2"/>'
+ +'<text x="100" y="317" font-family="Georgia,serif" font-size="'+fs+'" font-weight="bold" letter-spacing="1" fill="#3a2403" text-anchor="middle">'+esc(nm)+'</text></svg>';
+}
+function cardBackSVG(){
+ return '<svg viewBox="0 0 200 340" preserveAspectRatio="none">'
+ +'<defs><radialGradient id="bk" cx=".5" cy=".38" r=".9"><stop offset="0" stop-color="#4a2a8a"/><stop offset="1" stop-color="#170a3e"/></radialGradient>'
+ +'<radialGradient id="gld2" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffeeb0"/><stop offset="1" stop-color="#c9930a"/></radialGradient></defs>'
+ +'<rect width="200" height="340" fill="#f3e3b8"/><rect x="7" y="7" width="186" height="326" fill="url(#bk)"/>'
+ +stars(30,31)
+ +'<path d="M126 92 A66 66 0 1 0 126 248 A52 52 0 1 1 126 92Z" fill="url(#gld2)" stroke="#8a6a14" stroke-width="2.5"/>'
+ +'<path d="M138 128 L144 152 L168 158 L144 164 L138 188 L132 164 L108 158 L132 152Z" fill="#ffe9a8"/>'
+ +'<rect x="7" y="7" width="186" height="326" fill="none" stroke="#8a6a14" stroke-width="3"/>'
+ +'<rect x="13" y="13" width="174" height="314" fill="none" stroke="#c9a227" stroke-width="1.6"/></svg>';
+}
+/* tira a carta do maço na mão dele, mostra pra pessoa e vira */
+async function pullCard(c){
+ const el=document.createElement("div");el.className="pulled";
+ el.innerHTML='<div class="pin"><div class="face back">'+cardBackSVG()+'</div><div class="face front">'+cardFaceSVG(c)+'</div></div>';
+ $("cards").appendChild(el);
+ await wait(60);el.classList.add("out");      /* sai do baralho, sobe perto da mão */
+ await wait(1180);el.classList.add("flip");   /* vira mostrando a carta */
+ await wait(1080);
+ return el;
+}
+async function layCard(el,i){ /* pousa na mesa, à esquerda, sem cobrir a mão */
+ const slots=[[-51,2.2,-7],[-37.5,2.2,-2],[-24,2.2,4]];
+ el.style.setProperty("--tx",slots[i][0]+"cqw");
+ el.style.setProperty("--ty",slots[i][1]+"cqh");
+ el.style.setProperty("--rot",slots[i][2]+"deg");
+ el.classList.add("laid");await wait(880);
+}
+
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const EXPLAIN=[
+ "{n}, tirei a primeira carta do baralho pra ti: {c}. Olha bem pra ela, mostra {m}. É assim que tua história começa.",
+ "Agora tiro a segunda: {c}. Essa fala de {m}, e conversa direto com o que tu perguntaste, {n}.",
+ "E a última que tiro do maço é {c}: {m}. Guarda essa imagem no peito, {n}."];
 async function readFor(p){
  reading=true;current=p;markCat(p.cat);
- const cards=drawCards();renderCards(cards);
+ $("cards").innerHTML="";
+ const cards=drawCards();
  const open=fill(R(OPEN),p,cards);
  showBubble(p,p.ask,open);speak(open,"game");
- await wait(3400);
- const els=document.querySelectorAll(".card3");
- els[0].classList.add("flip");await wait(1500);els[1].classList.add("flip");
- const mid=fill(R(MID[p.cat]||MID.geral),p,cards);
- showBubble(p,p.ask,mid);speak(mid,"game");
- await wait(5200);
- els[2].classList.add("flip");await wait(900);
- const close=fill(R(CLOSE),p,cards);
+ await wait(3000);
+ for(let i=0;i<3;i++){
+  const el=await pullCard(cards[i]);            /* tira do baralho na mão e mostra */
+  const line=EXPLAIN[i].replaceAll("{n}",p.nick).replaceAll("{c}",cards[i][0]).replaceAll("{m}",cards[i][3]);
+  showBubble(p,p.ask,line);speak(line,"game");  /* explica a carta pra pessoa */
+  await wait(4600);
+  await layCard(el,i);                          /* pousa na mesa e tira a próxima */
+ }
+ const close="Pronto, "+p.nick+": "+cards[0][0]+", "+cards[1][0]+" e "+cards[2][0]+" na mesa. É brincadeira, mas o carinho é de verdade.";
  showBubble(p,p.ask,close);speak(close,"game");
  readCount++;addVip(p,1);
- await wait(5600);
+ await wait(5200);
  reading=false;current=null;markCat("");
  setTimeout(nextInQueue,600);
 }
@@ -329,7 +606,7 @@ function connect(){if(!room||DEMO)return;
  try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
  w.onclose=()=>setTimeout(connect,3000);}
-renderQueue();renderVips();renderCards(drawCards());
+renderQueue();renderVips();
 if(DEMO){$("status").innerHTML="🧪 <b>DEMO</b> — pessoas simuladas entrando na fila";}
 else if(room)connect();
 else $("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";
@@ -344,5 +621,5 @@ if(DEMO){for(let i=0;i<3;i++)setTimeout(()=>demoChat(false),600+i*900);
  setInterval(()=>{if(queue.length<4)demoChat(Math.random()<.2);},11000);}
 $("sim").onclick=()=>demoChat(false);
 $("simGift").onclick=()=>demoChat(true);
-window.__ciganoTest={handle,enterQueue,onComment,onGift,get queue(){return queue;},get reading(){return reading;},get current(){return current;},get likes(){return likes;},get readCount(){return readCount;},TAROT,speak,get voiceOn(){return voiceOn;},get musOn(){return musOn;}};
+window.__ciganoTest={handle,enterQueue,onComment,onGift,get queue(){return queue;},get reading(){return reading;},get current(){return current;},get likes(){return likes;},get readCount(){return readCount;},TAROT,speak,pullCard,layCard,cardFaceSVG,get voiceOn(){return voiceOn;},get musOn(){return musOn;}};
 </script></body></html>
