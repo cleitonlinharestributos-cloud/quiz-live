@@ -158,7 +158,7 @@ const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo"),GAP=DEMO?10:15;
 const LETTERS=["B","I","N","G","O"];
 function letterFor(n){return n<=15?"B":n<=30?"I":n<=45?"N":n<=60?"G":"O";}
-let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),askId=0,lastGift=0,pot=0,fullCard=false;
+let round=0,drawn=new Set(),drawOrder=[],remaining=[],card=[],linesDone=new Set(),lineCompleted=false,bingoAt=null,winner=null,phase="idle",t=GAP,timer=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),askId=0,lastGift=0,pot=0,fullCard=false;
 const players={};
 try{Object.assign(players,JSON.parse(localStorage.getItem("rkb_"+room)||"{}"));}catch(_){}
 
@@ -441,7 +441,7 @@ function sayBall(n){
   /* Anúncio curto e claro da bola, no formato que o pt-BR entende bem.
      Ex: "Letra B, número 16" / "Letra G, número 55".
      Não tem callback e não mexe no cronômetro: o sorteio continua por setInterval. */
-  sayGame("Letra "+letterFor(n)+", número "+n);
+  sayGame("Letra "+letterFor(n)+", número "+n+(drawn.size===10?"! Já saíram dez bolas, galera! Fiquem de olho na cartela!":drawn.size===25?"! Vinte e cinco bolas! Tá esquentando! Quem completar a linha grita bingo!":drawn.size===50?"! Cinquenta bolas! A cartela tá quase cheia, pessoal!":""));
 }
 
 /* ---------- jogo ---------- */
@@ -465,7 +465,7 @@ function start(){
   $("hint").textContent="Bingo da Live!";
   $("msg").textContent="DIGITE BINGO NO CHAT QUANDO COMPLETAR!";
   drawGrid();drawCard();setT();clearInterval(timer);
-  const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! Peguem a cartela de vocês, que a primeira bola já vai sair! ","Chegou a hora do bingo! Cada um com a sua cartela, e quem completar grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
+  const intro=round===1?R(["Olá, pessoal! Bem-vindos ao Bingo da Live! A cartela é de todo mundo junto, e a primeira bola já vai sair! ","Chegou a hora do bingo! A cartela é coletiva, e quem completar a linha grita bingo no chat! "]):R(["Nova partida de bingo! ","Vamos de novo! Nova cartela na tela! "]);
   sayGame(intro+"As bolas vão de 1 a 75, uma a cada "+(DEMO?"dez":"quinze")+" segundos. Boa sorte a todos!",()=>{
     if(my!==askId)return;
     sayGame("Vamos lá, galera, para a primeira bola!",()=>{
@@ -545,7 +545,7 @@ function onGift(e){
   sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Bola extra na hora!");
 }
 function handle(e){
-  if(e.type==="join"){info(e);if(!greetQ.length)greetQ.push(e.user);return;} /* sem fila: 1 pendente no máximo */
+  if(e.type==="join"){info(e);queueJoin(e);return;} /* sem fila: 1 pendente no máximo */
   if(e.type==="gift"){onGift(e);return;} /* presente vale em qualquer fase: reconhecido na hora */
   if(e.type!=="chat")return;
   if(String(e.comment||"").trim())feed(info(e),String(e.comment||"").trim(),false);
@@ -654,6 +654,51 @@ if(P.get("demo")){
   tryAuto();
 }
 drawGrid();newCard();drawCard();drawRank();connect();
+
+
+/* ---------- narrador falante: saúda quem entra + chama a galera ----------
+   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
+   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
+   so fala com a voz livre; jogo e presente interrompem na hora.
+   Respeita cfg_voz/cfg_narrador (voiceOn). */
+const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
+const CHATTER=["E aí, galera! Todo mundo de olho na cartela! Completou uma linha, grita BINGO no chat!", "Bora brincar, pessoal! As bolas vão saindo e a cartela é de todo mundo junto!", "Quem vai gritar bingo primeiro hoje? Fica ligado nas bolas que vão saindo!", "Chama a família pra jogar junto! Completou a linha, digita BINGO bem rápido!"];
+function queueJoin(e){
+  try{
+    const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+    const key=String((e&&e.user)||nm),now=Date.now();
+    if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;
+    joinSeen.set(key,now);
+    if(joinQ.some(x=>x.key===key))return;
+    joinQ.push({key:key,nm:nm,at:now});
+    while(joinQ.length>9)joinQ.shift();
+  }catch(_){}
+}
+function voiceFreeNow(){return voiceOn&&(!voiceActive&&!voicePending.length);}
+function flushJoin(){
+  if(!voiceFreeNow())return false;
+  const now=Date.now();
+  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+  if(!joinQ.length||now-lastJoinSay<20000)return false;
+  const names=joinQ.splice(0,3).map(x=>x.nm);
+  lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Fica de olho na cartela da live e grita BINGO no chat quando completar uma linha!";
+  voiceSpeakNow(t,"greet",null,0);
+  return true;
+}
+setInterval(()=>{
+  try{
+    if(flushJoin())return;
+    if(!voiceFreeNow())return;
+    const now=Date.now();
+    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    lastChatter=now;
+    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    voiceSpeakNow(t,"greet",null,0);
+  }catch(_){}
+},4000);
 
 /* ---------- música de fundo contínua (sem direitos autorais) ----------
    Valsa alegre de salão do bingo ORIGINAL, composta aqui no código e tocada pelo WebAudio:
@@ -775,6 +820,31 @@ musPaintBtn();
 document.addEventListener("pointerdown",()=>musStart(),{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
 
+
+/* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
+   hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
+   Narrador vem LIGADO por padrão. */
+(function(){
+  var b=document.createElement("button");
+  b.id="narratorBtn";b.type="button";
+  b.title="Narrador (toque para ligar/desligar)";
+  b.setAttribute("aria-label","Ligar ou desligar o narrador");
+  var foto=/desenha-foto/.test(location.pathname);
+  b.style.cssText=foto
+    ?"position:absolute;right:2cqw;top:17.6cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:3.4cqw;cursor:pointer"
+    :"position:fixed;right:10px;bottom:4px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer";
+  function paint(){b.textContent=voiceOn?"🎙️":"🔇";b.style.opacity=voiceOn?"1":".45";}
+  b.onclick=function(){
+    var on=!voiceOn;
+    try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+    if(typeof setVoice==="function")setVoice(on);
+    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    paint();
+    if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
+  };
+  (document.querySelector(".stage")||document.body).appendChild(b);
+  paint();
+})();
 </script>
 </body>
 </html>

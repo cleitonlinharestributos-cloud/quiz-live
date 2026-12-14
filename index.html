@@ -94,6 +94,7 @@ label{display:block;margin:18px 0 6px;font-weight:700}
 .linked{margin:18px 0 6px;font:inherit;font-size:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:#fff}
 .linked b{color:var(--gold)}
 .swap{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:700;padding:8px 0;cursor:pointer;text-decoration:underline}
+.chosen{margin-top:14px;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.5);color:#bbf7d0;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.4}
 .st{margin-top:14px;font-weight:700;min-height:26px}
 .diagout{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;white-space:pre-line}
 .diagout b{color:var(--gold)}
@@ -406,6 +407,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <div class="linked">Conta vinculada: <b id="linkedName"></b></div>
    <button class="swap" id="swap" type="button">Trocar conta</button>
   </div>
+  <div class="chosen" id="chosenGame" hidden></div>
   <div class="conn-actions">
    <button class="go" id="conn">Conectar</button>
    <button class="btn-play" id="playBtn" type="button">▶ Jogar</button>
@@ -437,8 +439,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   <ol>
    <li>Digite seu @ e toque em <b>Conectar</b> — na primeira vez ele fica salvo e vinculado.</li>
    <li>Abra o TikTok e entre <b>ao vivo</b> (compartilhar tela).</li>
-   <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque em <b>Jogar agora</b>.</li>
-   <li>Aqui nesta tela, em <b>⚙️ Configurações</b>, você escolhe se quer com voz e com narrador antes de jogar.</li>
+   <li>Volte aqui. Quando aparecer <b>ao vivo ✅</b> no topo, vá em <b>Jogos</b> e toque num jogo: abre esta tela com as <b>⚙️ Configurações</b> antes de entrar.</li>
+   <li>Aqui nesta tela, em <b>⚙️ Configurações</b>, você escolhe se quer com voz e com narrador (o narrador já vem ligado) e depois toca em <b>▶ Jogar</b>.</li>
   </ol>
   <p class="note">Ative o modo Não Perturbe: o compartilhamento de tela mostra tudo que aparecer no celular.</p>
   <p class="note">O acesso é por conta: faça login e escolha um plano na aba 💳 Planos. Os jogos em si não mostram nada de pagamento na tela da live.</p>
@@ -611,6 +613,7 @@ function selectGame(path,isMundo){
   selectedGame={path:path,isMundo:!!isMundo,title:GAME_PATHS[path]};
   try{localStorage.setItem("selected_game",JSON.stringify(selectedGame));}catch(_){}
   const b=$("playBtn");if(b)b.textContent="▶ Jogar: "+selectedGame.title;
+  const cg=$("chosenGame");if(cg){cg.hidden=false;cg.textContent="🎮 Jogo escolhido: "+selectedGame.title+". Ajuste a ⚙️ Configurações aqui embaixo (voz e narrador) ou toque em ▶ Jogar para entrar.";}
 }
 try{const sg=JSON.parse(localStorage.getItem("selected_game")||"null");if(sg&&GAME_PATHS[sg.path])selectGame(sg.path,sg.path==="/mundo3d");}catch(_){}
 function savedUser(){try{return localStorage.getItem("quiz_user")||"";}catch(_){return "";}}
@@ -636,24 +639,36 @@ $("nav-perfil").onclick=()=>{show("plans");refreshAccess();$("nav-plans").classL
 $("linkbtn").onclick=()=>show("conn");
 
 /* ---------- ⚙️ Configurações: voz e narrador (vale p/ todos os jogos) ----------
-   cfg_voz: "0" desliga toda voz (padrão ligada). cfg_narrador: "1" liga o
-   narrador dos jogos 2D (padrão desligado, como antes). Os jogos leem as
+   cfg_voz: "0" desliga toda voz (padrão ligada). cfg_narrador: "0" desliga o
+   narrador dos jogos 2D (padrão LIGADO: ele já fala sem precisar mexer).
+   Os jogos leem as
    duas chaves ao abrir; não há mais botão de voz na tela do jogo. */
 function cfgGet(k,def){try{const v=localStorage.getItem(k);return v===null?def:v;}catch(_){return def;}}
 function cfgSet(k,v){try{localStorage.setItem(k,v);}catch(_){}}
 function cfgPaint(){
-  const voz=cfgGet("cfg_voz","1")!=="0",nar=cfgGet("cfg_narrador","0")==="1";
+  const voz=cfgGet("cfg_voz","1")!=="0",nar=cfgGet("cfg_narrador","1")!=="0";
   $("cfgVoz").textContent=voz?"🔊 Ligada":"🔇 Desligada";
   $("cfgNarrador").textContent=nar?"🎙️ Ligado":"🔇 Desligado";
 }
-$("cfgVoz").onclick=()=>{cfgSet("cfg_voz",cfgGet("cfg_voz","1")==="0"?"1":"0");cfgPaint();};
-$("cfgNarrador").onclick=()=>{cfgSet("cfg_narrador",cfgGet("cfg_narrador","0")==="1"?"0":"1");cfgPaint();};
+$("cfgVoz").onclick=()=>{
+  const ligar=cfgGet("cfg_voz","1")==="0";
+  cfgSet("cfg_voz",ligar?"1":"0");
+  if(!ligar)cfgSet("cfg_narrador","0"); /* sem voz, narrador também desliga (nada de "ligado mas mudo") */
+  cfgPaint();
+  $("cfgMsg").textContent=ligar?"Voz ligada.":"Voz e narrador desligados.";
+};
+$("cfgNarrador").onclick=()=>{
+  const ligar=cfgGet("cfg_narrador","1")==="0";
+  cfgSet("cfg_narrador",ligar?"1":"0");
+  if(ligar){cfgSet("cfg_voz","1");} /* narrador ligado exige a voz ligada */
+  cfgPaint();
+  if(ligar){$("cfgMsg").textContent="Narrador ligado! Ele já vai falar nos jogos.";speakNarrador("Narrador ligado! Vou falar nos jogos, saudar quem entrar e chamar a galera para brincar!");}
+  else $("cfgMsg").textContent="Narrador desligado.";
+};
 /* Testar a voz: narrador normal e humanizado em pt-BR, SEM sotaque
    cearense — esse é só da Boquenilce, no Mundo 3D. */
-$("cfgTestVoice").onclick=async()=>{
-  if(cfgGet("cfg_voz","1")==="0"){$("cfgMsg").textContent="A voz está desligada. Ligue a Voz aqui em cima para testar.";return;}
-  $("cfgMsg").textContent="Testando a voz…";
-  const texto="Olá! A voz do jogo está funcionando. Bom jogo para você!";
+async function speakNarrador(texto){
+  /* Toca no clique da pessoa = áudio liberado pelo aparelho. */
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:texto,speaker:"narrador"})});
@@ -661,18 +676,25 @@ $("cfgTestVoice").onclick=async()=>{
     const url=URL.createObjectURL(await r.blob());
     const a=new Audio(url);
     a.onended=a.onerror=()=>URL.revokeObjectURL(url);
-    await a.play();
+    await a.play();return true;
   }catch(_){
-    if(!("speechSynthesis" in window)){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";return;}
+    if(!("speechSynthesis" in window))return false;
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(texto);
       u.lang="pt-BR";u.rate=1;u.pitch=1;
       const vs=speechSynthesis.getVoices().filter(v=>/^pt[-_]BR/i.test(v.lang));
       if(vs.length)u.voice=vs[0];
-      speechSynthesis.speak(u);
-    }catch(__){$("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";}
+      speechSynthesis.speak(u);return true;
+    }catch(__){return false;}
   }
+}
+$("cfgTestVoice").onclick=async()=>{
+  if(cfgGet("cfg_voz","1")==="0"){$("cfgMsg").textContent="A voz está desligada. Ligue a Voz aqui em cima para testar.";return;}
+  $("cfgMsg").textContent="Testando a voz…";
+  const texto="Olá! A voz do jogo está funcionando. Bom jogo para você!";
+  if(await speakNarrador(texto))return;
+  $("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";
 };
 $("cfgTestConn").onclick=()=>{show("conn");$("diagBtn").click();};
 /* Começar live agora: vai para onde coloca o @ do TikTok; se a conta já
@@ -807,7 +829,7 @@ $("playBtn").onclick=()=>{
   /* Abre o jogo que a pessoa clicou, guardado em selectedGame.
      playGame cuida dos avisos se ainda não conectou / não está ao vivo,
      sem perder o jogo escolhido. */
-  if(selectedGame){playGame(selectedGame.path,selectedGame.isMundo);return;}
+  if(selectedGame){playGame(selectedGame.path,selectedGame.isMundo,true);return;}
   show("games");
   toast("Escolha um jogo primeiro.");
 };
@@ -836,8 +858,22 @@ async function accessCheck(){
     return{ok:true,status:d};
   }catch(_){return{ok:true};} // se o servidor nao responder, nao trava o jogo
 }
-async function playGame(path,isMundo){
+function voiceQS(){
+  /* Narrador ligado por padrão; só desliga se a pessoa desligar nas
+     Configurações. Vai explícito na URL p/ o jogo não depender só do
+     localStorage (ex.: app instalado x navegador). */
+  const on=cfgGet("cfg_voz","1")!=="0"&&cfgGet("cfg_narrador","1")!=="0";
+  return "&voice="+(on?"1":"0");
+}
+async function playGame(path,isMundo,enterNow){
   selectGame(path,isMundo); /* lembra o jogo clicado p/ o Jogar do painel */
+  if(!enterNow){
+    /* Clicar num jogo SEMPRE abre esta abinha antes de entrar — mesmo com
+       a live já conectada — para dar a opção de abrir as Configurações
+       (voz/narrador/teste) e só depois tocar em ▶ Jogar. */
+    showConnMode();show("conn");cfgPaint();
+    return;
+  }
   if(state!=="connected"){
     toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
     show("conn");return;
@@ -854,7 +890,7 @@ async function playGame(path,isMundo){
     return;
   }
   want=false;
-  location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1";
+  location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
 }
 const playMundo3d=()=>playGame("/mundo3d",true);
 const playQuiz=()=>playGame("/jogo");
@@ -868,16 +904,16 @@ const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
 const playFoto=()=>playGame("/desenha-foto");
 function testMundo3d(){want=false;location.href="/mundo3d";}
-function testQuiz(){want=false;location.href="/jogo?demo=1";}
-function testDraw(){want=false;location.href="/desenho?demo=1";}
-function testBingo(){want=false;location.href="/bingo?demo=1";}
-function testArena(){want=false;location.href="/arena?demo=1";}
-function testPipas(){want=false;location.href="/pipas?demo=1";}
-function testCaca(){want=false;location.href="/caca?demo=1";}
-function testForca(){want=false;location.href="/forca?demo=1";}
-function testStop(){want=false;location.href="/stop?demo=1";}
-function testCorrida(){want=false;location.href="/corrida?demo=1";}
-function testFoto(){want=false;location.href="/desenha-foto?demo=1";}
+function testQuiz(){want=false;location.href="/jogo?demo=1"+voiceQS();}
+function testDraw(){want=false;location.href="/desenho?demo=1"+voiceQS();}
+function testBingo(){want=false;location.href="/bingo?demo=1"+voiceQS();}
+function testArena(){want=false;location.href="/arena?demo=1"+voiceQS();}
+function testPipas(){want=false;location.href="/pipas?demo=1"+voiceQS();}
+function testCaca(){want=false;location.href="/caca?demo=1"+voiceQS();}
+function testForca(){want=false;location.href="/forca?demo=1"+voiceQS();}
+function testStop(){want=false;location.href="/stop?demo=1"+voiceQS();}
+function testCorrida(){want=false;location.href="/corrida?demo=1"+voiceQS();}
+function testFoto(){want=false;location.href="/desenha-foto?demo=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},

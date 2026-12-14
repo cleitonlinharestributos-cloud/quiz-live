@@ -163,7 +163,7 @@ body.clean .tools{display:none}
  <img id="painterImg" src="/desenha-pintor.png" alt="">
  <div id="gallery"></div>
  <div id="topbar">
-  <div id="howto">🎨 Comente <b>EU</b> para fazer seu desenho<br>e entrar na fila · 🌹 Rosa fura a fila!</div>
+  <div id="howto">🎨 Comente <b>EU</b> para fazer seu desenho<br>e entrar na fila!</div>
   <div id="msg">🎨 Comente <b>EU</b> para entrar na fila!</div>
  </div>
  <button id="musicBtn" type="button" title="Música de fundo" aria-label="Ligar ou desligar a música de fundo">🎵</button>
@@ -241,7 +241,7 @@ const STAGES=[             // fração do tempo de cada etapa
 const MAX_GALLERY=11;      // retratos pendurados na galeria
 const MAX_QUEUE=30;        // teto da fila
 const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#3b82f6","#f97316","#14b8a6","#e879f9"];
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
 /* ---------- voz DO PINTOR (só ele narra este jogo) ----------
    Homem adulto, humanizado e natural: POST /api/voz speaker "pintor"
    (ElevenLabs masculino se configurado, senão Edge AntonioNeural).
@@ -264,7 +264,7 @@ async function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
   if(speaking){
-    if(kind!=="gift")return;
+    if(kind!=="gift"&&!(kind==="game"&&speakingKind==="greet"))return;
     speakToken++; // cancela a fala anterior, mesmo se ainda estiver buscando o áudio
     try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}
     try{speechSynthesis.cancel();}catch(_){}
@@ -291,6 +291,51 @@ async function speak(t,kind){
 document.addEventListener("pointerdown",()=>{
   try{speechSynthesis.resume();speechSynthesis.getVoices();}catch(_){}
 },{once:true});
+
+/* ---------- narrador falante: saúda quem entra + chama a galera ----------
+   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
+   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
+   so fala com a voz livre; jogo e presente interrompem na hora.
+   Respeita cfg_voz/cfg_narrador (voiceOn). */
+const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
+const CHATTER=["Allez, galera! Comenta EU aí que eu desenho a foto de vocês!", "Quem quer um retrato feito pelo pintor? Comenta EU e entra na fila, mon ami!", "Bora brincar, pessoal! Comenta EU que eu faço o retrato de vocês aqui no cavalete!", "Chama os amigos pra serem desenhados também! É só comentar EU!"];
+function queueJoin(e){
+  try{
+    const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+    const key=String((e&&e.user)||nm),now=Date.now();
+    if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;
+    joinSeen.set(key,now);
+    if(joinQ.some(x=>x.key===key))return;
+    joinQ.push({key:key,nm:nm,at:now});
+    while(joinQ.length>9)joinQ.shift();
+  }catch(_){}
+}
+function voiceFreeNow(){return voiceOn&&(!speaking);}
+function flushJoin(){
+  if(!voiceFreeNow())return false;
+  const now=Date.now();
+  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+  if(!joinQ.length||now-lastJoinSay<20000)return false;
+  const names=joinQ.splice(0,3).map(x=>x.nm);
+  lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta EU pra entrar na fila que eu desenho você, mon ami!";
+  speak(t,"greet");
+  return true;
+}
+setInterval(()=>{
+  try{
+    if(flushJoin())return;
+    if(!voiceFreeNow())return;
+    const now=Date.now();
+    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    lastChatter=now;
+    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    speak(t,"greet");
+  }catch(_){}
+},4000);
+
 /* ---------- música de fundo SEM direitos autorais ----------
    Valsa de café francês ORIGINAL, composta aqui no código e tocada
    pelo WebAudio do navegador: nenhum arquivo, nenhuma licença, nada
@@ -944,9 +989,9 @@ async function startIdle(){
   $("plate").textContent="🎨 "+entry.label;
   $("plate").classList.remove("pri");
   $("msg").innerHTML="✨ Obra <b>"+idleIdx+" de 1000</b>: "+esc(entry.label)
-    +" · Comente <b>EU</b> pra eu desenhar <b>você</b>! 🌹";
+    +" · Comente <b>EU</b> pra eu desenhar <b>você</b>!";
   bubble("Enquanto isso… 🎨",1800);
-  if(Date.now()-lastInviteSpeak>75000){ // pintor chama a galera de vez em quando
+  if(Date.now()-lastInviteSpeak>35000){ // pintor chama a galera de vez em quando
     lastInviteSpeak=Date.now();
     speak(R([
       "Comenta EU aí, pessoal, que eu desenho a foto de vocês!",
@@ -991,7 +1036,7 @@ function drawLoop(now,tok){
     if(stageKind)resetMask();           // nova etapa: varre de novo
     stageKind=stage.kind;
     $("msg").innerHTML=current.idle
-      ?"✨ "+stage.label+" <b>"+esc(current.nick)+"</b> · Comente <b>EU</b> pra ser desenhado! 🌹"
+      ?"✨ "+stage.label+" <b>"+esc(current.nick)+"</b> · Comente <b>EU</b> pra ser desenhado!"
       :stage.label+" <b>"+esc(current.nick)+"</b>";
     if(stage.kind==="color")bubble("Et les couleurs! 🌈",1700);
   }
@@ -1014,7 +1059,7 @@ function finishPortrait(){
   advanceMask(1,34);paintFrame("color");
   if(p.idle){ // obra pronta: não vai pra galeria (galeria é das pessoas)
     waving=Date.now()+2200;bubble("Voilà! ✨🎨",2400);
-    $("msg").innerHTML="✨ <b>"+esc(p.nick)+"</b> pronto! Comente <b>EU</b> pra eu desenhar <b>você</b>! 🌹";
+    $("msg").innerHTML="✨ <b>"+esc(p.nick)+"</b> pronto! Comente <b>EU</b> pra eu desenhar <b>você</b>!";
     current=null;art=null;stageKind="";renderQueue();
     setTimeout(()=>{if(queue.length)maybeStart();else idleSoon(1600);},2600);
     return;
@@ -1056,7 +1101,7 @@ function onComment(e){
     const p=enterQueue(e,false,0);
     if(p&&!was){
       toast("<b>"+esc(p.nick)+"</b> entrou na fila 🎨",p);
-      if(Date.now()-lastQueueSpeak>25000){ // pintor avisa, sem falar sem parar
+      if(Date.now()-lastQueueSpeak>15000){ // pintor avisa, sem falar sem parar
         lastQueueSpeak=Date.now();
         speak(R([
           clean(p.nick)+" entrou na fila! Já já é a sua vez, mon ami!",
@@ -1088,7 +1133,7 @@ function handle(m){
   if(m.type==="status")return status(m);
   if(m.type==="chat")return onComment(m);
   if(m.type==="gift")return onGift(m);
-  if(m.type==="join"){ /* só entra na fila quem comenta EU */ return; }
+  if(m.type==="join"){ queueJoin(m); return; } /* sauda pelo nome; fila so comentando EU */
 }
 function connect(){
   if(!room||DEMO)return;
@@ -1142,6 +1187,31 @@ $("rst").onclick=()=>{
 /* Gancho de teste local (não afeta o jogo): */
 window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,MUS_BARS,MUS_CHORDS,MUS_BEAT,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},get musOn(){return musOn;},
  get queue(){return queue;},get idleCatalog(){return IDLE_CATALOG;},get idleIdx(){return idleIdx;},startIdle,idlePainting,get current(){return current;},get gallery(){return gallery;}};
+
+/* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
+   hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
+   Narrador vem LIGADO por padrão. */
+(function(){
+  var b=document.createElement("button");
+  b.id="narratorBtn";b.type="button";
+  b.title="Narrador (toque para ligar/desligar)";
+  b.setAttribute("aria-label","Ligar ou desligar o narrador");
+  var foto=/desenha-foto/.test(location.pathname);
+  b.style.cssText=foto
+    ?"position:absolute;right:2cqw;top:17.6cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:3.4cqw;cursor:pointer"
+    :"position:fixed;right:10px;bottom:4px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer";
+  function paint(){b.textContent=voiceOn?"🎙️":"🔇";b.style.opacity=voiceOn?"1":".45";}
+  b.onclick=function(){
+    var on=!voiceOn;
+    try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+    if(typeof setVoice==="function")setVoice(on);
+    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    paint();
+    if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
+  };
+  (document.querySelector(".stage")||document.body).appendChild(b);
+  paint();
+})();
 </script>
 </body>
 </html>

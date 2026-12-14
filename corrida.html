@@ -181,10 +181,10 @@ body.clean .tools{display:none}
   <div class="startline"></div>
  </div>
  <div class="msg" id="msg">🏁 CORRIDA DO CHAT — QUEM COMENTA, ACELERA! 🏁</div>
- <div class="cmds"><span>!carro</span><span>!moto</span><span>💬 cada comentário acelera</span><span>🎁 presente = TURBO + óleo no líder</span></div>
+ <div class="cmds"><span>!carro</span><span>!moto</span><span>💬 cada comentário acelera</span><span>❤️ curtidas = turbo geral</span></div>
  <div class="bottom">
   <div class="rank"><h3>🏆 RANKING DA LIVE <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem vencer a corrida ganha pontos aqui!</div></div></div>
-  <div class="giftbox"><div class="g1">🎁</div><b>Presente liga o <i>turbo</i> do seu veículo</b><span>TURBO +12% · 🛡️ ESCUDO 8s<br>🛢️ ÓLEO NO LÍDER</span></div>
+  <div class="giftbox"><div class="g1">🏁</div><b>Cada comentário <i>acelera</i> o seu veículo</b><span>💬 COMENTE SEM PARAR<br>❤️ CURTIDAS = TURBO GERAL</span></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live<small>Comente !carro ou !moto para entrar na corrida</small></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="simJoin">🆕 Simular seguidor</button><button id="rst">Reiniciar</button></div>
@@ -211,7 +211,7 @@ const WIN_PTS=[100,60,40];// pontos do pódio: 1º, 2º, 3º
 const CAR_COLORS=["#22c55e","#ff2e88","#ec4899","#f97316","#3b82f6","#8b5cf6"];
 const MOTO_COLORS=["#22d3ee","#f97316","#a3e635","#e879f9","#ff2e88","#38bdf8"];
 const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplays","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel"];
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
 const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil,giftTurboUntil}
 const players={};          // user -> {nick,pic,pts,gift} (ranking da live, persiste por sala)
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_corrida_"+room)||"{}"));}catch(_){}
@@ -261,6 +261,7 @@ function speak(t,kind){
   try{
     if(speaking){
       if(kind==="gift"){speakToken++;narratorStop();speaking=false;speakingKind="";gamePending=null;}
+      else if(kind==="game"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
       else if(kind==="game"&&!gamePending){gamePending=t;return;}
       else return;
     }
@@ -604,7 +605,7 @@ function status(m){
 }
 function handle(m){
   if(m.type==="status")return status(m);
-  if(m.type==="join"){onJoin(m);return;}
+  if(m.type==="join"){onJoin(m);queueJoin(m);return;}
   if(m.type==="gift"){onGift(m);return;}
   if(m.type==="chat"){onComment(m);return;}
 }
@@ -664,6 +665,51 @@ startCountdown();
 updateHud();
 /* Gancho de teste local (não afeta o jogo): */
 window.__corridaTest={racers,players,handle,onComment,onGift,onJoin,addRacer,parseVehicle,accelerate,finishRace,startRace,startCountdown,updateHud,fmtTime,carSVG,motoSVG,vehicleSVG,trackTop,CAR_STEP,MOTO_STEP,TURBO_STEP,OIL_BACK,LIKES_GOAL,RACE_MS,get phase(){return phase;},get likes(){return likes;},get raceNum(){return raceNum;}};
+
+
+/* ---------- narrador falante: saúda quem entra + chama a galera ----------
+   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
+   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
+   so fala com a voz livre; jogo e presente interrompem na hora.
+   Respeita cfg_voz/cfg_narrador (voiceOn). */
+const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
+const CHATTER=["E aí, galera! Comenta carro ou moto e entra na corrida com a gente!", "Bora acelerar, pessoal! Cada comentário seu faz o seu veículo andar mais rápido!", "Quem tá só assistindo, comenta aí e entra na pista! A corrida é de todo mundo!", "Chama os amigos pra correr junto! Comenta sem parar pra acelerar até a chegada!"];
+function queueJoin(e){
+  try{
+    const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+    const key=String((e&&e.user)||nm),now=Date.now();
+    if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;
+    joinSeen.set(key,now);
+    if(joinQ.some(x=>x.key===key))return;
+    joinQ.push({key:key,nm:nm,at:now});
+    while(joinQ.length>9)joinQ.shift();
+  }catch(_){}
+}
+function voiceFreeNow(){return voiceOn&&(!speaking);}
+function flushJoin(){
+  if(!voiceFreeNow())return false;
+  const now=Date.now();
+  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+  if(!joinQ.length||now-lastJoinSay<20000)return false;
+  const names=joinQ.splice(0,3).map(x=>x.nm);
+  lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta carro ou moto pra entrar na pista, e cada comentário acelera o seu veículo!";
+  speak(t,"greet");
+  return true;
+}
+setInterval(()=>{
+  try{
+    if(flushJoin())return;
+    if(!voiceFreeNow())return;
+    const now=Date.now();
+    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    lastChatter=now;
+    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    speak(t,"greet");
+  }catch(_){}
+},4000);
 
 /* ---------- música de fundo contínua (sem direitos autorais) ----------
    Batida acelerada de corrida ORIGINAL, composta aqui no código e tocada pelo WebAudio:
@@ -785,6 +831,31 @@ musPaintBtn();
 document.addEventListener("pointerdown",()=>musStart(),{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
 
+
+/* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
+   hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
+   Narrador vem LIGADO por padrão. */
+(function(){
+  var b=document.createElement("button");
+  b.id="narratorBtn";b.type="button";
+  b.title="Narrador (toque para ligar/desligar)";
+  b.setAttribute("aria-label","Ligar ou desligar o narrador");
+  var foto=/desenha-foto/.test(location.pathname);
+  b.style.cssText=foto
+    ?"position:absolute;right:2cqw;top:17.6cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:3.4cqw;cursor:pointer"
+    :"position:fixed;right:10px;bottom:4px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer";
+  function paint(){b.textContent=voiceOn?"🎙️":"🔇";b.style.opacity=voiceOn?"1":".45";}
+  b.onclick=function(){
+    var on=!voiceOn;
+    try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+    if(typeof setVoice==="function")setVoice(on);
+    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    paint();
+    if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
+  };
+  (document.querySelector(".stage")||document.body).appendChild(b);
+  paint();
+})();
 </script>
 </body>
 </html>

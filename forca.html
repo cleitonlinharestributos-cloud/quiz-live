@@ -179,9 +179,9 @@ body.clean .tools{display:none}
   <div class="panel rank-panel"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem votar nas letras certas ganha pontos aqui!</div></div></div>
   <div class="sidecol">
    <div class="giftbox">
-    <div>🎁 Presente = salva o boneco</div>
-    <div>🪙 30+ moedas = revela 1 letra</div>
-    <div id="shieldTag">🛡️ 300+ moedas = escudo</div>
+    <div>💬 Comente uma letra pra votar</div>
+    <div>✅ Letra certa = +10 pts</div>
+    <div id="shieldTag">🛡️ Escudo protege o boneco</div>
    </div>
    <div class="panel round-panel">
     <div class="ptitle">🎯 NESTA RODADA</div>
@@ -212,7 +212,7 @@ const WORD_TIME=170;      // 02:50 por rodada
 const VOTE_WINDOW=10;     // 10s juntando votos; a letra mais votada é tentada
 const MAX_LIVES=6;
 const LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})();
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
 let round=0,themeIdx=-1,word="",revealed=[],tried=new Set(),lives=MAX_LIVES,errors=0;
 let t=WORD_TIME,phase="idle",timer=null,shield=false;
 let votes={},voteOrder={},voteVoters={},voteLeft=VOTE_WINDOW,lastWord="";
@@ -553,11 +553,7 @@ function updDiag(){
   el.textContent="● "+diagStatus+" · chat: "+diagChat+" msgs · último: "+diagLast;
 }
 function handle(e){
-  if(e.type==="join"){
-    info(e);
-    if(!greetQ.length)greetQ.push(e.user);
-    return;
-  }
+  if(e.type==="join"){info(e);queueJoin(e);return;}
   if(e.type==="chat"){diagChat++;diagLast=new Date().toLocaleTimeString("pt-BR");updDiag();}
   if(e.type==="chat"){info(e);onChatLetter(e);}
   if(e.type==="gift"){onGift(e);return;}
@@ -646,6 +642,51 @@ drawRank();updDiag();drawAll();connect();
 window.__forcaTest={handle,parseLetter,tryLetter,onGift,startRound,endRound,
   state:()=>({round,theme:THEMES[themeIdx]?THEMES[themeIdx].name:null,word,revealed:revealed.slice(),tried:[...tried],lives,errors,shield,phase,t,votes:{...votes},players:JSON.parse(JSON.stringify(players))}),
   setWord:(w,th)=>{word=w;revealed=w.split("").map(ch=>ch===" ");tried=new Set();lives=MAX_LIVES;errors=0;shield=false;t=WORD_TIME;phase="play";votes={};voteOrder={};voteVoters={};drawAll();}};
+
+
+/* ---------- narrador falante: saúda quem entra + chama a galera ----------
+   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
+   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
+   so fala com a voz livre; jogo e presente interrompem na hora.
+   Respeita cfg_voz/cfg_narrador (voiceOn). */
+const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
+const CHATTER=["E aí, galera! Comenta uma letra pra ajudar a descobrir a palavra e salvar o boneco!", "Bora brincar, pessoal! Cada letra certa aproxima a gente da vitória!", "Pensa numa letra e digita no chat! O boneco conta com vocês!", "Chama os amigos pra votar junto! Juntos a gente acerta a palavra inteira!"];
+function queueJoin(e){
+  try{
+    const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+    const key=String((e&&e.user)||nm),now=Date.now();
+    if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;
+    joinSeen.set(key,now);
+    if(joinQ.some(x=>x.key===key))return;
+    joinQ.push({key:key,nm:nm,at:now});
+    while(joinQ.length>9)joinQ.shift();
+  }catch(_){}
+}
+function voiceFreeNow(){return voiceOn&&(!voiceActive&&!voicePending.length);}
+function flushJoin(){
+  if(!voiceFreeNow())return false;
+  const now=Date.now();
+  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+  if(!joinQ.length||now-lastJoinSay<20000)return false;
+  const names=joinQ.splice(0,3).map(x=>x.nm);
+  lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta uma letra pra votar e salvar o boneco!";
+  voiceSpeakNow(t,"greet",null,0);
+  return true;
+}
+setInterval(()=>{
+  try{
+    if(flushJoin())return;
+    if(!voiceFreeNow())return;
+    const now=Date.now();
+    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    lastChatter=now;
+    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    voiceSpeakNow(t,"greet",null,0);
+  }catch(_){}
+},4000);
 
 /* ---------- música de fundo contínua (sem direitos autorais) ----------
    Suspense esparso de faroeste da forca ORIGINAL, composta aqui no código e tocada pelo WebAudio:
@@ -767,6 +808,31 @@ musPaintBtn();
 document.addEventListener("pointerdown",()=>musStart(),{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
 
+
+/* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
+   hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
+   Narrador vem LIGADO por padrão. */
+(function(){
+  var b=document.createElement("button");
+  b.id="narratorBtn";b.type="button";
+  b.title="Narrador (toque para ligar/desligar)";
+  b.setAttribute("aria-label","Ligar ou desligar o narrador");
+  var foto=/desenha-foto/.test(location.pathname);
+  b.style.cssText=foto
+    ?"position:absolute;right:2cqw;top:17.6cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:3.4cqw;cursor:pointer"
+    :"position:fixed;right:10px;bottom:4px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer";
+  function paint(){b.textContent=voiceOn?"🎙️":"🔇";b.style.opacity=voiceOn?"1":".45";}
+  b.onclick=function(){
+    var on=!voiceOn;
+    try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+    if(typeof setVoice==="function")setVoice(on);
+    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    paint();
+    if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
+  };
+  (document.querySelector(".stage")||document.body).appendChild(b);
+  paint();
+})();
 </script>
 </body>
 </html>

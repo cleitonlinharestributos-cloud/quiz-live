@@ -126,7 +126,7 @@ body.clean .tools{display:none}
   <div class="empty" id="floorEmpty">💬 Comente na live e entre na treta!<br>Sua foto aparece aqui, com seus pontos.<br>Esbarre nos outros e tire os pontos deles!</div>
  </div>
  <div class="msg" id="msg">⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️</div>
- <div class="cmds"><span>TRETA</span><span>ATACA</span><span>ESCUDO</span><span>🎁 presente = +50 e soco CRIT</span></div>
+ <div class="cmds"><span>TRETA</span><span>ATACA</span><span>ESCUDO</span><span>💬 comente e entre!</span></div>
  <div class="rank"><h3>🏆 RANKING DA TRETA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div></div></div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -146,7 +146,7 @@ const CRIT_CHANCE=0.15;   // 15% de acerto crítico
 const MAX_FIGHTERS=14;    // teto de bolinhas na arena
 const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#ec4899","#3b82f6","#f97316","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8"];
 const DEMO_NAMES=["Abraham","kauanZinho_01","Liz","AMADOU","fellpeplays","Wladimy Paz","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel","marcosLC","Adrieln"];
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")==="1";}catch(_){return false;}})(),comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
+let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
 const fighters=new Map();   // user -> {user,nick,pic,pts,x,y,vx,vy,r,color,el,ptsEl,favEl,shieldUntil,attackUntil,attackTarget}
 const pairHit=new Map();    // "a|b" -> último instante do dano entre o par
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
@@ -236,7 +236,7 @@ function addFighter(e){
   /* Saudação por voz para quem entra: um alô / abraço, só quando a voz
      está ligada e nenhuma fala do jogo está tocando; no máximo 1 vez a
      cada 30s, sem fila — se o jogo falar, a saudação é descartada. */
-  if(voiceOn&&!speaking&&Date.now()-lastGreetVoice>30000){lastGreetVoice=Date.now();speak("Olá, "+clean(p.nick)+"! Seja bem-vindo à treta!","greet");}
+  /* saudacao de quem entra: queueJoin/flushJoin (nomes em lote) */
   updateHud();
   return p;
 }
@@ -434,7 +434,7 @@ function status(m){
 }
 function handle(m){
   if(m.type==="status")return status(m);
-  if(m.type==="join"){addFighter(m);return;}
+  if(m.type==="join"){addFighter(m);queueJoin(m);return;}
   if(m.type==="gift"){onGift(m);return;}
   if(m.type==="chat"){onComment(m);return;}
 }
@@ -486,6 +486,51 @@ $("rst").onclick=()=>{
 window.addEventListener("resize",()=>{for(const p of fighters.values()){p.x=Math.min(Math.max(p.r||30,p.x),floorW()-(p.r||30));p.y=Math.min(Math.max((p.r||30)+6,p.y),floorH()-(p.r||30));}});
 /* Gancho de teste local (não afeta o jogo): */
 window.__arenaTest={fighters,addFighter,handle,onComment,onGift,dealDamage,updateHud,fmt,START_PTS,FURY_EVERY};
+
+
+/* ---------- narrador falante: saúda quem entra + chama a galera ----------
+   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
+   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
+   so fala com a voz livre; jogo e presente interrompem na hora.
+   Respeita cfg_voz/cfg_narrador (voiceOn). */
+const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
+const CHATTER=["E aí, galera! Quem tá só assistindo, comenta qualquer coisa e entra na treta! Sua bolinha aparece aqui na arena!", "Bora brincar, pessoal! Comentou, entrou! Comenta ATACA pra dar soco e ESCUDO pra se defender!", "A arena tá pegando fogo! Chama os amigos, comenta e vem lutar com a gente!", "Quem quer ser o líder da treta? Comenta pra entrar e vai esbarrando nos outros pra tirar os pontos deles!"];
+function queueJoin(e){
+  try{
+    const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
+    const key=String((e&&e.user)||nm),now=Date.now();
+    if(joinSeen.has(key)&&now-joinSeen.get(key)<300000)return;
+    joinSeen.set(key,now);
+    if(joinQ.some(x=>x.key===key))return;
+    joinQ.push({key:key,nm:nm,at:now});
+    while(joinQ.length>9)joinQ.shift();
+  }catch(_){}
+}
+function voiceFreeNow(){return voiceOn&&(!speaking);}
+function flushJoin(){
+  if(!voiceFreeNow())return false;
+  const now=Date.now();
+  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
+  if(!joinQ.length||now-lastJoinSay<20000)return false;
+  const names=joinQ.splice(0,3).map(x=>x.nm);
+  lastJoinSay=now;lastChatter=now;
+  const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta qualquer coisa e entra na treta! Comenta ATACA pra bater e ESCUDO pra se proteger!";
+  speak(t,"greet");
+  return true;
+}
+setInterval(()=>{
+  try{
+    if(flushJoin())return;
+    if(!voiceFreeNow())return;
+    const now=Date.now();
+    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    lastChatter=now;
+    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    speak(t,"greet");
+  }catch(_){}
+},4000);
 
 /* ---------- música de fundo contínua (sem direitos autorais) ----------
    Batida de batalha da arena ORIGINAL, composta aqui no código e tocada pelo WebAudio:
@@ -607,6 +652,31 @@ musPaintBtn();
 document.addEventListener("pointerdown",()=>musStart(),{once:true});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
 
+
+/* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
+   hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
+   Narrador vem LIGADO por padrão. */
+(function(){
+  var b=document.createElement("button");
+  b.id="narratorBtn";b.type="button";
+  b.title="Narrador (toque para ligar/desligar)";
+  b.setAttribute("aria-label","Ligar ou desligar o narrador");
+  var foto=/desenha-foto/.test(location.pathname);
+  b.style.cssText=foto
+    ?"position:absolute;right:2cqw;top:17.6cqh;z-index:11;width:6.4cqw;height:6.4cqw;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:3.4cqw;cursor:pointer"
+    :"position:fixed;right:10px;bottom:4px;z-index:6;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.3);font-size:17px;cursor:pointer";
+  function paint(){b.textContent=voiceOn?"🎙️":"🔇";b.style.opacity=voiceOn?"1":".45";}
+  b.onclick=function(){
+    var on=!voiceOn;
+    try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
+    if(typeof setVoice==="function")setVoice(on);
+    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    paint();
+    if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
+  };
+  (document.querySelector(".stage")||document.body).appendChild(b);
+  paint();
+})();
 </script>
 </body>
 </html>
