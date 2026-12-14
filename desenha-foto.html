@@ -266,14 +266,37 @@ let speaking=false,speakingKind="",speakToken=0,lastInviteSpeak=0,lastQueueSpeak
 let speakQueue=[];
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
-  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
-  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
-  else speakQueue.push({t:t,kind:kind});
-  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  if(voiceNorm(t)===voiceNorm(speakingText))return;
+  if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
+  const item={t:t,kind:kind,at:Date.now()};
+  if(kind==="gift"){
+    if(speakQueue.filter(q=>q.kind==="gift").length>=2)return;
+    let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
+  }else{
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=2){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);}
+    speakQueue.push(item);
+  }
+  while(speakQueue.length>3){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
 }
-function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
+function speakNext(){
+  if(speaking||!voiceOn)return;
+  const now=Date.now();
+  while(speakQueue.length&&now-(speakQueue[0].at||now)>(speakQueue[0].kind==="gift"?30000:12000))speakQueue.shift();
+  if(!speakQueue.length)return;
+  const n=speakQueue.shift();speak(n.t,n.kind);
+}
 
 const pintorAudio=new Audio();pintorAudio.preload="auto";
+/* Fila de voz anti-bug (live cheia): uma fala por vez, sem repetir a
+   mesma linha, sem cancel() no fallback (cortava/engasgava a voz do
+   aparelho) e watchdog que NUNCA libera a proxima fala enquanto o
+   audio/voz do aparelho ainda esta tocando ou o fetch esta pendente. */
+let speakingText="";const voiceRecent=new Map();
+function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
+function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
+function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
+function voiceBusy(){try{return (!pintorAudio.paused&&!pintorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+
 /* ÁUDIO O MAIS AUTOMÁTICO POSSÍVEL: o menu já primeia no clique em Jogar
    e navega com &audio=1 + sessionStorage audio_unlocked. Com essa marca,
    música e narrador tentam tocar sozinhos ao abrir (com retries). Sem
@@ -287,6 +310,7 @@ const AUDIO_PRIMED=(function(){try{
 }catch(_){return P.get("audio")==="1";}})();
 let audioUnlocked=false,pendingSpeak=null;
 function queuePendingSpeak(t,kind){
+  try{voiceRecent.delete(voiceNorm(t));}catch(_){} /* barrada nao foi ouvida */
   // presente pendente não é atropelado por fala comum
   if(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift")return;
   pendingSpeak={t,kind,at:Date.now()};
@@ -304,22 +328,21 @@ function pintorDeviceVoice(t,done){
     const masc=vs.find(v=>/antonio|daniel|felipe|ricardo|male|masculin/i.test(v.name));
     if(masc)u.voice=masc;else if(vs.length)u.voice=vs[0];
     u.onend=u.onerror=done;
-    speechSynthesis.cancel();speechSynthesis.speak(u);
+    try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
   }catch(_){done();}
 }
 function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
 async function speak(t,kind){
   if(!voiceOn||!t)return;
   kind=kind||"game";
-  if(speaking){
-    if(!(kind==="gift"&&speakingKind==="greet")){speakEnqueue(t,kind);return;} // termina a fala atual, depois a fila
-    speakToken++; // presente so interrompe saudacao/convite
-    try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}
-    try{speechSynthesis.cancel();}catch(_){}
-  }
+  if(speaking){speakEnqueue(t,kind);return;} // presente fura a fila, nao corta a fala atual
+  if(voiceDupe(t,kind==="gift"?8000:18000))return;
+  voiceMark(t);speakingText=t;
   const tok=++speakToken;
   speaking=true;speakingKind=kind;
-  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}};
+  const startedAt=Date.now();
+  setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<12000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speaking=false;speakingKind="";speakingText="";speakToken++;try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}speakNext();},Math.max(8000,t.length*110+5000));
+  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakingText="";speakNext();}};
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:t,speaker:"pintor"})});
@@ -368,7 +391,7 @@ function flushJoin(){
   const now=Date.now();
   while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
   if(!joinQ.length||now-lastJoinSay<20000)return false;
-  const names=joinQ.splice(0,3).map(x=>x.nm);
+  const names=joinQ.splice(0,2).map(x=>x.nm);
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta EU pra entrar na fila que eu desenho você, mon ami!";

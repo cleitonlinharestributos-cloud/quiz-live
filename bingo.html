@@ -363,6 +363,16 @@ let voicePending=[];
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
    (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
+/* Fila de voz anti-bug (live cheia): uma fala por vez, sem repetir a
+   mesma linha, sem cancel() no fallback (cortava/engasgava a voz do
+   aparelho) e watchdog que NUNCA libera a proxima fala enquanto o
+   audio/voz do aparelho ainda esta tocando ou o fetch esta pendente. */
+let speakingText="";const voiceRecent=new Map();
+function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
+function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
+function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
+function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
 async function narratorPlay(text,isAlive,done,rate,pitch,pick){
   try{
@@ -382,7 +392,7 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
       const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
       if(v)u.voice=v;
       u.onend=u.onerror=done;
-      speechSynthesis.cancel();speechSynthesis.speak(u);
+      try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
     }catch(__){done();}
   }
 }
@@ -397,7 +407,10 @@ function voiceStopAll(){
   narratorStop();
 }
 function voicePump(){
-  if(voiceActive||!voicePending.length)return;
+  if(voiceActive)return;
+  const nowP=Date.now();
+  while(voicePending.length&&!voicePending[0].cb&&nowP-(voicePending[0].at||nowP)>(voicePending[0].kind==="gift"?30000:12000))voicePending.shift();
+  if(!voicePending.length)return;
   const n=voicePending.shift();
   voiceSpeakNow(n.text,n.kind||"game",n.cb,n.silentMs);
 }
@@ -409,15 +422,26 @@ function voiceSpeakNow(text,kind,cb,silentMs){
     const c=cb;cb=null;voicePump();if(c)c();
   };
   a.fin=fin;
-  a.fb=setTimeout(fin,Math.max(4000,text.length*95+4500));
+  const startedAt=Date.now();
+  const fbFn=function(){if(a.done)return;if(voiceBusy()||Date.now()-startedAt<12000){try{speechSynthesis.resume();}catch(_){}a.fb=setTimeout(fbFn,2000);return;}fin();};
+  a.fb=setTimeout(fbFn,Math.max(8000,text.length*110+5000));
   if(!voiceOn){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
   voiceActive=a;voiceKind=kind;
     if(kind==="game")lastGameSayAt=Date.now();
   narratorPlay(text,()=>!a.done&&voiceActive===a,fin,0.9,1,()=>cachedVoice||pickVoice());
 }
 function sayGame(text,cb,silentMs){
-  try{greetQ.length=0;greetVoice=null;}catch(_){} /* jogo falou: saudação pendente descartada, não enfileirada */
-  if(voiceActive){voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs});while(voicePending.length>6){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}return;}
+  try{greetQ.length=0;greetVoice=null;}catch(_){}
+  if(!cb&&voiceDupe(text,18000))return;
+  if(voiceActive){
+    if(voiceActive&&voiceNorm(voiceActive.text)===voiceNorm(text))return;
+    if(voicePending.some(q=>voiceNorm(q.text)===voiceNorm(text)))return;
+    if(!cb&&voicePending.filter(q=>q.kind!=="gift"&&!q.cb).length>=2){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);voicePending.splice(i,1);}
+    voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs,at:Date.now()});
+    while(voicePending.length>4){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}
+    return;
+  }
+  voiceMark(text);
   voiceSpeakNow(text,"game",cb,silentMs);
 }
 /* ---------- presente: prioridade MÁXIMA na voz ----------
@@ -437,14 +461,16 @@ function sayGame(text,cb,silentMs){
 function sayGift(text){
   if(!voiceOn)return;
   try{greetQ.length=0;greetVoice=null;}catch(_){}
-  if(voiceActive&&voiceActive.kind!=="greet"){
-    /* nao corta a fala do jogo: agradecimento entra na frente da
-       fila e sai logo que a fala atual terminar */
+  if(voiceDupe(text,8000))return;
+  if(voiceActive){
+    if(voiceNorm(voiceActive.text)===voiceNorm(text))return;
+    if(voicePending.some(q=>voiceNorm(q.text)===voiceNorm(text)))return;
+    if(voicePending.filter(q=>q.kind==="gift").length>=2)return; /* excesso: so visual */
     let i=0;while(i<voicePending.length&&voicePending[i].kind==="gift")i++;
-    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0});
+    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0,at:Date.now()}); /* fura a fila, nao corta a fala atual */
     return;
   }
-  if(voiceActive)voiceKillActive(); /* so saudacao/convite e interrompido */
+  voiceMark(text);
   voiceSpeakNow(text,"gift",null,0);
 }
 
@@ -705,7 +731,7 @@ function flushJoin(){
   const now=Date.now();
   while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
   if(!joinQ.length||now-lastJoinSay<20000)return false;
-  const names=joinQ.splice(0,3).map(x=>x.nm);
+  const names=joinQ.splice(0,2).map(x=>x.nm);
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Fica de olho na cartela da live e grita BINGO no chat quando completar uma linha!";

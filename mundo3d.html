@@ -2791,9 +2791,9 @@ function addFeedComment(user, text){
    que a voz não está configurada e ela fica só no balãozinho, sem
    erro na tela. Liga/desliga na engrenagem (salvo no aparelho). */
 const VOZ_MIN_INTERVAL_MS = 3000;    // respiro de ~3 s entre o início das falas
-const VOZ_USER_COOLDOWN_MS = 12000;  // mesma pessoa de novo só depois de 12 s
-const VOZ_QUEUE_MAX = 10;            // fila de respostas esperando a vez
-const VOZ_STALE_MS = 45000;          // guarda a vez por até 45 s na fila
+const VOZ_USER_COOLDOWN_MS = 20000;  // mesma pessoa de novo só depois de 12 s
+const VOZ_QUEUE_MAX = 4;            // fila de respostas esperando a vez
+const VOZ_STALE_MS = 20000;          // guarda a vez por até 45 s na fila
 const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 a cada 5 s
 /* Saudação de quem entra (Cleiton, 2026-12-12: "ela falando o nome
    das pessoas que estão entrando" + "quando for muitas pessoas ela
@@ -2803,9 +2803,9 @@ const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 
    sobra tempo pra resposta de chat, agradecimento e fala ambiente. */
 const VOZ_JOIN_MIN_MS = 27000;       // ritmo: no máximo 1 saudação a cada 27 s
 const VOZ_JOIN_BATCH_MS = 1800;      // espera curtinha p/ juntar quem entra junto
-const VOZ_JOIN_MAX_NOMES = 3;        // nomes falados por saudação
-const VOZ_JOIN_PENDING_MAX = 9;      // fila de nomes esperando (excesso é descartado)
-const VOZ_JOIN_STALE_MS = 75000;     // nome que esperou demais não é mais saudado
+const VOZ_JOIN_MAX_NOMES = 2;        // nomes falados por saudação
+const VOZ_JOIN_PENDING_MAX = 6;      // fila de nomes esperando (excesso é descartado)
+const VOZ_JOIN_STALE_MS = 45000;     // nome que esperou demais não é mais saudado
 
 /* Frases dela por intenção ({nome} = nome limpo da pessoa; {alvo} =
    quem vai receber o abraço/beijo pedido). Curtas (custo de voz e
@@ -3463,6 +3463,8 @@ const VozChat = {
   lastAmbientAt: 0,    // última fala ambiente/evento
   _ambientNextAt: 0,   // próxima fala ambiente agendada
   _dialogo: [],        // linhas restantes da conversinha das duas
+  _pendingThanks: null, // presente esperando a fala atual terminar (sem cortar)
+  _audioFetchAt: 0,    // fetch da voz pendente (watchdog nao libera por cima)
   _dialogoTimer: 0,
   _dialogoNextAt: 0,   // próxima conversinha ambiente (45-90 s)
   _unlocked: false,
@@ -3603,12 +3605,24 @@ const VozChat = {
     if(speaker === 'boquenilce' && intent && intent.startsWith('mainha')) mainhaReact();
     clearTimeout(this._speakTimer);
     this._speakTimer = setTimeout(() => this._fimFala(token), durMs);
-    try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
     this._tocarAudio(texto, token, speaker);
     return texto;
   },
   _fimFala(token){
     if(token !== this._token) return;
+    /* Watchdog: timer estimado NAO libera a proxima fala enquanto o
+       audio/voz do aparelho ainda toca ou o fetch da voz esta pendente
+       (era isso que sobrepunha/engasgava a voz em live cheia). */
+    const ocupado = (this._audio && !this._audio.paused && !this._audio.ended)
+      || (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending))
+      || (this._audioFetchAt && Date.now() - this._audioFetchAt < 12000);
+    if(ocupado){
+      try{ if(window.speechSynthesis) speechSynthesis.resume(); }catch(_){}
+      clearTimeout(this._speakTimer);
+      this._speakTimer = setTimeout(() => this._fimFala(token), 1500);
+      return;
+    }
+    this._audioFetchAt = 0;
     this.speaking = false;
     this.speakerAtual = null;
     setSpeaker(null);
@@ -3628,6 +3642,12 @@ const VozChat = {
       return;
     }
     this._dialogo = [];
+    if(this._pendingThanks && this.enabled){
+      const p = this._pendingThanks; this._pendingThanks = null;
+      if(p.count > 1) this._falarTexto('Obrigado pelos presentes, pessoal! Vocês são demais, minha gente!', 'presente', null, false);
+      else this._falar('presente', p.user, null, false);
+      return;
+    }
     this._pump();
   },
   /* Conversinha curta das duas (ambiente): uma fala por vez, quem
@@ -3663,6 +3683,7 @@ const VozChat = {
   async _tocarAudio(texto, token, speaker){
     const cfg = speaker === 'mainha' ? this.configuradaMainha : this.configurada;
     if(!cfg){ this._falarNavegador(texto, token, speaker); return; }
+    this._audioFetchAt = Date.now();
     try{
       const r = await fetch('/api/voz', {
         method:'POST',
@@ -3684,7 +3705,8 @@ const VozChat = {
       if(this._gain) this._gain.gain.value = this.cfg.volume;
       try{ this._audio.playbackRate = this.cfg.rate; }catch(_){}
       const p = this._audio.play();
-      if(p && p.catch) p.catch(() => { this._unlocked = false; this._falarNavegador(texto, token, speaker); });
+      if(p && p.then) p.then(() => { this._audioFetchAt = 0; }).catch(() => { this._unlocked = false; this._falarNavegador(texto, token, speaker); });
+      else this._audioFetchAt = 0;
     }catch(_){ this._falarNavegador(texto, token, speaker); }
   },
 
@@ -3710,6 +3732,7 @@ const VozChat = {
 
   _falarNavegador(texto, token, speaker){
     if(token !== this._token || !this.enabled) return;
+    this._audioFetchAt = 0;
     try{
       if(!window.speechSynthesis) return;
       const u = new SpeechSynthesisUtterance(texto);
@@ -3719,6 +3742,7 @@ const VozChat = {
       if(speaker === 'mainha'){ u.rate = 0.92*this.cfg.rate; u.pitch = 0.62; } // madura e firme
       else { u.rate = 1.06*this.cfg.rate; u.pitch = 0.85; } // rapidinha, do jeitinho dela
       u.volume = this.cfg.volume;
+      try{ speechSynthesis.resume(); }catch(_){}
       speechSynthesis.speak(u);
     }catch(_){ /* sem voz do aparelho: fica no balao */ }
   },
@@ -3726,7 +3750,7 @@ const VozChat = {
     this._token++;
     clearTimeout(this._speakTimer);
     clearTimeout(this._dialogoTimer);
-    this._dialogo = []; // presente interrompe: conversinha cancelada
+    this._dialogo = []; this._pendingThanks = null; this._audioFetchAt = 0;
     this.speaking = false;
     this.speakerAtual = null;
     setSpeaker(null);
@@ -3883,7 +3907,13 @@ const VozChat = {
     const now = Date.now();
     if(now - this.lastThanksAt < VOZ_THANKS_MIN_MS && !(gift && gift.priority >= 2)) return false;
     this.lastThanksAt = now;
-    if(this.speaking) this._pararAudio();
+    if(this.speaking){
+      /* presente tem prioridade na fila, mas NAO corta a fala atual;
+         varios presentes viram um agradecimento resumido so */
+      if(this._pendingThanks) this._pendingThanks.count++;
+      else this._pendingThanks = { user: vozLimparNome(user), count: 1 };
+      return true;
+    }
     this._falar('presente', vozLimparNome(user), null, false);
     return true;
   },

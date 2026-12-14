@@ -462,6 +462,7 @@ const vozCache = new Map(); // "speaker:provedor:texto" -> { buf, at }
 const VOZ_CACHE_MAX = 200;
 const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
 const vozRate = new Map(); // ip -> [timestamps] (compartilhado)
+const vozInFlight = new Map(); // "speaker:texto" -> Promise (pedidos iguais juntos = 1 geracao so)
 const VOZ_RATE_MAX = 30; // por minuto, por IP
 function vozCredenciais(speaker) {
   if (speaker === "narrador") {
@@ -841,41 +842,60 @@ async function handleVoz(req, res, method, body) {
   const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
 
+  // Cache e pedido igual ja em andamento NAO contam no limite: em live
+  // cheia, cair no 429 jogava toda fala pra voz do aparelho (bugando).
+  for (const provedor of ["elevenlabs", "edge", "google"]) {
+    const cached = vozCacheGet(speaker + ":" + provedor + ":" + texto);
+    if (cached) return vozEnviar(res, cached, provedor);
+  }
+  const flightKey = speaker + ":" + texto;
+  if (vozInFlight.has(flightKey)) {
+    const r = await vozInFlight.get(flightKey).catch(() => null);
+    if (r) return vozEnviar(res, r.buf, r.provedor);
+    return sendJson(res, 503, { ok: false, error: "A voz nao respondeu agora." });
+  }
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
   const now = Date.now();
   const hits = (vozRate.get(ip) || []).filter((t) => now - t < 60000);
   if (hits.length >= VOZ_RATE_MAX) return sendJson(res, 429, { ok: false, error: "Muitas falas seguidas. Espera um pouquinho." });
   hits.push(now);
   vozRate.set(ip, hits);
+  if (vozRate.size > 500) { for (const [k, v] of vozRate) if (!v.length || now - v[v.length - 1] > 60000) vozRate.delete(k); }
 
-  for (const provedor of ["elevenlabs", "edge", "google"]) {
-    const cached = vozCacheGet(speaker + ":" + provedor + ":" + texto);
-    if (cached) return vozEnviar(res, cached, provedor);
-  }
+  const gerar = (async () => {
+    try {
+      const buf = await vozElevenLabs(speaker, texto);
+      vozCacheSet(speaker + ":elevenlabs:" + texto, buf);
+      return { buf, provedor: "elevenlabs" };
+    } catch (e) {
+      console.error("[voz:" + speaker + "] ElevenLabs indisponivel (" + (e && e.message) + "); usando voz gratis Edge");
+    }
+    try {
+      const buf = await vozEdge(speaker, texto);
+      vozCacheSet(speaker + ":edge:" + texto, buf);
+      return { buf, provedor: "edge" };
+    } catch (e) {
+      console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" ? "" : "; tentando Google Translate TTS"));
+    }
+    // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
+    // fallback — 503 e a pagina usa a voz masculina do aparelho.
+    if (speaker === "pintor") return null;
+    try {
+      const buf = await vozGoogle(texto);
+      vozCacheSet(speaker + ":google:" + texto, buf);
+      return { buf, provedor: "google" };
+    } catch (e) {
+      console.error("[voz:" + speaker + "] Google Translate TTS falhou: " + (e && e.message));
+      return null;
+    }
+  })();
+  vozInFlight.set(flightKey, gerar);
   try {
-    const buf = await vozElevenLabs(speaker, texto);
-    vozCacheSet(speaker + ":elevenlabs:" + texto, buf);
-    return vozEnviar(res, buf, "elevenlabs");
-  } catch (e) {
-    console.error("[voz:" + speaker + "] ElevenLabs indisponivel (" + (e && e.message) + "); usando voz gratis Edge");
-  }
-  try {
-    const buf = await vozEdge(speaker, texto);
-    vozCacheSet(speaker + ":edge:" + texto, buf);
-    return vozEnviar(res, buf, "edge");
-  } catch (e) {
-    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" ? "" : "; tentando Google Translate TTS"));
-  }
-  // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
-  // fallback — 503 e a pagina usa a voz masculina do aparelho.
-  if (speaker === "pintor") return sendJson(res, 503, { ok: false, error: "A voz masculina nao respondeu agora." });
-  try {
-    const buf = await vozGoogle(texto);
-    vozCacheSet(speaker + ":google:" + texto, buf);
-    return vozEnviar(res, buf, "google");
-  } catch (e) {
-    console.error("[voz:" + speaker + "] Google Translate TTS falhou: " + (e && e.message));
-    return sendJson(res, 503, { ok: false, error: "A voz nao respondeu agora." });
+    const r = await gerar;
+    if (!r) return sendJson(res, 503, { ok: false, error: speaker === "pintor" ? "A voz masculina nao respondeu agora." : "A voz nao respondeu agora." });
+    return vozEnviar(res, r.buf, r.provedor);
+  } finally {
+    if (vozInFlight.get(flightKey) === gerar) vozInFlight.delete(flightKey);
   }
 }
 

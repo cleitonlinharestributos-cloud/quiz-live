@@ -53,12 +53,15 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  font-weight:900;font-size:clamp(11px,2.1cqh,30px);line-height:1;color:#241043;user-select:none;box-shadow:0 1px 3px rgba(0,0,0,.18);
  min-height:0;min-width:0;overflow:hidden}
 .cell.hit{background:linear-gradient(#2fe07a,#13903f);color:#fff;border-color:#0d7a34;box-shadow:0 0 10px rgba(34,197,94,.9);animation:hitPop .4s ease}
+.cell.miss{background:linear-gradient(#f87171,#dc2626);color:#fff;border-color:#991b1b;box-shadow:0 0 10px rgba(220,38,38,.85);animation:hitPop .4s ease}
 @keyframes hitPop{0%{transform:scale(.7)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 /* Lista de palavras: 2 colunas, traços enquanto não achada — quadro escuro com borda dourada */
 .words{display:grid;grid-template-columns:1fr 1fr;gap:.35cqh .8cqw;background:#170a33;border:2px solid var(--gold);border-radius:14px;padding:.55cqh 2.4cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .w{display:flex;align-items:center;gap:.6cqw;font-weight:800;font-size:1.75cqh;letter-spacing:.1em;white-space:nowrap;overflow:hidden;color:#fff}
 .w .n{color:#ffd6ea;font-size:1.5cqh;letter-spacing:0}
 .w.found{color:#4ade80;letter-spacing:.04em}
+.w.miss{color:#f87171;letter-spacing:.04em}
+.row.round-top{background:linear-gradient(90deg,rgba(255,215,0,.35),rgba(255,215,0,.08));border-radius:10px;box-shadow:0 0 0 2px #ffd700,0 0 14px rgba(255,215,0,.55);padding-left:1.5cqw;padding-right:1.5cqw}
 .msg{text-align:center;font-weight:800;font-size:1.85cqh;line-height:1.2;min-height:2.2cqh;color:#1e1040;background:linear-gradient(90deg,#ff7ab8,#ff2e88);border:2px solid #fff3c4;border-radius:99px;padding:.5cqh 2cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .gift-hint{text-align:center;font-weight:700;font-size:1.7cqh;color:#ffd6ea}
 /* Dois quadros lado a lado embaixo: ranking à esquerda, presente / nesta grade à direita */
@@ -247,10 +250,10 @@ function updateThemeUI(){
    compostas ganham espaco pra pronunciar direito. */
 const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
-const PTS=[10,5,3,1];          // 1º a achar: 10 · 2º: 5 · 3º: 3 · demais: 1
+const PTS=[10];               // palavra vale UMA vez: so o 1o a achar ganha 10; depois, nada
 const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
-let grid=[],placed={},foundBy={},players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
+let grid=[],placed={},foundBy={},revealMiss=false,players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
 /* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
 function weekKey(d){
   d=d||new Date();
@@ -283,6 +286,7 @@ let audioUnlocked=false,gestureUnlocked=false,pendingSpeak=null;
 const SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
 const SPEAK_RANK={greet:1,game:2,gift:3};
 function queuePending(t,kind){
+  try{voiceRecent.delete(voiceNorm(t));}catch(_){} /* barrada nao foi ouvida: pode repetir no destrave */
   if(!pendingSpeak||(SPEAK_RANK[kind]||2)>=(SPEAK_RANK[pendingSpeak.kind]||2))pendingSpeak={t:t,kind:kind};
 }
 function flushPendingSpeak(){
@@ -313,6 +317,16 @@ function markAudioUnlocked(source){
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
    (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
+/* Fila de voz anti-bug (live cheia): uma fala por vez, sem repetir a
+   mesma linha, sem cancel() no fallback (cortava/engasgava a voz do
+   aparelho) e watchdog que NUNCA libera a proxima fala enquanto o
+   audio/voz do aparelho ainda esta tocando ou o fetch esta pendente. */
+let speakingText="";const voiceRecent=new Map();
+function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
+function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
+function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
+function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
 async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   try{
@@ -334,7 +348,7 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
       if(v)u.voice=v;
       u.onend=done;
       u.onerror=e=>{if(e&&/not-allowed/i.test(e.error||"")&&onBlocked)onBlocked();else done();};
-      speechSynthesis.cancel();speechSynthesis.speak(u);
+      try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
     }catch(__){done();}
   }
 }
@@ -349,12 +363,25 @@ let speakToken=0;
 let speakQueue=[];
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
-  if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
-  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t:t,kind:kind});}
-  else speakQueue.push({t:t,kind:kind});
-  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  if(voiceNorm(t)===voiceNorm(speakingText))return;
+  if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
+  const item={t:t,kind:kind,at:Date.now()};
+  if(kind==="gift"){
+    if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
+    let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
+  }else{
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=2){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
+    speakQueue.push(item);
+  }
+  while(speakQueue.length>3){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
 }
-function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind,true);}
+function speakNext(){
+  if(speaking||!voiceOn)return;
+  const now=Date.now();
+  while(speakQueue.length&&now-(speakQueue[0].at||now)>(speakQueue[0].kind==="gift"?30000:12000))speakQueue.shift(); /* velha nao fala */
+  if(!speakQueue.length)return;
+  const n=speakQueue.shift();speak(n.t,n.kind,true);
+}
 function speak(t,kind,force){
   if(!voiceOn||!t)return;
   kind=kind||"game";
@@ -367,15 +394,16 @@ function speak(t,kind,force){
     return;
   }
   try{
-    if(speaking){
-      if(kind==="gift"&&speakingKind==="greet"){speakToken++;narratorStop();speaking=false;speakingKind="";}
-      else{speakEnqueue(t,kind);return;} /* termina a fala atual, depois a fila */
-    }
+    if(speaking){speakEnqueue(t,kind);return;} /* presente fura a fila, mas nao corta a fala atual */
+    if(!force&&voiceDupe(t,kind==="gift"?8000:18000))return;
+    voiceMark(t);speakingText=t;
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakNext();}};
-    /* se o navegador segurar o áudio sem avisar, libera a voz depois */
-    setTimeout(finish,Math.min(20000,2500+t.length*110));
+    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakingText="";speakNext();}};
+    /* watchdog: so libera quando nada esta tocando (fetch lento em
+       live cheia nao pode liberar a proxima fala por cima) */
+    const startedAt=Date.now();
+    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<12000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(8000,t.length*110+5000));
     narratorPlay(t,()=>tok===speakToken,finish,1.02,1,null,()=>{
       if(tok!==speakToken)return;
       speaking=false;speakingKind="";
@@ -468,8 +496,9 @@ function findWord(w){
 }
 function drawGrid(){
   $("grid").innerHTML=grid.map((row,r)=>row.map((ch,c)=>{
-    const hit=Object.values(placed).some(cells=>cells.some(([rr,cc])=>rr===r&&cc===c)&&isFoundAt(r,c));
-    return '<div class="cell'+(hit?" hit":"")+'">'+ch+'</div>';
+    const hit=isFoundAt(r,c);
+    const miss=!hit&&revealMiss&&WORDS.some(w=>!(foundBy[w]&&foundBy[w].length)&&placed[w]&&placed[w].some(([rr,cc])=>rr===r&&cc===c));
+    return '<div class="cell'+(hit?" hit":miss?" miss":"")+'">'+ch+'</div>';
   }).join("")).join("");
 }
 function isFoundAt(r,c){
@@ -479,10 +508,11 @@ function isFoundAt(r,c){
 function drawWords(){
   $("words").innerHTML=WORDS.map(w=>{
     const f=foundBy[w];
-    if(f)return '<div class="w found">✓ '+w+' <span class="n">('+w.length+')</span></div>';
+    if(f&&f.length)return '<div class="w found">✓ '+w+' <span class="n">('+w.length+')</span></div>';
+    if(revealMiss)return '<div class="w miss">✗ '+w+' <span class="n">('+w.length+')</span></div>';
     return '<div class="w">'+w.split("").map(()=>" _").join("").replace(/^ /,"")+' <span class="n">('+w.length+')</span></div>';
   }).join("");
-  $("foundCount").textContent=Object.keys(foundBy).length+"/"+WORDS.length;
+  $("foundCount").textContent=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length+"/"+WORDS.length;
 }
 /* ---------- jogadores e ranking semanal ---------- */
 function info(e){
@@ -495,9 +525,11 @@ function drawRank(){
   const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
   arr.push(...gifted0);
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
+  const roundTop=(phase==="end"&&typeof roundBest==="function")?roundBest(players):null;
   $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>{
     const ini=(clean(p.nick)||"?")[0].toUpperCase();
-    return '<div class="row"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>';
+    const isTop=roundTop&&clean(p.nick)===clean(roundTop.nick);
+    return '<div class="row'+(isTop?" round-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(isTop?"🏆 ":k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+(isTop?" · top da rodada":"")+'</span><span class="pt">'+p.pts+' pts</span></div>';
   }).join(""):'<div class="empty">Quem achar palavras ganha pontos aqui!</div>';
   try{localStorage.setItem(RK_KEY,JSON.stringify(players));}catch(_){}
 }
@@ -505,21 +537,37 @@ function leader(){
   const top=sorted()[0];
   return top?" O líder da semana é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
 }
-/* ---------- acerto: quem comenta a palavra ganha ponto ----------
-   A palavra vale para todo mundo, mesmo depois de revelada: o 1º a
-   comentar ganha 10, o 2º ganha 5, o 3º ganha 3 e os demais ganham 1.
-   Cada pessoa pontua uma vez por palavra. */
+/* ---------- acerto: palavra achada vale UMA vez ----------
+   So o primeiro a comentar a palavra ganha 10 pontos. Depois que ela
+   foi achada, comentar a mesma palavra de novo nao da ponto nenhum
+   (nem voz). Nomes de quem achou sao falados em LOTE resumido:
+   no maximo 2 nomes + contagem, nunca a lista inteira. */
+let foundBatch={names:[],timer:0},lastFoundSay=0;
+function flushFoundSpeak(){
+  const b=foundBatch;foundBatch={names:[],timer:0};
+  if(!b.names.length)return;
+  lastFoundSay=Date.now();
+  const top=b.names.slice(0,2).join(" e ");
+  if(b.names.length===1)speak(top+" achou uma palavra! Mais dez pontos!");
+  else speak(b.names.length+" palavras achadas! Destaque pra "+top+(b.names.length>2?" e mais "+(b.names.length-2)+" pessoas":"")+"!");
+}
+function queueFoundSpeak(nick){
+  if(!foundBatch.names.includes(nick))foundBatch.names.push(nick);
+  clearTimeout(foundBatch.timer);
+  foundBatch.timer=setTimeout(flushFoundSpeak,3500);
+}
 function onWord(e,word){
   const p=info(e);
   const finders=foundBy[word]||(foundBy[word]=[]);
-  if(finders.some(f=>f.user===e.user))return; /* já pontuou nesta palavra */
-  const pts=PTS[Math.min(finders.length,PTS.length-1)];
+  if(finders.length)return; /* palavra ja achada: sem ponto, sem voz, sem lista de nomes */
+  const pts=PTS[0];
   finders.push({user:e.user,nick:p.nick});
   p.pts+=pts;
-  const first=finders.length===1;
-  $("msg").textContent=(first?"🎉 ":"✅ ")+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
-  if(first)speak(clean(p.nick)+" achou a palavra "+sayWord(word)+"! Mais dez pontos!");
-  else speak(clean(p.nick)+" também achou "+sayWord(word)+"! Mais "+pts+" pontos!");
+  $("msg").textContent="🎉 "+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
+  if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>8000){
+    lastFoundSay=Date.now();
+    speak(clean(p.nick)+" achou a palavra "+sayWord(word)+"! Mais dez pontos!");
+  }else queueFoundSpeak(clean(p.nick));
   drawGrid();drawWords();drawRank();
   if(Object.keys(foundBy).length===WORDS.length)endRound(true);
 }
@@ -566,16 +614,20 @@ function tick(){
   if(left<=0&&phase==="play")endRound(false);
 }
 function endRound(allFound){
+  clearTimeout(foundBatch.timer);foundBatch={names:[],timer:0};
   phase="end";clearInterval(timerInt);timerInt=null;
-  const n=Object.keys(foundBy).length;
-  $("msg").textContent=allFound?"🏆 TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!":"⏰ TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS";
+  revealMiss=!allFound; /* tempo acabou: nao achadas aparecem em vermelho */
+  const n=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length;
+  const top=(typeof roundBest==="function")?roundBest(players):null;
+  $("msg").textContent=(allFound?"🏆 TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!":"⏰ TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS")+(top?" · 🏆 Top da rodada: "+clean(top.nick)+" (+"+top.roundPts+" pts)":"");
+  drawGrid();drawWords();drawRank();
   speak(allFound?"Parabéns, pessoal! Todas as dez palavras foram achadas!":"Tempo esgotado! Foram achadas "+n+" de dez palavras!");
   celebrateRound(players,t=>speak(t));
   setTimeout(newRound,12000);
 }
 function newRound(){
   roundSnapshot(players);
-  drawRoundWords();foundBy={};phase="play";
+  drawRoundWords();foundBy={};revealMiss=false;phase="play";
   buildGrid(); /* pode trocar palavra que não coube por outra da bolsa */
   roundEndsAt=Date.now()+ROUND_MS;
   updateThemeUI();
@@ -686,7 +738,7 @@ function flushJoin(){
   const now=Date.now();
   while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
   if(!joinQ.length||now-lastJoinSay<20000)return false;
-  const names=joinQ.splice(0,3).map(x=>x.nm);
+  const names=joinQ.splice(0,2).map(x=>x.nm);
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! O tema é "+(currentTheme?currentTheme.say:"palavras")+". Acha uma palavra na grade e comenta no chat pra pontuar!";
