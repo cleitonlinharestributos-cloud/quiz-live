@@ -238,8 +238,10 @@ body.clean .dual-rank .av{width:2.65cqh!important;height:2.65cqh!important}
 body.clean .rank{padding-top:.4cqh!important;padding-bottom:.4cqh!important}
 
 /* PRESENTES ACIMA DO TÍTULO (Cleiton 2026-12-14): símbolos dos
-   presentes baratinhos + o que eles fazem no jogo (revelam 1 palavra
-   e valem 10 pts). Texto informativo da mecânica, sem pedir presente
+   presentes de 1 moeda nos prints dele (Rosa, Casquinha, Fatia de
+   bolo e Amo você) + o que eles fazem no jogo (revelam 1 palavra
+   e valem 10 pts). Rosquinha (30) e Coração (10) saíram da faixa.
+   Texto informativo da mecânica, sem pedir presente
    (anti-restrição). Compacto pra não empurrar o ranking pra área dos
    comentários: a grade cede um pouco de altura no modo live. */
 .gift-strip{display:flex;align-items:center;justify-content:center;gap:2.2cqw;
@@ -248,10 +250,55 @@ body.clean .rank{padding-top:.4cqh!important;padding-bottom:.4cqh!important}
  letter-spacing:.03em;text-align:center;white-space:nowrap;overflow:hidden;
  box-shadow:0 4px 14px rgba(0,0,0,.5),0 0 16px rgba(255,210,62,.35)}
 .gift-strip .gs-icons{font-size:2.5cqh;letter-spacing:.6cqw}
+.gift-strip .gs-gg{display:inline-flex;align-items:center;justify-content:center;
+ padding:.05cqh 1.6cqw;border-radius:1cqh;font-size:1.9cqh;font-weight:1000;
+ font-style:italic;letter-spacing:.02em;color:#fff;
+ background:linear-gradient(120deg,#ff2e88 0%,#7b2ff7 45%,#00c2ff 100%);
+ text-shadow:0 1px 2px rgba(0,0,0,.55);box-shadow:0 0 10px rgba(255,46,136,.55)}
 .gift-strip b{color:#ffd23e}
 body.clean .gift-strip{font-size:1.95cqh!important}
 body.clean .gift-strip .gs-icons{font-size:2.7cqh!important}
 body.clean .gridwrap{height:min(93vw,36.6dvh)!important}
+
+/* RANKINGS VISIVEIS (Cleiton 2026-12-14, print 14:31): rodada e semana
+   LADO A LADO (metade da altura do empilhado), nomes maiores, tudo
+   dentro da area segura acima dos comentarios do TikTok. */
+body.clean .dual-rank{grid-template-columns:1fr 1fr!important;gap:0 2.4cqw!important}
+body.clean .dual-rank .dr-col+.dr-col{border-top:0!important;border-left:1px solid rgba(255,215,0,.35);padding-top:0!important;padding-left:2.2cqw}
+body.clean .dual-rank .dr-title{font-size:1.6cqh!important;letter-spacing:.04em}
+body.clean .dual-rank .nm,body.clean .dual-rank .pt{font-size:1.95cqh!important;font-weight:800}
+body.clean .dual-rank .pos{font-size:1.8cqh!important;width:3cqw!important}
+body.clean .dual-rank .av{width:3.1cqh!important;height:3.1cqh!important}
+body.clean .dual-rank .row{padding:.18cqh .6cqw!important;gap:1.2cqw!important}
+body.clean .rank{padding-right:2.6cqw!important}
+
+/* CACA ORGANIZADO (print 14:31): grade e palavras menores, rankings
+   sobem pra area segura (terminam ~78% da altura, acima dos
+   comentarios/input do TikTok), nomes grandes. */
+@media (orientation:portrait) and (max-aspect-ratio:3/4){
+ body.clean .game{padding:9dvh 8px 21dvh!important;gap:.38cqh!important}
+}
+body.clean .gift-strip{font-size:1.7cqh!important;padding:.22cqh 3cqw!important}
+body.clean .gift-strip .gs-icons{font-size:2.2cqh!important}
+body.clean .topbar{padding:.4cqh 3cqw!important}
+body.clean .topbar .ttl{font-size:2.45cqh!important}
+body.clean .topbar .ttl .achadas{font-size:1.6cqh!important}
+body.clean .topbar .side b{font-size:2.45cqh!important}
+body.clean #likesGoal{font-size:1.8cqh!important;padding:.3cqh 3cqw .38cqh!important}
+body.clean .theme{font-size:1.8cqh!important;padding:.28cqh 2cqw!important}
+body.clean .gridwrap{height:min(88vw,29.5dvh)!important;margin:0 auto;width:min(100%,88vw)}
+body.clean .cell{font-size:clamp(12px,2.15cqh,30px)!important}
+body.clean .words{padding:.4cqh 2.4cqw!important;gap:.22cqh .8cqw!important}
+body.clean .words .w{font-size:1.8cqh!important}
+body.clean .msg{font-size:1.65cqh!important;min-height:2cqh!important;padding:.3cqh 2cqw!important}
+body.clean .rank{margin-right:46px!important} /* botoes musica/narrador nao cobrem os pontos da semana */
+
+/* RANKINGS NO TOPO (aprovado Cleiton 2026-12-14, mockup caca-rank-topo):
+   rodada | semana lado a lado logo abaixo da area do perfil do TikTok,
+   antes do titulo/meta/jogo; comentarios livres embaixo. So modo live. */
+body.clean .game>.rank,body.clean .game>.bottom,body.clean .game>.bottomrow{order:-10!important}
+body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*rank-topo-flex*/
+body.clean .rank{margin-right:0!important}
 </style>
 </head>
 <body>
@@ -391,7 +438,7 @@ body.clean .gridwrap{height:min(93vw,36.6dvh)!important}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><span class="gs-icons">🌹❤️🍩🍦</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>10 PTS</b></span></div>
+ <div class="gift-strip"><span class="gs-icons">🌹🍦🍰🥰</span><span class="gs-gg" title="GG">GG</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>10 PTS</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="ttl">🔎 CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
@@ -633,24 +680,33 @@ let speakToken=0;
    anterior terminam antes. Saudacao/convite nao enfileira: so
    fala com a voz livre, pra nao ficar velha. */
 let speakQueue=[];
+/* Anti-atraso (Cleiton 2026-12-14, live cheia): fala de rodada
+   passada NAO pode sair na rodada nova. Cada fala guarda a
+   geracao da rodada; na virada, a fila do jogo e limpa (so
+   agradecimento de presente e parabens do vencedor ficam) e
+   o narrador pula direto pro que esta acontecendo agora. */
+let voiceGen=0;
+function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}}
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
   if(voiceNorm(t)===voiceNorm(speakingText))return;
   if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
-  const item={t:t,kind:kind,at:Date.now()};
+  const nowQ=Date.now();
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen));
+  const item={t:t,kind:kind,at:nowQ,gen:voiceGen};
   if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
   }else{
-    if(speakQueue.filter(q=>q.kind!=="gift").length>=2){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
     speakQueue.push(item);
   }
-  while(speakQueue.length>3){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  while(speakQueue.length>2){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
 }
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  while(speakQueue.length&&now-(speakQueue[0].at||now)>(speakQueue[0].kind==="gift"?30000:12000))speakQueue.shift(); /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind,true);
 }
@@ -838,7 +894,11 @@ function onWord(e,word){
   finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};
   p.pts+=pts;
   $("msg").textContent="🎉 "+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
-  if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>8000){
+  const isLastWord=Object.keys(foundBy).length===WORDS.length;
+  if(isLastWord){
+    /* Ultima palavra: quem anuncia e o endRound, sem parabens e sem
+       fala duplicada aqui — parabens e so do vencedor da rodada. */
+  }else if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>8000){
     lastFoundSay=Date.now();
     speak(clean(p.nick)+" achou a palavra "+sayWord(word)+"! Mais dez pontos!");
   }else queueFoundSpeak(clean(p.nick));
@@ -888,6 +948,7 @@ function tick(){
   if(left<=0&&phase==="play")endRound(false);
 }
 function endRound(allFound){
+  voiceNewRound(); /* limpa fala velha da rodada; sequencia do fim entra fresca */
   clearTimeout(foundBatch.timer);foundBatch={names:[],timer:0};
   phase="end";clearInterval(timerInt);timerInt=null;
   revealMiss=!allFound; /* tempo acabou: nao achadas aparecem em vermelho */
@@ -895,16 +956,19 @@ function endRound(allFound){
   const top=(typeof roundBest==="function")?roundBest(players):null;
   $("msg").textContent=(allFound?"🏆 TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!":"⏰ TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS")+(top?" · 🏆 Top da rodada: "+clean(top.nick)+" (+"+top.roundPts+" pts)":"");
   drawGrid();drawWords();drawRank();
-  /* Sequencia do fim (Cleiton): 1) parabens a quem achou a ultima
-     palavra, 2) destaque com foto do maior pontuador da rodada,
-     3) anuncio da nova rodada (newRound fala o tema). */
-  if(lastFinder){
-    $("msg").textContent="🎉 PARABÉNS, "+clean(lastFinder.nick).toUpperCase()+"! ACHOU "+lastFinder.word+"!";
-    speak("Parabéns, "+clean(lastFinder.nick)+"! Você achou "+(allFound?"a última palavra, ":"a palavra ")+sayWord(lastFinder.word)+"!");
+  /* Sequencia do fim (Cleiton 2026-12-14): 1) quem achou a ultima
+     palavra e anunciado SEM parabens ("fulano achou a ultima
+     palavra"), 2) destaque com foto do maior pontuador da rodada e
+     parabens SO pra ele (celebrateRound), 3) nova rodada. */
+  if(allFound&&lastFinder){
+    $("msg").textContent="🔎 "+clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
+    speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
+  }else if(!allFound){
+    speak("Tempo esgotado! Foram achadas "+n+" de dez palavras!");
   }else{
-    speak(allFound?"Parabéns, pessoal! Todas as dez palavras foram achadas!":"Tempo esgotado! Foram achadas "+n+" de dez palavras!");
+    speak("Todas as dez palavras foram achadas!");
   }
-  setTimeout(()=>{if(phase==="end")celebrateRound(players,t=>speak(t));},4500);
+  setTimeout(()=>{if(phase==="end")celebrateRound(players,t=>speak(t,"gift")) /* parabens do vencedor: prioridade, nao expira na virada */;},4500);
   setTimeout(newRound,12000);
 }
 function newRound(){

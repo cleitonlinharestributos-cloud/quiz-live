@@ -2060,8 +2060,11 @@ function onGift(room, d) {
 function onLike(room, d) {
   room.stats.like++;
   const w = who(d);
-  const n = Math.max(1, Number(d.likeCount ?? 1) || 1);
-  const real = extractLikeTotal(d);
+  // Proto v3 (conector 2.5.0): o evento vem como {count, total:"3400"} —
+  // NAO likeCount/totalLikeCount (v1/v2). Era o bug de 2026-12-14:
+  // somava 1 por evento esparso e mostrava 45/500 com a live em 3,4K.
+  const n = Math.max(1, Number(d.count ?? d.likeCount ?? 1) || 1);
+  const real = Math.max(extractLikeTotal(d), Number(d.total) || 0);
   if (real > 0) room.totalLikes = Math.max(room.totalLikes || 0, real);
   else room.totalLikes = (room.totalLikes || 0) + n;
   room.stats.totalLikes = room.totalLikes;

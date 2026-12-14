@@ -234,6 +234,16 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #roundWinner.show .rw-fw i:nth-child(5){animation-delay:.55s}
 #roundWinner.show .rw-fw i:nth-child(6){animation-delay:.9s}
 @keyframes rwBoom{0%{transform:scale(.15);opacity:0}18%{opacity:1}100%{transform:scale(1.35);opacity:0}}
+
+/* RANKINGS NO TOPO (aprovado Cleiton 2026-12-14): rodada | semana lado
+   a lado logo abaixo da area do perfil do TikTok, antes do titulo/ceu. */
+body.clean .game>.panels{order:-10!important;flex-direction:row!important;gap:6px!important}
+body.clean .panels .panel{padding:.4cqh 2.2cqw!important}
+body.clean .panels .panel h3{font-size:1.45cqh!important;letter-spacing:.02em}
+body.clean .panels .row{padding:.14cqh 0!important;gap:1.2cqw!important}
+body.clean .panels .av{width:2.9cqh!important;height:2.9cqh!important}
+body.clean .panels .nm,body.clean .panels .pt{font-size:1.8cqh!important;font-weight:800}
+body.clean .panels .pos{width:3cqw!important;font-size:1.7cqh!important}
 </style>
 </head>
 <body>
@@ -476,24 +486,33 @@ let speakToken=0;
    anterior terminam antes. Saudacao/convite nao enfileira: so
    fala com a voz livre, pra nao ficar velha. */
 let speakQueue=[];
+/* Anti-atraso (Cleiton 2026-12-14, live cheia): fala de rodada
+   passada NAO pode sair na rodada nova. Cada fala guarda a
+   geracao da rodada; na virada, a fila do jogo e limpa (so
+   agradecimento de presente e parabens do vencedor ficam) e
+   o narrador pula direto pro que esta acontecendo agora. */
+let voiceGen=0;
+function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}}
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
   if(voiceNorm(t)===voiceNorm(speakingText))return;
   if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
-  const item={t:t,kind:kind,at:Date.now()};
+  const nowQ=Date.now();
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen));
+  const item={t:t,kind:kind,at:nowQ,gen:voiceGen};
   if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
   }else{
-    if(speakQueue.filter(q=>q.kind!=="gift").length>=2){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
     speakQueue.push(item);
   }
-  while(speakQueue.length>3){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  while(speakQueue.length>2){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
 }
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  while(speakQueue.length&&now-(speakQueue[0].at||now)>(speakQueue[0].kind==="gift"?30000:12000))speakQueue.shift(); /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind);
 }
@@ -695,7 +714,7 @@ function tick(ts){
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
 setInterval(updateHud,1000);
 /* Rodada das Pipas: a cada 5 min encerra, celebra quem mais pontuou na rodada e zera os pontos da rodada (ranking da semana continua). */
-setInterval(()=>{const best=roundBest(kites,0);if(best&&kites.size>1){$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner(best,t=>speak(t));for(const k of kites.values())k.pts=0;roundSnapshot(kites);updateHud();}},5*60*1000);
+setInterval(()=>{const best=roundBest(kites,0);if(best&&kites.size>1){voiceNewRound();$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner(best,t=>speak(t,"gift"));for(const k of kites.values())k.pts=0;roundSnapshot(kites);updateHud();}},5*60*1000);
 /* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
 function status(m){
   const s=$("status");

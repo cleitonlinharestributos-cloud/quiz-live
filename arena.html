@@ -233,6 +233,24 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #roundWinner.show .rw-fw i:nth-child(5){animation-delay:.55s}
 #roundWinner.show .rw-fw i:nth-child(6){animation-delay:.9s}
 @keyframes rwBoom{0%{transform:scale(.15);opacity:0}18%{opacity:1}100%{transform:scale(1.35);opacity:0}}
+
+/* RANKINGS VISIVEIS (Cleiton 2026-12-14, print 14:31): rodada e semana
+   LADO A LADO (metade da altura do empilhado), nomes maiores, tudo
+   dentro da area segura acima dos comentarios do TikTok. */
+body.clean .dual-rank{grid-template-columns:1fr 1fr!important;gap:0 2.4cqw!important}
+body.clean .dual-rank .dr-col+.dr-col{border-top:0!important;border-left:1px solid rgba(255,215,0,.35);padding-top:0!important;padding-left:2.2cqw}
+body.clean .dual-rank .dr-title{font-size:1.6cqh!important;letter-spacing:.04em}
+body.clean .dual-rank .nm,body.clean .dual-rank .pt{font-size:1.95cqh!important;font-weight:800}
+body.clean .dual-rank .pos{font-size:1.8cqh!important;width:3cqw!important}
+body.clean .dual-rank .av{width:3.1cqh!important;height:3.1cqh!important}
+body.clean .dual-rank .row{padding:.18cqh .6cqw!important;gap:1.2cqw!important}
+body.clean .rank{padding-right:2.6cqw!important}
+
+/* RANKINGS NO TOPO (aprovado Cleiton 2026-12-14, mockup caca-rank-topo):
+   rodada | semana lado a lado logo abaixo da area do perfil do TikTok,
+   antes do titulo/meta/jogo; comentarios livres embaixo. So modo live. */
+body.clean .game>.rank,body.clean .game>.bottom,body.clean .game>.bottomrow{order:-10!important}
+body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*rank-topo-flex*/
 </style>
 </head>
 <body>
@@ -455,24 +473,33 @@ let speakToken=0;
    anterior terminam antes. Saudacao/convite nao enfileira: so
    fala com a voz livre, pra nao ficar velha. */
 let speakQueue=[];
+/* Anti-atraso (Cleiton 2026-12-14, live cheia): fala de rodada
+   passada NAO pode sair na rodada nova. Cada fala guarda a
+   geracao da rodada; na virada, a fila do jogo e limpa (so
+   agradecimento de presente e parabens do vencedor ficam) e
+   o narrador pula direto pro que esta acontecendo agora. */
+let voiceGen=0;
+function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}}
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
   if(voiceNorm(t)===voiceNorm(speakingText))return;
   if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
-  const item={t:t,kind:kind,at:Date.now()};
+  const nowQ=Date.now();
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen));
+  const item={t:t,kind:kind,at:nowQ,gen:voiceGen};
   if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
   }else{
-    if(speakQueue.filter(q=>q.kind!=="gift").length>=2){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
     speakQueue.push(item);
   }
-  while(speakQueue.length>3){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  while(speakQueue.length>2){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
 }
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  while(speakQueue.length&&now-(speakQueue[0].at||now)>(speakQueue[0].kind==="gift"?30000:12000))speakQueue.shift(); /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind);
 }
@@ -711,7 +738,7 @@ function tick(ts){
 }
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
 /* Rodada da Arena: a cada 5 min encerra, celebra quem tem mais pontos e recomeca todo mundo igual. */
-setInterval(()=>{const best=roundBest(fighters,START_PTS);if(best&&fighters.size>1){$("msg").textContent="🏆 FIM DA RODADA DA ARENA!";showRoundWinner(best,t=>speak(t));for(const p of fighters.values())p.pts=START_PTS;roundSnapshot(fighters);updateHud();}},5*60*1000);
+setInterval(()=>{const best=roundBest(fighters,START_PTS);if(best&&fighters.size>1){voiceNewRound();$("msg").textContent="🏆 FIM DA RODADA DA ARENA!";showRoundWinner(best,t=>speak(t,"gift"));for(const p of fighters.values())p.pts=START_PTS;roundSnapshot(fighters);updateHud();}},5*60*1000);
 setInterval(updateHud,300);
 /* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
 function status(m){

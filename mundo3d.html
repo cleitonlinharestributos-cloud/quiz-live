@@ -170,6 +170,19 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .dual-rank .pos{font-size:1.85cqh!important}
 .dual-rank .av{width:3.2cqh!important;height:3.2cqh!important}
 .dual-rank .empty{font-size:1.65cqh!important}
+
+/* RANKINGS NO TOPO (aprovado Cleiton 2026-12-14): rodada | semana lado
+   a lado logo abaixo da area do perfil do TikTok; meta de curtidas e
+   presentes descem pra baixo deles. OBS continua sem HUD. */
+#topSupporters{left:8px!important;right:8px!important;top:9.8dvh!important;max-width:none!important;
+ background:rgba(10,0,24,.72)!important;border:1.5px solid rgba(255,215,0,.55);border-radius:14px;padding:6px 10px!important}
+#topSupporters>b{display:none!important}
+#topList{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 14px!important}
+#topList .dr-col+.dr-col{border-top:0!important;border-left:1px solid rgba(255,215,0,.35);padding-top:0!important;padding-left:12px}
+#topList li{font-size:13px!important;line-height:1.5!important;font-weight:700}
+#topList .dr-title{font-size:12px!important}
+#likesGoal{top:22.5dvh!important}
+#giftPanel{top:28.5dvh!important}
 </style>
 </head>
 <body>
@@ -2969,8 +2982,8 @@ function addFeedComment(user, text){
    erro na tela. Liga/desliga na engrenagem (salvo no aparelho). */
 const VOZ_MIN_INTERVAL_MS = 3000;    // respiro de ~3 s entre o início das falas
 const VOZ_USER_COOLDOWN_MS = 20000;  // mesma pessoa de novo só depois de 12 s
-const VOZ_QUEUE_MAX = 4;            // fila de respostas esperando a vez
-const VOZ_STALE_MS = 20000;          // guarda a vez por até 45 s na fila
+const VOZ_QUEUE_MAX = 2;   // anti-atraso: no maximo 2 respostas esperando            // fila de respostas esperando a vez
+const VOZ_STALE_MS = 9000;           // anti-atraso: resposta velha nao fala, ela pula pro agora
 const VOZ_THANKS_MIN_MS = 5000;      // agradecimento de presente: no máximo 1 a cada 5 s
 /* Saudação de quem entra (Cleiton, 2026-12-12: "ela falando o nome
    das pessoas que estão entrando" + "quando for muitas pessoas ela

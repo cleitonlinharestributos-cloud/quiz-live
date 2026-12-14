@@ -252,6 +252,25 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #roundWinner.show .rw-fw i:nth-child(5){animation-delay:.55s}
 #roundWinner.show .rw-fw i:nth-child(6){animation-delay:.9s}
 @keyframes rwBoom{0%{transform:scale(.15);opacity:0}18%{opacity:1}100%{transform:scale(1.35);opacity:0}}
+
+/* RANKINGS VISIVEIS (Cleiton 2026-12-14, print 14:31): rodada e semana
+   LADO A LADO (metade da altura do empilhado), nomes maiores, tudo
+   dentro da area segura acima dos comentarios do TikTok. */
+body.clean .dual-rank{grid-template-columns:1fr 1fr!important;gap:0 2.4cqw!important}
+body.clean .dual-rank .dr-col+.dr-col{border-top:0!important;border-left:1px solid rgba(255,215,0,.35);padding-top:0!important;padding-left:2.2cqw}
+body.clean .dual-rank .dr-title{font-size:1.6cqh!important;letter-spacing:.04em}
+body.clean .dual-rank .nm,body.clean .dual-rank .pt{font-size:1.95cqh!important;font-weight:800}
+body.clean .dual-rank .pos{font-size:1.8cqh!important;width:3cqw!important}
+body.clean .dual-rank .av{width:3.1cqh!important;height:3.1cqh!important}
+body.clean .dual-rank .row{padding:.18cqh .6cqw!important;gap:1.2cqw!important}
+body.clean .rank{padding-right:2.6cqw!important}
+
+/* RANKINGS NO TOPO (aprovado Cleiton 2026-12-14, mockup caca-rank-topo):
+   rodada | semana lado a lado logo abaixo da area do perfil do TikTok,
+   antes do titulo/meta/jogo; comentarios livres embaixo. So modo live. */
+body.clean .game>.rank,body.clean .game>.bottom,body.clean .game>.bottomrow{order:-10!important}
+body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*rank-topo-flex*/
+body.clean .game>.bottomrow{flex:0 0 auto!important}
 </style>
 </head>
 <body>
@@ -576,6 +595,13 @@ try{Object.assign(players,JSON.parse(localStorage.getItem("forca_rk_"+(room||"ge
    sayGreet = quem entra: só fala entre rodadas (phase idle/end),
    no máximo 1 vez a cada 30s, sem acumular fila. */
 let voiceKind=null,voiceActive=null,voicePending=[];
+/* Anti-atraso (Cleiton 2026-12-14, live cheia): fala de rodada
+   passada NAO pode sair na rodada nova. Cada fala guarda a
+   geracao da rodada; na virada, a fila do jogo e limpa (so
+   agradecimento de presente, parabens do vencedor e fala com
+   callback de sequencia ficam) e o narrador pula pro agora. */
+let voiceGen=0;
+function voiceNewRound(){voiceGen++;voicePending=voicePending.filter(q=>q.kind==="gift"||q.cb);}
 /* Autoplay: audioUnlocked vira true no primeiro gesto (ou quando o
    autoplay destravado pelo menu funciona). Fala barrada pelo navegador
    (NotAllowedError) NAO some: entra em blockedVoice e e repetida assim
@@ -691,7 +717,7 @@ function voicePump(){
   if(voiceActive)return;
   if(blockedVoice.length){flushBlockedVoice();return;}
   const nowP=Date.now();
-  while(voicePending.length&&!voicePending[0].cb&&nowP-(voicePending[0].at||nowP)>(voicePending[0].kind==="gift"?30000:12000))voicePending.shift();
+  voicePending=voicePending.filter(q=>q.cb||(nowP-(q.at||nowP)<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen))); /* velha ou de rodada passada nao fala */
   if(!voicePending.length)return;
   const n=voicePending.shift();
   voiceSpeakNow(n.text,n.kind||"game",n.cb,n.silentMs);
@@ -718,9 +744,9 @@ function sayGame(text,cb,silentMs){
   if(voiceActive||blockedVoice.length){
     if(voiceActive&&voiceNorm(voiceActive.text)===voiceNorm(text))return;
     if(voicePending.some(q=>voiceNorm(q.text)===voiceNorm(text)))return;
-    if(!cb&&voicePending.filter(q=>q.kind!=="gift"&&!q.cb).length>=2){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);voicePending.splice(i,1);}
-    voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs,at:Date.now()});
-    while(voicePending.length>4){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}
+    if(!cb&&voicePending.filter(q=>q.kind!=="gift"&&!q.cb).length>=1){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);voicePending.splice(i,1);}
+    voicePending.push({text:text,kind:"game",cb:cb,silentMs:silentMs,at:Date.now(),gen:voiceGen});
+    while(voicePending.length>3){const i=voicePending.findIndex(q=>q.kind!=="gift"&&!q.cb);if(i<0)break;voicePending.splice(i,1);}
     return;
   }
   voiceMark(text);
@@ -735,7 +761,7 @@ function sayGift(text){
     if(voicePending.some(q=>voiceNorm(q.text)===voiceNorm(text)))return;
     if(voicePending.filter(q=>q.kind==="gift").length>=2)return; /* excesso: so visual */
     let i=0;while(i<voicePending.length&&voicePending[i].kind==="gift")i++;
-    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0,at:Date.now()}); /* fura a fila, nao corta a fala atual */
+    voicePending.splice(i,0,{text:text,kind:"gift",cb:null,silentMs:0,at:Date.now(),gen:voiceGen}); /* fura a fila, nao corta a fala atual */
     return;
   }
   voiceMark(text);
@@ -834,7 +860,7 @@ function pickWord(){
   try{localStorage.setItem(BAG_KEY,JSON.stringify(st));}catch(_){}
   return pick;
 }
-function startRound(){
+function startRound(){voiceNewRound();
   roundSnapshot(players);
   const pick=pickWord();
   round++;word=pick.word;revealed=word.split("").map(ch=>ch===" ");
@@ -929,7 +955,7 @@ function endRound(won,why,opts){
     sayGame("Tempo esgotado! A palavra era "+sayWord(word)+". Vamos para a próxima rodada!"+leader(),voiceOn?after:null,4000);
   }
   if(!voiceOn)scheduleNext();
-  celebrateRound(players,t=>sayGame(t));
+  celebrateRound(players,t=>sayGift(t)); /* parabens do vencedor protegido */
 }
 let nextTimer=null;
 function scheduleNext(){
