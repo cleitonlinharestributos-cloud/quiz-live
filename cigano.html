@@ -35,20 +35,33 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .cats{position:absolute;right:1.8cqw;top:12.5cqh;z-index:5;width:13cqw;display:flex;flex-direction:column;gap:.45cqh;text-align:center}
 .cat{background:rgba(8,4,32,.75);border:1px solid rgba(255,255,255,.25);border-radius:1.6cqw;padding:.35cqh 0;font-size:5.2cqw;line-height:1.15;white-space:nowrap}
 .cat.on{border-color:#ffd76a;color:#ffe9a8;box-shadow:0 0 14px rgba(255,190,60,.55)}
-.bubble{position:absolute;left:2cqw;right:auto;width:49cqw;bottom:32cqh;z-index:6;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
+.bubble{position:absolute;left:2cqw;right:auto;width:46cqw;bottom:35.5cqh;z-index:9;background:rgba(12,6,44,.86);border:1px solid rgba(167,139,250,.75);border-radius:2.6cqw;padding:.7cqh 2.6cqw;display:none}
 .bubble.show{display:block;animation:pop .35s ease}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
 .bubble .who{color:#67e8f9;font-weight:900;font-size:3.3cqw;display:inline}
 .bubble .ask{opacity:.85;font-size:2.8cqw;font-style:italic;display:inline;margin-left:1.5cqw}
 .bubble .say{font-size:3.35cqw;line-height:1.25;margin-top:.25cqh}
-/* carta tirada do baralho NA MÃO dele (maço à direita, ~x57-77% / baixo):
-   nasce sobre o maço, sobe pra perto da mão, vira, ele explica, pousa na mesa */
+/* Baralho numa mão (maço à direita da tela); a OUTRA mão (direita dele,
+   apoiada na mesa à esquerda) alcança o maço, puxa a carta e volta
+   segurando ela — mão e carta se movem juntas, nada flutua na tela. */
+.handwrap{position:absolute;inset:0;z-index:8;pointer-events:none;
+ transition:transform .95s cubic-bezier(.3,.85,.35,1);transform-origin:8% 88%;will-change:transform}
+.hand{position:absolute;inset:-2%;background:url(/cigano-fundo.jpg) center/cover no-repeat;
+ animation:breathe 6.4s ease-in-out infinite;transform-origin:50% 78%;
+ -webkit-mask-image:radial-gradient(ellipse 31% 10.5% at 25% 86.5%,#000 52%,transparent 76%);
+ mask-image:radial-gradient(ellipse 31% 10.5% at 25% 86.5%,#000 52%,transparent 76%)}
+.stage.reaching .handwrap{transform:translate(4.6cqw,-3.1cqh) rotate(-2.2deg);transition-duration:.62s}
+.stage.laying .handwrap{transform:translate(1.6cqw,-.9cqh) rotate(-.8deg);transition-duration:.5s}
 .cards{position:absolute;inset:0;z-index:7;pointer-events:none;perspective:1100px}
 .pulled{position:absolute;left:57cqw;bottom:14.6cqh;width:21.5cqw;height:20.8cqh;opacity:0;
  transform-origin:50% 92%;transform:translate(3.2cqw,2.6cqh) rotate(8deg) scale(.5);
- transition:transform 1.15s cubic-bezier(.25,.9,.3,1.12),opacity .3s ease;
+ transition:transform .55s cubic-bezier(.3,.85,.35,1),opacity .25s ease;
  filter:drop-shadow(0 10px 18px rgba(0,0,0,.65))}
-.pulled.out{opacity:1;transform:translate(-4.5cqw,-3.6cqh) rotate(-4deg) scale(1)}
+/* dedos da outra mão encostam na carta e ela sai do maço */
+.pulled.grab{opacity:1;transform:translate(-6cqw,-2cqh) rotate(3deg) scale(.72)}
+/* mão volta pra mesa segurando a carta (base da carta nos dedos) e vira ali */
+.pulled.held{opacity:1;transform:translate(-22.5cqw,.8cqh) rotate(-3deg) scale(1);
+ transition:transform .95s cubic-bezier(.3,.85,.35,1),opacity .25s ease}
 .pulled.laid{transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.4);transition:transform .85s cubic-bezier(.3,.8,.35,1),opacity .3s}
 .pin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.35,.15,.25,1)}
 .pulled.flip .pin{transform:rotateY(180deg)}
@@ -57,14 +70,14 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .face svg{display:block;width:100%;height:100%}
 .face.front{transform:rotateY(180deg)}
 .pulled.flip{filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,205,90,.45))}
-.queue{position:absolute;left:2cqw;right:2cqw;bottom:3.6cqh;z-index:6;background:rgba(8,4,32,.82);border:1px solid rgba(167,139,250,.55);border-radius:2.4cqw;padding:.55cqh 2.4cqw}
+.queue{position:absolute;left:2cqw;right:2cqw;bottom:3.6cqh;z-index:9;background:rgba(8,4,32,.82);border:1px solid rgba(167,139,250,.55);border-radius:2.4cqw;padding:.55cqh 2.4cqw}
 .queue .qt{font-size:2.8cqw;font-weight:900;letter-spacing:.08em;color:#c4b5fd}
 .qrow{display:flex;gap:1.6cqw;margin-top:.35cqh;align-items:center;min-height:6cqw}
 .qp{display:flex;flex-direction:column;align-items:center;width:10cqw;font-size:2.3cqw;font-weight:700}
 .qp img,.qp .ini{width:6.2cqw;height:6.2cqw;border-radius:50%;object-fit:cover;background:#7c3aed;display:flex;align-items:center;justify-content:center;font-size:3cqw;font-weight:900;border:2px solid rgba(255,215,106,.7)}
 .qp span{max-width:11cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qp.pri img,.qp.pri .ini{border-color:#ff5d8f;box-shadow:0 0 10px rgba(255,93,143,.8)}
-.status{position:absolute;left:0;right:0;bottom:.3cqh;text-align:center;font-size:2.4cqw;opacity:.92;z-index:6;text-shadow:0 1px 6px #000}
+.status{position:absolute;left:0;right:0;bottom:.3cqh;text-align:center;font-size:2.4cqw;opacity:.92;z-index:9;text-shadow:0 1px 6px #000}
 .disc{text-align:center;font-size:2.1cqw;opacity:.8;margin-top:.35cqh}
 .ctl{position:absolute;right:1.8cqw;top:31cqh;z-index:9;display:flex;flex-direction:column;gap:.7cqh}
 .ctl button{width:7.5cqw;height:7.5cqw;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:3.8cqw;cursor:pointer}
@@ -89,6 +102,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
  </div>
  <div class="bubble" id="bubble"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div>
  <div class="cards" id="cards"></div>
+ <div class="handwrap"><div class="hand"></div></div>
  <div class="queue"><div class="qt" id="qTitle">🕐 FILA AO VIVO — aguardando interações…</div><div class="qrow" id="qRow"></div><div class="disc">🔮 Entretenimento — as cartas são só diversão, sem previsão.</div></div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="ctl"><button id="musBtn" title="Música">🎵</button><button id="narratorBtn" title="Narrador">🎙️</button></div>
@@ -512,22 +526,30 @@ function cardBackSVG(){
  +'<rect x="7" y="7" width="186" height="326" fill="none" stroke="#8a6a14" stroke-width="3"/>'
  +'<rect x="13" y="13" width="174" height="314" fill="none" stroke="#c9a227" stroke-width="1.6"/></svg>';
 }
-/* tira a carta do maço na mão dele, mostra pra pessoa e vira */
+/* baralho numa mão; a OUTRA mão alcança, puxa a carta e volta segurando */
 async function pullCard(c){
  const el=document.createElement("div");el.className="pulled";
  el.innerHTML='<div class="pin"><div class="face back">'+cardBackSVG()+'</div><div class="face front">'+cardFaceSVG(c)+'</div></div>';
  $("cards").appendChild(el);
- await wait(60);el.classList.add("out");      /* sai do baralho, sobe perto da mão */
- await wait(1180);el.classList.add("flip");   /* vira mostrando a carta */
+ $("stage").classList.add("reaching");        /* outra mão vai até o maço */
+ await wait(640);
+ el.classList.add("grab");                    /* dedos puxam a carta do baralho */
+ await wait(600);
+ $("stage").classList.remove("reaching");     /* mão volta pra mesa... */
+ el.classList.add("held");                    /* ...segurando a carta, juntas */
+ await wait(1020);
+ el.classList.add("flip");                    /* vira na mão, mostrando pra pessoa */
  await wait(1080);
  return el;
 }
-async function layCard(el,i){ /* pousa na mesa, à esquerda, sem cobrir a mão */
+async function layCard(el,i){ /* a mão pousa a carta na mesa, à esquerda */
  const slots=[[-51,2.2,-7],[-37.5,2.2,-2],[-24,2.2,4]];
  el.style.setProperty("--tx",slots[i][0]+"cqw");
  el.style.setProperty("--ty",slots[i][1]+"cqh");
  el.style.setProperty("--rot",slots[i][2]+"deg");
+ $("stage").classList.add("laying");
  el.classList.add("laid");await wait(880);
+ $("stage").classList.remove("laying");
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
