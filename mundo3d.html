@@ -150,6 +150,26 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
 #siteFooter{bottom:20.5dvh!important}
 #giftAlert{top:17dvh!important}
 /*SAFE-LIVE-END*/
+
+  /* DOIS RANKINGS lado a lado: RODADA | SEMANA (apoiadores) */
+  #topSupporters{max-width:min(74vw,320px)}
+  #topList{display:grid;grid-template-columns:1fr;gap:4px 0}
+  #topList .dr-col{min-width:0}
+  #topList .dr-col+.dr-col{border-top:1px solid rgba(255,215,0,.35);padding-top:4px}
+  #topList li.dr-week-top{background:linear-gradient(90deg,rgba(125,211,252,.34),rgba(125,211,252,.10));outline:1px solid rgba(125,211,252,.8);border-radius:6px;padding:0 4px}
+  #topList .dr-title{font-size:11px;font-weight:900;letter-spacing:.08em;color:#ffd23e;text-align:center;white-space:nowrap}
+  #topList li.dr-top{background:linear-gradient(90deg,rgba(255,215,0,.4),rgba(255,215,0,.12));outline:1px solid rgba(255,215,0,.85);border-radius:6px;padding:0 4px}
+
+/* NITIDEZ + MAIOR (Cleiton 2026-12-14, print embaçado): texto sem
+   suavização borrada e fontes da meta/rankings maiores. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#likesGoal{font-size:17px!important;padding:.42cqh 3cqw .5cqh!important}
+.dual-rank .dr-title{font-size:1.7cqh!important}
+.dual-rank .nm,.dual-rank .pt{font-size:1.85cqh!important}
+.dual-rank .pos{font-size:1.85cqh!important}
+.dual-rank .av{width:3.2cqh!important;height:3.2cqh!important}
+.dual-rank .empty{font-size:1.65cqh!important}
 </style>
 </head>
 <body>
@@ -163,10 +183,9 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
  var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
  var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
  if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
- var key="likesGoal_"+room,total=0,gi=0,celebrating=false;
- try{var s=JSON.parse(localStorage.getItem(key)||"null");
-   if(s&&s.day===new Date().toDateString()){total=s.total|0;gi=Math.min(s.gi|0,GOALS.length-1);}
- }catch(_){}
+ var key="likesGoal_"+room,total=0,gi=0,celebrating=false,synced=false;
+ /* NAO restaurar total salvo: era o bug (162/500 com a live em 2,0K).
+    O total certo vem do servidor (totalLikeCount do TikTok). */
  function goal(){return gi<GOALS.length?GOALS[gi]:GOALS[GOALS.length-1]+(gi-GOALS.length+1)*25000;}
  function fmt(n){return n.toLocaleString("pt-BR");}
  function save(){try{localStorage.setItem(key,JSON.stringify({day:new Date().toDateString(),total:total,gi:gi}));}catch(_){}}
@@ -223,13 +242,27 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
    narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
  }
+ function advance(hit){
+   save();
+   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
+   else paint();
+ }
  function add(n){
    n=Math.max(0,Math.floor(Number(n)||0));if(!n)return;
    total+=n;var hit=0;
    while(total>=goal()){hit=goal();gi++;}
-   save();
-   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
-   else paint();
+   advance(hit);
+ }
+ /* Sincroniza com o TOTAL REAL da live (totalLikeCount). Na primeira
+    sincronia pula as metas ja batidas SEM comemorar (nao revela palavra
+    por meta velha); depois, cruzar a proxima meta comemora de verdade. */
+ function sync(real){
+   real=Math.max(0,Math.floor(Number(real)||0));if(!real||real<=total&&synced)return;
+   if(!synced){synced=true;total=Math.max(total,real);
+     while(goal()<=total)gi++;save();paint();return;}
+   var prev=total;total=real;var hit=0;
+   while(total>=goal()){if(goal()>prev)hit=goal();gi++;}
+   advance(hit);
  }
  /* Escuta o mesmo WebSocket do jogo sem mexer no handler dele. */
  var OrigWS=window.WebSocket;
@@ -237,7 +270,10 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
    var Wrapped=function(url,protocols){
      var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
      try{ws.addEventListener("message",function(ev){
-       try{var m=JSON.parse(ev.data);if(m&&m.type==="like")add(m.count||m.likeCount||1);}catch(_){}
+       try{var m=JSON.parse(ev.data);if(!m)return;
+         if(m.type==="likes")sync(m.totalLikeCount||m.total);
+         else if(m.type==="like"){var rt=m.totalLikeCount||m.total;
+           if(rt)sync(rt);else add(m.count||m.likeCount||1);}}catch(_){}
      });}catch(_){}
      return ws;
    };
@@ -248,7 +284,7 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
  else build();
- window.__likesGoal={add:add,get total(){return total;},get goal(){return goal();}};
+ window.__likesGoal={add:add,sync:sync,get total(){return total;},get goal(){return goal();}};
 })();
 </script>
 <!--LIKES-GOAL-END-->
@@ -278,7 +314,7 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
      ~16,5% da altura da tela (câmera a 3,2 m, FOV 58°) e o alerta tem ~60 px
      de altura — em telas baixas ele sobe para caber acima dela. -->
 <div id="giftAlert" style="display:none" role="status"></div>
-<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>TOP 3 · APOIADORES</b><ol id="topList"><li class="empty">Aguardando apoiadores</li></ol></div>
+<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>🏆 APOIADORES · RODADA | SEMANA</b><ol id="topList"><li class="empty">Aguardando apoiadores</li></ol></div>
 <div id="liveCounters" style="display:none">🎁 <span id="cntGifts">0</span> presentes · ❤️ <span id="cntLikes">0</span> curtidas · 👥 <span id="cntViewers">0</span> na live · ⭐ Apoio: <span id="cntSupport">0</span></div>
 <!-- ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: começa
      com 2 comentários de exemplo; cada comentário simulado entra aqui
@@ -2860,17 +2896,31 @@ function newLedger(){ return { gifts:0, likes:0, viewers:0, support:0, supporter
 const testStats = newLedger();
 const liveStats = newLedger();
 function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConnector.status === 'conectado') ? liveStats : testStats; }
+/* DOIS RANKINGS lado a lado (Cleiton 2026-12-14): RODADA (apoiadores
+   desta live/sessao) | SEMANA (persistido, zera segunda ISO; so conta
+   presente da live real, nao do teste). Destaque dourado = maior
+   apoiador da rodada. */
+function dualWeekKey(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);const y=t.getUTCFullYear();const w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+'-W'+String(w).padStart(2,'0');}
+const DUAL_WKEY='dual_week_mundo3d_'+dualWeekKey();
+let weekSupporters={};try{weekSupporters=JSON.parse(localStorage.getItem(DUAL_WKEY)||'{}')||{};}catch(_){weekSupporters={};}
 function addSupporterTo(st, name){
   st.supporters.set(name, (st.supporters.get(name)||0) + 1);
+  if(st===liveStats){weekSupporters[name]=(weekSupporters[name]||0)+1;
+    try{localStorage.setItem(DUAL_WKEY,JSON.stringify(weekSupporters));}catch(_){}}
   renderTop3();
 }
 function renderTop3(){
-  const top = [...activeStats().supporters.entries()].sort((a,b) => b[1]-a[1]).slice(0,3);
   const el = document.getElementById('topList');
-  if(!top.length){ el.innerHTML = '<li class="empty">Aguardando apoiadores</li>'; return; }
   const medal = ['🥇','🥈','🥉'];
-  el.innerHTML = top.map(([name,n],i) =>
-    '<li>' + medal[i] + ' ' + esc(name) + ' · ' + n + ' presente' + (n>1?'s':'') + '</li>').join('');
+  const col=(title,entries,roundCol)=>{
+    const top=entries.sort((a,b)=>b[1]-a[1]).slice(0,3);
+    return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(top.length
+      ? top.map(([name,n],i)=>'<li'+(i===0?(roundCol?' class="dr-top"':' class="dr-week-top"'):'')+'>'+medal[i]+' '+esc(name)+' · '+n+'</li>').join('')
+      : '<li class="empty">Aguardando</li>')+'</div>';
+  };
+  el.innerHTML = col('🏆 DESTAQUE DA RODADA',[...activeStats().supporters.entries()],true)
+               + col('📅 DESTAQUE DA SEMANA',Object.entries(weekSupporters),false);
+  window.__dualRank={round:[...activeStats().supporters.entries()],week:Object.entries(weekSupporters)};
 }
 function renderCounters(){
   const st = activeStats();

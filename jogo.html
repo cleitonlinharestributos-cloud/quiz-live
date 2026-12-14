@@ -159,6 +159,77 @@ body.clean #narratorBtn{bottom:19.5dvh!important;right:8px!important}
 body.clean #back{display:none!important}
 body.clean .likebar{display:none!important}
 /*SAFE-LIVE-END*/
+
+/* DOIS RANKINGS lado a lado (Cleiton 2026-12-14): RODADA | SEMANA.
+   Destaque dourado = quem mais pontuou NA RODADA (ganho desde o inicio
+   da rodada, por usuario), nunca o ultimo que comentou. */
+.dual-rank{display:grid;grid-template-columns:1fr;gap:.35cqh 0}
+.dual-rank .dr-col{min-width:0}
+.dual-rank .dr-col+.dr-col{border-top:1px solid rgba(255,215,0,.35);padding-top:.3cqh}
+.dual-rank .dr-title{font-size:1.45cqh;text-align:left;font-weight:900;letter-spacing:.1em;color:var(--gold,#ffd700);text-align:center;margin-bottom:.25cqh;white-space:nowrap}
+.dual-rank .row{gap:1.4cqw!important;padding:.16cqh .8cqw!important;border-radius:.8cqh}
+.dual-rank .pos{width:3.6cqw!important;font-size:1.6cqh!important}
+.dual-rank .av{width:2.7cqh!important;height:2.7cqh!important;font-size:1.35cqh!important}
+.dual-rank .nm{font-size:1.55cqh!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dual-rank .pt{font-size:1.55cqh!important;white-space:nowrap}
+.dual-rank .dr-top{background:linear-gradient(90deg,rgba(255,215,0,.42),rgba(255,215,0,.14))!important;outline:1px solid rgba(255,215,0,.9)}
+.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(125,211,252,.34),rgba(125,211,252,.10))!important;outline:1px solid rgba(125,211,252,.8)}
+.dual-rank .empty{font-size:1.45cqh;text-align:center;padding:.5cqh 0;opacity:.85}
+
+/* NITIDEZ + MAIOR (Cleiton 2026-12-14, print embaçado): texto sem
+   suavização borrada e fontes da meta/rankings maiores. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#likesGoal{font-size:1.95cqh!important;padding:.42cqh 3cqw .5cqh!important}
+.dual-rank .dr-title{font-size:1.7cqh!important}
+.dual-rank .nm,.dual-rank .pt{font-size:1.85cqh!important}
+.dual-rank .pos{font-size:1.85cqh!important}
+.dual-rank .av{width:3.2cqh!important;height:3.2cqh!important}
+.dual-rank .empty{font-size:1.65cqh!important}
+
+@media (orientation:portrait) and (max-aspect-ratio:3/4){
+ /* Celular alto (9:19+): antes o jogo era uma caixa 9:16 centrada e o
+    conteúdo ocupava só ~metade da altura (pequeno/embaçado no print).
+    Agora preenche a tela toda; a área segura da live continua nos
+    paddings (topo do TikTok / comentários embaixo). */
+ body.clean .game{left:0!important;top:0!important;transform:none!important;
+  width:100vw!important;height:100dvh!important;border-radius:0!important;
+  border-left:0!important;border-right:0!important;
+  padding:10.2dvh 8px 19.8dvh!important;gap:.45cqh!important}
+}
+
+/* VENCEDOR COM BRILHO + FOGOS (Cleiton 2026-12-14) */
+#roundWinner{background:radial-gradient(circle at 50% 40%,rgba(255,215,0,.38),rgba(10,0,24,.62) 72%)}
+#roundWinner .rw-card{overflow:hidden}
+#roundWinner .rw-card::after{content:"";position:absolute;inset:-40% -70%;pointer-events:none;
+ background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.55) 50%,transparent 58%);
+ transform:translateX(-70%) rotate(8deg)}
+#roundWinner.show .rw-card::after{animation:rwShine 1.6s ease-in-out .25s 3}
+@keyframes rwShine{to{transform:translateX(70%) rotate(8deg)}}
+#roundWinner .rw-photo{animation:rwGlow 1.1s ease-in-out infinite alternate}
+@keyframes rwGlow{from{box-shadow:0 0 22px rgba(255,215,0,.75),0 0 0 6px rgba(255,215,0,.25)}
+ to{box-shadow:0 0 52px rgba(255,215,0,1),0 0 0 14px rgba(255,215,0,.12)}}
+#roundWinner .rw-title{background:linear-gradient(90deg,#ffd700,#fff7cc,#ff2e88,#fff7cc,#ffd700);
+ background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:rwTitleShine 1.8s linear infinite}
+@keyframes rwTitleShine{to{background-position:220% 0}}
+#roundWinner .rw-fw{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#roundWinner .rw-fw i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;
+ box-shadow:0 -52px #ff2e88,37px -37px #22d3ee,52px 0 #7dffb0,37px 37px #ffd700,
+ 0 52px #a78bfa,-37px 37px #ff2e88,-52px 0 #22d3ee,-37px -37px #fff7cc}
+#roundWinner .rw-fw i:nth-child(1){left:14%;top:20%}
+#roundWinner .rw-fw i:nth-child(2){left:84%;top:16%}
+#roundWinner .rw-fw i:nth-child(3){left:76%;top:72%}
+#roundWinner .rw-fw i:nth-child(4){left:18%;top:78%}
+#roundWinner .rw-fw i:nth-child(5){left:50%;top:10%}
+#roundWinner .rw-fw i:nth-child(6){left:92%;top:48%}
+#roundWinner.show .rw-fw i{animation:rwBoom 1.5s ease-out infinite}
+#roundWinner.show .rw-fw i:nth-child(2){animation-delay:.35s}
+#roundWinner.show .rw-fw i:nth-child(3){animation-delay:.7s}
+#roundWinner.show .rw-fw i:nth-child(4){animation-delay:.2s}
+#roundWinner.show .rw-fw i:nth-child(5){animation-delay:.55s}
+#roundWinner.show .rw-fw i:nth-child(6){animation-delay:.9s}
+@keyframes rwBoom{0%{transform:scale(.15);opacity:0}18%{opacity:1}100%{transform:scale(1.35);opacity:0}}
 </style>
 </head>
 <body>
@@ -172,10 +243,9 @@ body.clean .likebar{display:none!important}
  var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
  var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
  if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
- var key="likesGoal_"+room,total=0,gi=0,celebrating=false;
- try{var s=JSON.parse(localStorage.getItem(key)||"null");
-   if(s&&s.day===new Date().toDateString()){total=s.total|0;gi=Math.min(s.gi|0,GOALS.length-1);}
- }catch(_){}
+ var key="likesGoal_"+room,total=0,gi=0,celebrating=false,synced=false;
+ /* NAO restaurar total salvo: era o bug (162/500 com a live em 2,0K).
+    O total certo vem do servidor (totalLikeCount do TikTok). */
  function goal(){return gi<GOALS.length?GOALS[gi]:GOALS[GOALS.length-1]+(gi-GOALS.length+1)*25000;}
  function fmt(n){return n.toLocaleString("pt-BR");}
  function save(){try{localStorage.setItem(key,JSON.stringify({day:new Date().toDateString(),total:total,gi:gi}));}catch(_){}}
@@ -232,13 +302,27 @@ body.clean .likebar{display:none!important}
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
    narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
  }
+ function advance(hit){
+   save();
+   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
+   else paint();
+ }
  function add(n){
    n=Math.max(0,Math.floor(Number(n)||0));if(!n)return;
    total+=n;var hit=0;
    while(total>=goal()){hit=goal();gi++;}
-   save();
-   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
-   else paint();
+   advance(hit);
+ }
+ /* Sincroniza com o TOTAL REAL da live (totalLikeCount). Na primeira
+    sincronia pula as metas ja batidas SEM comemorar (nao revela palavra
+    por meta velha); depois, cruzar a proxima meta comemora de verdade. */
+ function sync(real){
+   real=Math.max(0,Math.floor(Number(real)||0));if(!real||real<=total&&synced)return;
+   if(!synced){synced=true;total=Math.max(total,real);
+     while(goal()<=total)gi++;save();paint();return;}
+   var prev=total;total=real;var hit=0;
+   while(total>=goal()){if(goal()>prev)hit=goal();gi++;}
+   advance(hit);
  }
  /* Escuta o mesmo WebSocket do jogo sem mexer no handler dele. */
  var OrigWS=window.WebSocket;
@@ -246,7 +330,10 @@ body.clean .likebar{display:none!important}
    var Wrapped=function(url,protocols){
      var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
      try{ws.addEventListener("message",function(ev){
-       try{var m=JSON.parse(ev.data);if(m&&m.type==="like")add(m.count||m.likeCount||1);}catch(_){}
+       try{var m=JSON.parse(ev.data);if(!m)return;
+         if(m.type==="likes")sync(m.totalLikeCount||m.total);
+         else if(m.type==="like"){var rt=m.totalLikeCount||m.total;
+           if(rt)sync(rt);else add(m.count||m.likeCount||1);}}catch(_){}
      });}catch(_){}
      return ws;
    };
@@ -257,7 +344,7 @@ body.clean .likebar{display:none!important}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
  else build();
- window.__likesGoal={add:add,get total(){return total;},get goal(){return goal();}};
+ window.__likesGoal={add:add,sync:sync,get total(){return total;},get goal(){return goal();}};
 })();
 </script>
 <!--LIKES-GOAL-END-->
@@ -989,8 +1076,8 @@ function showRoundWinner(best,sayFn){
   var el=document.getElementById("roundWinner");
   if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
   var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
-  for(var k=0;k<36;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';animation-delay:'+(Math.random()*.7)+'s"></i>';
-  el.innerHTML='<div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  for(var k=0;k<90;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';width:'+(6+Math.random()*8)+'px;height:'+(9+Math.random()*12)+'px;animation-delay:'+(Math.random()*1.4)+'s;animation-duration:'+(2.2+Math.random()*1.8)+'s"></i>';
+  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
   clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
   var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
@@ -999,6 +1086,93 @@ function showRoundWinner(best,sayFn){
 }
 function celebrateRound(src,sayFn,absentBase){return showRoundWinner(roundBest(src,absentBase),sayFn);}
 window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:roundSnapshot,best:roundBest};
+</script>
+
+<script>
+/* ===== DOIS RANKINGS: RODADA | SEMANA (Cleiton 2026-12-14) =====
+   Esquerda: pontos ganhos NESTA rodada (delta desde o snapshot do
+   inicio da rodada, por usuario). Direita: pontos da SEMANA (ISO,
+   zera segunda), atualizado a cada ganho. O destaque dourado e de
+   quem mais pontuou na rodada -- nunca do ultimo que comentou. */
+(function(){
+var GAME="jogo",ABSENT=0,SEED=true;
+function src(){try{return (players);}catch(_){return{};}}
+function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
+var roomKey=(typeof room!=="undefined"&&room)?room:"demo";
+var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+wk(),MKEY="dual_week_marker_"+GAME+"_"+roomKey;
+var ledger={};try{ledger=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){ledger={};}
+var marker=null;try{marker=localStorage.getItem(MKEY);}catch(_){}
+var markerWeek=marker?String(marker).split("|")[0]:null;
+var migrated=!!(marker&&String(marker).indexOf("|seeded1")>=0);
+var firstEver=!marker,newWeek=markerWeek&&markerWeek!==wk();
+function entries(){try{return rwEntries(src());}catch(_){return[];}}
+function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));}catch(_){}}
+/* MIGRACAO UNICA (Cleiton 2026-12-14): quem ja estava no ranking da
+   semana entra com os pontos que ja tinha -- NUNCA zera nem sai.
+   Recupera tambem abertura anterior que marcou a semana mas nao
+   salvou a semente. O ledger e salvo ANTES do marcador, e a semente
+   so roda uma vez; depois disso, semana nova comeca do zero. */
+if(SEED&&!migrated){entries().forEach(function(en){var p=en[1];if(!p)return;
+ var cur=Number(p.pts)||0,seedPts=Math.max(0,cur-ABSENT),L=ledger[en[0]];
+ if(!L){ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:seedPts,last:cur};}
+ else{if((Number(L.pts)||0)<seedPts)L.pts=seedPts;
+  if(cur>(Number(L.last)||0))L.last=cur;
+  if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;}});}
+else{entries().forEach(function(en){var p=en[1];if(!p||ledger[en[0]])return;
+ ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:0,last:Number(p.pts)||0};});}
+save();
+try{localStorage.setItem(MKEY,wk()+"|seeded1");}catch(_){}
+if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
+function sync(){
+ var changed=false,present={};
+ entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;present[u]=1;
+  var cur=Number(p.pts)||0,L=ledger[u];
+  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:ABSENT};changed=true;}
+  if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
+  if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
+  var d=cur-(Number(L.last)||0);
+  if(d>0){L.pts=(Number(L.pts)||0)+d;changed=true;}
+  if(L.last!==cur){L.last=cur;changed=true;}
+ });
+ if(ABSENT>0)Object.keys(ledger).forEach(function(u){if(!present[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
+ if(changed)save();
+}
+function fmt(n){n=Math.round(n*10)/10;return String(n).replace(".",",");}
+function row(p,k,top){
+ var ini=(clean(p.nick)||"?")[0].toUpperCase();
+ return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+(top?"🏆 ":k===0?"👑 ":"")+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
+}
+function col(title,arr,empty,roundCol){
+ return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,3).map(function(p,k){var r=row(p,k,roundCol&&k===0);return roundCol?r:(k===0?r.replace('class="row"','class="row dr-week-top"'):r);}).join(""):'<div class="empty">'+empty+'</div>')+'</div>';
+}
+var lastHtml="";
+function render(){
+ sync();
+ var roundArr=entries().map(function(en){var p=en[1];if(!p)return null;
+   var base=(typeof roundBase!=="undefined"&&roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:ABSENT;
+   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base};
+ }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
+ var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0};})
+  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
+ var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
+ var el=document.getElementById("rank");
+ if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
+ var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
+ if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
+ window.__dualRank={round:roundArr,week:weekArr,render:render};
+ var topUser=roundArr.length?roundArr[0].user:null;
+ if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
+   window.__dualTopSay=Date.now();
+   var txt="Destaque da rodada: "+clean(roundArr[0].nick)+", com "+fmt(roundArr[0].pts)+" pontos nesta rodada!";
+   try{if(typeof speak==="function")speak(txt,"game");else if(typeof sayGame==="function")sayGame(txt);}catch(_){}
+ }
+ if(topUser)window.__dualTopUser=topUser;
+}
+if(typeof drawRank==="function"){var _dr=drawRank;drawRank=function(){_dr();render();};}
+if(typeof updateHud==="function"){var _uh=updateHud;updateHud=function(){_uh();render();};}
+render();setInterval(render,700);
+ try{var _el=document.getElementById("rank");if(_el&&window.MutationObserver)new MutationObserver(function(){if(_el.innerHTML.indexOf("dual-rank")<0)render();}).observe(_el,{childList:true});}catch(_){}
+})();
 </script>
 </body>
 </html>

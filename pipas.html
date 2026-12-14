@@ -174,6 +174,66 @@ body.clean #narratorBtn{bottom:19.5dvh!important;right:8px!important}
 body.clean #back{display:none!important}
 body.clean .likebar{display:none!important}
 /*SAFE-LIVE-END*/
+
+/* DOIS RANKINGS lado a lado: RODADA | SEMANA; dourado = maior pontuador da rodada */
+.row.dr-top{background:linear-gradient(90deg,rgba(255,215,0,.42),rgba(255,215,0,.14))!important;outline:1px solid rgba(255,215,0,.9);border-radius:.8cqh}
+.row.dr-week-top{background:linear-gradient(90deg,rgba(125,211,252,.34),rgba(125,211,252,.10))!important;outline:1px solid rgba(125,211,252,.8);border-radius:.8cqh}
+.panels{flex-direction:column!important;gap:6px!important}.panels .panel{padding:.4cqh 3cqw!important}.panels .row{padding:.1cqh 0!important}
+
+/* NITIDEZ + MAIOR (Cleiton 2026-12-14, print embaçado): texto sem
+   suavização borrada e fontes da meta/rankings maiores. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#likesGoal{font-size:1.95cqh!important;padding:.42cqh 3cqw .5cqh!important}
+.dual-rank .dr-title{font-size:1.7cqh!important}
+.dual-rank .nm,.dual-rank .pt{font-size:1.85cqh!important}
+.dual-rank .pos{font-size:1.85cqh!important}
+.dual-rank .av{width:3.2cqh!important;height:3.2cqh!important}
+.dual-rank .empty{font-size:1.65cqh!important}
+
+@media (orientation:portrait) and (max-aspect-ratio:3/4){
+ /* Celular alto (9:19+): antes o jogo era uma caixa 9:16 centrada e o
+    conteúdo ocupava só ~metade da altura (pequeno/embaçado no print).
+    Agora preenche a tela toda; a área segura da live continua nos
+    paddings (topo do TikTok / comentários embaixo). */
+ body.clean .game{left:0!important;top:0!important;transform:none!important;
+  width:100vw!important;height:100dvh!important;border-radius:0!important;
+  border-left:0!important;border-right:0!important;
+  padding:10.2dvh 8px 19.8dvh!important;gap:.45cqh!important}
+}
+
+/* VENCEDOR COM BRILHO + FOGOS (Cleiton 2026-12-14) */
+#roundWinner{background:radial-gradient(circle at 50% 40%,rgba(255,215,0,.38),rgba(10,0,24,.62) 72%)}
+#roundWinner .rw-card{overflow:hidden}
+#roundWinner .rw-card::after{content:"";position:absolute;inset:-40% -70%;pointer-events:none;
+ background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.55) 50%,transparent 58%);
+ transform:translateX(-70%) rotate(8deg)}
+#roundWinner.show .rw-card::after{animation:rwShine 1.6s ease-in-out .25s 3}
+@keyframes rwShine{to{transform:translateX(70%) rotate(8deg)}}
+#roundWinner .rw-photo{animation:rwGlow 1.1s ease-in-out infinite alternate}
+@keyframes rwGlow{from{box-shadow:0 0 22px rgba(255,215,0,.75),0 0 0 6px rgba(255,215,0,.25)}
+ to{box-shadow:0 0 52px rgba(255,215,0,1),0 0 0 14px rgba(255,215,0,.12)}}
+#roundWinner .rw-title{background:linear-gradient(90deg,#ffd700,#fff7cc,#ff2e88,#fff7cc,#ffd700);
+ background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:rwTitleShine 1.8s linear infinite}
+@keyframes rwTitleShine{to{background-position:220% 0}}
+#roundWinner .rw-fw{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#roundWinner .rw-fw i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:0;
+ box-shadow:0 -52px #ff2e88,37px -37px #22d3ee,52px 0 #7dffb0,37px 37px #ffd700,
+ 0 52px #a78bfa,-37px 37px #ff2e88,-52px 0 #22d3ee,-37px -37px #fff7cc}
+#roundWinner .rw-fw i:nth-child(1){left:14%;top:20%}
+#roundWinner .rw-fw i:nth-child(2){left:84%;top:16%}
+#roundWinner .rw-fw i:nth-child(3){left:76%;top:72%}
+#roundWinner .rw-fw i:nth-child(4){left:18%;top:78%}
+#roundWinner .rw-fw i:nth-child(5){left:50%;top:10%}
+#roundWinner .rw-fw i:nth-child(6){left:92%;top:48%}
+#roundWinner.show .rw-fw i{animation:rwBoom 1.5s ease-out infinite}
+#roundWinner.show .rw-fw i:nth-child(2){animation-delay:.35s}
+#roundWinner.show .rw-fw i:nth-child(3){animation-delay:.7s}
+#roundWinner.show .rw-fw i:nth-child(4){animation-delay:.2s}
+#roundWinner.show .rw-fw i:nth-child(5){animation-delay:.55s}
+#roundWinner.show .rw-fw i:nth-child(6){animation-delay:.9s}
+@keyframes rwBoom{0%{transform:scale(.15);opacity:0}18%{opacity:1}100%{transform:scale(1.35);opacity:0}}
 </style>
 </head>
 <body>
@@ -187,10 +247,9 @@ body.clean .likebar{display:none!important}
  var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
  var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
  if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
- var key="likesGoal_"+room,total=0,gi=0,celebrating=false;
- try{var s=JSON.parse(localStorage.getItem(key)||"null");
-   if(s&&s.day===new Date().toDateString()){total=s.total|0;gi=Math.min(s.gi|0,GOALS.length-1);}
- }catch(_){}
+ var key="likesGoal_"+room,total=0,gi=0,celebrating=false,synced=false;
+ /* NAO restaurar total salvo: era o bug (162/500 com a live em 2,0K).
+    O total certo vem do servidor (totalLikeCount do TikTok). */
  function goal(){return gi<GOALS.length?GOALS[gi]:GOALS[GOALS.length-1]+(gi-GOALS.length+1)*25000;}
  function fmt(n){return n.toLocaleString("pt-BR");}
  function save(){try{localStorage.setItem(key,JSON.stringify({day:new Date().toDateString(),total:total,gi:gi}));}catch(_){}}
@@ -247,13 +306,27 @@ body.clean .likebar{display:none!important}
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
    narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
  }
+ function advance(hit){
+   save();
+   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
+   else paint();
+ }
  function add(n){
    n=Math.max(0,Math.floor(Number(n)||0));if(!n)return;
    total+=n;var hit=0;
    while(total>=goal()){hit=goal();gi++;}
-   save();
-   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
-   else paint();
+   advance(hit);
+ }
+ /* Sincroniza com o TOTAL REAL da live (totalLikeCount). Na primeira
+    sincronia pula as metas ja batidas SEM comemorar (nao revela palavra
+    por meta velha); depois, cruzar a proxima meta comemora de verdade. */
+ function sync(real){
+   real=Math.max(0,Math.floor(Number(real)||0));if(!real||real<=total&&synced)return;
+   if(!synced){synced=true;total=Math.max(total,real);
+     while(goal()<=total)gi++;save();paint();return;}
+   var prev=total;total=real;var hit=0;
+   while(total>=goal()){if(goal()>prev)hit=goal();gi++;}
+   advance(hit);
  }
  /* Escuta o mesmo WebSocket do jogo sem mexer no handler dele. */
  var OrigWS=window.WebSocket;
@@ -261,7 +334,10 @@ body.clean .likebar{display:none!important}
    var Wrapped=function(url,protocols){
      var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
      try{ws.addEventListener("message",function(ev){
-       try{var m=JSON.parse(ev.data);if(m&&m.type==="like")add(m.count||m.likeCount||1);}catch(_){}
+       try{var m=JSON.parse(ev.data);if(!m)return;
+         if(m.type==="likes")sync(m.totalLikeCount||m.total);
+         else if(m.type==="like"){var rt=m.totalLikeCount||m.total;
+           if(rt)sync(rt);else add(m.count||m.likeCount||1);}}catch(_){}
      });}catch(_){}
      return ws;
    };
@@ -272,7 +348,7 @@ body.clean .likebar{display:none!important}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
  else build();
- window.__likesGoal={add:add,get total(){return total;},get goal(){return goal();}};
+ window.__likesGoal={add:add,sync:sync,get total(){return total;},get goal(){return goal();}};
 })();
 </script>
 <!--LIKES-GOAL-END-->
@@ -298,8 +374,8 @@ body.clean .likebar{display:none!important}
   <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
  </div>
  <div class="panels">
-  <div class="panel"><h3><span>🏆 RANKING DA SEMANA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
-  <div class="panel"><h3><span>🪁 NO CÉU (<span id="skyCount">0</span>)</span><span class="sub" id="cuts">✂️ 0</span></h3><div id="skyList"><div class="empty">Ninguém no céu ainda — comente para entrar!</div></div></div>
+  <div class="panel"><h3><span>🏆 DESTAQUE DA RODADA (<span id="skyCount">0</span>)</span><span class="sub" id="cuts">✂️ 0</span></h3><div id="skyList"><div class="empty">Ninguém no céu ainda — comente para entrar!</div></div></div>
+  <div class="panel"><h3><span>📅 DESTAQUE DA SEMANA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live</div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
@@ -619,7 +695,7 @@ function tick(ts){
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
 setInterval(updateHud,1000);
 /* Rodada das Pipas: a cada 5 min encerra, celebra quem mais pontuou na rodada e zera os pontos da rodada (ranking da semana continua). */
-setInterval(()=>{const top=sortedLive()[0];if(top&&kites.size>1&&top.pts>0){$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner({nick:top.nick,pic:top.pic,roundPts:top.pts},t=>speak(t));for(const k of kites.values())k.pts=0;updateHud();}},5*60*1000);
+setInterval(()=>{const best=roundBest(kites,0);if(best&&kites.size>1){$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner(best,t=>speak(t));for(const k of kites.values())k.pts=0;roundSnapshot(kites);updateHud();}},5*60*1000);
 /* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
 function status(m){
   const s=$("status");
@@ -885,8 +961,8 @@ function showRoundWinner(best,sayFn){
   var el=document.getElementById("roundWinner");
   if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
   var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
-  for(var k=0;k<36;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';animation-delay:'+(Math.random()*.7)+'s"></i>';
-  el.innerHTML='<div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  for(var k=0;k<90;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';width:'+(6+Math.random()*8)+'px;height:'+(9+Math.random()*12)+'px;animation-delay:'+(Math.random()*1.4)+'s;animation-duration:'+(2.2+Math.random()*1.8)+'s"></i>';
+  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
   clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
   var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
@@ -895,6 +971,48 @@ function showRoundWinner(best,sayFn){
 }
 function celebrateRound(src,sayFn,absentBase){return showRoundWinner(roundBest(src,absentBase),sayFn);}
 window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:roundSnapshot,best:roundBest};
+</script>
+
+<script>
+/* ===== DOIS RANKINGS: RODADA | SEMANA (Cleiton 2026-12-14) =====
+   RODADA = pontos desta rodada (zera a cada 5 min), destaque dourado
+   pro maior pontuador da rodada. SEMANA = weekPts, zera toda segunda
+   (ISO); nome/foto guardados pra nao sumir quando a pipa sai do ceu. */
+(function(){
+function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
+var MKEY="dual_week_marker_pipas_"+(room||"demo"),marker=null;
+try{marker=localStorage.getItem(MKEY);}catch(_){}
+if(marker&&marker!==wk()){weekPts={};saveWeek();}
+try{localStorage.setItem(MKEY,wk());}catch(_){}
+var meta={};try{meta=JSON.parse(localStorage.getItem("pipas_meta_"+(room||"demo"))||"{}")||{};}catch(_){}
+if(!roundBase)roundSnapshot(kites);
+function row(q,k,top){var ini=(clean(q.nick)||"?")[0].toUpperCase();
+ return '<div class="row'+(top===true?" dr-top":top==="week"?" dr-week-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+(top?"🏆 ":k===0?"👑 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';}
+var last="";
+function render(){
+ var changed=false;
+ kites.forEach(function(k,u){if(!meta[u]||meta[u].nick!==k.nick||meta[u].pic!==k.pic){meta[u]={nick:k.nick,pic:k.pic||""};changed=true;}});
+ if(changed)try{localStorage.setItem("pipas_meta_"+(room||"demo"),JSON.stringify(meta));}catch(_){}
+ var roundArr=[...kites.values()].filter(function(k){return k.pts>0;}).sort(function(a,b){return b.pts-a.pts;});
+ var weekArr=Object.keys(weekPts).map(function(u){var m=meta[u]||{};return{user:u,nick:m.nick||u,pic:m.pic||"",pts:weekPts[u]||0};})
+  .filter(function(q){return q.pts>0;}).sort(function(a,b){return b.pts-a.pts;});
+ var html=roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join("")+"|"+weekArr.slice(0,3).map(function(q,k){return row(q,k,k===0?"week":false);}).join("");
+ if(html!==last||$("skyList").innerHTML.indexOf("dr-top")<0){last=html;
+  $("skyList").innerHTML=roundArr.length?roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join(""):'<div class="empty">Ninguém pontuou nesta rodada ainda!</div>';
+  $("rankWeek").innerHTML=weekArr.length?weekArr.slice(0,3).map(function(q,k){return row(q,k,k===0?"week":false);}).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
+ }
+ window.__dualRank={round:roundArr,week:weekArr,render:render};
+ var topUser=roundArr.length?roundArr[0].user:null;
+ if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
+   window.__dualTopSay=Date.now();
+   try{speak("Destaque da rodada: "+clean(roundArr[0].nick)+", com "+fmt(roundArr[0].pts)+" pontos nesta rodada!","game");}catch(_){}
+ }
+ if(topUser)window.__dualTopUser=topUser;
+}
+var _uh=updateHud;updateHud=function(){_uh();render();};
+render();setInterval(render,700);
+ try{if(window.MutationObserver){var _o=new MutationObserver(function(){if($("skyList").innerHTML.indexOf("dr-top")<0&&window.__dualRank&&window.__dualRank.round.length)render();});_o.observe($("skyList"),{childList:true});_o.observe($("rankWeek"),{childList:true});}}catch(_){}
+})();
 </script>
 </body>
 </html>

@@ -1500,6 +1500,7 @@ wss.on("connection", (ws, req) => {
   if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
   send(ws, { type: "status", state: room.status, message: room.statusMessage || undefined, retryIn: room.retryInSec || undefined });
+  if (room.totalLikes > 0) send(ws, { type: "likes", totalLikeCount: room.totalLikes });
   // Tela nova (clicou Conectar / abriu o jogo) com a sala aguardando ou em
   // erro e retry longe: sondar AGORA em vez de esperar o backoff acabar —
   // é exatamente o momento em que a pessoa acabou de entrar ao vivo.
@@ -1544,7 +1545,7 @@ wss.on("connection", (ws, req) => {
 function createRoom(name) {
   const room = {
     name, conn: null, clients: new Set(), lastVote: new Map(), greeted: new Set(),
-    status: "connecting", statusMessage: "", retryInSec: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false, lastProbeAt: 0, lastConnectAttemptAt: 0, intentionalDisconnect: false,
+    status: "connecting", statusMessage: "", retryInSec: 0, totalLikes: 0, retries: 0, retryTimer: null, connectTimer: null, idleTimer: null, closed: false, lastProbeAt: 0, lastConnectAttemptAt: 0, intentionalDisconnect: false,
     // Contadores do que REALMENTE chegou do TikTok (para o /diag e os Logs):
     // decodedTotal conta TODOS os eventos decodificados (chat, entrada,
     // presente, contagem de espectadores, controle...). Se ele fica em 0
@@ -1601,6 +1602,32 @@ function classifyError(err) {
 // (A 3ª fonte da biblioteca, Euler fetchRoomId, exige plano Business —
 // medido: 401 "requires a Business plan" — por isso não entra na sonda;
 // quem prova de verdade é a tentativa de conexão assinada, ver abaixo.)
+
+// Total REAL de curtidas da live, onde quer que ele venha: evento de
+// curtida (totalLikeCount) ou info da sala (stats.like_count/digg_count).
+// Era o bug de 2026-12-14: a tela somava so os eventos esparsos e mostrava
+// 162/500 com a live ja em 2,0K curtidas.
+function extractLikeTotal(obj, depth = 0) {
+  if (!obj || typeof obj !== "object" || depth > 6) return 0;
+  let best = 0;
+  for (const [k, v] of Object.entries(obj)) {
+    if (/^(totalLikeCount|total_like_count|like_count|digg_count|diggCount)$/.test(k)) {
+      const n = Number(v); if (Number.isFinite(n) && n > best) best = n;
+    } else if (v && typeof v === "object" && !/^(user|owner|anchor)$/i.test(k)) {
+      const n = extractLikeTotal(v, depth + 1); if (n > best) best = n;
+    }
+  }
+  return best;
+}
+function noteLikeTotal(room, total) {
+  const n = Math.floor(Number(total) || 0);
+  if (n > (room.totalLikes || 0)) {
+    room.totalLikes = n;
+    broadcast(room, { type: "likes", totalLikeCount: n });
+  }
+  return room.totalLikes || 0;
+}
+
 async function probeLive(conn, name) {
   const args = { webClient: conn.webClient, apiClient: conn.apiClient, uniqueId: name };
   const one = async (fn, pick) => {
@@ -1610,13 +1637,13 @@ async function probeLive(conn, name) {
         fn(args),
         new Promise((_, rej) => setTimeout(() => rej(new Error("probe timeout")), ISLIVE_TIMEOUT_MS)),
       ]);
-      const { status, roomId } = pick(r);
-      return { status: status ?? null, roomId: roomId ? String(roomId) : null, live: status != null && status !== 4 };
+      const { status, roomId, likes } = pick(r);
+      return { status: status ?? null, roomId: roomId ? String(roomId) : null, likes: likes || 0, live: status != null && status !== 4 };
     } catch (err) { return { error: errText(err) }; }
   };
   const [html, api] = await Promise.all([
-    one(fetchRoomInfoFromHtmlRoute, (r) => ({ status: r?.liveRoom?.status, roomId: r?.user?.roomId })),
-    one(fetchRoomInfoFromApiLiveRoute, (r) => ({ status: r?.data?.liveRoom?.status, roomId: r?.data?.user?.roomId })),
+    one(fetchRoomInfoFromHtmlRoute, (r) => ({ status: r?.liveRoom?.status, roomId: r?.user?.roomId, likes: extractLikeTotal(r?.liveRoom) })),
+    one(fetchRoomInfoFromApiLiveRoute, (r) => ({ status: r?.data?.liveRoom?.status, roomId: r?.data?.user?.roomId, likes: extractLikeTotal(r?.data?.liveRoom) })),
   ]);
   // Fallback p/ biblioteca sem as rotas individuais: fetchIsLive antigo.
   if (html.error && api.error && /indisponível/.test(html.error)) {
@@ -1630,6 +1657,7 @@ async function probeLive(conn, name) {
   return {
     live: winner ? true : answered ? false : null,
     roomId: winner?.roomId || api.roomId || html.roomId || null,
+    totalLikes: Math.max(api.likes || 0, html.likes || 0),
     sources: { html, api },
   };
 }
@@ -1747,6 +1775,7 @@ async function connectRoomAsync(room, conn) {
   const probe = await probeLive(conn, room.name).catch((err) => ({ live: null, roomId: null, sources: {}, error: errText(err) }));
   if (room.closed || room.conn !== conn) return;
   room.stats.lastProbe = { at: new Date().toISOString(), live: probe.live, roomId: probe.roomId, sources: probe.sources };
+  if (probe.totalLikes) noteLikeTotal(room, probe.totalLikes);
   console.log(`[${room.name}] sonda ao vivo: live=${probe.live} (${probeSummary(probe)}) roomId=${probe.roomId || "?"}`);
   let overrideOffline = false;
   if (!probe.live) {
@@ -1788,6 +1817,7 @@ async function connectRoomAsync(room, conn) {
         // derruba se nenhum evento chegar).
         conn.fetchRoomInfo().then((info) => {
           if (room.closed || room.conn !== conn) return;
+          noteLikeTotal(room, extractLikeTotal(info?.data || info));
           if (info?.data?.status === 4) {
             console.log(`[${room.name}] sala confirmada offline (status=4) — voltando a aguardar a live`);
             room.intentionalDisconnect = true;
@@ -2024,14 +2054,18 @@ function onGift(room, d) {
   broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
 }
 
-// Curtida (ETAPA 6 — Mundo 3D): repassa quantas curtidas vieram neste
-// evento (likeCount; o TikTok só manda o evento de vez em quando). Os
-// jogos ignoram este tipo; o mundo3d soma no contador de curtidas.
+// Curtida: o evento traz likeCount (deste evento) E totalLikeCount
+// (TOTAL acumulado da live). A meta usa o total real — somar so os
+// eventos esparsos subcontava feio (162/500 com a live em 2,0K).
 function onLike(room, d) {
   room.stats.like++;
   const w = who(d);
   const n = Math.max(1, Number(d.likeCount ?? 1) || 1);
-  broadcast(room, { type: "like", user: w.id, nick: w.nick, count: n });
+  const real = extractLikeTotal(d);
+  if (real > 0) room.totalLikes = Math.max(room.totalLikes || 0, real);
+  else room.totalLikes = (room.totalLikes || 0) + n;
+  room.stats.totalLikes = room.totalLikes;
+  broadcast(room, { type: "like", user: w.id, nick: w.nick, count: n, totalLikeCount: room.totalLikes });
 }
 
 // ---------- utilidades ----------
@@ -2058,4 +2092,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, onLike, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, onChat, onJoin, onGift, onLike, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };

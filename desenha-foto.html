@@ -192,6 +192,28 @@ body.clean #plate{bottom:22cqh!important}
 body.clean #back{display:none!important}
 body.clean #status{display:none!important}
 /*SAFE-LIVE-END*/
+
+/* DOIS RANKINGS lado a lado: RODADA | SEMANA (retratos feitos) */
+#dualRank{position:absolute;left:1cqw;top:42cqh;z-index:8;width:36cqw;display:grid;grid-template-columns:1fr;gap:.3cqh 0;background:rgba(17,24,39,.9);border:1.5px solid rgba(255,209,102,.7);border-radius:1.4cqh;padding:.5cqh 2cqw;color:#fff;pointer-events:none}
+#dualRank .dr-col{min-width:0}#dualRank .dr-col+.dr-col{border-top:1px solid rgba(255,215,0,.4);padding-top:.3cqh}
+#dualRank .dr-week-top{background:linear-gradient(90deg,rgba(125,211,252,.4),rgba(125,211,252,.12));outline:1px solid rgba(125,211,252,.85)}
+#dualRank .dr-title{font-size:1.15cqh;text-align:left;font-weight:900;letter-spacing:.08em;color:var(--gold);text-align:center;white-space:nowrap}
+#dualRank .dr-row{display:flex;justify-content:space-between;gap:1cqw;font-size:1.25cqh;font-weight:800;padding:.12cqh .6cqw;border-radius:.6cqh}
+#dualRank .dr-row span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dualRank .dr-top{background:linear-gradient(90deg,rgba(255,215,0,.45),rgba(255,215,0,.15));outline:1px solid rgba(255,215,0,.9)}
+#dualRank .dr-empty{font-size:1.25cqh;text-align:center;opacity:.85;padding:.3cqh 0}
+body.clean #dualRank{top:44cqh!important}
+
+/* NITIDEZ + MAIOR (Cleiton 2026-12-14, print embaçado): texto sem
+   suavização borrada e fontes da meta/rankings maiores. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#likesGoal{font-size:1.95cqh!important;padding:.42cqh 3cqw .5cqh!important}
+.dual-rank .dr-title{font-size:1.7cqh!important}
+.dual-rank .nm,.dual-rank .pt{font-size:1.85cqh!important}
+.dual-rank .pos{font-size:1.85cqh!important}
+.dual-rank .av{width:3.2cqh!important;height:3.2cqh!important}
+.dual-rank .empty{font-size:1.65cqh!important}
 </style>
 </head>
 <body>
@@ -205,10 +227,9 @@ body.clean #status{display:none!important}
  var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
  var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
  if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
- var key="likesGoal_"+room,total=0,gi=0,celebrating=false;
- try{var s=JSON.parse(localStorage.getItem(key)||"null");
-   if(s&&s.day===new Date().toDateString()){total=s.total|0;gi=Math.min(s.gi|0,GOALS.length-1);}
- }catch(_){}
+ var key="likesGoal_"+room,total=0,gi=0,celebrating=false,synced=false;
+ /* NAO restaurar total salvo: era o bug (162/500 com a live em 2,0K).
+    O total certo vem do servidor (totalLikeCount do TikTok). */
  function goal(){return gi<GOALS.length?GOALS[gi]:GOALS[GOALS.length-1]+(gi-GOALS.length+1)*25000;}
  function fmt(n){return n.toLocaleString("pt-BR");}
  function save(){try{localStorage.setItem(key,JSON.stringify({day:new Date().toDateString(),total:total,gi:gi}));}catch(_){}}
@@ -265,13 +286,27 @@ body.clean #status{display:none!important}
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
    narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
  }
+ function advance(hit){
+   save();
+   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
+   else paint();
+ }
  function add(n){
    n=Math.max(0,Math.floor(Number(n)||0));if(!n)return;
    total+=n;var hit=0;
    while(total>=goal()){hit=goal();gi++;}
-   save();
-   if(hit&&!celebrating){celebrating=true;paint();celebrate(hit,goal());}
-   else paint();
+   advance(hit);
+ }
+ /* Sincroniza com o TOTAL REAL da live (totalLikeCount). Na primeira
+    sincronia pula as metas ja batidas SEM comemorar (nao revela palavra
+    por meta velha); depois, cruzar a proxima meta comemora de verdade. */
+ function sync(real){
+   real=Math.max(0,Math.floor(Number(real)||0));if(!real||real<=total&&synced)return;
+   if(!synced){synced=true;total=Math.max(total,real);
+     while(goal()<=total)gi++;save();paint();return;}
+   var prev=total;total=real;var hit=0;
+   while(total>=goal()){if(goal()>prev)hit=goal();gi++;}
+   advance(hit);
  }
  /* Escuta o mesmo WebSocket do jogo sem mexer no handler dele. */
  var OrigWS=window.WebSocket;
@@ -279,7 +314,10 @@ body.clean #status{display:none!important}
    var Wrapped=function(url,protocols){
      var ws=protocols!==undefined?new OrigWS(url,protocols):new OrigWS(url);
      try{ws.addEventListener("message",function(ev){
-       try{var m=JSON.parse(ev.data);if(m&&m.type==="like")add(m.count||m.likeCount||1);}catch(_){}
+       try{var m=JSON.parse(ev.data);if(!m)return;
+         if(m.type==="likes")sync(m.totalLikeCount||m.total);
+         else if(m.type==="like"){var rt=m.totalLikeCount||m.total;
+           if(rt)sync(rt);else add(m.count||m.likeCount||1);}}catch(_){}
      });}catch(_){}
      return ws;
    };
@@ -290,7 +328,7 @@ body.clean #status{display:none!important}
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);
  else build();
- window.__likesGoal={add:add,get total(){return total;},get goal(){return goal();}};
+ window.__likesGoal={add:add,sync:sync,get total(){return total;},get goal(){return goal();}};
 })();
 </script>
 <!--LIKES-GOAL-END-->
@@ -311,6 +349,7 @@ body.clean #status{display:none!important}
  <div id="title">Desenha sua <b>foto</b> <span class="rose">🌹</span></div>
  <div id="next"><h3>PRÓXIMO <span id="nextCount"></span></h3><div id="nextList"><div class="empty">Comente <b>EU</b> pra entrar!</div></div></div>
  <div id="queue"></div>
+ <div id="dualRank" aria-label="Rankings rodada e semana"></div>
  <div id="bench">
   <div id="benchModel"><span class="bempty">🪑 sente aqui: comente EU</span></div>
   <svg viewBox="0 0 220 96" aria-hidden="true">
@@ -1581,6 +1620,39 @@ window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMa
   };
   (document.querySelector(".stage")||document.body).appendChild(b);
   paint();
+})();
+</script>
+
+<script>
+/* ===== DOIS RANKINGS: RODADA | SEMANA (Cleiton 2026-12-14) =====
+   Desenha nao tem pontos: conta retratos prontos. RODADA = nesta live
+   (sessao), SEMANA = persistido, zera segunda (ISO). Destaque dourado
+   pra quem mais foi desenhado na rodada. */
+(function(){
+function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
+var WKEY="dual_week_desenha_"+(room||"demo")+"_"+wk();
+var week={};try{week=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){week={};}
+var round={},lastDrawn=(typeof drawnCount!=="undefined")?drawnCount:0,last="";
+function col(title,obj,roundCol){
+ var arr=Object.keys(obj).map(function(n){return{nick:n,pts:obj[n]};}).filter(function(q){return q.pts>0;})
+  .sort(function(a,b){return b.pts-a.pts||a.nick.localeCompare(b.nick);});
+ return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,2).map(function(q,k){
+  return '<div class="dr-row'+(k===0?(roundCol?" dr-top":" dr-week-top"):"")+'"><span>'+(k+1)+'. '+(roundCol&&k===0?"🏆 ":k===0?"👑 ":"")+esc(q.nick)+'</span><b>'+q.pts+'</b></div>';}).join("")
+  :'<div class="dr-empty">Comente EU!</div>')+'</div>';
+}
+function render(){
+ if(typeof drawnCount!=="undefined"&&drawnCount>lastDrawn){
+   var nick=(typeof gallery!=="undefined"&&gallery[0]&&gallery[0].nick)||"";
+   if(nick){round[nick]=(round[nick]||0)+(drawnCount-lastDrawn);week[nick]=(week[nick]||0)+(drawnCount-lastDrawn);
+     try{localStorage.setItem(WKEY,JSON.stringify(week));}catch(_){}}
+   lastDrawn=drawnCount;
+ }
+ var html=col("🏆 DESTAQUE DA RODADA",round,true)+col("📅 DESTAQUE DA SEMANA",week,false);
+ var el=document.getElementById("dualRank");
+ if(el&&html!==last){last=html;el.innerHTML=html;}
+ window.__dualRank={round:round,week:week,render:render};
+}
+render();setInterval(render,700);
 })();
 </script>
 </body>
