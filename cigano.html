@@ -2,6 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cigano das Cartas 🔮 · Comente EU e entre na fila!</title>
+<link rel="preload" as="image" href="/cigano-cartas.jpg">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden}
@@ -46,16 +47,26 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .speaking .bubble .wave i:nth-child(3){animation-delay:.28s}
 .speaking .bubble .wave i:nth-child(4){animation-delay:.42s}
 @keyframes waveb{from{height:16%}to{height:96%}}
-.cards{position:absolute;inset:0;z-index:7;pointer-events:none;perspective:1100px}
-.pulled{position:absolute;left:5cqw;bottom:15.5cqh;width:20cqw;height:19.5cqh;opacity:0;transform-origin:50% 100%;transform:rotate(-6deg) translateY(2cqh) scale(.92);transition:transform .55s ease,opacity .3s ease;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
-.pulled.grab{opacity:1;transform:rotate(-6deg) translateY(0) scale(.92)}
-.pulled.held{opacity:1;transform:rotate(-4deg) translateY(-.6cqh) scale(1)}
-.pulled.laid{opacity:.96;transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.62)}
+/* leitura: balao sobe/encolhe um pouco e as 3 cartas ficam GRANDES na mesa,
+   em fileira, acima da fila e abaixo do balao — nenhuma escondida */
+.reading .bubble{top:38.5cqh;padding:.8cqh 3cqw}
+.reading .bubble .bava img,.reading .bubble .bava .ini{width:9.5cqw;height:9.5cqw}
+.reading .bubble .say{font-size:3.15cqw;line-height:1.22}
+.cards{position:absolute;inset:0;z-index:10;pointer-events:none;perspective:1100px}
+.pulled{position:absolute;left:2.2cqw;bottom:16.2cqh;width:30.5cqw;height:22cqh;opacity:0;transform-origin:50% 100%;transform:rotate(var(--rot,-4deg)) translateY(3cqh) scale(.9);transition:transform .55s ease,opacity .3s ease;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+.pulled.slot1{left:34.75cqw;--rot:0deg}
+.pulled.slot2{left:67.3cqw;--rot:4deg}
+.pulled.grab{opacity:1;transform:rotate(var(--rot,-4deg)) translateY(0) scale(.97)}
+.pulled.held{opacity:1;z-index:3;transform:rotate(var(--rot,-4deg)) translateY(-1.1cqh) scale(1.06)}
+.pulled.laid{opacity:1;transform:rotate(var(--rot,-4deg)) translateY(0) scale(1)}
 .pin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.35,.15,.25,1)}
 .pulled.flip .pin{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:1.7cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
  border:2px solid #c9a227;background:#f3e3b8}
 .face svg{display:block;width:100%;height:100%}
+.cart{position:absolute;inset:0;background-repeat:no-repeat;background-color:#1b0b3d}
+.cnum{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);background:rgba(20,8,48,.82);border:1px solid #c9a227;color:#ffe9a8;font-family:Georgia,serif;font-weight:900;font-size:3cqw;letter-spacing:.14em;padding:.15cqh 2.2cqw;border-radius:99px}
+.cname{position:absolute;left:7%;right:7%;bottom:2.4%;background:linear-gradient(180deg,#ffeeb0,#e9c35c 55%,#c9930a);border:1.5px solid #8a6a14;color:#3a2403;font-family:Georgia,serif;font-weight:900;font-size:2.6cqw;letter-spacing:0;text-align:center;padding:.35cqh .5cqw;border-radius:1cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .face.front{transform:rotateY(180deg)}
 .pulled.flip{filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,205,90,.45))}
 .queue{position:absolute;left:2cqw;right:2cqw;bottom:3.6cqh;z-index:9;background:rgba(8,4,32,.82);border:1px solid rgba(167,139,250,.55);border-radius:2.4cqw;padding:.55cqh 2.4cqw}
@@ -534,36 +545,18 @@ function motifSVG(m){
   +rays(158,66,20,32,10,"#e67e22");
  }
  return "";}
+/* arte REALISTA das cartas: folha cigano-cartas.jpg (6x5), mesmo roxo/dourado do baralho na mao dele */
+function cardArt(i){return "background-image:url(/cigano-cartas.jpg);background-size:600% 500%;background-position:"+(i%6)*20+"% "+Math.floor(i/6)*25+"%";}
 function cardFaceSVG(c){
- const sky=SKY[c[2]]||["#f6e3b4","#d9b45a"];
- const nm=c[0].toUpperCase(),fs=nm.length>16?15.5:(nm.length>11?18:21);
- let speck="";let v=c[0].length*37+11;const rnd=()=>{v=(v*9301+49297)%233280;return v/233280;};
- for(let i=0;i<36;i++)speck+='<circle cx="'+(rnd()*200).toFixed(0)+'" cy="'+(rnd()*340).toFixed(0)+'" r="'+(0.7+rnd()*1.6).toFixed(1)+'" fill="#8a6a3a" opacity="'+(0.05+rnd()*0.1).toFixed(2)+'"/>';
- return '<svg viewBox="0 0 200 340" preserveAspectRatio="none" aria-label="'+esc(c[0])+'">'
- +'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sky[0]+'"/><stop offset="1" stop-color="'+sky[1]+'"/></linearGradient>'
- +'<radialGradient id="gld" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffeeb0"/><stop offset=".55" stop-color="#f2c94c"/><stop offset="1" stop-color="#c9930a"/></radialGradient></defs>'
- +'<rect width="200" height="340" fill="#f3e3b8"/><rect x="7" y="7" width="186" height="326" fill="url(#sky)"/>'
- +motifSVG(c[2])+speck
- +'<rect x="7" y="7" width="186" height="326" fill="none" stroke="#8a6a14" stroke-width="3"/>'
- +'<rect x="13" y="13" width="174" height="314" fill="none" stroke="#c9a227" stroke-width="1.6"/>'
- +'<text x="100" y="38" font-family="Georgia,serif" font-size="20" font-weight="bold" letter-spacing="3" fill="#3a2403" text-anchor="middle" stroke="#f3e3b8" stroke-width="3.5" paint-order="stroke">'+esc(c[1])+'</text>'
- +'<rect x="18" y="296" width="164" height="30" rx="4" fill="#f7ecd0" stroke="#8a6a14" stroke-width="2"/>'
- +'<text x="100" y="317" font-family="Georgia,serif" font-size="'+fs+'" font-weight="bold" letter-spacing="1" fill="#3a2403" text-anchor="middle">'+esc(nm)+'</text></svg>';
+ const i=Math.max(0,TAROT.indexOf(c));
+ return '<div class="cart" style="'+cardArt(i)+'"><span class="cnum">'+esc(c[1])+'</span><span class="cname">'+esc(c[0].toUpperCase())+'</span></div>';
 }
 function cardBackSVG(){
- return '<svg viewBox="0 0 200 340" preserveAspectRatio="none">'
- +'<defs><radialGradient id="bk" cx=".5" cy=".38" r=".9"><stop offset="0" stop-color="#4a2a8a"/><stop offset="1" stop-color="#170a3e"/></radialGradient>'
- +'<radialGradient id="gld2" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffeeb0"/><stop offset="1" stop-color="#c9930a"/></radialGradient></defs>'
- +'<rect width="200" height="340" fill="#f3e3b8"/><rect x="7" y="7" width="186" height="326" fill="url(#bk)"/>'
- +stars(30,31)
- +'<path d="M126 92 A66 66 0 1 0 126 248 A52 52 0 1 1 126 92Z" fill="url(#gld2)" stroke="#8a6a14" stroke-width="2.5"/>'
- +'<path d="M138 128 L144 152 L168 158 L144 164 L138 188 L132 164 L108 158 L132 152Z" fill="#ffe9a8"/>'
- +'<rect x="7" y="7" width="186" height="326" fill="none" stroke="#8a6a14" stroke-width="3"/>'
- +'<rect x="13" y="13" width="174" height="314" fill="none" stroke="#c9a227" stroke-width="1.6"/></svg>';
+ return '<div class="cart" style="'+cardArt(26)+'"></div>';
 }
 /* video: ele puxa a carta com a outra mao; overlay so mostra a carta na mesa */
-async function pullCard(c){
- const el=document.createElement("div");el.className="pulled";
+async function pullCard(c,i){
+ const el=document.createElement("div");el.className="pulled slot"+(i||0);
  el.innerHTML='<div class="pin"><div class="face back">'+cardBackSVG()+'</div><div class="face front">'+cardFaceSVG(c)+'</div></div>';
  $("cards").appendChild(el);
  await wait(650);                       /* no video, a outra mao puxa do baralho */
@@ -573,12 +566,8 @@ async function pullCard(c){
  await wait(1150);
  return el;
 }
-async function layCard(el,i){ /* carta fica na mesa, a esquerda, enfileirada */
- const slots=[[0,0,-7],[13,0,-2],[26,0,4]];
- el.style.setProperty("--tx",slots[i][0]+"cqw");
- el.style.setProperty("--ty",slots[i][1]+"cqh");
- el.style.setProperty("--rot",slots[i][2]+"deg");
- el.classList.add("laid");await wait(600);
+async function layCard(el,i){ /* carta pousa no seu lugar da mesa, grande e visivel */
+ el.classList.remove("held");el.classList.add("laid");await wait(600);
 }
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -587,14 +576,14 @@ const EXPLAIN=[
  "Agora tiro a segunda: {c}. Essa fala de {m}, e conversa direto com o que tu perguntaste, {n}.",
  "E a última que tiro do maço é {c}: {m}. Guarda essa imagem no peito, {n}."];
 async function readFor(p){
- reading=true;current=p;markCat(p.cat);
+ reading=true;current=p;markCat(p.cat);$("stage").classList.add("reading");
  $("cards").innerHTML="";
  const cards=drawCards();
  const open=fill(R(OPEN),p,cards);react("look",1400);
  showBubble(p,p.ask,open);speak(open,"game");
  await wait(3000);
  for(let i=0;i<3;i++){
-  const el=await pullCard(cards[i]);            /* tira do baralho na mão e mostra */
+  const el=await pullCard(cards[i],i);          /* tira do baralho na mão e mostra */
   const line=EXPLAIN[i].replaceAll("{n}",p.nick).replaceAll("{c}",cards[i][0]).replaceAll("{m}",cards[i][3]);
   showBubble(p,p.ask,line);speak(line,"game");  /* explica a carta pra pessoa */
   await wait(4600);
@@ -604,7 +593,7 @@ async function readFor(p){
  showBubble(p,p.ask,close);speak(close,"game");
  readCount++;addVip(p,1);
  await wait(5200);
- reading=false;current=null;markCat("");
+ reading=false;current=null;markCat("");$("stage").classList.remove("reading");
  setTimeout(nextInQueue,600);
 }
 function nextInQueue(){if(reading||!queue.length)return;const p=queue.shift();renderQueue();readFor(p);}

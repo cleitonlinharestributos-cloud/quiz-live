@@ -955,6 +955,9 @@ const server = http.createServer((req, res) => {
   } else if (/^\/card-[a-z]+\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
+  } else if (p === "/cigano-cartas.jpg") {
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, "cigano-cartas.jpg")).pipe(res);
   } else if (p === "/cigano-fundo.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "cigano-fundo.jpg")).pipe(res);
