@@ -958,6 +958,13 @@ const server = http.createServer((req, res) => {
   } else if (p === "/cigano-fundo.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "cigano-fundo.jpg")).pipe(res);
+  } else if (p === "/cigano-loop.mp4") {
+    const fp = path.join(__dirname, "cigano-loop.mp4");
+    fs.stat(fp, (err, st) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": st.size, "Cache-Control": "public, max-age=86400" });
+      fs.createReadStream(fp).pipe(res);
+    });
   } else if (p === "/desenha-fundo.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "desenha-fundo.jpg")).pipe(res);
