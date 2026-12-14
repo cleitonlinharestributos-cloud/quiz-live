@@ -59,7 +59,6 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
 .w{display:flex;align-items:center;gap:.6cqw;font-weight:800;font-size:1.75cqh;letter-spacing:.1em;white-space:nowrap;overflow:hidden;color:#fff}
 .w .n{color:#ffd6ea;font-size:1.5cqh;letter-spacing:0}
 .w.found{color:#4ade80;letter-spacing:.04em}
-.w.found .who{color:#ffd6ea;font-size:1.5cqh;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}
 .msg{text-align:center;font-weight:800;font-size:1.85cqh;line-height:1.2;min-height:2.2cqh;color:#1e1040;background:linear-gradient(90deg,#ff7ab8,#ff2e88);border:2px solid #fff3c4;border-radius:99px;padding:.5cqh 2cqw;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .gift-hint{text-align:center;font-weight:700;font-size:1.7cqh;color:#ffd6ea}
 /* Dois quadros lado a lado embaixo: ranking à esquerda, presente / nesta grade à direita */
@@ -456,7 +455,7 @@ function isFoundAt(r,c){
 function drawWords(){
   $("words").innerHTML=WORDS.map(w=>{
     const f=foundBy[w];
-    if(f)return '<div class="w found">✓ '+w+' <span class="who">@'+esc(clean(f[0].nick))+'</span> <span class="n">('+w.length+')</span></div>';
+    if(f)return '<div class="w found">✓ '+w+' <span class="n">('+w.length+')</span></div>';
     return '<div class="w">'+w.split("").map(()=>" _").join("").replace(/^ /,"")+' <span class="n">('+w.length+')</span></div>';
   }).join("");
   $("foundCount").textContent=Object.keys(foundBy).length+"/"+WORDS.length;
@@ -509,9 +508,9 @@ function onComment(e){
     if(WORDS.includes(t)){onWord(e,t);return;}
   }
 }
-/* ---------- presente: 1 palavra achada pra você, com o seu @ ----------
+/* ---------- presente: 1 palavra achada pra você ----------
    Revela uma palavra ainda não achada e dá 10 pontos para quem mandou
-   o presente, com o @ dele na lista. A voz agradece na hora, com
+   o presente. A voz agradece na hora, com
    prioridade máxima (frente da fila, sem cortar a fala atual). */
 function onGift(e){
   const p=info(e);p.gift=true;
@@ -883,10 +882,11 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   depois de 12s. Contador "0/10" no topo.
 - ACERTO: quem comenta a palavra que achou ganha ponto — 1º a comentar
   a palavra: 10 pts; 2º: 5; 3º: 3; demais: 1. Cada pessoa pontua uma
-  vez por palavra. A palavra achada fica revelada na lista (com o @ de
-  quem achou primeiro) e marcada em verde na grade. A voz narra o acerto.
-- PRESENTE: revela 1 palavra ainda não achada PARA QUEM MANDOU, com o
-  @ dele na lista, +10 pts. A voz agradece na hora com prioridade
+  vez por palavra. A palavra achada fica revelada em verde na lista
+  (só a palavra, sem nome de pessoa) e marcada em verde na grade.
+  A voz narra o acerto.
+- PRESENTE: revela 1 palavra ainda não achada PARA QUEM MANDOU,
+  +10 pts. A voz agradece na hora com prioridade
   MÁXIMA: frente da fila sem cortar a fala atual, mesmo com o
   jogo rolando. Quem deu presente ganha 🎁 no ranking.
 - RANKING SEMANAL: top 5 por pontos, salvo no navegador por semana
