@@ -111,7 +111,7 @@ function canvasTex(w, h, draw){
 }
 
 /* ================= AVENIDA ESTILO GTA (mundo anda, eles caminham no centro) ================= */
-let WORLD_SPEED = 2.35; const BASE_SPEED = 2.35;
+let WORLD_SPEED = 1.5; const BASE_SPEED = 1.5; // casa com a passada/cadência da marcha (pé não desliza)
 const scrollers = []; // {obj, span} — recicla em z
 function scroll(obj, span = 150){ scrollers.push({ obj, span }); scene.add(obj); return obj; }
 
@@ -645,10 +645,10 @@ function autoRigBoy(boy, url, height){
     const defs = [
       ['hips', -1, 0, .52], ['spine', 0, 0, .62], ['chest', 1, 0, .74],
       ['neck', 2, 0, .845], ['head', 3, 0, .885],
-      ['shL', 2, -.105, .805], ['elL', 5, -.16, .625], ['wrL', 6, -.19, .47],
-      ['shR', 2, .105, .805], ['elR', 8, .16, .625], ['wrR', 9, .19, .47],
-      ['hipL', 0, -.055, .52], ['kneeL', 11, -.062, .285], ['ankL', 12, -.068, .05],
-      ['hipR', 0, .055, .52], ['kneeR', 14, .062, .285], ['ankR', 15, .068, .05],
+      ['shL', 2, -.115, .805], ['elL', 5, -.155, .625], ['wrL', 6, -.185, .47],
+      ['shR', 2, .115, .805], ['elR', 8, .155, .625], ['wrR', 9, .185, .47],
+      ['hipL', 0, -.06, .52], ['kneeL', 11, -.065, .285], ['ankL', 12, -.07, .05],
+      ['hipR', 0, .06, .52], ['kneeR', 14, .065, .285], ['ankR', 15, .07, .05],
     ];
     const bones = defs.map(([name, parent, x, y]) => {
       const b = new THREE.Bone(); b.name = name;
@@ -667,7 +667,7 @@ function autoRigBoy(boy, url, height){
       if (yn > 0.795){ // cabeça/pescoço/peito
         const wHead = _smooth(.825, .87, yn), wNeck = _smooth(.795, .845, yn) * (1 - wHead);
         add(B.head, wHead); add(B.neck, wNeck); add(B.chest, 1 - wHead - wNeck);
-      } else if (Math.abs(xn) > 0.098 && yn > 0.35){ // braço (lado pelo sinal de x)
+      } else if (Math.abs(xn) > 0.104 && yn > 0.33){ // braço (lado pelo sinal de x; tronco vai até ~0.10)
         const L = xn < 0, sh = L ? B.shL : B.shR, el = L ? B.elL : B.elR, wr = L ? B.wrL : B.wrR;
         const wWr = 1 - _smooth(.445, .505, yn);
         const wEl = (1 - wWr) * (1 - _smooth(.60, .67, yn));
@@ -675,11 +675,12 @@ function autoRigBoy(boy, url, height){
         const wChest = wSh * _smooth(.76, .81, yn) * (1 - _smooth(.10, .15, Math.abs(xn)));
         add(wr, wWr); add(el, wEl); add(sh, wSh - wChest); add(B.chest, wChest);
       } else if (yn < 0.565){ // pernas (mistura no meio) + quadril no topo
-        const tR = _smooth(-.018, .018, xn);
-        const wAnk = 1 - _smooth(.04, .10, yn);
-        const wKnee = (1 - wAnk) * (1 - _smooth(.255, .325, yn));
+        const tR = _smooth(-.010, .010, xn);
+        const wAnk = 1 - _smooth(.04, .09, yn);
+        const wKnee = (1 - wAnk) * (1 - _smooth(.26, .32, yn));
         let wHip = 1 - wAnk - wKnee;
-        const wHips = wHip * _smooth(.485, .555, yn);
+        // virilha presa ao quadril: sem isso a calça estica entre as pernas
+        const wHips = Math.min(wHip, wHip * _smooth(.46, .55, yn) + _smooth(.47, .54, yn) * (1 - _smooth(.015, .045, Math.abs(xn))) * 0.75);
         wHip -= wHips;
         add(B.ankL, wAnk * (1 - tR)); add(B.ankR, wAnk * tR);
         add(B.kneeL, wKnee * (1 - tR)); add(B.kneeR, wKnee * tR);
@@ -736,54 +737,75 @@ autoRigBoy(cris, 'cris.glb', 1.58);
 autoRigBoy(greg, 'greg.glb', 1.46);
 let speaker = null;
 
+/* Curva de marcha por keyframes (graus do ciclo -> valor), interpolação suave.
+   ATENÇÃO aos sinais: o holder gira o GLB 180° (frente local -z), então
+   flexão de quadril/ombro/cotovelo e dorsiflexão são rotation.x POSITIVOS,
+   flexão de joelho é NEGATIVA e inclinar o tronco pra frente é NEGATIVO. */
+function gaitCurve(keys, theta){
+  let d = (theta * 180 / Math.PI) % 360; if (d < 0) d += 360;
+  for (let i = 0; i < keys.length - 1; i++){
+    const [d0, v0] = keys[i], [d1, v1] = keys[i + 1];
+    if (d >= d0 && d <= d1){ const u = (d - d0) / (d1 - d0); return v0 + (v1 - v0) * (u * u * (3 - 2 * u)); }
+  }
+  return keys[keys.length - 1][1];
+}
+// ciclo da perna: 0° = calcanhar no chão (perna à frente), 180° = saída do pé, 225° = balanço
+const KNEE_FLEX = [[0,.12],[40,.28],[90,.10],[140,.18],[180,.45],[225,.92],[270,.78],[320,.30],[360,.12]];
+const ANKLE_DORSI = [[0,.16],[40,-.04],[90,.10],[140,.18],[180,-.46],[225,-.08],[270,.06],[320,.14],[360,.16]];
+const GAIT_OMEGA = 6.3; // ~1 ciclo/s; com a passada de ~1,45m casa com WORLD_SPEED (pé não desliza)
+
 function animateRigBoy(b, t, dt){
   const bn = b.rig.bones, pose = b.pose || 'walk';
   b.gesture = Math.max(0, b.gesture - dt * 0.55);
   b.wave = Math.max(0, b.wave - dt * 0.4);
   b.look += (b.lookTarget - b.look) * Math.min(1, dt * 3.2);
-  const ph = t * 5.6 + b.phase, s = Math.sin(ph), c = Math.cos(ph);
+  const ph = t * GAIT_OMEGA + b.phase, s = Math.sin(ph), c = Math.cos(ph);
   // boca só de quem fala
   const mouthT = b.speaking ? 0.35 + Math.abs(Math.sin(t * 13.5)) * 0.65 : 0;
   b.rig.mouthUniform.value += (mouthT - b.rig.mouthUniform.value) * Math.min(1, dt * 20);
   if (pose === 'bike'){
     const pp = t * 7.2 + b.phase, ps = Math.sin(pp), pc = Math.cos(pp);
-    bn.hips.rotation.set(0.12, 0, Math.sin(pp) * 0.05);
-    bn.spine.rotation.x = 0.3; bn.chest.rotation.x = 0.14; bn.neck.rotation.x = -0.34;
+    bn.hips.rotation.set(-0.1, 0, Math.sin(pp) * 0.05);
+    bn.spine.rotation.x = -0.3; bn.chest.rotation.x = -0.14; bn.neck.rotation.x = 0.34;
     bn.head.rotation.y = b.look;
-    bn.hipL.rotation.x = -1.02 + ps * 0.5; bn.hipR.rotation.x = -1.02 - ps * 0.5;
-    bn.kneeL.rotation.x = 1.18 + pc * 0.55; bn.kneeR.rotation.x = 1.18 - pc * 0.55;
-    bn.ankL.rotation.x = -0.25 - ps * 0.2; bn.ankR.rotation.x = -0.25 + ps * 0.2;
-    bn.shL.rotation.set(-0.92, 0, -0.28); bn.shR.rotation.set(-0.92, 0, 0.28);
-    bn.elL.rotation.x = -0.32; bn.elR.rotation.x = -0.32;
+    bn.hipL.rotation.x = 1.02 + ps * 0.42; bn.hipR.rotation.x = 1.02 - ps * 0.42;
+    bn.kneeL.rotation.x = -(1.18 + pc * 0.5); bn.kneeR.rotation.x = -(1.18 - pc * 0.5);
+    bn.ankL.rotation.x = 0.15 - ps * 0.18; bn.ankR.rotation.x = 0.15 + ps * 0.18;
+    bn.shL.rotation.set(0.92, 0, -0.28); bn.shR.rotation.set(0.92, 0, 0.28);
+    bn.elL.rotation.x = 0.3; bn.elR.rotation.x = 0.3;
     b.root.position.y = b.rig.seatY - 0.52 * b.rig.height + Math.abs(Math.sin(pp)) * 0.02;
   } else if (pose === 'moto'){
     const vib = Math.sin(t * 47) * 0.006;
-    bn.hips.rotation.set(0.1, 0, vib);
-    bn.spine.rotation.x = 0.36; bn.chest.rotation.x = 0.16; bn.neck.rotation.x = -0.42;
+    bn.hips.rotation.set(-0.08, 0, vib);
+    bn.spine.rotation.x = -0.36; bn.chest.rotation.x = -0.16; bn.neck.rotation.x = 0.42;
     bn.head.rotation.y = b.look + Math.sin(t * 1.7) * 0.14; // olhando pra trás de vez em quando
-    bn.hipL.rotation.x = -1.28; bn.hipR.rotation.x = -1.28;
-    bn.kneeL.rotation.x = 1.52; bn.kneeR.rotation.x = 1.52;
-    bn.ankL.rotation.x = -0.3; bn.ankR.rotation.x = -0.3;
-    bn.shL.rotation.set(-0.88, 0, -0.34); bn.shR.rotation.set(-0.88, 0, 0.34);
-    bn.elL.rotation.x = -0.38; bn.elR.rotation.x = -0.38;
+    bn.hipL.rotation.x = 1.28; bn.hipR.rotation.x = 1.28;
+    bn.kneeL.rotation.x = -1.52; bn.kneeR.rotation.x = -1.52;
+    bn.ankL.rotation.x = 0.1; bn.ankR.rotation.x = 0.1;
+    bn.shL.rotation.set(0.88, 0, -0.34); bn.shR.rotation.set(0.88, 0, 0.34);
+    bn.elL.rotation.x = 0.36; bn.elR.rotation.x = 0.36;
     b.root.position.y = b.rig.seatY - 0.52 * b.rig.height + vib;
-  } else { // walk
-    b.root.position.y = Math.abs(c) * 0.04;
-    bn.hips.rotation.set(0.03, s * 0.09, s * 0.045);
-    bn.spine.rotation.set(0.04, -s * 0.06, 0);
-    bn.chest.rotation.set(0.02, -s * 0.08, -s * 0.03);
-    bn.neck.rotation.x = -0.04;
+  } else { // walk — ph = ciclo da perna esquerda (0 = calcanhar no chão)
+    // bob: baixo no apoio duplo (calcanhar), alto no meio do apoio; pé plantado no chão
+    b.root.position.y = -0.030 + 0.036 * Math.pow(Math.abs(s), 1.4);
+    b.root.position.x = b.homeX + s * 0.016; // peso passa pra perna de apoio
+    bn.hips.rotation.set(-0.02, c * 0.055, s * 0.028);
+    bn.spine.rotation.set(-0.05, -c * 0.04, 0);
+    bn.chest.rotation.set(-0.02, -c * 0.05, -s * 0.018);
+    bn.neck.rotation.x = 0.05;
     bn.head.rotation.y = b.look + Math.sin(t * 0.7 + b.phase) * 0.06;
-    bn.head.rotation.x = Math.sin(ph * 2) * 0.02 + (b.speaking ? Math.sin(t * 6.2) * 0.03 : 0);
-    bn.hipL.rotation.x = s * 0.62; bn.hipR.rotation.x = -s * 0.62;
-    bn.kneeL.rotation.x = Math.max(0, -c) * 0.95 + 0.05;
-    bn.kneeR.rotation.x = Math.max(0, c) * 0.95 + 0.05;
-    bn.ankL.rotation.x = -s * 0.3; bn.ankR.rotation.x = s * 0.3;
-    // braços ao contrário das pernas; gesto/aceno por cima
-    let shLx = -s * 0.55, shLz = -0.07, elLx = -0.38 - Math.abs(s) * 0.3;
-    let shRx = s * 0.55, shRz = 0.07, elRx = -0.38 - Math.abs(s) * 0.3;
-    if (b.speaking){ shRx = -0.6 + Math.sin(t * 7.5) * 0.32 * Math.max(b.gesture, .55); elRx = -0.8 + Math.cos(t * 7.5) * 0.3; }
-    if (b.wave > 0){ shLx = -2.7; shLz = -0.4 + Math.sin(t * 11) * 0.4; elLx = -0.2; }
+    bn.head.rotation.x = Math.sin(ph * 2) * 0.015 + (b.speaking ? Math.sin(t * 6.2) * 0.03 : 0);
+    bn.hipL.rotation.set(0.44 * c - 0.03, 0, -0.045);
+    bn.hipR.rotation.set(-0.44 * c - 0.03, 0, 0.045);
+    bn.kneeL.rotation.x = -gaitCurve(KNEE_FLEX, ph);
+    bn.kneeR.rotation.x = -gaitCurve(KNEE_FLEX, ph + Math.PI);
+    bn.ankL.rotation.x = gaitCurve(ANKLE_DORSI, ph);
+    bn.ankR.rotation.x = gaitCurve(ANKLE_DORSI, ph + Math.PI);
+    // braços ao contrário das pernas, cotovelo dobra mais quando o braço vem à frente
+    let shLx = -0.34 * c, shLz = -0.09, elLx = 0.36 + 0.24 * Math.max(0, -c);
+    let shRx = 0.34 * c, shRz = 0.09, elRx = 0.36 + 0.24 * Math.max(0, c);
+    if (b.speaking){ shRx = 0.55 + Math.sin(t * 7.5) * 0.3 * Math.max(b.gesture, .55); elRx = 0.75 + Math.cos(t * 7.5) * 0.28; }
+    if (b.wave > 0){ shLx = 2.7; shLz = -0.4 + Math.sin(t * 11) * 0.4; elLx = 0.25; }
     const k = Math.min(1, dt * 14);
     bn.shL.rotation.x += (shLx - bn.shL.rotation.x) * k;
     bn.shL.rotation.z += (shLz - bn.shL.rotation.z) * k;
@@ -791,26 +813,28 @@ function animateRigBoy(b, t, dt){
     bn.shR.rotation.x += (shRx - bn.shR.rotation.x) * k;
     bn.shR.rotation.z += (shRz - bn.shR.rotation.z) * k;
     bn.elR.rotation.x += (elRx - bn.elR.rotation.x) * k;
+    bn.wrL.rotation.x = 0.12 + Math.sin(ph - 0.7) * 0.1; // pulso solto, atrasado em relação ao braço
+    bn.wrR.rotation.x = 0.12 - Math.sin(ph - 0.7) * 0.1;
   }
   const targetZ = (b === cris ? 0 : 0.12) + (speaker === b && pose === 'walk' ? 0.22 : 0);
   b.root.position.z += (targetZ - b.root.position.z) * Math.min(1, dt * 3.5);
 }
 function animateBoy(b, t, dt){
   if (b.rig) return animateRigBoy(b, t, dt);
-  const ph = t * 5.6 + b.phase;
+  const ph = t * GAIT_OMEGA + b.phase;
   const s = Math.sin(ph), c = Math.cos(ph);
-  b.legs[0].hip.rotation.x = s * 0.58;
-  b.legs[1].hip.rotation.x = -s * 0.58;
-  b.legs[0].knee.rotation.x = Math.max(0, -c) * 0.85 + 0.06;
-  b.legs[1].knee.rotation.x = Math.max(0, c) * 0.85 + 0.06;
+  b.legs[0].hip.rotation.x = -0.44 * c;
+  b.legs[1].hip.rotation.x = 0.44 * c;
+  b.legs[0].knee.rotation.x = gaitCurve(KNEE_FLEX, ph);
+  b.legs[1].knee.rotation.x = gaitCurve(KNEE_FLEX, ph + Math.PI);
   b.legs[0].shoe.rotation.x = -s * 0.28;
   b.legs[1].shoe.rotation.x = s * 0.28;
   // braços balançam ao contrário das pernas; quem fala gesticula / acena
   b.gesture = Math.max(0, b.gesture - dt * 0.55);
   b.wave = Math.max(0, b.wave - dt * 0.4);
   for (let i = 0; i < 2; i++){
-    const a = b.arms[i], swing = (i === 0 ? -s : s) * 0.5;
-    let rx = swing, rz = a.side * 0.1, elbow = -0.32 - Math.abs(swing) * 0.35;
+    const a = b.arms[i], swing = (i === 0 ? c : -c) * 0.34;
+    let rx = swing, rz = a.side * 0.1, elbow = -0.36 - Math.max(0, -swing) * 0.5;
     if (b.speaking && i === 1){ // gesticula com o braço direito enquanto fala
       rx = -0.55 + Math.sin(t * 7.5) * 0.3 * Math.max(b.gesture, .55);
       elbow = -0.75 + Math.cos(t * 7.5) * 0.3;
@@ -822,7 +846,7 @@ function animateBoy(b, t, dt){
     a.shoulder.rotation.z += (rz - a.shoulder.rotation.z) * Math.min(1, dt * 10);
     a.elbow.rotation.x += (elbow - a.elbow.rotation.x) * Math.min(1, dt * 14);
   }
-  b.body.position.y = Math.abs(c) * 0.045;
+  b.body.position.y = -0.03 + Math.abs(s) * 0.036;
   b.body.rotation.z = s * 0.035;
   b.body.rotation.y = s * 0.07;
   // olhar: de vez em quando um olha pro outro / pra câmera
@@ -1156,7 +1180,7 @@ function tick(){
   animateBoy(greg, t, dt);
   // câmera acompanhando, leve balanço de caminhada
   camera.position.x = Math.sin(t * 0.45) * 0.14;
-  camera.position.y = 1.92 + Math.sin(t * 5.6) * 0.018 + (action.type === 'moto' ? Math.sin(t * 31) * 0.012 : 0);
+  camera.position.y = 1.92 + Math.sin(t * GAIT_OMEGA) * 0.014 + (action.type === 'moto' ? Math.sin(t * 31) * 0.012 : 0);
   camera.lookAt(0, 1.02, 0);
   renderer.render(scene, camera);
 }
