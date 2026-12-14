@@ -74,6 +74,8 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .clean .testbar{display:none}
 .backbtn{position:absolute;left:1.8cqw;top:31cqh;z-index:9;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:.45cqh 2.2cqw;font-size:2.6cqw;cursor:pointer}
 .clean .backbtn{display:none}
+.soundhint{position:absolute;left:50%;top:44cqh;transform:translateX(-50%);z-index:12;background:rgba(190,24,93,.94);border:2px solid #ffd76a;border-radius:99px;padding:.8cqh 4cqw;font-size:3.4cqw;font-weight:900;display:none;box-shadow:0 6px 22px rgba(0,0,0,.55);white-space:nowrap}
+.soundhint.show{display:block;animation:pop .35s ease}
 </style></head><body>
 <div class="stage" id="stage">
  <div class="bgwrap"><video class="bgvid" id="bgvid" src="/cigano-loop.mp4" poster="/cigano-fundo.jpg" autoplay muted loop playsinline preload="auto"></video></div>
@@ -94,6 +96,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
  <div class="status" id="status">Conectando com a live...</div>
  <div class="ctl"><button id="musBtn" title="Música">🎵</button><button id="narratorBtn" title="Narrador">🎙️</button></div>
  <button class="backbtn" id="back">← Voltar</button>
+ <div class="soundhint" id="soundHint">🔊 Toque na tela para ativar o som</div>
  <div class="testbar"><button id="sim">Simular EU</button><button id="simGift">Simular 🌹 Rosa</button></div>
 </div>
 <script>
@@ -103,7 +106,7 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const clean=s=>String(s||"").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu,"").replace(/\s+/g," ").trim().slice(0,26);
 const P=new URLSearchParams(location.search),room=P.get("room"),DEMO=!!P.get("demo");
-let voiceOn=(function(){try{if(DEMO&&P.get("voice")!=="0")return true;if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return true;}})();
+let voiceOn=(function(){try{if(DEMO||P.get("clean"))return true;/* live: narrador sempre ligado ao entrar; desligar so no botao da sessao */if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return true;}})();
 if(P.get("clean"))document.body.classList.add("clean");
 $("back").onclick=()=>{location.href="/";};
 /* ---------- voz DO CIGANO (só ele fala neste jogo) ----------
@@ -113,12 +116,25 @@ $("back").onclick=()=>{location.href="/";};
 let speaking=false,speakingKind="",speakToken=0;const speakQueue=[];
 function speakEnqueue(t,kind){if(kind==="greet"||kind==="idle")return;if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t,kind});}
- else speakQueue.push({t,kind});
+ else speakQueue.push({t,kind});fetchVoice(t).catch(()=>{});
  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}}
 function speakNext(){if(speaking||!voiceOn||!speakQueue.length)return;const n=speakQueue.shift();speak(n.t,n.kind);}
 const cigAudio=new Audio();cigAudio.preload="auto";
 const AUDIO_PRIMED=(function(){try{if(P.get("audio")==="1")return true;const v=sessionStorage.getItem("audio_unlocked");return !!v&&v!=="0";}catch(_){return P.get("audio")==="1";}})();
-let audioUnlocked=false,pendingSpeak=null;
+let audioUnlocked=false,pendingSpeak=null,audioBlocked=false;
+const ttsCache=new Map();
+function fetchVoice(t){if(ttsCache.has(t))return ttsCache.get(t);
+ const pr=(async()=>{let r=null;
+  for(let attempt=0;attempt<2;attempt++){
+   try{r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:t,speaker:"cigano"})});}catch(_){r=null;}
+   if(r&&r.ok)break;
+   if(attempt===0)await new Promise(res=>setTimeout(res,900));}
+  if(!r||!r.ok)throw new Error("voz "+(r?r.status:"rede"));
+  return URL.createObjectURL(await r.blob());})();
+ pr.catch(()=>ttsCache.delete(t));
+ if(ttsCache.size>24){const k=ttsCache.keys().next().value;ttsCache.delete(k);}
+ ttsCache.set(t,pr);return pr;}
+function showSoundHint(on){audioBlocked=!!on;const h=$("soundHint");if(h)h.classList.toggle("show",!!on);}
 function setSpeakingUI(on){$("stage").classList.toggle("speaking",!!on);}
 /* boca natural: amplitude real da voz (AnalyserNode); fallback pulso de silabas */
 let mouthCtx=null,mouthAnalyser=null,mouthSrcDone=false,mouthRAF=0,mouthLevel=0,mouthMode="",mouthKick=0;
@@ -135,14 +151,7 @@ function mouthLoop(t){mouthRAF=requestAnimationFrame(mouthLoop);let target=0;
  mouthPaint(mouthLevel);}
 function mouthStart(mode){mouthMode=mode;if(!mouthRAF)mouthRAF=requestAnimationFrame(mouthLoop);}
 function stopMouthSync(){mouthMode="";mouthLevel=0;if(mouthRAF)cancelAnimationFrame(mouthRAF);mouthRAF=0;mouthPaint(0);}
-function startMouthSync(){try{
-  if(!mouthCtx)mouthCtx=new(window.AudioContext||window.webkitAudioContext)();
-  if(mouthCtx.state==="suspended")mouthCtx.resume();
-  if(mouthCtx.state!=="running"&&!mouthSrcDone){startMouthPulse();return;} /* nao roteia audio p/ ctx suspenso */
-  if(!mouthSrcDone){const src=mouthCtx.createMediaElementSource(cigAudio);mouthAnalyser=mouthCtx.createAnalyser();
-   mouthAnalyser.fftSize=512;mouthAnalyser.smoothingTimeConstant=.55;src.connect(mouthAnalyser);mouthAnalyser.connect(mouthCtx.destination);mouthSrcDone=true;}
-  mouthStart("analyser");
- }catch(_){startMouthPulse();}}
+function startMouthSync(){startMouthPulse();} /* sem rotear o audio: boca do video + pulso; rotear p/ AudioContext suspenso deixava mudo */
 function mouthPulseKick(){mouthKick=.55;}
 function startMouthPulse(){mouthStart("pulse");}
 const MALE_RE=/antonio|antônio|daniel|felipe|ricardo|fabio|fábio|jorge|paulo|carlos|marcelo|rafael|bruno|lucas|mateus|thiago|andre|andré|fernando|rodrigo|gustavo|leonardo|eduardo|miguel|francisco|joao|joão|pedro|male|masculin/i;
@@ -160,29 +169,27 @@ function deviceVoice(t,done){const m=maleDeviceVoice();
 function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";stopMouthSync();setSpeakingUI(false);try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
 async function speak(t,kind){
  if(!voiceOn||!t)return;kind=kind||"game";
+ if(audioBlocked){if(kind==="idle"||kind==="greet")return;speakEnqueue(t,kind);return;}
  if(speaking){if(!((kind==="gift"||kind==="game")&&(speakingKind==="greet"||speakingKind==="idle"))){speakEnqueue(t,kind);return;}
   speakToken++;try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
  const tok=++speakToken;speaking=true;speakingKind=kind;duckMusic(true);
  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";stopMouthSync();setSpeakingUI(false);duckMusic(false);speakNext();}};
+ let url=null;
  try{
-  let r=null;
-  for(let attempt=0;attempt<2;attempt++){
-   try{r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:t,speaker:"cigano"})});}catch(_){r=null;}
-   if(tok!==speakToken)return;
-   if(r&&r.ok)break;
-   if(attempt===0)await new Promise(res=>setTimeout(res,900)); /* transiente: tenta de novo antes de qualquer fallback */
-  }
-  if(tok!==speakToken)return;if(!r||!r.ok)throw new Error("voz "+(r?r.status:"rede"));
-  const blob=await r.blob();if(tok!==speakToken)return;
-  const url=URL.createObjectURL(blob);cigAudio.src=url;
+  url=await fetchVoice(t);if(tok!==speakToken)return;
+  cigAudio.src=url;
   cigAudio.onplaying=()=>{if(tok===speakToken){setSpeakingUI(true);startMouthSync();}};
-  cigAudio.onended=cigAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-  await cigAudio.play();audioUnlocked=true;pendingSpeak=null;
+  cigAudio.onended=cigAudio.onerror=()=>{done();};
+  await cigAudio.play();audioUnlocked=true;pendingSpeak=null;showSoundHint(false);
  }catch(e){if(tok!==speakToken)return;
-  if(e&&e.name==="NotAllowedError"){if(!(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift"))pendingSpeak={t,kind,at:Date.now(),tries:(pendingSpeak&&pendingSpeak.t===t?pendingSpeak.tries+1:0)};done();return;}
+  if(e&&e.name==="NotAllowedError"){
+   /* navegador segurou o som: guarda ESTA fala (audio ja gerado) e NAO consome a fila;
+      sai no primeiro toque; aviso visivel na tela da live */
+   pendingSpeak={t,kind,at:Date.now(),tries:(pendingSpeak&&pendingSpeak.t===t?pendingSpeak.tries+1:0)};
+   speaking=false;speakingKind="";stopMouthSync();setSpeakingUI(false);duckMusic(false);showSoundHint(true);return;}
   deviceVoice(t,done);}
 }
-function voiceFree(){return voiceOn&&!speaking&&!speakQueue.length;}
+function voiceFree(){return voiceOn&&!speaking&&!speakQueue.length&&!pendingSpeak&&!audioBlocked;}
 /* ---------- música mística contínua (original, sem direitos) ---------- */
 let musCtx=null,musGain=null,musOn=true,musTimer=null,musStep=0;
 try{musOn=localStorage.getItem("cigano_musica")!=="0";}catch(_){}
@@ -205,11 +212,15 @@ function paintMus(){$("musBtn").textContent=musOn?"🎵":"🔇";$("musBtn").styl
 $("musBtn").onclick=()=>{musOn=!musOn;try{localStorage.setItem("cigano_musica",musOn?"1":"0");}catch(_){}paintMus();if(musOn)startMusic();else if(musGain)musGain.gain.value=0;if(musOn&&musGain)musGain.gain.value=speaking?.16:.5;};
 paintMus();
 /* destrave de áudio: qualquer gesto + tentativa automática ao abrir */
-function unlockAudio(){audioUnlocked=true;startMusic();try{if(mouthCtx&&mouthCtx.state==="suspended")mouthCtx.resume();}catch(_){}
- if(pendingSpeak&&!speaking&&voiceOn&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}}
+function primeVoiceElement(){try{if(speaking||!cigAudio.paused)return;
+  cigAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  const p=cigAudio.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}}
+function unlockAudio(){const wasBlocked=audioBlocked;audioUnlocked=true;startMusic();
+ if(pendingSpeak&&!speaking&&voiceOn&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}
+ else if(wasBlocked||!speaking)primeVoiceElement();}
 ["pointerdown","touchstart","click","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)startMusic();});
-if(AUDIO_PRIMED||DEMO){let tries=0;const iv=setInterval(()=>{startMusic();if(musCtx&&musCtx.state==="running")clearInterval(iv);if(++tries>14)clearInterval(iv);},700);}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){startMusic();if(pendingSpeak&&!speaking&&voiceOn){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}}});
+if(AUDIO_PRIMED||DEMO){primeVoiceElement();let tries=0;const iv=setInterval(()=>{startMusic();if(musCtx&&musCtx.state==="running")clearInterval(iv);if(++tries>14)clearInterval(iv);},700);}
 /* botão do narrador abaixo da música */
 function paintNarr(){$("narratorBtn").textContent=voiceOn?"🎙️":"🔇";$("narratorBtn").style.opacity=voiceOn?"1":".45";}
 $("narratorBtn").onclick=()=>{const on=!voiceOn;
@@ -648,7 +659,7 @@ function connect(){if(!room||DEMO)return;
  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
  w.onclose=()=>setTimeout(connect,3000);}
 renderQueue();renderVips();
-setInterval(()=>{if(pendingSpeak&&!speaking&&voiceOn&&pendingSpeak.tries<8&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}},5000);
+setInterval(()=>{if(pendingSpeak&&!speaking&&voiceOn&&pendingSpeak.tries<40&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}},5000);
 setTimeout(()=>{if(voiceOn&&!reading&&!queue.length){lastChatter=Date.now();const t="Boa noite, minha gente! Sou o cigano das cartas. Senta comigo, comenta EU, que eu abro tuas cartas. E enquanto isso, escuta: "+nextStory();showBubble({nick:"Cigano das Cartas",pic:""},"bem-vindos à tenda",t);speak(t,"idle");}},900);
 if(DEMO){$("status").innerHTML="🧪 <b>DEMO</b> — pessoas simuladas entrando na fila";}
 else if(room)connect();
@@ -675,5 +686,5 @@ function emberBurst(n){}
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)play();});
  v.addEventListener("error",()=>{v.style.display="none";}); /* poster/fundo assume */
 })();
-window.__ciganoTest={handle,enterQueue,onComment,onGift,get queue(){return queue;},get reading(){return reading;},get current(){return current;},get likes(){return likes;},get readCount(){return readCount;},TAROT,speak,pullCard,layCard,cardFaceSVG,get voiceOn(){return voiceOn;},get musOn(){return musOn;},react,blinkNow,flameGust,emberBurst};
+window.__ciganoTest={handle,enterQueue,onComment,onGift,get queue(){return queue;},get reading(){return reading;},get current(){return current;},get likes(){return likes;},get readCount(){return readCount;},TAROT,speak,pullCard,layCard,cardFaceSVG,get voiceOn(){return voiceOn;},get speaking(){return speaking;},get pendingSpeak(){return pendingSpeak;},get audioBlocked(){return audioBlocked;},get queueLen(){return speakQueue.length;},unlockAudio,get musOn(){return musOn;},react,blinkNow,flameGust,emberBurst};
 </script></body></html>
