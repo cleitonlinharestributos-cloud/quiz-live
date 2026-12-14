@@ -103,7 +103,7 @@ const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 const clean=s=>String(s||"").replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/gu,"").replace(/\s+/g," ").trim().slice(0,26);
 const P=new URLSearchParams(location.search),room=P.get("room"),DEMO=!!P.get("demo");
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return true;}})();
+let voiceOn=(function(){try{if(DEMO&&P.get("voice")!=="0")return true;if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return true;}})();
 if(P.get("clean"))document.body.classList.add("clean");
 $("back").onclick=()=>{location.href="/";};
 /* ---------- voz DO CIGANO (só ele fala neste jogo) ----------
@@ -111,7 +111,7 @@ $("back").onclick=()=>{location.href="/";};
    (ElevenLabs se configurado, senão Edge AntonioNeural grave/lento).
    Fila sem cortar a fala; carinho entra na frente sem cortar. */
 let speaking=false,speakingKind="",speakToken=0;const speakQueue=[];
-function speakEnqueue(t,kind){if(kind==="greet")return;if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
+function speakEnqueue(t,kind){if(kind==="greet"||kind==="idle")return;if(speakQueue.some(q=>q.t===t&&q.kind===kind))return;
  if(kind==="gift"){let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,{t,kind});}
  else speakQueue.push({t,kind});
  while(speakQueue.length>5){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}}
@@ -160,7 +160,7 @@ function deviceVoice(t,done){const m=maleDeviceVoice();
 function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";stopMouthSync();setSpeakingUI(false);try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
 async function speak(t,kind){
  if(!voiceOn||!t)return;kind=kind||"game";
- if(speaking){if(!(kind==="gift"&&speakingKind==="greet")){speakEnqueue(t,kind);return;}
+ if(speaking){if(!((kind==="gift"||kind==="game")&&(speakingKind==="greet"||speakingKind==="idle"))){speakEnqueue(t,kind);return;}
   speakToken++;try{cigAudio.pause();cigAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
  const tok=++speakToken;speaking=true;speakingKind=kind;duckMusic(true);
  const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";stopMouthSync();setSpeakingUI(false);duckMusic(false);speakNext();}};
@@ -179,7 +179,7 @@ async function speak(t,kind){
   cigAudio.onended=cigAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
   await cigAudio.play();audioUnlocked=true;pendingSpeak=null;
  }catch(e){if(tok!==speakToken)return;
-  if(e&&e.name==="NotAllowedError"){if(!(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift"))pendingSpeak={t,kind,at:Date.now()};done();return;}
+  if(e&&e.name==="NotAllowedError"){if(!(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift"))pendingSpeak={t,kind,at:Date.now(),tries:(pendingSpeak&&pendingSpeak.t===t?pendingSpeak.tries+1:0)};done();return;}
   deviceVoice(t,done);}
 }
 function voiceFree(){return voiceOn&&!speaking&&!speakQueue.length;}
@@ -206,7 +206,7 @@ $("musBtn").onclick=()=>{musOn=!musOn;try{localStorage.setItem("cigano_musica",m
 paintMus();
 /* destrave de áudio: qualquer gesto + tentativa automática ao abrir */
 function unlockAudio(){audioUnlocked=true;startMusic();try{if(mouthCtx&&mouthCtx.state==="suspended")mouthCtx.resume();}catch(_){}
- if(pendingSpeak&&!speaking&&voiceOn&&Date.now()-pendingSpeak.at<60000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}}
+ if(pendingSpeak&&!speaking&&voiceOn&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}}
 ["pointerdown","touchstart","click","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)startMusic();});
 if(AUDIO_PRIMED||DEMO){let tries=0;const iv=setInterval(()=>{startMusic();if(musCtx&&musCtx.state==="running")clearInterval(iv);if(++tries>14)clearInterval(iv);},700);}
@@ -239,8 +239,49 @@ const CLOSE=["E {c3} fecha a leitura: {m3}. Guarda isso no peito, {n}. É brinca
  "{c3} na última carta: {m3}. Que tua noite seja leve, {n}."];
 const CHATTER=["Comenta EU aí, minha gente, que o cigano abre tuas cartas!","Quer saber do amor? Comenta AMOR! Saúde, família, financeiro: comenta a palavra!",
  "Senta comigo na tenda: comenta EU e entra na fila!","Chama os amigos pra tirar as cartas também, é só comentar!"];
+
+const STORIES=[
+"Minha gente, meu avô dizia que cada estrela é uma fogueira acesa no céu, pra nenhum viajante se sentir sozinho na estrada.",
+"Na vida cigana, a gente aprende cedo: casa não é parede, casa é quem senta contigo ao redor do fogo.",
+"Contam os antigos que a lua cheia escuta segredo de quem fala baixinho, e guarda sem contar pra ninguém.",
+"Quando eu era menino, minha mãe lia as nuvens antes da chuva e dizia: o céu sempre avisa, é só prestar atenção.",
+"Uma vez, numa estrada de terra, um cavalo parou bem na frente da carroça. Meu pai riu e disse: até o caminho pede uma pausa.",
+"As estrelas cadentes, pra nós, são recados rápidos: quem vê uma, faz um desejo e segue andando com fé.",
+"Na tenda da minha avó tinha cheiro de chá de ervas e o baralho dela nunca dormia fora do pano bordado.",
+"O povo cigano carrega a música no sangue: um violino, uma palma e a noite já vira festa.",
+"Dizem que a estrela da manhã é a primeira a acordar pra guiar quem precisa sair antes do sol.",
+"Meu tio consertava panela e contava história ao mesmo tempo. Quem escutava, saía com a panela nova e o coração leve.",
+"Quando o vento muda de cheiro, o cigano sabe: vem chuva ou vem visita boa. Às vezes os dois juntos.",
+"A lua nova é tempo de plantar ideia. A lua cheia, tempo de colher coragem. Foi assim que aprendi com os velhos.",
+"Numa feira distante, troquei uma moeda antiga por um lenço vermelho. Minha mãe disse que sorte boa não tem preço.",
+"O fogo da fogueira ensina paciência: quem assopra demais apaga, quem cuida devagar esquenta a noite inteira.",
+"As cartas, minha gente, são como espelho de rio: mostram o rosto, mas quem decide o caminho é quem olha.",
+"Meu avô conhecia o nome de cada estrela brilhante e inventava nome pras que ninguém conhecia.",
+"Na estrada, a gente aprende que despedida não é fim: é só um até logo com poeira nos pés.",
+"Uma cigana velha me ensinou: guarda tua palavra como guarda teu ouro, porque os dois valem igual.",
+"Quando a noite tá sem lua, as estrelas fazem festa dobrada. É só olhar pra cima com calma.",
+"O som dos guizos na carroça espantava o silêncio e chamava os passarinhos pra acompanhar a viagem.",
+"História que ouvi do meu pai: um viajante perdeu o rumo, seguiu a estrela mais teimosa e achou o caminho de casa.",
+"Na vida nômade, cada rio tem uma história e cada ponte guarda um segredo de quem passou.",
+"Minha irmã dançava com a saia rodando e dizia que o vento era o par dela. E o vento nunca faltava.",
+"Os antigos diziam que sonho contado de manhã, antes do café, perde a força. Por isso guardo os meus até o meio-dia.",
+"Uma noite, a fogueira estalou três vezes e minha avó sorriu: sinal de visita chegando com boa notícia.",
+"O baralho da família passa de mão em mão, e cada mão deixa um pouquinho da sua história nas cartas.",
+"Quem vive na estrada aprende a ler o céu igual quem lê livro: nuvem, estrela e vento são as letras.",
+"Meu pai dizia que tristeza não gosta de música. Por isso, em dia difícil, a gente cantava mais alto.",
+"A estrela polar, pra nós, é a avó das estrelas: quieta no lugar dela, cuidando de todo mundo ao redor.",
+"Num acampamento à beira do rio, aprendi a pescar ouvindo história. O peixe era pouco, mas a história era farta.",
+"Lenço colorido, moeda no bolso e coração aberto: era assim que minha mãe saía pra feira, todo sábado.",
+"Quando o trovão ronca longe, os velhos dizem que o céu tá arrastando os móveis pra receber visita.",
+"A vida cigana me ensinou que riqueza de verdade é ter história pra contar e gente pra escutar.",
+"Uma vez vi o céu tão cheio de estrelas que parecia pano bordado da minha avó, estendido sobre a tenda.",
+"O caminho ensina o que a pressa esconde: cada parada tem um rosto, um cheiro e uma lição.",
+"E enquanto ninguém senta comigo, eu conto história pras estrelas. Mas se tu comentares EU, eu abro tuas cartas agora."];
+let storyBag=[];
+function nextStory(){if(!storyBag.length){storyBag=STORIES.map((_,i)=>i);for(let i=storyBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[storyBag[i],storyBag[j]]=[storyBag[j],storyBag[i]];}}return STORIES[storyBag.pop()];}
+function speakIdle(){const t=nextStory();showBubble({nick:"Cigano das Cartas",pic:""},"histórias da tenda",t);speak(t,"idle");}
 let queue=[],current=null,reading=false,likes=0,readCount=0;
-const vips=new Map();let chatterIdx=0,lastChatter=Date.now();
+const vips=new Map();let chatterIdx=0,lastChatter=0,lastIdleEnd=0;
 const joinQ=[],joinSeen=new Map();let lastJoinSay=0;
 function avatarHTML(p){if(!p.pic)return '<div class="ini">'+esc((p.nick||"?")[0].toUpperCase())+"</div>";
  const src=p.pic.charAt(0)==="/"?p.pic:"/api/foto?u="+encodeURIComponent(p.pic);
@@ -588,7 +629,7 @@ setInterval(()=>{
   const names=joinQ.splice(0,3).map(x=>x.nm);lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   speak("Olá, "+quem+"! Que bom que chegaram na tenda. Comenta EU que eu abro tuas cartas!","greet");return;}
- if(!reading&&!queue.length&&now-lastChatter>=30000){lastChatter=now;speak(CHATTER[chatterIdx++%CHATTER.length],"greet");}
+ if(!reading&&!queue.length&&now-lastChatter>=16000){lastChatter=now;if(chatterIdx++%4===3)speak(CHATTER[Math.floor(chatterIdx/4)%CHATTER.length],"idle"),showBubble({nick:"Cigano das Cartas",pic:""},"",CHATTER[Math.floor((chatterIdx-1)/4)%CHATTER.length]);else speakIdle();}
 },2500);
 function status(m){const s=$("status");
  if(m.state==="connected")s.innerHTML="ao vivo ✅ conectado";
@@ -607,6 +648,8 @@ function connect(){if(!room||DEMO)return;
  w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
  w.onclose=()=>setTimeout(connect,3000);}
 renderQueue();renderVips();
+setInterval(()=>{if(pendingSpeak&&!speaking&&voiceOn&&pendingSpeak.tries<8&&Date.now()-pendingSpeak.at<600000){const p=pendingSpeak;pendingSpeak=null;speak(p.t,p.kind);}},5000);
+setTimeout(()=>{if(voiceOn&&!reading&&!queue.length){lastChatter=Date.now();const t="Boa noite, minha gente! Sou o cigano das cartas. Senta comigo, comenta EU, que eu abro tuas cartas. E enquanto isso, escuta: "+nextStory();showBubble({nick:"Cigano das Cartas",pic:""},"bem-vindos à tenda",t);speak(t,"idle");}},900);
 if(DEMO){$("status").innerHTML="🧪 <b>DEMO</b> — pessoas simuladas entrando na fila";}
 else if(room)connect();
 else $("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";
