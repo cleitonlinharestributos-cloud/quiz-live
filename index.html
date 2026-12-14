@@ -749,7 +749,7 @@ $("cfgTestVoice").onclick=async()=>{
 $("cfgTestGame").onclick=()=>{
   if(!selectedGame){show("games");toast("Escolha um jogo primeiro para testar.");return;}
   primeAudio();want=false;
-  location.href=selectedGame.path+"?demo=1&audio=1"+(selectedGame.isMundo?"":voiceQS());
+  location.href=selectedGame.path+"?demo=1&audio=1&v=20261214c"+(selectedGame.isMundo?"":voiceQS());
 };
 /* Começar live agora: vai para onde coloca o @ do TikTok; se a conta já
    está vinculada, conecta direto nela (mesmo fluxo do botão Conectar). */
@@ -973,7 +973,7 @@ async function playGame(path,isMundo,enterNow){
     return;
   }
   want=false;primeAudio();
-  location.href=path+"?audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
+  location.href=path+"?v=20261214c&audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
 }
 const playMundo3d=()=>playGame("/mundo3d",true);
 const playQuiz=()=>playGame("/jogo");
@@ -998,7 +998,7 @@ function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=
 function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
 function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
-function testCigano(){want=false;primeAudio();location.href="/cigano?demo=1&audio=1"+voiceQS();}
+function testCigano(){want=false;primeAudio();location.href="/cigano?demo=1&audio=1&v=20261214c"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},

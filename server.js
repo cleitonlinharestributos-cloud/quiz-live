@@ -876,6 +876,79 @@ async function handleVoz(req, res, method, body) {
   }
 }
 
+// ---------- AVATAR 3D IA: cérebro conversacional da Boquenilce ----------
+// POST /api/avatar-ia { nome, texto, contexto:[{nome,texto,resposta}], personalidade }
+//   -> { ok, configured, resposta }
+// GET  /api/avatar-ia -> { ok, configured }
+// Provedor: qualquer API compatível com OpenAI (chat/completions).
+// Configurar no Render (NUNCA no código/chat):
+//   AVATAR_IA_API_KEY   (obrigatória p/ ligar)
+//   AVATAR_IA_BASE_URL  (padrão https://api.openai.com/v1)
+//   AVATAR_IA_MODEL     (padrão gpt-4o-mini)
+// Sem chave: configured:false e a página usa as frases prontas dela —
+// ela nunca fica muda. Moderação aqui também (defesa em profundidade):
+// link/dado pessoal/palavrão não viram resposta de IA.
+const avatarIaRate = new Map(); // ip -> [timestamps]
+function avatarIaConfig() {
+  return {
+    apiKey: String(process.env.AVATAR_IA_API_KEY || "").trim(),
+    baseUrl: String(process.env.AVATAR_IA_BASE_URL || "https://api.openai.com/v1").trim().replace(/\/+$/, ""),
+    model: String(process.env.AVATAR_IA_MODEL || "gpt-4o-mini").trim(),
+  };
+}
+const AVATAR_IA_BLOQUEIO = /(https?:|www\.|\.(com|net|br)\b)|[^\s@]+@[^\s@]+\.[^\s@]+|(\d[\s.\-]?){8,}|\b(porra|caralho|merda|puta|puto|foda|foder|buceta|piroca|vagabunda|safada|desgraca|bosta|cacete|arrombado|xereca|punheta)\b/i;
+async function handleAvatarIa(req, res, method, body) {
+  const cfg = avatarIaConfig();
+  if (method === "GET") return sendJson(res, 200, { ok: true, configured: !!cfg.apiKey, model: cfg.apiKey ? cfg.model : null });
+  if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
+  if (!cfg.apiKey) return sendJson(res, 200, { ok: false, configured: false });
+  const nome = String((body && body.nome) || "meu bem").replace(/[^\p{L} ]/gu, "").trim().slice(0, 30) || "meu bem";
+  const texto = String((body && body.texto) || "").trim().slice(0, 300);
+  if (!texto) return sendJson(res, 400, { ok: false, error: "Texto vazio." });
+  if (AVATAR_IA_BLOQUEIO.test(texto)) return sendJson(res, 200, { ok: false, configured: true, moderado: true });
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
+  const now = Date.now();
+  const hits = (avatarIaRate.get(ip) || []).filter((t) => now - t < 60000);
+  if (hits.length >= 20) return sendJson(res, 429, { ok: false, error: "Muitas perguntas seguidas." });
+  hits.push(now); avatarIaRate.set(ip, hits);
+  const personalidade = String((body && body.personalidade) || "").trim().slice(0, 160);
+  const contexto = Array.isArray(body && body.contexto) ? body.contexto.slice(-8) : [];
+  const messages = [{
+    role: "system",
+    content: [
+      "Você é a Boquenilce, personagem fictícia de 28 anos do interior do Ceará, apresentadora de uma live interativa no TikTok.",
+      "Personalidade: engraçada, dramática, espontânea, expressiva e carinhosa; sotaque cearense natural, sem caricatura. Bordões ocasionais: 'Oxente!', 'Minha gente!', 'Ô derrota!'.",
+      personalidade ? "Ajuste de personalidade pedido pelo dono da live: " + personalidade : "",
+      "Responda em português brasileiro, em 1 ou 2 frases curtas (máximo 180 caracteres), chamando a pessoa pelo nome quando souber.",
+      "Mantenha o contexto da conversa. Se não souber algo, admita com humor — nunca invente fatos, preços, datas ou promessas.",
+      "Nunca peça presentes, dinheiro, Pix ou dados pessoais. Nunca fale de preço. Não repita a pergunta. Sem palavrão, sem ofensa, sem conteúdo perigoso ou discriminatório; se provocarem, responda com leveza e mude de assunto.",
+      "Você está passeando com sua mãe, a Mainha, por uma cidade 3D durante a live.",
+    ].filter(Boolean).join(" "),
+  }];
+  for (const c of contexto) {
+    if (c && c.texto) messages.push({ role: "user", content: String(c.nome || "alguém") + ": " + String(c.texto).slice(0, 200) });
+    if (c && c.resposta) messages.push({ role: "assistant", content: String(c.resposta).slice(0, 200) });
+  }
+  messages.push({ role: "user", content: nome + ": " + texto });
+  try {
+    const r = await fetch(cfg.baseUrl + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.apiKey },
+      body: JSON.stringify({ model: cfg.model, messages, max_tokens: 90, temperature: 0.85 }),
+      signal: AbortSignal.timeout(9000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { console.error("[avatar-ia] provedor HTTP " + r.status); return sendJson(res, 200, { ok: false, configured: true }); }
+    let resposta = String((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "").trim();
+    resposta = resposta.replace(/\s+/g, " ").slice(0, 180); // cabe no limite da voz (200)
+    if (!resposta || AVATAR_IA_BLOQUEIO.test(resposta)) return sendJson(res, 200, { ok: false, configured: true, moderado: true });
+    return sendJson(res, 200, { ok: true, configured: true, resposta });
+  } catch (e) {
+    console.error("[avatar-ia] falha:", e && e.message);
+    return sendJson(res, 200, { ok: false, configured: true });
+  }
+}
+
 // Proxy opcional para o tráfego do TikTok (Render -> TikTok):
 // se TIKTOK_PROXY estiver definida no Render (ex.: http://usuario:senha@host:8080),
 // TODA a ligação com o TikTok (HTML, assinatura Euler e o websocket do chat)
@@ -938,7 +1011,7 @@ const server = http.createServer((req, res) => {
   if (p === "/auth/google/callback") { handleGoogleCallback(req, res); return; }
   if (p.startsWith("/api/")) { handleApi(req, res, p); return; }
   if (pages[p]) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate", "Pragma": "no-cache" });
     fs.createReadStream(path.join(__dirname, pages[p])).pipe(res);
   } else if (p === "/logo.svg") {
     res.writeHead(200, { "Content-Type": "image/svg+xml; charset=utf-8" });
@@ -947,7 +1020,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);
   } else if (p === "/sw.js") {
-    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
     fs.createReadStream(path.join(__dirname, "sw.js")).pipe(res);
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
@@ -1157,6 +1230,7 @@ async function handleApi(req, res, p) {
   const method = req.method || "GET";
   const body = method === "POST" ? await readJson(req) : {};
   if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
+  if (p === "/api/avatar-ia") return handleAvatarIa(req, res, method, body); // cérebro IA do avatar (sem login; limite por IP)
   if (p === "/api/foto") return handleFoto(req, res); // proxy da foto de perfil (Desenha sua foto; sem login)
   const token = authToken(req, body);
   const me = () => findUserByToken(token);

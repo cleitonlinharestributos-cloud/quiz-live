@@ -2,13 +2,13 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cigano das Cartas 🔮 · Comente EU e entre na fila!</title>
-<link rel="preload" as="image" href="/cigano-cartas.jpg">
+<link rel="preload" as="image" href="/cigano-cartas.jpg?v=3">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden}
 .stage{position:relative;width:100vw;height:100dvh;max-width:56.25dvh;margin:0 auto;overflow:hidden;background:#0b0620;container-type:size}
 .bgwrap{position:absolute;inset:0;overflow:hidden}
-.bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:url(/cigano-fundo.jpg) center/cover no-repeat}
+.bgvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;background:url(/cigano-fundo.jpg?v=3) center/cover no-repeat}
 /* boca falando: abertura sutil sobre os labios, guiada pela amplitude da voz */
 .mouth{position:absolute;left:48.1cqw;top:38.45cqh;width:7.6cqw;height:2.1cqh;border-radius:50%;pointer-events:none;opacity:0;transform:scaleY(.2);transform-origin:50% 50%;background:radial-gradient(ellipse at 50% 50%,rgba(24,6,6,.96) 0%,rgba(58,18,16,.78) 52%,rgba(58,18,16,0) 78%);filter:blur(.22cqw);will-change:transform,opacity}
 .topbar{position:absolute;top:.8cqh;left:2cqw;right:2cqw;z-index:5;display:flex;flex-direction:column;gap:.45cqh}
@@ -53,13 +53,13 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .reading .bubble .bava img,.reading .bubble .bava .ini{width:9.5cqw;height:9.5cqw}
 .reading .bubble .say{font-size:3.15cqw;line-height:1.22}
 .cards{position:absolute;inset:0;z-index:10;pointer-events:none;perspective:1100px}
-.pulled{position:absolute;left:2.2cqw;bottom:16.2cqh;width:30.5cqw;height:22cqh;opacity:0;transform-origin:50% 100%;transform:rotate(var(--rot,-4deg)) translateY(3cqh) scale(.9);transition:transform .55s ease,opacity .3s ease;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
-.pulled.slot1{left:34.75cqw;--rot:0deg}
-.pulled.slot2{left:67.3cqw;--rot:4deg}
+.pulled{position:absolute;left:3cqw;bottom:16.2cqh;width:29cqw;height:22cqh;opacity:0;transform-origin:50% 100%;transform:rotate(var(--rot,-4deg)) translateY(3cqh) scale(.9);transition:transform .55s ease,opacity .3s ease;filter:drop-shadow(0 8px 14px rgba(0,0,0,.6))}
+.pulled.slot1{left:35.5cqw;--rot:0deg}
+.pulled.slot2{left:68cqw;--rot:4deg}
 .pulled.grab{opacity:1;transform:rotate(var(--rot,-4deg)) translateY(0) scale(.97)}
-.pulled.held{opacity:1;z-index:3;transform:rotate(var(--rot,-4deg)) translateY(-1.1cqh) scale(1.06)}
+.pulled.held{opacity:1;z-index:3;transform:rotate(var(--rot,-4deg)) translateY(-1.8cqh) scale(1.12)}
 .pulled.laid{opacity:1;transform:rotate(var(--rot,-4deg)) translateY(0) scale(1)}
-.pin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.35,.15,.25,1)}
+.pin{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.35,.15,.25,1);will-change:transform}
 .pulled.flip .pin{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:1.7cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
  border:2px solid #c9a227;background:#f3e3b8}
@@ -67,7 +67,9 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .cart{position:absolute;inset:0;background-repeat:no-repeat;background-color:#1b0b3d}
 .cnum{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);background:rgba(20,8,48,.82);border:1px solid #c9a227;color:#ffe9a8;font-family:Georgia,serif;font-weight:900;font-size:3cqw;letter-spacing:.14em;padding:.15cqh 2.2cqw;border-radius:99px}
 .cname{position:absolute;left:7%;right:7%;bottom:2.4%;background:linear-gradient(180deg,#ffeeb0,#e9c35c 55%,#c9930a);border:1.5px solid #8a6a14;color:#3a2403;font-family:Georgia,serif;font-weight:900;font-size:2.6cqw;letter-spacing:0;text-align:center;padding:.35cqh .5cqw;border-radius:1cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.45)}
-.face.front{transform:rotateY(180deg)}
+.face.front{transform:rotateY(180deg);visibility:hidden}
+.pulled.flip .face.front{visibility:visible;transition:visibility 0s .52s}
+.pulled.flip .face.back{visibility:hidden;transition:visibility 0s .52s}
 .pulled.flip{filter:drop-shadow(0 10px 18px rgba(0,0,0,.65)) drop-shadow(0 0 14px rgba(255,205,90,.45))}
 .queue{position:absolute;left:2cqw;right:2cqw;bottom:3.6cqh;z-index:9;background:rgba(8,4,32,.82);border:1px solid rgba(167,139,250,.55);border-radius:2.4cqw;padding:.55cqh 2.4cqw}
 .queue .qt{font-size:2.8cqw;font-weight:900;letter-spacing:.08em;color:#c4b5fd}
@@ -89,7 +91,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
 .soundhint.show{display:block;animation:pop .35s ease}
 </style></head><body>
 <div class="stage" id="stage">
- <div class="bgwrap"><video class="bgvid" id="bgvid" src="/cigano-loop.mp4" poster="/cigano-fundo.jpg" autoplay muted loop playsinline preload="auto"></video></div>
+ <div class="bgwrap"><video class="bgvid" id="bgvid" src="/cigano-loop.mp4?v=3" poster="/cigano-fundo.jpg?v=3" autoplay muted loop playsinline preload="auto"></video></div>
  <div class="topbar">
   <div class="goal">❤️ META DE CURTIDAS DE OURO: <b id="likes">0</b> / 5.000<div class="goalbar"><i id="goalFill"></i></div></div>
   <div class="banner" id="banner">🔮 Comente <b>EU</b> ou <b>AMOR</b> · <b>SAÚDE</b> · <b>FAMÍLIA</b> · <b>FINANCEIRO</b> e entre na fila!</div>
@@ -103,7 +105,7 @@ html,body{height:100%;background:#070312;font-family:system-ui,-apple-system,"Se
  </div>
  <div class="bubble" id="bubble"><div class="bava" id="bAva"></div><div class="bmain"><div class="who" id="bWho"></div><div class="ask" id="bAsk"></div><div class="say" id="bSay"></div></div><div class="wave"><i></i><i></i><i></i><i></i></div></div>
  <div class="cards" id="cards"></div>
- <div class="queue"><div class="qt" id="qTitle">🕐 FILA AO VIVO — aguardando interações…</div><div class="qrow" id="qRow"></div><div class="disc">🔮 Entretenimento — as cartas são só diversão, sem previsão.</div></div>
+ <div class="queue"><div class="qt" id="qTitle">🕐 FILA AO VIVO — aguardando interações…</div><div class="qrow" id="qRow"></div><div class="disc">🔮 Entretenimento — as cartas são só diversão, sem previsão. · v3</div></div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="ctl"><button id="musBtn" title="Música">🎵</button><button id="narratorBtn" title="Narrador">🎙️</button></div>
  <button class="backbtn" id="back">← Voltar</button>
@@ -546,7 +548,7 @@ function motifSVG(m){
  }
  return "";}
 /* arte REALISTA das cartas: folha cigano-cartas.jpg (6x5), mesmo roxo/dourado do baralho na mao dele */
-function cardArt(i){return "background-image:url(/cigano-cartas.jpg);background-size:600% 500%;background-position:"+(i%6)*20+"% "+Math.floor(i/6)*25+"%";}
+function cardArt(i){return "background-image:url(/cigano-cartas.jpg?v=3);background-size:600% 500%;background-position:"+(i%6)*20+"% "+Math.floor(i/6)*25+"%";}
 function cardFaceSVG(c){
  const i=Math.max(0,TAROT.indexOf(c));
  return '<div class="cart" style="'+cardArt(i)+'"><span class="cnum">'+esc(c[1])+'</span><span class="cname">'+esc(c[0].toUpperCase())+'</span></div>';
@@ -559,11 +561,11 @@ async function pullCard(c,i){
  const el=document.createElement("div");el.className="pulled slot"+(i||0);
  el.innerHTML='<div class="pin"><div class="face back">'+cardBackSVG()+'</div><div class="face front">'+cardFaceSVG(c)+'</div></div>';
  $("cards").appendChild(el);
- await wait(650);                       /* no video, a outra mao puxa do baralho */
- el.classList.add("grab","held");       /* carta pousada na mesa, sem flutuar */
- await wait(700);
+ void el.offsetWidth;                   /* garante a transicao da virada */
+ el.classList.add("grab","held");       /* verso GRANDE na mesa, na hora */
+ await wait(950);                       /* segura o verso pra galera ver */
  el.classList.add("flip");              /* vira mostrando pra pessoa */
- await wait(1150);
+ await wait(1300);
  return el;
 }
 async function layCard(el,i){ /* carta pousa no seu lugar da mesa, grande e visivel */
