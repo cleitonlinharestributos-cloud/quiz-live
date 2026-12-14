@@ -133,7 +133,7 @@ body.clean .tools{display:none}
 <div class="game">
  <div class="title">FORCA <span class="y">DO CHAT</span> 🪢<span class="rbadge">RODADA <b id="round">–</b></span></div>
  <div class="pills">
-  <div class="pill theme" id="theme">FORCA DO CHAT<small>Comente UMA letra para votar</small></div>
+  <div class="pill theme" id="theme">FORCA DO CHAT<small>Comente uma letra ou a palavra inteira</small></div>
   <div class="pill"><small>⏱ TEMPO</small><span class="tm timer" id="timer">02:50</span></div>
   <div class="pill lives" id="livesChip"><small>❤️ VIDAS</small><b id="lives">❤️❤️❤️❤️❤️❤️</b></div>
  </div>
@@ -167,29 +167,29 @@ body.clean .tools{display:none}
   <div class="panel vote-panel">
    <div class="ptitle">🗳️ VOTAÇÃO DO CHAT</div>
    <div class="bigletter" id="voteBig">?</div>
-   <div class="lead" id="voteLead">Vote comentando UMA letra! <small>· a mais votada é tentada</small></div>
+   <div class="lead" id="voteLead">Vote numa letra <small>· ou chute a palavra inteira!</small></div>
    <div class="bar"><i id="voteFill" style="width:0%"></i></div>
-   <div class="vhint">💬 Comente UMA letra para votar!</div>
+   <div class="vhint">💬 Letra ou palavra inteira!</div>
   </div>
  </div>
  <div class="word" id="word"></div>
  <div class="alpha" id="alpha"></div>
- <div class="msg" id="msg">🎲 FORCA DO CHAT — O CHAT ADIVINHA A PALAVRA!</div>
+ <div class="msg" id="msg">💬 COMENTE UMA LETRA OU A PALAVRA INTEIRA!</div>
  <div class="bottomrow">
-  <div class="panel rank-panel"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem votar nas letras certas ganha pontos aqui!</div></div></div>
+  <div class="panel rank-panel"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Letra certa = +10 · palavra inteira = +50!</div></div></div>
   <div class="sidecol">
    <div class="giftbox">
-    <div>💬 Comente uma letra pra votar</div>
-    <div>✅ Letra certa = +10 pts</div>
+    <div>💬 Letra ou palavra inteira</div>
+    <div>✅ Letra +10 · 🎯 Palavra +50</div>
     <div id="shieldTag">🛡️ Escudo protege o boneco</div>
    </div>
    <div class="panel round-panel">
     <div class="ptitle">🎯 NESTA RODADA</div>
-    <div id="roundInfo">💬 Ninguém votou ainda — comente uma letra!</div>
+    <div id="roundInfo">💬 Comente uma letra ou chute a palavra inteira!</div>
    </div>
   </div>
  </div>
- <div class="footer">🎮 Jogos interativos nesta live</div>
+ <div class="footer">💬 Comente uma letra ou a palavra inteira!</div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs · último: —</div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
@@ -200,14 +200,110 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
-/* ---------- TEMAS (rodam em ordem; palavra sorteada sem repetir a anterior) ---------- */
+/* O menu destrava o audio no clique em Jogar e navega com &audio=1 +
+   sessionStorage audio_unlocked: aqui a gente tenta tocar musica e
+   narrador ja na abertura (autoplay), sem esperar novo toque. */
+const AUDIO_PRIMED=(function(){try{return P.get("audio")==="1"||sessionStorage.getItem("audio_unlocked")==="1";}catch(_){return P.get("audio")==="1";}})();
+/* ---------- TEMAS: 12 temas de 48 palavras, 576 palavras dificeis (maioria 7+ letras) ---------- */
 const THEMES=[
- {name:"PROFISSÕES",words:["MEDICO","PEDREIRO","CANTOR","PROFESSOR","COZINHEIRO","MOTORISTA","ENFERMEIRO","ADVOGADO","ENGENHEIRO","JORNALISTA","VENDEDOR","FAXINEIRO","ELETRICISTA","BOMBEIRO","POLICIAL","DENTISTA","FARMACEUTICO","CABELEIREIRO","MECANICO","PADEIRO"]},
- {name:"ANIMAIS",words:["CACHORRO","GATO","ELEFANTE","GIRAFA","LEAO","TIGRE","MACACO","CAVALO","COELHO","TARTARUGA","PINGUIM","GORILA","JACARE","CORUJA","BALEIA","GOLFINHO","RAPOSA","LOBO","URSO","ZEBRA"]},
- {name:"FRUTAS",words:["BANANA","LARANJA","MORANGO","ABACAXI","MANGA","UVA","MELANCIA","MAMAO","GOIABA","LIMAO","KIWI","PERA","MACA","CEREJA","PESSEGO","COCO","MARACUJA","AMEIXA","FIGO","CAJU"]},
- {name:"CIDADES",words:["FORTALEZA","RECIFE","SALVADOR","MANAUS","CURITIBA","GOIANIA","BELEM","NATAL","JOAO PESSOA","TERESINA","CUIABA","VITORIA","FLORIANOPOLIS","PORTO ALEGRE","SAO PAULO","RIO DE JANEIRO","BELO HORIZONTE","CAMPINAS","SANTOS","ARACAJU"]},
- {name:"ESPORTES",words:["FUTEBOL","VOLEI","BASQUETE","NATACAO","CORRIDA","CICLISMO","BOXE","JUDO","SURFE","SKATE","TENIS","GOLFE","HANDEBOL","FUTSAL","CAPOEIRA","ESGRIMA","REMO","TIRO","ARCO","BOLICHE"]},
+ {name:"PROFISSOES",words:["ARQUITETO", "ENGENHEIRO", "ELETRICISTA", "FARMACEUTICO", "JORNALISTA", "PROFESSOR", "ENFERMEIRO", "COZINHEIRO", "MOTORISTA", "CABELEIREIRO", "CARPINTEIRO", "MARCENEIRO", "SERRALHEIRO", "ENCANADOR", "FOTOGRAFO", "PROGRAMADOR", "DESENHISTA", "BIBLIOTECARIO", "VETERINARIO", "PSICOLOGO", "FISIOTERAPEUTA", "NUTRICIONISTA", "ECONOMISTA", "ADMINISTRADOR", "RECEPCIONISTA", "ENTREGADOR", "CAMINHONEIRO", "MARINHEIRO", "AGRICULTOR", "JARDINEIRO", "VIGILANTE", "DETETIVE", "CIENTISTA", "PESQUISADOR", "COREOGRAFO", "ESTETICISTA", "ACOUGUEIRO", "FEIRANTE", "ARTESAO", "COSTUREIRA", "SAPATEIRO", "RELOJOEIRO", "BORRACHEIRO", "SOCORRISTA", "CIRURGIAO", "MEDICO", "CANTOR", "PEDREIRO"]},
+ {name:"ANIMAIS",words:["ELEFANTE", "HIPOPOTAMO", "RINOCERONTE", "CROCODILO", "TARTARUGA", "CHIMPANZE", "ORANGOTANGO", "LEOPARDO", "JAGUATIRICA", "ONCA PINTADA", "LOBO GUARA", "ESQUILO", "TAMANDUA", "PREGUICA", "CAPIVARA", "CARNEIRO", "JAVALI", "GALINHA", "PAVAO", "ANDORINHA", "BEIJA FLOR", "PAPAGAIO", "ARARA AZUL", "FLAMINGO", "CEGONHA", "AVESTRUZ", "GOLFINHO", "TUBARAO", "CARANGUEJO", "CAMARAO", "LAGOSTA", "MEXILHAO", "AGUA VIVA", "CAVALO MARINHO", "PERERECA", "CASCAVEL", "LAGARTO", "CAMALEAO", "BORBOLETA", "BESOURO", "JOANINHA", "GAFANHOTO", "CIGARRA", "MOSQUITO", "ESCORPIAO", "CARACOL", "MINHOCA", "CACHORRO"]},
+ {name:"COMIDAS",words:["FEIJOADA", "MOQUECA", "ACARAJE", "COXINHA", "LASANHA", "MACARRAO", "ESPAGUETE", "ESTROGONOFE", "GALINHADA", "ARROZ CARRETEIRO", "BAIAO DE DOIS", "VINAGRETE", "MAIONESE", "SALPICAO", "ESCONDIDINHO", "CHURRASCO", "PICANHA", "COSTELA", "LINGUICA", "SALSICHA", "PRESUNTO", "MORTADELA", "REQUEIJAO", "MANTEIGA", "MARGARINA", "CHOCOLATE", "BRIGADEIRO", "BEIJINHO", "QUINDIM", "SORVETE", "TAPIOCA", "PAMONHA", "CANJICA", "BOLO DE CENOURA", "PAO DE QUEIJO", "SANDUICHE", "HAMBURGUER", "CACHORRO QUENTE", "BATATA FRITA", "AMENDOIM", "CASTANHA", "AZEITONA", "PALMITO", "ESPETINHO", "CHURROS", "BOLINHO DE CHUVA", "ARROZ DOCE", "DOBRADINHA"]},
+ {name:"LUGARES",words:["FORTALEZA", "SALVADOR", "BRASILIA", "CURITIBA", "TERESINA", "ARACAJU", "JOAO PESSOA", "FLORIANOPOLIS", "PORTO ALEGRE", "BELO HORIZONTE", "RIO DE JANEIRO", "SAO PAULO", "CAMPINAS", "GOIANIA", "VITORIA", "BOA VISTA", "PORTO VELHO", "RIO BRANCO", "SAO LUIS", "CAMPO GRANDE", "UBERLANDIA", "LONDRINA", "JOINVILLE", "PETROPOLIS", "OURO PRETO", "JERICOACOARA", "AMAZONIA", "PANTANAL", "CAATINGA", "CERRADO", "ARGENTINA", "URUGUAI", "PARAGUAI", "BOLIVIA", "COLOMBIA", "VENEZUELA", "EQUADOR", "PORTUGAL", "ESPANHA", "ALEMANHA", "INGLATERRA", "IRLANDA", "HOLANDA", "BELGICA", "AUSTRIA", "TURQUIA", "MARROCOS", "MOCAMBIQUE"]},
+ {name:"OBJETOS",words:["GELADEIRA", "MICRO ONDAS", "LIQUIDIFICADOR", "BATEDEIRA", "TORRADEIRA", "CAFETEIRA", "CHALEIRA", "FRIGIDEIRA", "ESCORREDOR", "ABRIDOR DE LATA", "SACA ROLHAS", "TRAVESSA", "ASSADEIRA", "TABUA DE CORTE", "RALADOR", "PENEIRA", "GARRAFA", "VASSOURA", "ESFREGAO", "ESPONJA", "DETERGENTE", "SABONETE", "CONDICIONADOR", "ESCOVA DE DENTES", "PASTA DE DENTE", "TRAVESSEIRO", "COBERTOR", "COLCHAO", "POLTRONA", "CADEIRA", "ESCRIVANINHA", "GUARDA ROUPA", "CRIADO MUDO", "ESTANTE", "PRATELEIRA", "ESPELHO", "DESPERTADOR", "TELEVISAO", "COMPUTADOR", "NOTEBOOK", "CARREGADOR", "FONE DE OUVIDO", "TECLADO", "IMPRESSORA", "MOCHILA", "CARTEIRA", "GUARDA CHUVA", "CADEADO"]},
+ {name:"NATUREZA",words:["FLORESTA", "MONTANHA", "CACHOEIRA", "DESERTO", "VULCAO", "TERREMOTO", "TSUNAMI", "FURACAO", "TORNADO", "TEMPESTADE", "RELAMPAGO", "ARCO IRIS", "GRANIZO", "ESTRELA", "PLANETA", "ASTEROIDE", "GALAXIA", "UNIVERSO", "ECLIPSE", "CREPUSCULO", "AMANHECER", "ENTARDECER", "PRIMAVERA", "INVERNO", "ARVORE", "SEMENTE", "JARDIM", "CAVERNA", "GIRASSOL", "MARGARIDA", "ORQUIDEA", "HORTENSIA", "LAVANDA", "ALECRIM", "MANJERICAO", "HORTELA", "COENTRO", "CEBOLINHA", "ALFACE", "REPOLHO", "CENOURA", "BETERRABA", "ABOBORA", "BERINJELA", "PEPINO", "TOMATE", "MANDIOCA", "GELEIRA"]},
+ {name:"ESPORTES",words:["FUTEBOL", "BASQUETE", "HANDEBOL", "NATACAO", "CORRIDA", "CICLISMO", "MARATONA", "TRIATLO", "TAEKWONDO", "CAPOEIRA", "ESGRIMA", "GINASTICA", "ATLETISMO", "ESCALADA", "PATINACAO", "MERGULHO", "CANOAGEM", "TENIS DE MESA", "BADMINTON", "BOLICHE", "XADREZ", "BARALHO", "BILHAR", "SINUCA", "PESCARIA", "ACAMPAMENTO", "TRILHA", "PARAQUEDISMO", "ASA DELTA", "BALONISMO", "MOTOCICLISMO", "AUTOMOBILISMO", "FORMULA UM", "BEISEBOL", "SOFTBOL", "HOQUEI", "LACROSSE", "CURLING", "VOLEI DE PRAIA", "FUTEVOLEI", "SKATE", "SURFE", "PATINS", "CORRIDA DE RUA", "TENIS DE PRAIA", "FUTEBOL DE AREIA", "SALTO EM ALTURA", "ARCO E FLECHA"]},
+ {name:"CORPO E SAUDE",words:["CABELO", "SOBRANCELHA", "BOCHECHA", "LABIO", "DENTE", "LINGUA", "QUEIXO", "PESCOCO", "COTOVELO", "BARRIGA", "UMBIGO", "CINTURA", "QUADRIL", "JOELHO", "CANELA", "TORNOZELO", "CALCANHAR", "CORACAO", "PULMAO", "FIGADO", "ESTOMAGO", "INTESTINO", "CEREBRO", "MUSCULO", "SANGUE", "ARTERIA", "RESFRIADO", "ESPIRRO", "DOR DE CABECA", "ALERGIA", "DIABETES", "PRESSAO ALTA", "VACINA", "REMEDIO", "VITAMINA", "CURATIVO", "BANDAGEM", "MULETA", "CADEIRA DE RODAS", "AMBULANCIA", "HOSPITAL", "CLINICA", "CONSULTORIO", "FARMACIA", "RECEITA", "CIRURGIA", "ANESTESIA", "ESQUELETO"]},
+ {name:"TRANSPORTE E TECNOLOGIA",words:["BICICLETA", "MOTOCICLETA", "AUTOMOVEL", "CAMINHAO", "ONIBUS", "HELICOPTERO", "SUBMARINO", "FOGUETE", "SATELITE", "TRATOR", "ESCAVADEIRA", "EMPILHADEIRA", "VIATURA", "CHARRETE", "CARROCA", "JANGADA", "LANCHA", "VELEIRO", "DIRIGIVEL", "INTERNET", "APLICATIVO", "PROGRAMA", "SOFTWARE", "HARDWARE", "MONITOR", "PROCESSADOR", "MEMORIA", "BATERIA", "ANTENA", "ROTEADOR", "SERVIDOR", "ROBOTICA", "AUTOMACAO", "ELETRONICA", "CIRCUITO", "TRANSISTOR", "CAPACITOR", "RESISTOR", "GERADOR", "TURBINA", "ENGRENAGEM", "EMBREAGEM", "DIRECAO", "VOLANTE", "ESCAPAMENTO", "RADIADOR", "AMORTECEDOR", "ESTACAO DE TREM"]},
+ {name:"ESCOLA E CULTURA",words:["COLEGIO", "UNIVERSIDADE", "BIBLIOTECA", "SALA DE AULA", "QUADRO NEGRO", "APAGADOR", "REVISTA", "DICIONARIO", "ENCICLOPEDIA", "ATLAS", "MATEMATICA", "PORTUGUES", "HISTORIA", "GEOGRAFIA", "CIENCIAS", "BIOLOGIA", "QUIMICA", "FILOSOFIA", "SOCIOLOGIA", "LITERATURA", "POESIA", "ROMANCE", "CRONICA", "TEATRO", "CINEMA", "PINTURA", "ESCULTURA", "FOTOGRAFIA", "CONCERTO", "FESTIVAL", "CARNAVAL", "FESTA JUNINA", "QUADRILHA", "SERTANEJO", "PAGODE", "VIOLAO", "GUITARRA", "PIANO", "VIOLINO", "FLAUTA", "TROMPETE", "SAXOFONE", "CLARINETE", "CAVAQUINHO", "PANDEIRO", "TRIANGULO", "ZABUMBA", "SANFONA"]},
+ {name:"ROUPAS E ACESSORIOS",words:["CAMISETA", "CAMISA", "BLUSA", "VESTIDO", "CALCA", "BERMUDA", "MACACAO", "PIJAMA", "CAMISOLA", "CALCINHA", "CUECA", "SAPATO", "SANDALIA", "CHINELO", "SALTO ALTO", "SAPATILHA", "CHAPEU", "CACHECOL", "CINTO", "GRAVATA", "PALETO", "TERNO", "BLAZER", "CASACO", "JAQUETA", "MOLETOM", "SUETER", "CARDIGA", "COLETE", "UNIFORME", "AVENTAL", "BOLSA", "OCULOS", "RELOGIO", "PULSEIRA", "COLAR", "BRINCO", "ALIANCA", "TORNOZELEIRA", "PRESILHA", "ELASTICO", "PERFUME", "MAQUIAGEM", "BATOM", "ESMALTE", "RIMEL", "SAPATO SOCIAL", "CALCA JEANS"]},
+ {name:"FRUTAS",words:["BANANA", "LARANJA", "MORANGO", "ABACAXI", "MANGA", "MELANCIA", "MAMAO", "GOIABA", "LIMAO", "CEREJA", "PESSEGO", "MARACUJA", "AMEIXA", "CAJU", "GRAVIOLA", "JABUTICABA", "PITANGA", "ACEROLA", "CAQUI", "KIWI", "PERA", "MACA", "UVA", "COCO", "FIGO", "TAMARINDO", "JENIPAPO", "CUPUACU", "BACURI", "BURITI", "PEQUI", "UMBU", "SERIGUELA", "CAJA", "MANGABA", "ARAZA", "CAMBUCI", "GUABIROBA", "JATOBA", "MANGOSTAO", "RAMBUTAN", "LICHIA", "FRAMBOESA", "AMORA", "MIRTILO", "GROSELHA", "ABACATE", "MELAO"]},
 ];
+
+/*__PURE_START__*/
+/* Saco embaralhado (shuffle-bag): temas todos com 48 palavras, cada
+   tema sai 1 vez por ciclo de
+   temas e cada palavra sai 1 vez ate esgotar o saco do tema — sem
+   repetir palavra antes de acabar o saco. O estado restante e salvo
+   em localStorage (pickWord), entao recarregar a pagina nao repete. */
+function shuffledCopy(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const tmp=b[i];b[i]=b[j];b[j]=tmp;}return b;}
+function sanitizeBagState(raw,themes){
+  const st={themes:[],words:{},last:"",lastTheme:-1};
+  if(!raw||typeof raw!=="object")return st;
+  if(Array.isArray(raw.themes)){
+    const seen=new Set();
+    for(const ix of raw.themes){
+      if(Number.isInteger(ix)&&ix>=0&&ix<themes.length&&!seen.has(ix)){seen.add(ix);st.themes.push(ix);}
+    }
+  }
+  if(raw.words&&typeof raw.words==="object"){
+    for(const th of themes){
+      const arr=raw.words[th.name];
+      if(Array.isArray(arr)){
+        const valid=new Set(th.words),seen=new Set(),keep=[];
+        for(const w of arr){if(valid.has(w)&&!seen.has(w)){seen.add(w);keep.push(w);}}
+        st.words[th.name]=keep;
+      }
+    }
+  }
+  if(typeof raw.last==="string")st.last=raw.last;
+  if(Number.isInteger(raw.lastTheme))st.lastTheme=raw.lastTheme;
+  return st;
+}
+function drawWordFromBag(st,themes){
+  if(!st.themes.length){
+    st.themes=shuffledCopy(themes.map(function(_,i){return i;}));
+    /* nao repetir o mesmo tema na virada do ciclo */
+    if(st.themes.length>1&&st.themes[st.themes.length-1]===st.lastTheme){
+      const tmp=st.themes[0];st.themes[0]=st.themes[st.themes.length-1];st.themes[st.themes.length-1]=tmp;
+    }
+  }
+  const ti=st.themes.pop(),th=themes[ti];
+  st.lastTheme=ti;
+  if(!Array.isArray(st.words[th.name])||!st.words[th.name].length)
+    st.words[th.name]=shuffledCopy(th.words);
+  let w=st.words[th.name].pop();
+  /* nao repetir a mesma palavra na virada do saco do tema */
+  if(w===st.last&&st.words[th.name].length){
+    const alt=st.words[th.name].pop();st.words[th.name].push(w);w=alt;
+  }
+  st.last=w;
+  return {themeIdx:ti,theme:th.name,word:w};
+}
+/* Palpite da palavra inteira no chat: aceita com/sem acento, maiuscula
+   ou minuscula, com pontuacao e em frase ("medico", "MEDICO!",
+   "é medico", "acho que é medico", "a palavra é medico"). Palavra com
+   espaco aceita tambem sem espaco ("joaopessoa"). Retorna
+   {win:true} no acerto; {win:false} num palpite plausivel errado
+   (frase explicita ou mesmo numero de letras da palavra) para dar
+   um retorno pequeno sem atrapalhar a votacao de letras; null no resto. */
+function normalizeGuess(s){
+  return String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^A-Z ]+/g," ").replace(/\s+/g," ").trim();
+}
+function parseGuess(comment,target){
+  const t=normalizeGuess(target);
+  if(!t)return null;
+  let s=normalizeGuess(comment);
+  if(!s||/^(LETRA|VOTO)\b/.test(s))return null;
+  let explicit=false;
+  const prefixes=["EU ACHO QUE E ","ACHO QUE E ","EU ACHO QUE ","ACHO QUE ",
+    "A PALAVRA E ","PALAVRA E ","A RESPOSTA E ","RESPOSTA E ",
+    "MEU PALPITE E ","PALPITE E ","E O ","E A ","E "];
+  for(const p of prefixes){
+    if(s.length>p.length&&s.indexOf(p)===0){s=s.slice(p.length).trim();explicit=true;break;}
+  }
+  const compact=function(x){return x.replace(/ /g,"");};
+  const bare=s.replace(/^(O|A) /,"");
+  if(s===t||bare===t||compact(s)===compact(t)||compact(bare)===compact(t))
+    return {win:true,guess:s,explicit:explicit};
+  const gl=compact(s).length,tl=compact(t).length;
+  if(explicit&&gl>=3)return {win:false,guess:s,explicit:true};
+  /* sem vogal (ex.: "kkkkkk") nao e palpite: nao gera aviso */
+  if(gl===tl&&gl>=4&&/[AEIOU]/.test(s))return {win:false,guess:s,explicit:false};
+  return null;
+}
+/*__PURE_END__*/
 const WORD_TIME=170;      // 02:50 por rodada
 const VOTE_WINDOW=10;     // 10s juntando votos; a letra mais votada é tentada
 const MAX_LIVES=6;
@@ -229,12 +325,52 @@ try{Object.assign(players,JSON.parse(localStorage.getItem("forca_rk_"+(room||"ge
    sayGreet = quem entra: só fala entre rodadas (phase idle/end),
    no máximo 1 vez a cada 30s, sem acumular fila. */
 let voiceKind=null,voiceActive=null,voicePending=[];
+/* Autoplay: audioUnlocked vira true no primeiro gesto (ou quando o
+   autoplay destravado pelo menu funciona). Fala barrada pelo navegador
+   (NotAllowedError) NAO some: entra em blockedVoice e e repetida assim
+   que o audio destravar (gesto, foco ou volta da aba). */
+let audioUnlocked=false,blockedVoice=[],primeInFlight=false;
 /* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
    (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
-async function narratorPlay(text,isAlive,done,rate,pitch,pick){
+async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked,cachedUrl){
+  primeInFlight=false;
+  const blocked=function(url){if(onBlocked)onBlocked(url||null);else done();};
+  const fallback=function(){
+    if(!isAlive())return;
+    /* sem audio destravado, a voz do aparelho tambem seria barrada e a
+       fala sumiria: guarda para repetir depois do destrave */
+    if(!audioUnlocked){blocked(null);return;}
+    try{
+      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
+      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
+      if(v)u.voice=v;
+      u.onstart=function(){audioUnlocked=true;};
+      u.onend=u.onerror=done;
+      speechSynthesis.cancel();speechSynthesis.speak(u);
+    }catch(_){done();}
+  };
+  const playUrl=async function(url){
+    narratorAudio.src=url;
+    narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
+    try{
+      await narratorAudio.play();
+      audioUnlocked=true;
+    }catch(e){
+      if(e&&e.name==="NotAllowedError"){
+        /* barrado pelo autoplay: guarda o audio pronto p/ repetir no
+           destrave, sem precisar buscar de novo no servidor */
+        if(isAlive())blocked(url);else URL.revokeObjectURL(url);
+      }else{URL.revokeObjectURL(url);fallback();}
+    }
+  };
+  if(cachedUrl){
+    if(!isAlive()){URL.revokeObjectURL(cachedUrl);return;}
+    await playUrl(cachedUrl);
+    return;
+  }
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
@@ -242,18 +378,10 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
     if(!r.ok)throw new Error("voz "+r.status);
     const url=URL.createObjectURL(await r.blob());
     if(!isAlive()){URL.revokeObjectURL(url);return;}
-    narratorAudio.src=url;
-    narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    await narratorAudio.play();
+    await playUrl(url);
   }catch(_){
     if(!isAlive())return;
-    try{
-      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
-      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
-      if(v)u.voice=v;
-      u.onend=u.onerror=done;
-      speechSynthesis.cancel();speechSynthesis.speak(u);
-    }catch(__){done();}
+    fallback();
   }
 }
 function voiceKillActive(){
@@ -262,16 +390,50 @@ function voiceKillActive(){
   narratorStop();
 }
 function voiceStopAll(){
+  const cbs=[];
+  for(const n of voicePending)if(n.cb)cbs.push(n.cb);
   voicePending.length=0;
+  for(const b of blockedVoice){clearTimeout(b.timer);if(b.url)try{URL.revokeObjectURL(b.url);}catch(_){}if(b.cb)cbs.push(b.cb);}
+  blockedVoice.length=0;
   if(voiceActive){const a=voiceActive;a.done=true;clearTimeout(a.fb);voiceActive=null;voiceKind=null;}
   narratorStop();
+  for(const c of cbs)try{c();}catch(_){}
+}
+function queueBlockedVoice(a,url){
+  clearTimeout(a.fb);
+  if(voiceActive===a){voiceActive=null;voiceKind=null;}
+  const item={text:a.text,kind:a.kind,cb:a.cb,silentMs:a.silentMs,url:url||null,at:Date.now(),timer:0};
+  a.cb=null;
+  /* se ninguem destravar, o callback (ex.: proxima rodada) nao fica
+     preso para sempre: dispara em 45s e a fala continua guardada */
+  if(item.cb)item.timer=setTimeout(()=>{const c=item.cb;item.cb=null;if(c)c();},45000);
+  if(item.kind==="gift")blockedVoice.unshift(item);else blockedVoice.push(item);
+  while(blockedVoice.length>6){
+    const old=blockedVoice.shift();clearTimeout(old.timer);
+    if(old.url)try{URL.revokeObjectURL(old.url);}catch(_){}
+    if(old.cb){const c=old.cb;old.cb=null;try{c();}catch(_){}}
+  }
+}
+function flushBlockedVoice(){
+  if(voiceActive||!blockedVoice.length||!voiceOn)return false;
+  const now=Date.now();
+  while(blockedVoice.length&&blockedVoice[0].kind==="greet"&&now-blockedVoice[0].at>60000){
+    const old=blockedVoice.shift();clearTimeout(old.timer);
+    if(old.url)try{URL.revokeObjectURL(old.url);}catch(_){}
+  }
+  if(!blockedVoice.length)return false;
+  const item=blockedVoice.shift();clearTimeout(item.timer);
+  voiceSpeakNow(item.text,item.kind,item.cb,item.silentMs,item.url);
+  return true;
 }
 function voicePump(){
-  if(voiceActive||!voicePending.length)return;
+  if(voiceActive)return;
+  if(blockedVoice.length){flushBlockedVoice();return;}
+  if(!voicePending.length)return;
   const n=voicePending.shift();
   voiceSpeakNow(n.text,"game",n.cb,n.silentMs);
 }
-function voiceSpeakNow(text,kind,cb,silentMs){
+function voiceSpeakNow(text,kind,cb,silentMs,cachedUrl){
   const a={kind:kind,done:false,fb:0,text:text,cb:cb,silentMs:silentMs};
   const fin=function(){
     if(a.done)return;a.done=true;clearTimeout(a.fb);
@@ -282,12 +444,13 @@ function voiceSpeakNow(text,kind,cb,silentMs){
   a.fb=setTimeout(fin,Math.max(4000,text.length*95+4500));
   if(!voiceOn){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
   voiceActive=a;voiceKind=kind;
-  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.02,1,null);
+  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.02,1,null,
+    function(url){if(a.done)return;a.done=true;queueBlockedVoice(a,url);},cachedUrl);
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){}
   if(voiceActive&&voiceActive.kind==="greet")voiceKillActive();
-  if(voiceActive){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
+  if(voiceActive||blockedVoice.length){voicePending.push({text:text,cb:cb,silentMs:silentMs});return;}
   voiceSpeakNow(text,"game",cb,silentMs);
 }
 function sayGift(text){
@@ -302,7 +465,7 @@ function sayGift(text){
 }
 function sayGreet(text){
   if(!voiceOn)return;
-  if(voiceActive||voicePending.length)return;
+  if(voiceActive||voicePending.length||blockedVoice.length)return;
   if(phase!=="idle"&&phase!=="end")return;
   if(Date.now()-lastGreetVoice<30000)return;
   lastGreetVoice=Date.now();
@@ -326,7 +489,7 @@ function drawRank(){
   const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
   arr.push(...gifted0);
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Quem votar nas letras certas ganha pontos aqui!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Letra certa = +10 · palavra inteira = +50!</div>';
   try{localStorage.setItem("forca_rk_"+(room||"geral"),JSON.stringify(players));}catch(_){}
 }
 function leader(){
@@ -362,11 +525,11 @@ function drawAlpha(){
   const lead=$("voteLead");
   if(phase==="play"){
     if(top)lead.innerHTML="A mais votada agora é <b>"+top.letter+"</b> ("+top.count+(top.count===1?" voto":" votos")+") · tenta em "+voteLeft+"s";
-    else lead.innerHTML="Vote comentando UMA letra! <small>· a mais votada é tentada em "+voteLeft+"s</small>";
+    else lead.innerHTML="Vote numa letra! <small>· ou chute a palavra inteira · tenta em "+voteLeft+"s</small>";
   }
   $("voteFill").style.width=phase==="play"?(100*(VOTE_WINDOW-voteLeft)/VOTE_WINDOW)+"%":"0%";
   const vb=$("voteBig");if(vb)vb.textContent=top?top.letter:"?";
-  const ri=$("roundInfo");if(ri)ri.textContent=top?("🗳️ "+top.letter+" lidera com "+top.count+(top.count===1?" voto":" votos")+" — tenta em "+voteLeft+"s"):"💬 Ninguém votou ainda — comente uma letra!";
+  const ri=$("roundInfo");if(ri)ri.textContent=top?("🗳️ "+top.letter+" lidera com "+top.count+(top.count===1?" voto":" votos")+" — tenta em "+voteLeft+"s"):"💬 Comente uma letra ou chute a palavra inteira!";
 }
 function drawAll(){drawHearts();drawGallows();drawWord();drawAlpha();
   $("timer").textContent=fmtTime(t);
@@ -383,12 +546,15 @@ function showWelcome(p){
 }
 
 /* ---------- rodada ---------- */
+const BAG_KEY="forca_bags_v2_"+(room||"geral");
 function pickWord(){
-  themeIdx=(themeIdx+1)%THEMES.length;
-  const th=THEMES[themeIdx];
-  let w=R(th.words),guard=0;
-  while(w===lastWord&&guard++<10)w=R(th.words);
-  lastWord=w;return {theme:th.name,word:w};
+  let st;
+  try{st=sanitizeBagState(JSON.parse(localStorage.getItem(BAG_KEY)||"null"),THEMES);}
+  catch(_){st=sanitizeBagState(null,THEMES);}
+  const pick=drawWordFromBag(st,THEMES);
+  themeIdx=pick.themeIdx;lastWord=pick.word;
+  try{localStorage.setItem(BAG_KEY,JSON.stringify(st));}catch(_){}
+  return pick;
 }
 function startRound(){
   const pick=pickWord();
@@ -396,12 +562,14 @@ function startRound(){
   tried=new Set();lives=MAX_LIVES;errors=0;shield=false;
   t=WORD_TIME;voteLeft=VOTE_WINDOW;votes={};voteOrder={};voteVoters={};
   phase="play";
-  $("theme").innerHTML=pick.theme+"<small>🎯 "+word.replace(/ /g,"").length+" letras</small>";
-  $("msg").textContent="💬 COMENTE UMA LETRA PARA VOTAR!";
+  for(const u in players)delete players[u].correctVotes;
+  wrongGuessAt={};
+  $("theme").innerHTML=pick.theme+"<small>🎯 "+word.replace(/ /g,"").length+" letras · letra ou palavra inteira</small>";
+  $("msg").textContent="💬 COMENTE UMA LETRA OU A PALAVRA INTEIRA!";
   drawAll();
   clearInterval(timer);
   timer=setInterval(tick,1000);
-  sayGame("Nova rodada! O tema é "+pick.theme.toLowerCase()+". A palavra tem "+word.replace(/ /g,"").length+" letras. Comentem uma letra no chat para votar! Vocês têm dois minutos e cinquenta segundos e seis vidas.");
+  sayGame("Nova rodada! O tema é "+pick.theme.toLowerCase()+". A palavra tem "+word.replace(/ /g,"").length+" letras. Comentem uma letra para votar, ou chutem a palavra inteira para ganhar cinquenta pontos! Vocês têm dois minutos e cinquenta segundos e seis vidas.");
 }
 function tick(){
   if(phase!=="play")return;
@@ -411,7 +579,7 @@ function tick(){
     voteLeft=VOTE_WINDOW;
     const top=topLetter();
     if(top)tryLetter(top.letter);
-    else{$("msg").textContent="😴 NINGUÉM VOTOU! COMENTE UMA LETRA!";drawAlpha();}
+    else{$("msg").textContent="😴 NINGUÉM VOTOU! COMENTE UMA LETRA OU A PALAVRA!";drawAlpha();}
   }
   drawAll();
 }
@@ -453,7 +621,8 @@ function tryLetter(L){
     sayGame("Errou! A letra "+L+" não existe na palavra. O boneco perdeu uma vida, restam "+lives+" de seis. Cuidado, chat!");
   }
 }
-function endRound(won,why){
+function endRound(won,why,opts){
+  opts=opts||{};
   clearInterval(timer);
   phase="end";
   revealed=word.split("").map(()=>true); /* revela a palavra inteira no fim */
@@ -465,8 +634,14 @@ function endRound(won,why){
     for(const u in players){if(players[u].correctVotes)bonus.add(u);}
     bonus.forEach(u=>{players[u].pts+=50;});
     drawRank();
-    $("msg").textContent="🎉 O CHAT ACERTOU A PALAVRA: "+word+"!";
-    sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+word+"! Quem votou nas letras certas ganhou cinquenta pontos de bônus!"+leader(),voiceOn?after:null,4000);
+    if(why==="guess"&&opts.guesser){
+      const gn=clean(opts.guesser.nick)||"Alguém";
+      $("msg").textContent="🎯 "+gn.toUpperCase()+" ACERTOU A PALAVRA INTEIRA: "+word+"! +50 PTS!";
+      sayGame("Acertou a palavra inteira! "+gn+" chutou "+word+" e ganhou cinquenta pontos! Parabéns!"+leader(),voiceOn?after:null,4000);
+    }else{
+      $("msg").textContent="🎉 O CHAT ACERTOU A PALAVRA: "+word+"!";
+      sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+word+"! Quem votou nas letras certas ganhou cinquenta pontos de bônus!"+leader(),voiceOn?after:null,4000);
+    }
   }else if(why==="hang"){
     $("msg").textContent="💀 O BONECO FOI ENFORCADO! A PALAVRA ERA: "+word;
     sayGame("Ah, não! O boneco foi enforcado! A palavra era "+word+". Na próxima rodada o chat se vinga!"+leader(),voiceOn?after:null,4000);
@@ -531,10 +706,30 @@ function parseLetter(comment){
   }
   return null;
 }
+let wrongGuessAt={};
 function onChatLetter(e){
   if(phase!=="play")return;
   const L=parseLetter(e.comment);
-  if(!L||tried.has(L))return;
+  if(!L){
+    /* nao e voto de letra: pode ser o chute da palavra inteira */
+    const g=parseGuess(e.comment,word);
+    if(!g)return;
+    const p=info(e);
+    if(g.win){
+      p.pts+=50;drawRank();
+      endRound(true,"guess",{guesser:p});
+      return;
+    }
+    /* palpite errado plausivel: retorno pequeno na tela, sem tirar
+       vida, sem narrador e sem atrapalhar a votacao (1 a cada 10s
+       por pessoa para nao virar spam) */
+    const now=Date.now();
+    if(now-(wrongGuessAt[e.user]||0)<10000)return;
+    wrongGuessAt[e.user]=now;
+    $("msg").textContent="❌ "+g.guess+" NÃO É A PALAVRA, "+(clean(p.nick)||"amigo").toUpperCase()+"! CONTINUE TENTANDO!";
+    return;
+  }
+  if(tried.has(L))return;
   info(e);
   /* troca de voto: tira o voto antigo da pessoa antes de contar o novo */
   for(const k in voteVoters){
@@ -573,19 +768,20 @@ setInterval(()=>{
   }
   if(!greetVoice)return;
   if(Date.now()-greetVoice.at>60000){greetVoice=null;return;}
-  if(phase==="idle"||phase==="end"){lastGreet=Date.now();const nm=greetVoice.nm;greetVoice=null;sayGreet("Olá, "+nm+"! Seja bem-vindo! Comente uma letra para participar da forca!");}
+  if(phase==="idle"||phase==="end"){lastGreet=Date.now();const nm=greetVoice.nm;greetVoice=null;sayGreet("Olá, "+nm+"! Seja bem-vindo! Comente uma letra, ou chute a palavra inteira, para participar da forca!");}
 },2000);
 
 /* ---------- conexão com o servidor ---------- */
 let gotConn=false;
 function tryAuto(){if(!(P.get("auto")||DEMO)||window.__s||!gotConn)return;window.__s=1;setTimeout(startRound,3000);}
 function status(m){
+  if(DEMO){diagStatus="modo teste (demo)";updDiag();if(m.state==="connected"){gotConn=true;tryAuto();}return;}
   diagStatus=m.state==="connected"?"ao vivo ✅ conectado":m.state==="error"?"erro: "+(m.message||"live offline"):(m.message||"conectando…");updDiag();
   if(!window.__s)$("theme").innerHTML=m.state==="connected"?"FORCA DO CHAT<small>Live conectada ✅ Começando...</small>":m.state==="error"?"FORCA DO CHAT<small>Aguardando a live começar...</small>":"FORCA DO CHAT<small>Conectando à live...</small>";
   if(m.state==="connected"){gotConn=true;tryAuto();}
 }
 function connect(){
-  if(!room){diagStatus="sem conta (abra pelo menu Jogos)";updDiag();return;}
+  if(!room){diagStatus=DEMO?"modo teste (demo)":"sem conta (abra pelo menu Jogos)";updDiag();return;}
   const proto=location.protocol==="https:"?"wss":"ws";
   let w;try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
   w.onmessage=ev=>{try{const m=JSON.parse(ev.data);if(m.type==="status")status(m);else handle(m);}catch(_){}};
@@ -597,6 +793,11 @@ async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.re
 const NOMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
 function demoVote(){
   if(phase!=="play")return;
+  if(Math.random()<0.02){
+    const j=Math.floor(Math.random()*12);
+    handle({type:"chat",user:"fa"+j,nick:NOMES[j],pic:"",comment:"acho que é "+word.toLowerCase()});
+    return;
+  }
   const k=1+Math.floor(Math.random()*3);
   for(let n=0;n<k;n++){
     const j=Math.floor(Math.random()*12);
@@ -639,7 +840,8 @@ $("rst").textContent="▶ Iniciar / Reiniciar";
 if(!room&&!DEMO)$("theme").innerHTML='FORCA DO CHAT<small>Modo teste: toque em Iniciar e depois em Simular chat.</small>';
 drawRank();updDiag();drawAll();connect();
 /* Gancho de teste local (não afeta o jogo): */
-window.__forcaTest={handle,parseLetter,tryLetter,onGift,startRound,endRound,
+window.__forcaTest={handle,parseLetter,parseGuess,normalizeGuess,THEMES,drawWordFromBag,sanitizeBagState,tryLetter,onGift,startRound,endRound,unlockAudio,
+  audioState:()=>({primed:AUDIO_PRIMED,unlocked:audioUnlocked,blocked:blockedVoice.length,musCtxState:musCtx?musCtx.state:null}),
   state:()=>({round,theme:THEMES[themeIdx]?THEMES[themeIdx].name:null,word,revealed:revealed.slice(),tried:[...tried],lives,errors,shield,phase,t,votes:{...votes},players:JSON.parse(JSON.stringify(players))}),
   setWord:(w,th)=>{word=w;revealed=w.split("").map(ch=>ch===" ");tried=new Set();lives=MAX_LIVES;errors=0;shield=false;t=WORD_TIME;phase="play";votes={};voteOrder={};voteVoters={};drawAll();}};
 
@@ -651,7 +853,7 @@ window.__forcaTest={handle,parseLetter,tryLetter,onGift,startRound,endRound,
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
 const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
-const CHATTER=["E aí, galera! Comenta uma letra pra ajudar a descobrir a palavra e salvar o boneco!", "Bora brincar, pessoal! Cada letra certa aproxima a gente da vitória!", "Pensa numa letra e digita no chat! O boneco conta com vocês!", "Chama os amigos pra votar junto! Juntos a gente acerta a palavra inteira!"];
+const CHATTER=["E aí, galera! Comenta uma letra pra ajudar a descobrir a palavra e salvar o boneco!", "Bora brincar, pessoal! Cada letra certa aproxima a gente da vitória!", "Pensa numa letra e digita no chat! Ou chuta a palavra inteira e ganha cinquenta pontos!", "Chama os amigos pra votar junto! Juntos a gente acerta a palavra inteira!"];
 function queueJoin(e){
   try{
     const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
@@ -672,7 +874,7 @@ function flushJoin(){
   const names=joinQ.splice(0,3).map(x=>x.nm);
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
-  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta uma letra pra votar e salvar o boneco!";
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta uma letra pra votar, ou chuta a palavra inteira, e salva o boneco!";
   voiceSpeakNow(t,"greet",null,0);
   return true;
 }
@@ -780,7 +982,11 @@ function musStart(){
       const comp=musCtx.createDynamicsCompressor();
       musMaster.connect(comp);comp.connect(musCtx.destination);
     }
-    musCtx.resume();
+    try{
+      const rp=musCtx.resume();
+      if(musCtx.state==="running")audioUnlocked=true;
+      if(rp&&rp.then)rp.then(()=>{if(musCtx&&musCtx.state==="running"){audioUnlocked=true;flushBlockedVoice();}}).catch(()=>{});
+    }catch(_){}
     if(musTimer)return;
     musNext=Math.max(musNext,musCtx.currentTime+.06);
     musTick();
@@ -833,13 +1039,81 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
   (document.querySelector(".stage")||document.body).appendChild(b);
   paint();
 })();
+
+/* ---------- destravar audio o mais automatico possivel ----------
+   Navegador so deixa tocar audio depois de um gesto (autoplay policy).
+   O menu ja destrava no clique em Jogar e navega com &audio=1 +
+   sessionStorage audio_unlocked: aqui tentamos musica + narrador ja
+   na abertura e repetimos algumas vezes. Qualquer primeiro gesto na
+   tela (toque, clique, tecla, em qualquer lugar, capture) destrava na
+   hora; voltar para a aba / focar a janela tambem tenta retomar.
+   Fala do narrador barrada fica guardada (blockedVoice) e e repetida
+   no destrave, em vez de sumir. */
+const SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+function primeNarrator(){
+  if(!voiceOn||voiceActive||blockedVoice.length||primeInFlight)return;
+  try{
+    primeInFlight=true;
+    narratorAudio.src=SILENT_WAV;
+    const p=narratorAudio.play();
+    if(p&&p.then)p.then(()=>{
+      audioUnlocked=true;
+      if(primeInFlight){
+        primeInFlight=false;
+        try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}
+      }
+      flushBlockedVoice();
+    }).catch(()=>{primeInFlight=false;});
+    else primeInFlight=false;
+  }catch(_){primeInFlight=false;}
+}
+function unlockAudio(){
+  audioUnlocked=true;
+  try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
+  try{if(musOn)musStart();}catch(_){}
+  try{speechSynthesis.resume();}catch(_){}
+  if(!flushBlockedVoice())primeNarrator();
+}
+function attemptAutoplay(){
+  try{if(musOn)musStart();}catch(_){}
+  if(blockedVoice.length){
+    if(AUDIO_PRIMED||audioUnlocked)flushBlockedVoice();
+  }else primeNarrator();
+}
+["pointerdown","touchstart","keydown","click"].forEach(function(ev){
+  try{
+    window.addEventListener(ev,function(){
+      if(audioUnlocked&&!blockedVoice.length&&(!musOn||(musCtx&&musCtx.state==="running")))return;
+      unlockAudio();
+    },{capture:true,passive:true});
+  }catch(_){}
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)return;
+  if(audioUnlocked||AUDIO_PRIMED)attemptAutoplay();
+  flushBlockedVoice();
+});
+window.addEventListener("focus",function(){if(audioUnlocked||AUDIO_PRIMED)attemptAutoplay();});
+window.addEventListener("pageshow",function(){if(audioUnlocked||AUDIO_PRIMED)attemptAutoplay();});
+attemptAutoplay();
+[600,1800,4000].forEach(function(ms){
+  setTimeout(function(){if(!audioUnlocked)attemptAutoplay();},ms);
+});
 </script>
 </body>
 </html>
 <!--
 REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
-- TEMAS: rodam em ordem PROFISSÕES → ANIMAIS → FRUTAS → CIDADES → ESPORTES
-  (e repetem); a palavra é sorteada dentro do tema, sem repetir a anterior.
+- TEMAS/PALAVRAS: 12 temas de 48 palavras, 576 palavras difíceis (maioria 7+ letras,
+  maiúsculas sem acento, algumas com espaço). Saco embaralhado: cada tema
+  sai 1 vez por ciclo de temas e cada palavra 1 vez até esgotar o saco do
+  tema — sem repetir palavra antes de acabar; o restante dos sacos fica
+  salvo em localStorage (forca_bags_v2_<room>), então recarregar não repete.
+- CHUTE DA PALAVRA INTEIRA: comentar a palavra ("MEDICO", "é medico",
+  "acho que é medico", com/sem acento) acerta a rodada na hora: quem
+  chutou ganha +50 pts e o narrador anuncia pelo nome. Palpite errado
+  plausível só mostra um aviso na tela (sem tirar vida, sem narrador,
+  1 a cada 10s por pessoa) e não atrapalha a votação de letras.
 - TEMPO: 02:50 por rodada (170s). Acabou o tempo sem acertar: revela a palavra
   e passa para a próxima rodada.
 - VIDAS: 6/6 corações. Letra errada tira 1 vida e desenha 1 parte do boneco
@@ -866,7 +1140,9 @@ REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
   para demonstrar as três faixas.
 - RANKING SEMANAL: top 5 por pontos, salvo em localStorage
   (forca_rk_<room>), com 🎁 para quem deu presente.
-- DEMO: ?demo=1 simula espectadores votando letras (55% letras certas),
+- DEMO: ?demo=1 simula espectadores votando letras (55% letras certas,
+  chute ocasional da palavra inteira) e o diagnóstico mostra "modo teste
+  (demo)", nunca "sem conta";
   entrando e mandando presentes.
 - FORMATO (2026-12-08, igual à referência do print, sem copiar a marca): 9:16 tela
   cheia com borda dourada fina e cantos arredondados; fundo roxo/azul escuro com
@@ -877,7 +1153,12 @@ REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
   amarelo neutro "Jogos interativos nesta live" (sem marca de terceiros).
 - INTEGRAÇÃO: mesmo WebSocket dos outros jogos (?room=@&text=1); o
   servidor já repassa chat/join/gift sem precisar de mudança e a rota
-  genérica de .html já serve /forca e /forca.html. Voz começa OFF, com o
-  voz na engrenagem Configurações do menu. Sem chat na tela, só ranking.
+  genérica de .html já serve /forca e /forca.html. Sem chat na tela, só ranking.
+- ÁUDIO/AUTOPLAY: o menu destrava no clique em Jogar e navega com
+  &audio=1 + sessionStorage audio_unlocked; aqui música e narrador tentam
+  tocar já na abertura (com repetições), qualquer primeiro gesto na tela
+  (pointerdown/touchstart/keydown/click, capture) destrava, e voltar à
+  aba/focar retoma. Fala barrada pelo autoplay fica guardada e é repetida
+  no destrave, em vez de sumir.
   Nenhum @ fixado no código e nada corta ".com".
 -->

@@ -59,13 +59,17 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
  border:2.5px solid #fff;box-shadow:0 0 0 2px rgba(251,113,133,.55),0 4px 10px rgba(30,10,40,.4)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* ===== fila: filinha de avatares atrás da cadeira, à esquerda ===== */
-#queue{position:absolute;left:.5cqw;top:31cqh;z-index:5;width:13.5cqw;display:flex;flex-direction:column;align-items:center;gap:.55cqh;pointer-events:none}
-#queue .qcount{flex:none;background:#fff;color:#141a26;border:2px solid rgba(20,26,38,.25);border-radius:99px;
- padding:.15cqh 2.4cqw;font-weight:900;font-size:1.9cqh;box-shadow:0 5px 12px rgba(30,10,40,.35)}
+#queue{position:absolute;left:.5cqw;top:29.5cqh;z-index:5;width:13.5cqw;display:flex;flex-direction:column;align-items:center;gap:.55cqh;pointer-events:none}
+#queue .qcount{flex:none;white-space:nowrap;background:#fff;color:#141a26;border:2px solid rgba(20,26,38,.25);border-radius:99px;
+ padding:.15cqh 2cqw;font-weight:900;font-size:1.65cqh;box-shadow:0 5px 12px rgba(30,10,40,.35)}
 #queue .qcount small{color:#e11d48;font-size:1.25cqh}
-#queue .qpeople{display:flex;flex-direction:column;align-items:center;gap:.45cqh}
-.qperson{flex:none;text-align:center}
+#queue .qpeople{display:flex;flex-direction:column;align-items:center;gap:.3cqh}
+.qperson{flex:none;text-align:center;max-width:100%}
 .qperson .av{margin:0 auto}
+.qperson .qname{display:block;margin:.18cqh auto 0;max-width:13.5cqw;padding:.08cqh 1cqw;border-radius:99px;
+ background:rgba(17,24,39,.62);color:#fff;font-weight:800;font-size:1.08cqh;line-height:1.25;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.qperson.now .qname{background:linear-gradient(160deg,#f43f5e,#be123c);border:1px solid #fff}
 .qperson .av.pri{border-color:#ffe4e6;box-shadow:0 0 0 3px rgba(225,29,72,.9),0 0 16px rgba(251,113,133,.95),0 4px 10px rgba(30,10,40,.4)}
 .qslot i{display:grid;place-items:center;width:6.5cqw;height:6.5cqw;margin:0 auto;border-radius:50%;
  border:2.5px dashed rgba(255,255,255,.9);background:rgba(17,24,39,.35);color:#fff;font-style:normal;font-weight:900;font-size:2.2cqw;
@@ -74,7 +78,7 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 #bench{position:absolute;left:0;top:54cqh;z-index:6;width:26cqw;text-align:center;pointer-events:none;
  filter:drop-shadow(0 12px 14px rgba(60,30,0,.4))}
 #benchModel{position:relative;z-index:2;margin-bottom:-2.2cqh}
-#benchModel .av{width:12.5cqw;height:12.5cqw;font-size:5cqw;margin:0 auto;border-width:3.5px}
+#benchModel .av{width:11cqw;height:11cqw;font-size:4.6cqw;margin:0 auto;border-width:3.5px}
 #benchModel .bname{display:inline-block;margin-top:.35cqh;font-size:1.45cqh;background:linear-gradient(180deg,#fffdf4,#ffedb8);
  border:2px solid #d6b25e;border-radius:99px;padding:.25cqh 3cqw;font-weight:900;color:#44403c;
  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 5px 12px rgba(60,30,0,.35)}
@@ -127,7 +131,11 @@ svg#armLayer{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-
 #queueStrip{display:flex;justify-content:center;align-items:center;gap:1.6cqw;margin-bottom:.8cqh;pointer-events:none}
 #queueStrip .qs-lab{font-weight:900;font-size:1.5cqh;letter-spacing:.12em;color:#fff;background:linear-gradient(160deg,#f43f5e,#be123c);
  border:1.5px solid #fff;border-radius:99px;padding:.2cqh 2.2cqw;box-shadow:0 5px 12px rgba(120,10,45,.5)}
-#queueStrip .av{width:4.6cqw;height:4.6cqw;font-size:1.9cqw}
+#queueStrip .av{width:5.4cqw;height:5.4cqw;font-size:2.2cqw}
+#queueStrip .qs-person{display:flex;flex-direction:column;align-items:center;gap:.15cqh;max-width:15cqw}
+#queueStrip .qs-name{max-width:15cqw;color:#fff;font-weight:800;font-size:1.05cqh;line-height:1.2;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+#queueStrip .qs-person.now .qs-name{color:#fda4af}
 #queueStrip .qs-more{font-weight:900;font-size:1.6cqh;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7)}
 /* instrução NO TOPO (embaixo os comentários da live cobrem) */
 #topbar{position:absolute;left:2cqw;top:11.3cqh;z-index:8;width:62cqw;pointer-events:none}
@@ -250,6 +258,29 @@ let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice"
    Se o servidor não responder, cai na voz masculina do aparelho. */
 let speaking=false,speakingKind="",speakToken=0,lastInviteSpeak=0,lastQueueSpeak=0;
 const pintorAudio=new Audio();pintorAudio.preload="auto";
+/* ÁUDIO O MAIS AUTOMÁTICO POSSÍVEL: o menu já primeia no clique em Jogar
+   e navega com &audio=1 + sessionStorage audio_unlocked. Com essa marca,
+   música e narrador tentam tocar sozinhos ao abrir (com retries). Sem
+   marca — ou se o navegador bloquear mesmo assim — QUALQUER primeiro
+   gesto (toque/clique/tecla em qualquer lugar, capture) destrava tudo, e
+   fala barrada pelo autoplay fica pendente e é repetida ao destravar. */
+const AUDIO_PRIMED=(function(){try{
+  if(P.get("audio")==="1")return true;
+  const v=sessionStorage.getItem("audio_unlocked");
+  return !!v&&v!=="0"&&v!=="false";
+}catch(_){return P.get("audio")==="1";}})();
+let audioUnlocked=false,pendingSpeak=null;
+function queuePendingSpeak(t,kind){
+  // presente pendente não é atropelado por fala comum
+  if(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift")return;
+  pendingSpeak={t,kind,at:Date.now()};
+}
+function retryPendingSpeak(){
+  if(!pendingSpeak||speaking||!voiceOn)return;
+  const p=pendingSpeak;
+  if(Date.now()-p.at>60000){pendingSpeak=null;return;} // fala velha não repete
+  pendingSpeak=null;speak(p.t,p.kind);
+}
 function pintorDeviceVoice(t,done){
   try{
     const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=.98;u.pitch=.85;
@@ -283,14 +314,17 @@ async function speak(t,kind){
     pintorAudio.src=url;
     pintorAudio.onended=pintorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
     await pintorAudio.play();
-  }catch(_){
+    audioUnlocked=true;pendingSpeak=null; // tocou: destravado, nada pendente
+  }catch(e){
     if(tok!==speakToken)return;
+    if(e&&e.name==="NotAllowedError"){
+      // autoplay barrado pelo navegador: guarda a fala e repete no
+      // primeiro gesto/destrave, em vez de perder a linha do pintor
+      queuePendingSpeak(t,kind);done();return;
+    }
     pintorDeviceVoice(t,done); // último recurso: voz masculina do aparelho
   }
 }
-document.addEventListener("pointerdown",()=>{
-  try{speechSynthesis.resume();speechSynthesis.getVoices();}catch(_){}
-},{once:true});
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
    Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
@@ -438,7 +472,7 @@ function musStart(){
       const comp=musCtx.createDynamicsCompressor();
       musMaster.connect(comp);comp.connect(musCtx.destination);
     }
-    musCtx.resume();
+    try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
     if(musTimer)return;
     musStarted=true;
     musNext=Math.max(musNext,musCtx.currentTime+.06);
@@ -464,16 +498,64 @@ $("musicBtn").addEventListener("click",e=>{
   if(musOn)musStart();else musStop();
 });
 musPaintBtn();
-// navegador só libera áudio depois de um toque: começa no primeiro
-document.addEventListener("pointerdown",musStart);
-document.addEventListener("keydown",musStart);
+/* Destrave geral: qualquer gesto, em qualquer lugar da tela (capture,
+   antes dos botões), retoma AudioContext da valsa, primeia o <audio> do
+   pintor com um silêncio curtinho, retoma a voz do aparelho, religa a
+   música do café e repete a fala que o autoplay barrou. Vale em todo
+   gesto (não só o primeiro): se o navegador suspender de novo, o
+   próximo toque religa. */
+function unlockAudio(){
+  audioUnlocked=true;
+  try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
+  musStart(); // cria/retoma o AudioContext e religa a valsa (se ligada)
+  if(musCtx&&musCtx.state==="suspended")try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
+  try{speechSynthesis.resume();speechSynthesis.getVoices();}catch(_){}
+  if(!speaking&&pintorAudio.paused&&!pendingSpeak){
+    try{ // primeia o elemento do narrador dentro do gesto
+      pintorAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+      const pp=pintorAudio.play();
+      if(pp&&pp.then)pp.then(()=>{try{
+        if(pintorAudio.src.startsWith("data:audio/wav")){pintorAudio.pause();pintorAudio.removeAttribute("src");}
+      }catch(_){}}).catch(()=>{});
+    }catch(_){}
+  }
+  retryPendingSpeak();
+}
+for(const ev of["pointerdown","touchstart","keydown","click"])
+  document.addEventListener(ev,unlockAudio,{capture:true,passive:true});
+function resumeAudio(){ // volta pra aba/janela: retoma sem esperar toque
+  if(document.hidden)return;
+  if(musOn&&(musStarted||AUDIO_PRIMED||audioUnlocked))musStart();
+  if(musCtx&&musCtx.state==="suspended")try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
+  try{speechSynthesis.resume();}catch(_){}
+  if(audioUnlocked)retryPendingSpeak();
+}
 document.addEventListener("visibilitychange",()=>{
-  if(document.hidden)musStop();
-  else if(musOn&&musStarted)musStart();
+  if(document.hidden)musStop();else resumeAudio();
 });
+window.addEventListener("focus",resumeAudio);
+window.addEventListener("pageshow",resumeAudio);
+/* Veio do menu com áudio primeado (&audio=1 / audio_unlocked): tenta
+   música + narrador SOZINHOS já na abertura, com retries — alguns
+   navegadores liberam pela interação no menu, outros só no 1º gesto
+   aqui (aí o unlockAudio acima assume e repete a fala pendente). */
+if(AUDIO_PRIMED){
+  musStart();
+  for(const ms of[400,1200,3000,6000])setTimeout(()=>{if(musOn)musStart();resumeAudio();},ms);
+  if(voiceOn)setTimeout(()=>{
+    lastInviteSpeak=Date.now();lastChatter=Date.now();
+    speak(R([
+      "Allez, galera! Comenta EU aí que eu desenho a foto de vocês!",
+      "Bonjour, pessoal! Quem quer um retrato? Comenta EU e entra na fila!",
+      "Cheguei, mon ami! Comenta EU que o pintor desenha você aqui no cavalete!"
+    ]),"greet");
+  },650);
+}
 /* ---------- estado ---------- */
 let queue=[];              // [{user,nick,pic,pri,roses,color}]
 let current=null;          // quem está sendo desenhado
+let finishing=false;       // Voilà: retrato pronto na tela, modelo AINDA no banquinho/fila
+let finishTimer=null;
 let gallery=[];            // [{nick,img,color}] mais recente primeiro
 let drawnCount=0;
 const cv=$("cv"),ctx=cv.getContext("2d");
@@ -486,11 +568,52 @@ let art=null;              // {sketch,gray,color} canvases prontos
 let sharpBoost=1;          // foto pequena ganha unsharp extra
 let drawStart=0,brush={x:W/2,y:H/2},stageKind="",waving=0;
 function colorFor(user){let h=0;for(const c of String(user))h=(h*31+c.charCodeAt(0))>>>0;return PALETTE[h%PALETTE.length];}
+function picSizeHint(u){ // tamanho embutido na URL do CDN (1440x1440, c5_720x720…)
+  const m=String(u).match(/(\d{2,4})x(\d{2,4})/);return m?Math.max(+m[1],+m[2]):0;
+}
+function avatarSrcs(p){
+  /* ROSTO NA FILA: a foto ORIGINAL/pequena primeiro — a variante gigante
+     (1440/1080) que o servidor põe na frente de pics é recusada pelo CDN
+     (403 / proxy >3MB) e era ela que apagava o rosto da fila, sobrando só
+     a inicial. Cada candidata é tentada via proxy e depois direto; se uma
+     falhar, avFallback passa pra próxima em vez de remover a imagem. */
+  const all=[...(p.pics||[]),p.pic].filter(Boolean);
+  const uniq=[...new Set(all)];
+  uniq.sort((a,b)=>{
+    if(a===p.pic)return -1;if(b===p.pic)return 1; // original sempre na frente
+    return (picSizeHint(a)||360)-(picSizeHint(b)||360); // depois as menores
+  });
+  const srcs=[];
+  for(const u of uniq.slice(0,7)){
+    if(u.startsWith("/"))srcs.push(u);
+    else{srcs.push("/api/foto?url="+encodeURIComponent(u));srcs.push(u);} // proxy, depois direto
+  }
+  return [...new Set(srcs)];
+}
+function avFallback(img){ // tenta a próxima candidata; só desiste no fim da lista
+  try{
+    const srcs=JSON.parse(img.dataset.srcs||"[]");
+    let i=(+img.dataset.i||0)+1;
+    if(i<srcs.length){img.dataset.i=i;img.src=srcs[i];return;}
+  }catch(_){}
+  img.remove(); // nenhuma candidata carregou: fica a inicial colorida
+}
 function avHTML(p,cls){
   const ini=(clean(p.nick)||"?")[0].toUpperCase();
+  const srcs=avatarSrcs(p);
   return '<span class="av '+(cls||"")+'" style="background:'+p.color+'">'+ini
-    +(p.pic?'<img src="'+esc(picSrc(p))+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+"</span>";
+    +(srcs.length?'<img src="'+esc(srcs[0])+'" data-i="0" data-srcs="'+esc(JSON.stringify(srcs))+'" referrerpolicy="no-referrer" alt="" onload="this.dataset.ok=1" onerror="avFallback(this)">':"")+"</span>";
 }
+/* Vigia dos avatares: candidata que nem carrega nem dá erro (CDN pendurado)
+   não pode segurar o rosto — depois de 2s passa pra próxima da lista. */
+setInterval(()=>{
+  document.querySelectorAll(".av img:not([data-ok])").forEach(img=>{
+    if(img.naturalWidth>0){img.dataset.ok=1;return;}
+    const now=Date.now();
+    if(!img.dataset.t0||img.dataset.src!==img.getAttribute("src")){img.dataset.t0=now;img.dataset.src=img.getAttribute("src");}
+    else if(now-(+img.dataset.t0)>2000){img.dataset.t0=now;avFallback(img);}
+  });
+},700);
 function toast(html,p){
   const box=$("toasts"),d=document.createElement("div");d.className="toast";
   d.innerHTML=(p?avHTML(p):"")+"<span>"+html+"</span>";
@@ -513,8 +636,16 @@ function normPics(e){
     if(s.startsWith("//"))s="https:"+s;
     if(/^http:\/\//i.test(s))s="https://"+s.slice(7);
     if((s.startsWith("/")||/^https:\/\//i.test(s))&&!out.includes(s))out.push(s);};
-  push(e&&e.pics);push(e&&e.pic);push(e&&e.profilePictureUrl);push(e&&e.avatarLarge);
-  return out.slice(0,14);
+  // pic (a ORIGINAL) primeiro: antes pics (variantes gigantes) vinha na
+  // frente e o corte da lista jogava a original fora — o avatar tentava só
+  // a variante 1440 recusada pelo CDN e o rosto sumia da fila.
+  push(e&&e.pic);push(e&&e.pics);push(e&&e.profilePictureUrl);push(e&&e.avatarLarge);
+  return out.slice(0,24);
+}
+function originalPic(e,pics){ // foto original p/ avatar (nunca a variante gigante)
+  const one=normPics({pic:e&&e.pic});
+  if(one.length)return one[0];
+  return pics.length?pics.reduce((a,b)=>(picSizeHint(b)||360)<(picSizeHint(a)||360)?b:a):"";
 }
 function picSrc(p){ // avatar na tela também pelo proxy (CDN direto às vezes bloqueia)
   return p.pic&&!p.pic.startsWith("/")?"/api/foto?url="+encodeURIComponent(p.pic):p.pic;
@@ -524,14 +655,16 @@ function enterQueue(e,pri,roses){
   if(!user)return null;
   const pics=normPics(e);
   let p=queue.find(q=>q.user===user);
-  if(current&&current.user===user){if(roses)current.roses=(current.roses||0)+roses;renderQueue();return current;}
+  // quem está no cavalete não reentra — exceto no Voilà (finishing), quando
+  // comentar EU/presente de novo já vale pra próxima rodada
+  if(current&&current.user===user&&!finishing){if(roses)current.roses=(current.roses||0)+roses;renderQueue();return current;}
   if(p){
-    p.nick=e.nick||p.nick;if(pics.length){p.pic=pics[0];p.pics=pics;}
+    p.nick=e.nick||p.nick;if(pics.length){p.pic=originalPic(e,pics);p.pics=pics;}
     if(pri&&!p.pri){p.pri=true;queue.splice(queue.indexOf(p),1);queue.unshift(p);}
     if(roses)p.roses=(p.roses||0)+roses;
   }else{
     if(queue.length>=MAX_QUEUE)return null;
-    p={user,nick:e.nick||user,pic:pics[0]||"",pics,pri:!!pri,roses:roses||0,color:colorFor(user)};
+    p={user,nick:e.nick||user,pic:originalPic(e,pics),pics,pri:!!pri,roses:roses||0,color:colorFor(user)};
     if(pri)queue.unshift(p);else queue.push(p);
   }
   renderQueue();
@@ -544,23 +677,30 @@ function renderQueue(){
   $("nextList").innerHTML=list.length?list.map(q=>
     '<div class="nrow">'+avHTML(q)+'<span class="nm">'+esc(q.nick)+'</span>'+(q.pri?'<span class="pr">🌹</span>':"")+"</div>"
   ).join(""):'<div class="empty">Comente <b>EU</b> pra entrar!</div>';
-  const side=queue.slice(0,6);
-  const sizes=[9.5,8.2,7.2,6.4,5.8,5.2];
-  $("queue").innerHTML='<div class="qcount">+'+queue.length+' <small>FILA</small></div>'
+  /* ROSTOS SEMPRE VISÍVEIS: quem está sendo desenhado (inclusive no Voilà,
+     retrato pronto) aparece na frente da filinha e da faixa FILA, com nome;
+     atrás vêm os da fila. O slot tracejado EU só aparece sem ninguém. */
+  const model=(current&&!current.idle)?current:null;
+  const side=(model?[model]:[]).concat(queue).slice(0,6);
+  const sizes=[7.8,6.8,6.0,5.4,4.9,4.5]; // com nome embaixo, sem invadir o banquinho
+  $("queue").innerHTML='<div class="qcount">'+(model?"🎨 ":"")+'+'+queue.length+' <small>FILA</small></div>'
     +'<div class="qpeople">'
-    +(side.length?side.map((q,i)=>'<div class="qperson" title="'+esc(q.nick)+'">'
+    +(side.length?side.map((q,i)=>'<div class="qperson'+(q===model?" now":"")+'" title="'+esc(q.nick)+'">'
       +avHTML(q,q.pri?"pri":"").replace('class="av','style="width:'+sizes[i]+'cqw;height:'+sizes[i]+'cqw;font-size:'+(sizes[i]*.42)+'cqw" class="av')
-      +"</div>").reverse().join("")
+      +'<span class="qname">'+(q===model?"🎨 ":"")+esc(q.nick)+"</span></div>").reverse().join("")
       :'<div class="qslot"><i>EU</i></div>')
     +"</div>";
+  const strip=(model?[model]:[]).concat(queue).slice(0,6);
   $("queueStrip").innerHTML='<span class="qs-lab">FILA '+queue.length+'</span>'
-    +queue.slice(0,6).map(q=>avHTML(q,q.pri?"pri":"")).join("")
-    +(queue.length>6?'<span class="qs-more">+'+(queue.length-6)+"</span>":"");
+    +strip.map(q=>'<span class="qs-person'+(q===model?" now":"")+'">'+avHTML(q,q.pri?"pri":"")
+      +'<span class="qs-name">'+(q===model?"🎨 ":"")+esc(q.nick)+"</span></span>").join("")
+    +(queue.length>strip.length-(model?1:0)?'<span class="qs-more">+'+(queue.length-(strip.length-(model?1:0)))+"</span>":"");
   renderBench();
 }
 function renderBench(){
   const b=$("benchModel");if(!b)return;
-  b.innerHTML=current?avHTML(current,current.pri?"pri":"")+'<br><span class="bname">🪑 '+esc(current.nick)+"</span>"
+  // modelo sentado durante TODO o retrato e no Voilà; obra ociosa não senta
+  b.innerHTML=(current&&!current.idle)?avHTML(current,current.pri?"pri":"")+'<br><span class="bname">🪑 '+esc(current.nick)+"</span>"
     :'<span class="bempty">🪑 sente aqui: comente EU</span>';
 }
 function renderGallery(){
@@ -571,90 +711,139 @@ function renderGallery(){
 /* ---------- foto -> arte (esboço / cinza / cor) ---------- */
 function loadPhoto(p){
   return new Promise(resolve=>{
-    const pics=(p.pics&&p.pics.length?p.pics:normPics(p));
-    if(!pics.length)return resolve(placeholderArt(p));
-    // NITIDEZ: prova TODAS as candidatas em paralelo (proxy resolve o CORS)
-    // e fica com a MAIOR foto que carregar — avatarLarge/variante 720 ganha
-    // do thumb 100x100, que era o que deixava o retrato borrado. Se uma foto
-    // grande (>=720) chegar, usa na hora; senão espera um respiro curto
-    // pelas outras antes de aceitar a maior que veio.
+    const all=(p.pics&&p.pics.length?p.pics:normPics(p));
+    if(!all.length)return resolve(placeholderArt(p));
+    /* NITIDEZ: candidatas da MAIOR pra menor (teto 10 p/ não martelar o
+       proxy/CDN — 24 pedidos paralelos faziam variante boa falhar), todas
+       em paralelo via proxy (CORS ok) e fica a MAIOR que carregar. Só
+       aceita na hora foto >=1080; senão espera a graça (5,5s) pelas
+       variantes grandes antes de aceitar foto menor. Se pelo proxy só
+       vier foto pequena (<360) ou nenhuma, tenta DIRETO as maiores —
+       retrato grande mesmo com canvas "sujo" ganha de thumb borrado. */
+    const pics=[...new Set(all)].sort((a,b)=>(picSizeHint(b)||0)-(picSizeHint(a)||0)).slice(0,10);
+    if(p.pic&&all.includes(p.pic)&&!pics.includes(p.pic))pics.push(p.pic); // original sempre na prova
     const srcs=[...new Set(pics.map(u=>u.startsWith("/")?u:"/api/foto?url="+encodeURIComponent(u)))];
-    let best=null,settled=0,done=false,grace=null;
-    const finish=img=>{if(done)return;done=true;clearTimeout(grace);window.__fotoEscolhida=img.width+"x"+img.height;console.log("[foto] escolhida",img.width+"x"+img.height);
+    let best=null,settled=0,done=false,grace=null,directStarted=false;const loaded=[];
+    const finish=img=>{if(done)return;done=true;clearTimeout(grace);
+      window.__fotoEscolhida=img.width+"x"+img.height;
+      window.__fotoCandidatas=loaded.slice();
+      console.log("[foto] escolhida",window.__fotoEscolhida,"candidatas que carregaram:",loaded.join(", ")||"nenhuma");
       try{resolve(makeArt(img));}catch(_){resolve(placeholderArt(p));}};
-    const fallback=()=>{ // direto sem CORS: retrato aparece mesmo com canvas "sujo"
-      if(done)return;
+    const direct=()=>{ // direto sem CORS, maiores primeiro
+      if(done||directStarted)return;directStarted=true;clearTimeout(grace);
       const remotes=pics.filter(u=>!u.startsWith("/"));
       let i=0;const next=()=>{
-        if(i>=remotes.length)return resolve(placeholderArt(p));
+        if(done)return;
+        if(i>=remotes.length)return best?finish(best):resolve(placeholderArt(p));
         const img=new Image();img.referrerPolicy="no-referrer";
-        const t=setTimeout(()=>{img.onload=img.onerror=null;i++;next();},7000);
-        img.onload=()=>{clearTimeout(t);if(img.width)finish(img);else{i++;next();}};
+        const t=setTimeout(()=>{img.onload=img.onerror=null;i++;next();},6000);
+        img.onload=()=>{clearTimeout(t);
+          // só troca a foto do proxy por uma direta bem maior (canvas sujo
+          // perde unsharp/galeria, então tem que valer a pena)
+          if(img.width&&(!best||Math.min(img.width,img.height)>=Math.min(best.width,best.height)*1.6))finish(img);
+          else{i++;next();}};
         img.onerror=()=>{clearTimeout(t);i++;next();};
         img.src=remotes[i];
       };next();
     };
+    const proxyDone=()=>{if(done)return;
+      if(best&&Math.min(best.width,best.height)>=360)finish(best);else direct();};
     srcs.forEach(src=>{
       const img=new Image();img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
       const t=setTimeout(()=>{img.onload=img.onerror=null;settled++;
-        if(settled>=srcs.length&&!done){if(best)finish(best);else fallback();}},7000);
+        if(settled>=srcs.length)proxyDone();},9000);
       img.onload=()=>{clearTimeout(t);settled++;
         if(img.width&&img.height){
+          loaded.push(img.width+"x"+img.height);
           if(!best||img.width*img.height>best.width*best.height)best=img;
-          if(Math.min(img.width,img.height)>=1080)return finish(best); // 2K: só aceita na hora foto grande de verdade
-          if(!grace)grace=setTimeout(()=>{if(best)finish(best);},3400); // espera a variante grande
+          if(Math.min(img.width,img.height)>=1080)return finish(best); // grande de verdade: usa já
+          if(!grace)grace=setTimeout(proxyDone,5500); // graça p/ variante grande chegar
         }
-        if(settled>=srcs.length&&!done){if(best)finish(best);else fallback();}};
+        if(settled>=srcs.length)proxyDone();};
       img.onerror=()=>{clearTimeout(t);settled++;
-        if(settled>=srcs.length&&!done){if(best)finish(best);else fallback();}};
+        if(settled>=srcs.length)proxyDone();};
       img.src=src;
     });
   });
 }
 function coverDraw(c,img){
-  // Recorte centrado no ROSTO da foto de perfil: procura tons de pele
-  // (com peso maior no centro/alto da foto) e enquadra o rosto bem
-  // grande no quadro, em vez de mostrar a foto inteira pequenininha.
-  const iw=img.width,ih=img.height;
-  let cx=iw/2,cy=ih*.44,found=false,circular=false;
+  /* Recorte centrado no ROSTO, sem círculo/guirlanda/anel:
+     - detecta avatar circular/emoldurado (cantos escuros/transparentes OU
+       cantos uniformes com anel saturado em volta — a guirlanda verde do
+       print do Cleiton) e recorta DENTRO do círculo (lado 0,56), centrado
+       entre o rosto e o centro da imagem: não sobra arco nos cantos;
+     - sem moldura, o tamanho do recorte vem da largura do rosto (pele):
+       rosto pequeno = zoom maior, rosto grande = recorte mais aberto. */
+  const iw=img.width,ih=img.height,mn=Math.min(iw,ih);
+  let cx=iw/2,cy=ih*.44,found=false,circular=false,faceW=0,faceH=0;
   try{
-    const aw=96,ah=Math.max(8,Math.round(96*ih/iw));
+    const aw=128,ah=Math.max(8,Math.round(128*ih/iw));
     const ac=document.createElement("canvas");ac.width=aw;ac.height=ah;
     const ax=ac.getContext("2d",{willReadFrequently:true});
     ax.drawImage(img,0,0,aw,ah);
     const d=ax.getImageData(0,0,aw,ah).data;
-    // Avatar circular do TikTok: cantos escuros/transparentes + anel.
-    // Detecta p/ recortar DENTRO do círculo (quadrado inscrito): retrato
-    // preenche o quadro inteiro, sem círculo/anel/cantos pretos.
-    {let dark=0;const pts=[[2,2],[aw-3,2],[2,ah-3],[aw-3,ah-3]];
-     for(const [px,py] of pts){const j=(py*aw+px)*4;
-       if(d[j+3]<200||(.299*d[j]+.587*d[j+1]+.114*d[j+2])<38)dark++;}
-     const cj=((ah>>1)*aw+(aw>>1))*4;
-     circular=dark>=3&&(.299*d[cj]+.587*d[cj+1]+.114*d[cj+2])>45;}
+    const pxAt=(x,y)=>{const j=(Math.min(ah-1,Math.max(0,y|0))*aw+Math.min(aw-1,Math.max(0,x|0)))*4;
+      return[d[j],d[j+1],d[j+2],d[j+3]];};
+    const patch=(x,y)=>{let r=0,g=0,b=0,a=0,n=0;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const q=pxAt(x+dx,y+dy);r+=q[0];g+=q[1];b+=q[2];a+=q[3];n++;}
+      return[r/n,g/n,b/n,a/n];};
+    const dist=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]);
+    const corners=[patch(3,3),patch(aw-4,3),patch(3,ah-4),patch(aw-4,ah-4)];
+    const lum=q=>.299*q[0]+.587*q[1]+.114*q[2];
+    const darkCorners=corners.filter(q=>q[3]<200||lum(q)<38).length;
+    // anel em volta do centro (onde mora a guirlanda/aro) x cantos de fora
+    const ccx=aw/2,ccy=ah/2,rr=Math.min(aw,ah);
+    let ringDist=0,ringSat=0,ringN=0;
+    for(let k=0;k<24;k++){const a=k/24*Math.PI*2;
+      const q=patch(ccx+Math.cos(a)*rr*.43,ccy+Math.sin(a)*rr*.43);
+      ringDist+=Math.min(...corners.map(cn=>dist(q,cn)));
+      if(Math.max(q[0],q[1],q[2])-Math.min(q[0],q[1],q[2])>64)ringSat++;
+      ringN++;}
+    ringDist/=ringN;
+    let cornerSpread=0;for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)cornerSpread+=dist(corners[i],corners[j]);
+    cornerSpread/=6;
+    const squareish=iw/ih>.82&&iw/ih<1.22;
+    circular=(darkCorners>=3&&lum(pxAt(ccx,ccy))>45)
+      ||(squareish&&cornerSpread<46&&ringDist>52&&(ringSat/ringN>.34||ringDist>86));
     let sw=0,sx=0,sy=0,skin=0;
+    const colSkin=new Float32Array(aw),rowSkin=new Float32Array(ah);
     for(let y=0;y<ah;y++)for(let x=0;x<aw;x++){
       const j=(y*aw+x)*4,r=d[j],g=d[j+1],b=d[j+2];
       const cb=128-.168*r-.331*g+.5*b,cr=128+.5*r-.419*g-.081*b;
-      const isSkin=r>80&&g>30&&b>15&&r>g&&r>b&&(Math.max(r,g,b)-Math.min(r,g,b))>14
-        &&cb>72&&cb<132&&cr>128&&cr<178;
+      const isSkin=(r>80&&g>30&&b>15&&r>g&&r>b&&(Math.max(r,g,b)-Math.min(r,g,b))>14
+        &&cb>72&&cb<132&&cr>128&&cr<178)
+        ||(r>185&&g>85&&g<195&&b<135&&r-g>48&&g-b>32); // pele laranja de desenho (Boquenilce)
       if(!isSkin)continue;
       skin++;
       const px=x/aw,py=y/ah;
       if(py>.78)continue; // pernas/braços embaixo não são o rosto
       const wgt=Math.exp(-(((px-.5)*2.6)**2+((py-.30)*2.9)**2)); // rosto fica no alto/centro
       sw+=wgt;sx+=px*wgt;sy+=py*wgt;
+      colSkin[x]+=wgt;rowSkin[y]+=wgt;
     }
-    if(skin>aw*ah*.012&&sw>0){cx=(sx/sw)*iw;cy=(sy/sw)*ih;found=true;}
+    if(skin>aw*ah*.012&&sw>0){
+      cx=(sx/sw)*iw;cy=(sy/sw)*ih;found=true;
+      const runW=(hist,total)=>{ // largura do bloco de pele em volta do pico
+        let peak=0;for(let i=1;i<hist.length;i++)if(hist[i]>hist[peak])peak=i;
+        const thr=hist[peak]*.16;let a=peak,b=peak;
+        while(a>0&&hist[a-1]>thr)a--;while(b<hist.length-1&&hist[b+1]>thr)b++;
+        return(b-a+1)/total;};
+      faceW=runW(colSkin,aw);faceH=runW(rowSkin,ah);
+    }
   }catch(_){/* sem leitura de pixels: usa centro/alto */}
-  const mn=Math.min(iw,ih);
-  // circular: quadrado inscrito (0.74) mata anel/cantos; normal: rosto
-  // bem grande (0.80) preenchendo o quadro quadrado inteiro.
-  const side=mn*(circular?.70:(found?.80:.92));
-  sharpBoost=side<180?2.3:side<360?1.8:side<560?1.4:1.15;
+  let sideFrac;
+  if(circular)sideFrac=.56;                       // dentro do círculo: sem guirlanda/anel
+  else if(found&&faceW>0)sideFrac=Math.min(.88,Math.max(.62,Math.max(faceW*2.3,faceH*1.95)));
+  else if(found)sideFrac=.78;
+  else sideFrac=.92;
+  const side=mn*sideFrac;
+  window.__recorte={circular,sideFrac:+sideFrac.toFixed(2),faceW:+faceW.toFixed(2),found};
+  sharpBoost=side<180?2.6:side<360?2.0:side<560?1.5:1.2;
+  if(circular){cx=cx*.55+(iw/2)*.45;cy=cy*.6+(ih/2)*.4;} // círculo é centrado na imagem
   let x0=Math.min(Math.max(cx-side/2,0),iw-side);
   let y0=Math.min(Math.max(cy+side*.04-side/2,0),ih-side);
-  if(circular){ // mantém o recorte dentro do círculo inscrito
-    const ix=(iw-mn)/2+mn*.15,iy=(ih-mn)/2+mn*.15,iw2=mn*.70;
+  if(circular){ // recorte preso dentro do círculo inscrito
+    const ix=(iw-mn)/2+mn*.20,iy=(ih-mn)/2+mn*.20,iw2=mn*.60;
     x0=Math.min(Math.max(x0,ix),ix+iw2-side);
     y0=Math.min(Math.max(y0,iy),iy+iw2-side);}
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";
@@ -759,9 +948,9 @@ function finishArt(color){
       // cabelo/olhos/roupa: detalhe cheio
       const cbS=128-.168*R[i]-.331*G[i]+.5*B[i],crS=128+.5*R[i]-.419*G[i]-.081*B[i];
       const skinF=(R[i]>80&&R[i]>G[i]&&cbS>72&&cbS<132&&crS>128&&crS<178)?.62:1;
-      let detRaw=((lum[i]-fineL[i])*1.5+(lum[i]-midL[i])*.95+(lum[i]-clarL[i])*.55+(lum[i]-blurL[i])*.38)*sharpBoost*skinF;
+      let detRaw=((lum[i]-fineL[i])*1.65+(lum[i]-midL[i])*.95+(lum[i]-clarL[i])*.55+(lum[i]-blurL[i])*.38)*sharpBoost*skinF;
       if(Math.abs(detRaw)<2.2)detRaw*=.35; // não amplifica ruído de JPEG
-      const det=95*Math.tanh(detRaw/95);
+      const det=105*Math.tanh(detRaw/105);
       let r=R[i]+det,g=G[i]+det,b=B[i]+det;
       const m=.299*r+.587*g+.114*b;
       r=m+(r-m)*1.09;g=m+(g-m)*1.09;b=m+(b-m)*1.09; // cor fiel, sem exagero
@@ -1008,6 +1197,7 @@ async function startIdle(){
 }
 /* ---------- ciclo do retrato ---------- */
 async function maybeStart(){
+  if(finishing)return; // Voilà na tela: o próximo entra quando o timer liberar
   if(current&&current.idle&&queue.length){current=null;art=null;loopToken++;} // EU/presente interrompe a obra
   if(current||!queue.length)return;
   current=queue.shift();renderQueue();
@@ -1045,12 +1235,7 @@ function drawLoop(now,tok){
   advanceMask((t-from)/(stage.until-from),stage.kind==="color"?34:stage.kind==="gray"?26:20);
   paintFrame(stage.kind);
   moveArm();
-  if(current.idle&&stage.kind==="color"&&Math.random()<.03){ // brilhos na obra
-    const game=$("game"),r=cv.getBoundingClientRect(),gr=game.getBoundingClientRect();
-    const sp=document.createElement("div");sp.className="spark";sp.textContent=R(["✨","⭐","🌹"]);
-    sp.style.left=(r.left-gr.left+Math.random()*r.width)+"px";
-    sp.style.top=(r.top-gr.top+Math.random()*r.height*.8)+"px";
-    game.appendChild(sp);setTimeout(()=>sp.remove(),2400);}
+  // sem adesivos/brilhos sobre a tela: nada por cima do rosto/obra
   if(t<1){requestAnimationFrame(n2=>drawLoop(n2,tok));return;}
   finishPortrait();
 }
@@ -1079,17 +1264,29 @@ function finishPortrait(){
     "Pronto, "+clean(p.nick)+"! Olha só que retrato lindo eu fiz de você!",
     "Voilà! "+clean(p.nick)+", você ficou perfeito na minha pintura!"
   ]),"game");
-  // brilhos sobre a tela
+  /* Celebração FORA da tela: brilhos só acima da moldura e nas laterais
+     do cavalete — nunca adesivo (⭐🎨✨) por cima do rosto do retrato. */
   const game=$("game"),r=cv.getBoundingClientRect(),gr=game.getBoundingClientRect();
-  for(let i=0;i<9;i++){
-    const s=document.createElement("div");s.className="spark";s.textContent=R(["✨","🌹","⭐","🎨"]);
-    s.style.left=(r.left-gr.left+Math.random()*r.width)+"px";
-    s.style.top=(r.top-gr.top+Math.random()*r.height*.8)+"px";
-    s.style.animationDelay=(i*90)+"ms";
-    game.appendChild(s);setTimeout(()=>s.remove(),2400);
-  }
-  current=null;art=null;stageKind="";
-  setTimeout(()=>{if(!current){resetMask();paintFrame("sketch");$("plate").textContent="🎨 aguardando modelo…";$("plate").classList.remove("pri");maybeStart();if(!current)idleSoon(800);}},3200);
+  const spots=[[.02,-.13],[.26,-.15],[.50,-.13],[.74,-.15],[.90,-.12],
+               [-.17,.14],[-.18,.46],[-.16,.76]]; // topo + esquerda: fora da tela
+  spots.forEach(([fx,fy],i)=>{
+    const sp=document.createElement("div");sp.className="spark";
+    sp.textContent=R(["✨","🌹","⭐"]);
+    sp.style.left=(r.left-gr.left+fx*r.width)+"px";
+    sp.style.top=(r.top-gr.top+fy*r.height)+"px";
+    sp.style.animationDelay=(i*90)+"ms";
+    game.appendChild(sp);setTimeout(()=>sp.remove(),2400);
+  });
+  /* Modelo CONTINUA no banquinho, na filinha e na faixa FILA durante todo
+     o Voilà (era aqui que o rosto sumia: current=null na hora). Só sai
+     quando o próximo vai começar / a obra ociosa volta. */
+  finishing=true;renderQueue();
+  clearTimeout(finishTimer);
+  finishTimer=setTimeout(()=>{
+    finishing=false;
+    if(current===p){current=null;art=null;stageKind="";}
+    if(!current){resetMask();paintFrame("sketch");$("plate").textContent="🎨 aguardando modelo…";$("plate").classList.remove("pri");renderQueue();maybeStart();if(!current)idleSoon(800);}
+  },3400);
   renderQueue();
 }
 /* ---------- eventos da live ---------- */
@@ -1179,14 +1376,14 @@ if(DEMO){
 $("sim").onclick=()=>demoChat(false);
 $("simGift").onclick=()=>demoChat(true);
 $("rst").onclick=()=>{
-  queue=[];current=null;art=null;gallery=[];drawnCount=0;stageKind="";loopToken++;idleSoon(1500);
+  queue=[];current=null;art=null;gallery=[];drawnCount=0;stageKind="";loopToken++;finishing=false;clearTimeout(finishTimer);idleSoon(1500);
   resetMask();paintFrame("sketch");renderQueue();renderGallery();
   $("plate").textContent="🎨 aguardando modelo…";
   $("msg").innerHTML="🎨 Comente <b>EU</b> para fazer seu desenho!";
 };
 /* Gancho de teste local (não afeta o jogo): */
 window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMask,finishPortrait,STAGES,ENTER_RE,MUS_BARS,MUS_CHORDS,MUS_BEAT,setDrawStart:v=>{drawStart=v;},get stageKind(){return stageKind;},get musOn(){return musOn;},
- get queue(){return queue;},get idleCatalog(){return IDLE_CATALOG;},get idleIdx(){return idleIdx;},startIdle,idlePainting,get current(){return current;},get gallery(){return gallery;}};
+ get queue(){return queue;},renderQueue,avFallback,avatarSrcs,unlockAudio,loadPhoto,get finishing(){return finishing;},get pendingSpeak(){return pendingSpeak;},get audioUnlocked(){return audioUnlocked;},get audioPrimed(){return AUDIO_PRIMED;},get musState(){return musCtx?musCtx.state:"none";},get idleCatalog(){return IDLE_CATALOG;},get idleIdx(){return idleIdx;},startIdle,idlePainting,get current(){return current;},get gallery(){return gallery;}};
 
 /* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
    hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.

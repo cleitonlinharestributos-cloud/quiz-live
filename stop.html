@@ -109,7 +109,7 @@ body.clean .tools{display:none}
    <div class="tbar" id="tbar"><i id="tfill"></i></div>
   </div>
  </div>
- <div class="cattabs" id="cattabs"><span>Nome de gente</span><span>Animal</span><span>País</span><span>Comida</span><span>Esporte</span></div>
+ <div class="cattabs" id="cattabs"></div>
  <div class="msg" id="msg">🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑</div>
  <div class="answers"><h3>✅ RESPOSTAS VÁLIDAS <span id="acount"></span></h3><div id="answers"><div class="empty big">💬 Ninguém respondeu ainda...<br>Comente uma resposta com a letra sorteada!</div></div></div>
  <div class="bottomrow">
@@ -128,8 +128,39 @@ const clean=n=>String(n||"").replace(/[^\p{L}\p{N} ]/gu,"").trim().slice(0,20);
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO STOP DO CHAT (ver relatório no fim do arquivo) ---------- */
-const CATEGORIES=["Nome de gente","Animal","País","Comida","Esporte"];
-const LETTERS=["A","B","C","D","E","F","G","H","I","J","L","M","N","O","P","R","S","T","U","V","Z"];
+/* Pool grande de categorias: a cada letra sorteiam-se 5, sem repetir
+   categoria ate o pool esgotar (shuffle-bag persistido no localStorage,
+   vale entre lives/recarregamentos). Categorias mais dificeis entram
+   no rodizio junto das classicas. */
+const CATEGORY_POOL=["Nome de gente","Animal","País","Cidade","Profissão","Comida","Fruta","Bebida","Esporte","Cor","Objeto","Filme ou desenho","Marca","Parte do corpo","Instrumento","Transporte","Roupa","Natureza"];
+let CATEGORIES=CATEGORY_POOL.slice(0,5); /* as 5 da letra atual (sorteadas no start/troca de letra) */
+/* Todas as letras, inclusive as dificeis Q/X/Y/K/W (tem resposta: queijo,
+   xicara, yasmin, kiwi, waffle...), tambem via shuffle-bag persistido:
+   nenhuma letra repete ate esgotar as 26. */
+const LETTERS=["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","Q","R","S","T","U","V","W","X","Y","Z"];
+function shuffleBag(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+/* Tira n itens do saco embaralhado guardado em localStorage[key].
+   Se o saco acabar no meio da tirada, completa com um saco novo sem os
+   itens ja tirados nesta vez: nada repete antes de o pool esgotar.
+   avoidFirst: o 1o item do saco novo nao pode ser esse (letra anterior). */
+function bagDraw(key,pool,n,avoidFirst){
+  let bag=[];
+  try{bag=JSON.parse(localStorage.getItem(key)||"[]");}catch(_){}
+  if(!Array.isArray(bag))bag=[];
+  bag=[...new Set(bag.filter(x=>pool.includes(x)))];
+  const out=[];
+  while(out.length<n){
+    if(!bag.length){
+      bag=shuffleBag(pool.filter(x=>!out.includes(x)));
+      if(avoidFirst&&out.length===0&&bag.length>1&&bag[0]===avoidFirst)[bag[0],bag[1]]=[bag[1],bag[0]];
+    }
+    out.push(bag.shift());
+  }
+  try{localStorage.setItem(key,JSON.stringify(bag));}catch(_){}
+  return out;
+}
+function drawCategories(){CATEGORIES=bagDraw("stop_bag_cat_v1",CATEGORY_POOL,5);try{drawTabs();}catch(_){}return CATEGORIES;}
+function drawLetter(){letter=bagDraw("stop_bag_letter_v1",LETTERS,1,letter)[0];return letter;}
 const ROUND_SECONDS=DEMO?30:45;   // timer por rodada
 const BETWEEN_ROUNDS_MS=6000;      // pausa entre categorias
 const BETWEEN_LETTERS_MS=8000;     // pausa antes de sortear a próxima letra
@@ -150,7 +181,7 @@ let speaking=false,speakingKind="";
    (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
-async function narratorPlay(text,isAlive,done,rate,pitch,pick){
+async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
@@ -160,14 +191,25 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
     if(!isAlive()){URL.revokeObjectURL(url);return;}
     narratorAudio.src=url;
     narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    await narratorAudio.play();
+    try{
+      await narratorAudio.play();
+      audioUnlocked=true;
+    }catch(playErr){
+      URL.revokeObjectURL(url);
+      /* Autoplay barrado pelo navegador: guarda a fala e repete
+         assim que o audio destravar (toque/clique/tecla). */
+      if(onBlocked&&/notallowed|not-allowed|interact/i.test(String((playErr&&playErr.name)||"")+" "+String((playErr&&playErr.message)||""))){onBlocked();done();return;}
+      throw playErr;
+    }
   }catch(_){
     if(!isAlive())return;
     try{
       const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
       const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
       if(v)u.voice=v;
-      u.onend=u.onerror=done;
+      u.onstart=()=>{audioUnlocked=true;};
+      u.onend=done;
+      u.onerror=ev=>{if(onBlocked&&ev&&/not-allowed|notallowed/i.test(String(ev.error||"")))onBlocked();done();};
       speechSynthesis.cancel();speechSynthesis.speak(u);
     }catch(__){done();}
   }
@@ -184,7 +226,7 @@ function speak(t,kind){
     }
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";}},1.02,1,null);
+    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";}},1.02,1,null,()=>queuePendingSpeak(t,kind));
   }catch(_){speaking=false;speakingKind="";}
 }
 function sayGame(t){speak(t,"game");}
@@ -211,7 +253,7 @@ function drawRank(){
 function drawTabs(){
   const tabs=$("cattabs");
   if(!tabs)return;
-  [...tabs.children].forEach((el,i)=>el.classList.toggle("on",phase==="round"&&i===catIdx));
+  tabs.innerHTML=CATEGORIES.map((c,i)=>'<span class="'+(phase==="round"&&i===catIdx?"on":"")+'">'+esc(c)+'</span>').join("");
 }
 function drawAnswers(){
   $("acount").textContent=accepted.length?accepted.length+" válidas":"";
@@ -223,17 +265,61 @@ function drawAnswers(){
   $("pnum").textContent=participants.size;
 }
 /* ---------- validação da resposta ----------
-   Vale se, normalizada (sem acento, minúscula), começar com a letra
-   sorteada e tiver ao menos 2 letras. Repetida não vale: a mesma
-   resposta só conta uma vez por rodada, de quem for. */
+   Aceita a resposta solta ("banana", "banana!", "rio de janeiro") e
+   dentro de frase ("eu acho que é banana", "é banana", "minha
+   resposta é banana", "banana, gente!"): extrai o trecho que comeca
+   com a letra sorteada depois das palavras de enchimento.
+   Nao aceita conversa solta: frase longa sem o padrao "acho que é /
+   resposta é / é ..." e rejeitada, e palavras de papo (boa noite,
+   galera, live, legal...) nunca contam como resposta.
+   Repetida nao vale: a mesma resposta so conta uma vez por rodada. */
+const CHATTER_BLOCK=new Set(["boa","bom","oi","ola","galera","gente","pessoal","noite","dia","tarde","live","legal","massa","otimo","obrigado","obrigada","parabens","cheguei","segue","seguindo","kkk","kkkk","mds","oxente","que","ta","viu","ne","ai"]);
+const ANSWER_FILLER=new Set(["eu","acho","que","e","eh","minha","meu","resposta","entao","bora","vai","olha","ai","um","uma","o","a","os","as","de","com","para","pra","gente","galera","pessoal"]);
+function stripTrailingChatter(toks){
+  toks=toks.slice();
+  while(toks.length>1&&CHATTER_BLOCK.has(toks[toks.length-1]))toks.pop();
+  return toks;
+}
+function validCandidate(toks){
+  if(!toks.length||toks.length>3)return null;
+  const first=toks[0];
+  if(first[0]!==letter.toLowerCase()||first.length<2)return null;
+  if(toks.some(t=>CHATTER_BLOCK.has(t)))return null;
+  const ans=toks.join(" ");
+  if(seenAnswers.has(ans))return null;              // repetida não vale
+  return ans;
+}
 function parseAnswer(comment){
   if(!letter)return null;
-  const s=norm(comment||"");
-  if(!s||s.length<2)return null;
-  if(!/^[a-z]+( [a-z]+)*$/.test(s))return null;   // só letras (e espaço, ex.: Rio de Janeiro)
-  if(s[0]!==letter.toLowerCase())return null;
-  if(seenAnswers.has(s))return null;              // repetida não vale
-  return s;
+  const L=letter.toLowerCase();
+  const toks=norm(comment||"").split(" ").filter(t=>/^[a-z]+$/.test(t));
+  if(!toks.length)return null;
+  /* Padrao com pista: "... é/resposta/acho/vai <resposta>" perto do
+     inicio, com so enchimento antes da pista. A resposta extraida
+     pode ter 2+ letras (ex.: "é pé", "é uva") e ate 3 palavras. */
+  for(let i=0;i<Math.min(toks.length-1,6);i++){
+    if(!["e","eh","resposta","acho","vai"].includes(toks[i]))continue;
+    if(!toks.slice(0,i).every(t=>ANSWER_FILLER.has(t)))continue;
+    if(toks[i+1][0]!==L)continue;
+    return validCandidate(stripTrailingChatter(toks.slice(i+1)).slice(0,3));
+  }
+  /* Enchimento no comeco sem pista: "acho que banana", "minha
+     resposta banana", "bora banana" — tira o enchimento se o que
+     sobra comeca com a letra e e curto. */
+  for(let k=1;k<toks.length;k++){
+    if(!ANSWER_FILLER.has(toks[k-1]))break;
+    if(toks[k][0]===L){
+      const rest=stripTrailingChatter(toks.slice(k));
+      if(rest.length<=3)return validCandidate(rest);
+    }
+  }
+  /* Resposta solta: 1 a 3 palavras comecando com a letra
+     ("banana!", "sao paulo", "arco e flecha"). Frase longa sem
+     padrao e conversa, nao resposta. */
+  const bare=stripTrailingChatter(toks);
+  if(bare.length>3)return null;
+  if(bare.length===1&&bare[0].length<2)return null;
+  return validCandidate(bare);
 }
 function onChat(e){
   if(phase!=="round")return;
@@ -288,10 +374,6 @@ function onGift(e){
   $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +5 segundos!";
 }
 /* ---------- rodadas: 5 categorias, mesma letra; depois troca a letra ---------- */
-function drawLetter(){
-  const pool=LETTERS.filter(l=>l!==letter);
-  letter=R(pool);
-}
 function setT(){
   $("timer").textContent=phase==="round"?t+"s":"–";
   $("tfill").style.width=phase==="round"?Math.max(0,t/tmax*100)+"%":"0%";
@@ -302,14 +384,14 @@ function startRound(){
   roundNo=catIdx+1;
   seenAnswers=new Set();accepted=[];orderCount=0;validCount=0;participants=new Set();
   phase="round";t=ROUND_SECONDS;tmax=ROUND_SECONDS;
-  $("cat").textContent=cat.toUpperCase()+" com "+letter+" · "+roundNo+" de 5";
+  $("cat").textContent=cat.toUpperCase()+" com "+letter+" · "+roundNo+" de "+CATEGORIES.length;
   $("letter").textContent=letter;
-  $("round").textContent="Rodada "+roundNo+" de 5 · letra "+letter;
+  $("round").textContent="Rodada "+roundNo+" de "+CATEGORIES.length+" · letra "+letter;
   $("msg").textContent="Comente uma resposta de "+cat.toLowerCase()+" com a letra "+letter+"!";
   const gl=$("giftLetter");if(gl)gl.textContent=letter;
   drawAnswers();drawTabs();setT();clearInterval(timer);
   timer=setInterval(()=>{t--;setT();if(t===10)sayGame("Faltam dez segundos! Corre, chat!");if(t<=0)endRound("tempo");},1000);
-  sayGame("Rodada "+roundNo+" de 5! Categoria "+cat+", com a letra "+letter+"! Comentem uma resposta com "+letter+"!");
+  sayGame("Rodada "+roundNo+" de "+CATEGORIES.length+"! Categoria "+cat+", com a letra "+letter+"! Comentem uma resposta com "+letter+"!");
 }
 function endRound(reason){
   if(phase!=="round")return;
@@ -321,13 +403,13 @@ function endRound(reason){
   if(top)sayGame("O líder é "+clean(top.nick)+", com "+top.pts+" pontos!");
   setTimeout(()=>{
     catIdx++;
-    if(catIdx>=CATEGORIES.length){ /* fim das 5 categorias: troca a letra e recomeça */
-      catIdx=0;drawLetter();
+    if(catIdx>=CATEGORIES.length){ /* fim das 5 categorias: nova letra + 5 categorias novas do saco */
+      catIdx=0;drawLetter();drawCategories();
       $("cat").textContent="NOVA LETRA!";
       $("letter").textContent=letter;
       $("round").textContent="Próxima letra: "+letter;
       $("msg").textContent="Nova letra sorteada: "+letter+"! Preparem-se!";
-      sayGame("Nova letra sorteada: "+letter+"! Vamos de novo, com as cinco categorias!");
+      sayGame("Nova letra sorteada: "+letter+"! Categorias: "+CATEGORIES.join(", ")+"! Bora!");
       setTimeout(startRound,BETWEEN_LETTERS_MS);
     }else{
       startRound();
@@ -336,10 +418,10 @@ function endRound(reason){
 }
 function start(){
   clearInterval(timer);
-  catIdx=0;drawLetter();phase="idle";
+  catIdx=0;drawLetter();drawCategories();phase="idle";
   $("msg").textContent="🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑";
   drawAnswers();drawRank();drawTabs();setT();
-  sayGame("Bem-vindos ao Stop do Chat! A letra sorteada é "+letter+"! Cinco categorias, uma letra só!");
+  sayGame("Bem-vindos ao Stop do Chat! A letra sorteada é "+letter+"! Categorias: "+CATEGORIES.join(", ")+"!");
   setTimeout(startRound,3000);
 }
 /* ---------- eventos da live (mesmo WebSocket dos outros jogos) ---------- */
@@ -365,32 +447,66 @@ function connect(){
 }
 $("back").hidden=!P.get("clean");
 /* ---------- demo: espectadores simulados respondendo ---------- */
-const DEMO_LETTERS=["A","B","C","H","L","M","P","R","S","T"];
-const DEMO_WORDS={
- "Nome de gente":{A:["Ana","Arthur"],B:["Bruno","Beatriz"],C:["Carla","Carlos"],H:["Helena","Henrique"],L:["Lucas","Larissa"],M:["Marcos","Maria"],P:["Pedro","Paula"],R:["Rafael","Rita"],S:["Sofia","Samuel"],T:["Thiago","Tatiane"]},
- "Animal":{A:["Abelha","Arara"],B:["Baleia","Boi"],C:["Cachorro","Cavalo"],H:["Hipopótamo","Hiena"],L:["Leão","Lobo"],M:["Macaco","Morcego"],P:["Pato","Papagaio"],R:["Rato","Raposa"],S:["Sapo","Serpente"],T:["Tigre","Tatu"]},
- "País":{A:["Argentina","Alemanha"],B:["Brasil","Bélgica"],C:["Canadá","Chile"],H:["Holanda","Hungria"],L:["Líbano","Lituânia"],M:["México","Marrocos"],P:["Peru","Portugal"],R:["Rússia","Romênia"],S:["Suécia","Suíça"],T:["Tailândia","Turquia"]},
- "Comida":{A:["Arroz","Abacaxi"],B:["Banana","Bolo"],C:["Cenoura","Chocolate"],H:["Hambúrguer","Hortelã"],L:["Laranja","Lasanha"],M:["Macarrão","Melão"],P:["Pizza","Pão"],R:["Risoto","Rabanada"],S:["Salada","Sorvete"],T:["Tapioca","Tomate"]},
- "Esporte":{A:["Atletismo","Arco e flecha"],B:["Basquete","Boxe"],C:["Ciclismo","Corrida"],H:["Handebol","Hóquei"],L:["Luta","Levantamento de peso"],M:["Musculação","Motocross"],P:["Patinação","Polo aquático"],R:["Remo","Rugby"],S:["Surfe","Skate"],T:["Tênis","Triatlo"]}
+/* Banco do demo: palavras comuns por categoria cobrindo quase todo o
+   alfabeto (indexadas pela 1a letra). Se a letra sorteada nao tiver
+   palavra na categoria (ex.: Cor com X), gera uma resposta reserva
+   comecando com a letra, para o chat simulado sempre pontuar. */
+const DEMO_BANK_RAW={
+ "Nome de gente":"Ana|Arthur|Beatriz|Bruno|Carla|Carlos|Daniel|Débora|Eduardo|Elisa|Felipe|Fernanda|Gabriel|Gisele|Helena|Henrique|Igor|Isabela|João|Julia|Kleber|Karina|Lucas|Larissa|Marcos|Maria|Nicolas|Natalia|Otávio|Olivia|Pedro|Paula|Quitéria|Queila|Rafael|Rita|Samuel|Sofia|Thiago|Tatiane|Uelton|Ursula|Victor|Vanessa|Wellington|Wesley|Xuxa|Xavier|Yasmin|Yuri|Zeca|Zilda",
+ "Animal":"Abelha|Arara|Baleia|Boi|Cachorro|Cavalo|Dromedário|Elefante|Esquilo|Foca|Formiga|Gato|Girafa|Hipopótamo|Hiena|Iguana|Impala|Jacaré|Javali|Kiwi|Leão|Lobo|Macaco|Morcego|Naja|Onça|Ovelha|Pato|Papagaio|Quati|Queixada|Rato|Raposa|Sapo|Serpente|Tigre|Tatu|Urso|Urutau|Vaca|Veado|Wombat|Xexéu|Yak|Zebra|Zebu",
+ "País":"Argentina|Alemanha|Brasil|Bélgica|Canadá|Chile|Dinamarca|Egito|Espanha|França|Finlândia|Grécia|Guatemala|Holanda|Hungria|Itália|Irlanda|Japão|Jamaica|Kuwait|Líbano|Lituânia|México|Marrocos|Nigéria|Noruega|Omã|Peru|Portugal|Qatar|Quênia|Rússia|Romênia|Suécia|Suíça|Tailândia|Turquia|Ucrânia|Uruguai|Venezuela|Vietnã|Yemen|Zâmbia|Zimbábue",
+ "Cidade":"Aracaju|Anápolis|Belém|Brasília|Curitiba|Campina Grande|Dourados|Divinópolis|Embu|Estância|Fortaleza|Florianópolis|Goiânia|Guarulhos|Holambra|Iguatu|Itabira|João Pessoa|Joinville|Londrina|Limeira|Manaus|Maceió|Natal|Niterói|Olinda|Osasco|Palmas|Petrolina|Quixadá|Quixeramobim|Recife|Rio de Janeiro|Salvador|São Paulo|Teresina|Uberlândia|Uberaba|Vitória|Valença|Xique-Xique|Xanxerê|Zé Doca",
+ "Profissão":"Advogado|Arquiteto|Bombeiro|Bancário|Carpinteiro|Cozinheiro|Dentista|Designer|Eletricista|Engenheiro|Farmacêutico|Fotógrafo|Garçom|Guarda|Humorista|Historiador|Ilustrador|Instrutor|Jornalista|Jardineiro|Locutor|Lixeiro|Médico|Mecânico|Nutricionista|Narrador|Ourives|Operador|Pintor|Professor|Químico|Queijeiro|Repórter|Radialista|Soldado|Serralheiro|Técnico|Taxista|Urologista|Vendedor|Veterinário|Web designer|Xerife|Youtuber|Zelador|Zootecnista",
+ "Comida":"Arroz|Abacaxi|Banana|Bolo|Cenoura|Chocolate|Dobradinha|Empada|Escondidinho|Feijoada|Frango|Goiabada|Galinha|Hambúrguer|Hortelã|Jiló|Jerimum|Kibe|Lasanha|Laranja|Macarrão|Melão|Nhoque|Nata|Ovo|Omelete|Pizza|Pão|Queijo|Quibe|Risoto|Rabanada|Salada|Sorvete|Tapioca|Tomate|Uva|Vatapá|Vinagrete|Waffle|Xerém|Ximxim|Yakisoba",
+ "Fruta":"Abacaxi|Abacate|Banana|Bacuri|Caju|Cereja|Damasco|Figo|Framboesa|Goiaba|Graviola|Ingá|Jabuticaba|Jambo|Kiwi|Laranja|Limão|Maçã|Manga|Nectarina|Pera|Pêssego|Romã|Siriguela|Tangerina|Tamarindo|Uva|Umbu|Zimbro",
+ "Bebida":"Água|Açaí|Batida|Café|Chá|Energético|Espresso|Fanta|Frapê|Guaraná|Hidromel|Iogurte|Kefir|Kombucha|Limonada|Leite|Milkshake|Mate|Néctar|Quentão|Refrigerante|Rum|Suco|Soda|Toddy|Tônica|Uísque|Vinho|Vodka|Whisky|Xarope|Yakult",
+ "Esporte":"Atletismo|Arco e flecha|Basquete|Boxe|Ciclismo|Corrida|Esgrima|Escalada|Futebol|Futsal|Ginástica|Golfe|Handebol|Hóquei|Iatismo|Judô|Jiu-jítsu|Karatê|Kung fu|Luta|Levantamento de peso|Musculação|Motocross|Natação|Patinação|Polo aquático|Queimada|Remo|Rugby|Surfe|Skate|Tênis|Triatlo|Vôlei|Vela|Wakeboard|Wushu|Xadrez|Yoga|Zumba",
+ "Cor":"Azul|Amarelo|Branco|Bege|Cinza|Creme|Dourado|Esmeralda|Fúcsia|Grafite|Índigo|Jade|Lilás|Laranja|Marrom|Magenta|Nude|Oliva|Ouro|Preto|Prata|Rosa|Roxo|Salmão|Terracota|Turquesa|Verde|Vermelho|Vinho",
+ "Objeto":"Abajur|Anel|Bola|Boneca|Cadeira|Copo|Dado|Espelho|Escova|Faca|Fogão|Garrafa|Guarda-chuva|Halteres|Impressora|Isqueiro|Janela|Jarro|Livro|Lápis|Mesa|Mochila|Navalha|Óculos|Panela|Porta|Quadro|Quebra-cabeça|Relógio|Rádio|Sofá|Tesoura|Telefone|Urna|Vaso|Vassoura|Webcam|Xícara|Xadrez|Yo-yo|Zíper",
+ "Filme ou desenho":"Aladdin|Avatar|Barbie|Bambi|Carros|Cinderela|Dumbo|Dora|Encanto|Frozen|Família Addams|Garfield|Gato de Botas|Harry Potter|Homem-Aranha|Intensamente|It|Jumanji|Jurassic Park|Kung Fu Panda|Karate Kid|Lilo e Stitch|Luca|Moana|Minions|Nemo|Naruto|Os Incríveis|O Rei Leão|Patrulha Canina|Pica-Pau|Ratatouille|Rio|Shrek|Sonic|Tarzan|Toy Story|Up|Valente|Vingadores|Wandinha|Winx|X-Men|Zootopia|Zorro",
+ "Marca":"Adidas|Apple|Brahma|Boticário|Coca-Cola|Colgate|Dell|Disney|Electrolux|Fanta|Fiat|Google|Gucci|Havaianas|Heineken|Instagram|Itaú|Johnson|Jequiti|Kelloggs|Kodak|Lego|Magalu|Nike|Nestlé|Olympikus|Pepsi|Puma|Renner|Riachuelo|Samsung|Skol|TikTok|Toyota|Uber|Unilever|Vivo|Volkswagen|Walmart|Xiaomi|Xerox|Yamaha|Ypê|Zara",
+ "Parte do corpo":"Abdômen|Axila|Braço|Boca|Cabeça|Coração|Dedo|Dente|Estômago|Esôfago|Fígado|Fêmur|Garganta|Glúteo|Íris|Intestino|Joelho|Jugular|Língua|Lábio|Mão|Músculo|Nariz|Nuca|Olho|Orelha|Pé|Perna|Queixo|Quadril|Rim|Rosto|Sobrancelha|Sangue|Testa|Tornozelo|Umbigo|Unha|Veia|Vesícula",
+ "Instrumento":"Acordeão|Atabaque|Bateria|Baixo|Clarinete|Cavaquinho|Djembê|Flauta|Fagote|Gaita|Guitarra|Harpa|Harmônica|Lira|Oboé|Órgão|Piano|Pandeiro|Rabeca|Reco-reco|Saxofone|Sanfona|Teclado|Tambor|Ukulele|Violão|Violino|Viola|Xilofone|Xequere|Zabumba",
+ "Transporte":"Avião|Automóvel|Bicicleta|Barco|Caminhão|Carro|Escuna|Foguete|Gôndola|Guindaste|Helicóptero|Hidroavião|Iate|Jato|Jeep|Kombi|Kart|Locomotiva|Lancha|Metrô|Moto|Navio|Nave|Ônibus|Patinete|Patins|Quadriciclo|Skate|Submarino|Trem|Táxi|Van|Veleiro|Zepelim",
+ "Roupa":"Agasalho|Anágua|Bermuda|Blusa|Calça|Camisa|Fraque|Farda|Gravata|Gorro|Hijab|Jaqueta|Jardineira|Kimono|Luvas|Legging|Macacão|Meia|Paletó|Pijama|Quimono|Quepe|Regata|Roupão|Saia|Short|Tênis|Touca|Uniforme|Vestido|Véu|Xale",
+ "Natureza":"Árvore|Areia|Cachoeira|Céu|Deserto|Duna|Estrela|Erva|Floresta|Flor|Geleira|Grama|Horizonte|Ilha|Igarapé|Jardim|Lago|Lua|Mar|Montanha|Nuvem|Nascente|Oceano|Onda|Praia|Pedra|Rio|Rocha|Sol|Serra|Terra|Tempestade|Vale|Vulcão|Xingu"
 };
+const DEMO_BANK={};
+for(const cat of Object.keys(DEMO_BANK_RAW)){
+  DEMO_BANK[cat]={};
+  for(const w of DEMO_BANK_RAW[cat].split("|")){
+    const L=norm(w)[0].toUpperCase();
+    (DEMO_BANK[cat][L]=DEMO_BANK[cat][L]||[]).push(w);
+  }
+}
+function demoFallbackAnswer(cat,L){
+  const pre=L==="Q"?"Qu":L;
+  const tails=["ala","elo","ina","oro","una","ara","era","ira","ora","ama","ema","ima","oma","ana","ena","ona","ata","eta","ita","ota","asa","esa","isa","osa","aca","eca","ica","oca"];
+  for(let k=0;k<tails.length;k++){
+    const w=pre+tails[(demoN*7+k)%tails.length];
+    if(!seenAnswers.has(norm(w)))return w;
+  }
+  return pre+"ala"+demoN;
+}
+function demoAnswerFor(cat,L){
+  const words=((DEMO_BANK[cat]||{})[L]||[]).filter(w=>!seenAnswers.has(norm(w)));
+  return words.length?R(words):demoFallbackAnswer(cat,L);
+}
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
 let demoN=0;
 function demoChat(){
   if(phase!=="round")return;
   const cat=CATEGORIES[catIdx];
-  const words=(DEMO_WORDS[cat]||{})[letter]||[];
-  if(!words.length)return;
   const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
   const dup=Math.random()<0.15&&accepted.length;   // às vezes repete: não vale
-  const word=dup?accepted[accepted.length-1].text:R(words);
-  handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment:word});
+  const word=dup?accepted[accepted.length-1].text:demoAnswerFor(cat,letter);
+  const r=Math.random();                            // as vezes responde em frase, como o chat de verdade
+  const comment=dup?word:(r<0.25?"eu acho que é "+word:(r<0.4?"é "+word+"!":word));
+  handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment:comment});
   if(Math.random()<0.08)handle({type:"gift",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:""});
 }
 if(DEMO){
   $("status").innerHTML="🧪 <b>DEMO</b> — espectadores simulados respondendo";
-  /* No demo, a letra vem do grupo com respostas simuladas prontas */
-  const _draw=drawLetter;
-  drawLetter=function(){letter=R(DEMO_LETTERS.filter(l=>l!==letter));};
   setInterval(demoChat,1800);
 }
 /* ---------- botões ---------- */
@@ -406,7 +522,6 @@ $("simGift").onclick=()=>{
    navegador exige para falar) e de novo para desligar. */
 function setVoice(on){voiceOn=on;if(!on){speaking=false;speakingKind="";narratorStop();}}
 setVoice(voiceOn);
-document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=start;
 $("rst").textContent="▶ Iniciar / Reiniciar";
 if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";$("cat").textContent="LETRA SORTEADA";}
@@ -417,8 +532,11 @@ function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)retu
 if(DEMO){gotConn=true;tryAuto();}
 drawRank();drawAnswers();drawTabs();setT();connect();
 /* Gancho de teste local (não afeta o jogo): */
-window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,drawLetter,
-  state:()=>({letter,catIdx,roundNo,phase,t,players:JSON.parse(JSON.stringify(players)),seen:[...seenAnswers],accepted:accepted.map(a=>({...a})),validCount,orderCount})};
+window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,drawLetter,drawCategories,bagDraw,demoAnswerFor,speak,unlockAudio,
+  CATEGORY_POOL,LETTERS,DEMO_BANK,
+  setLetter:l=>{letter=l;},
+  audioState:()=>({unlocked:audioUnlocked,primed:AUDIO_PRIMED,pending:pendingSpeak?{...pendingSpeak}:null,musicState:(typeof musCtx!=="undefined"&&musCtx)?musCtx.state:null}),
+  state:()=>({letter,categories:CATEGORIES.slice(),catIdx,roundNo,phase,t,players:JSON.parse(JSON.stringify(players)),seen:[...seenAnswers],accepted:accepted.map(a=>({...a})),validCount,orderCount})};
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
@@ -428,7 +546,7 @@ window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,dr
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
 const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
-const CHATTER=["E aí, galera! Pensa rápido e comenta uma resposta com a letra da rodada!", "Bora brincar de stop, pessoal! Nome, animal, país, comida e esporte, tudo com a mesma letra!", "Quem responder primeiro ganha mais pontos! Digita aí no chat!", "Chama os amigos pra jogar junto! Cada rodada é uma categoria nova!"];
+const CHATTER=["E aí, galera! Pensa rápido e comenta uma resposta com a letra da rodada!", "Bora brincar de stop, pessoal! Cinco categorias, tudo com a mesma letra! Pensa rápido e comenta!", "Quem responder primeiro ganha mais pontos! Digita aí no chat!", "Chama os amigos pra jogar junto! Cada rodada é uma categoria nova!"];
 function queueJoin(e){
   try{
     const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
@@ -464,6 +582,58 @@ setInterval(()=>{
     speak(t,"greet");
   }catch(_){}
 },4000);
+
+/* ---------- destravamento de audio (autoplay do navegador) ----------
+   Musica/narrador so tocam depois de um gesto, por regra do navegador.
+   Para ficar o mais automatico possivel:
+   - se o menu ja destravou no clique do Jogar (&audio=1 ou
+     sessionStorage audio_unlocked), tenta tocar ja no carregamento,
+     com retentativas;
+   - QUALQUER primeiro gesto na tela (toque, clique, tecla, em
+     qualquer lugar, capture) destrava: retoma o AudioContext da
+     musica, "prime" o audio do narrador com um silencio e repete a
+     fala que tinha sido barrada pelo autoplay;
+   - voltar para a aba/janela (visibilitychange/focus/pageshow)
+     retoma a musica e tenta a fala pendente de novo. */
+let audioUnlocked=false,narratorPrimed=false,pendingSpeak=null;
+const AUDIO_PRIMED=(function(){
+  try{return P.get("audio")==="1"||sessionStorage.getItem("audio_unlocked")==="1";}catch(_){return P.get("audio")==="1";}
+})();
+function queuePendingSpeak(text,kind){
+  const now=Date.now();
+  if(pendingSpeak&&pendingSpeak.text===text&&pendingSpeak.kind===kind)return; /* mantem a hora original: nao renova a validade */
+  if(pendingSpeak&&pendingSpeak.kind==="gift"&&kind!=="gift"&&now-pendingSpeak.at<30000)return; /* presente nao perde o lugar */
+  pendingSpeak={text:text,kind:kind,at:now};
+}
+function primeNarratorAudio(){
+  if(narratorPrimed||speaking)return;
+  const tok=speakToken;
+  try{
+    narratorAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+    const pr=narratorAudio.play();
+    if(pr&&pr.then)pr.then(()=>{
+      narratorPrimed=true;audioUnlocked=true;
+      if(tok===speakToken&&!speaking){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}}
+    }).catch(()=>{narratorPrimed=false;});
+  }catch(_){narratorPrimed=false;}
+}
+function unlockAudio(isGesture){
+  if(isGesture)audioUnlocked=true;
+  try{speechSynthesis.resume();}catch(_){}
+  try{musStart();}catch(_){}
+  try{if(typeof musCtx!=="undefined"&&musCtx){if(musCtx.state==="suspended")musCtx.resume().catch(()=>{});if(musCtx.state==="running")audioUnlocked=true;}}catch(_){}
+  if(isGesture||AUDIO_PRIMED)primeNarratorAudio();
+  if(pendingSpeak&&voiceOn&&!speaking){
+    if(Date.now()-pendingSpeak.at<30000){
+      const pend=pendingSpeak;pendingSpeak=null;
+      speak(pend.text,pend.kind); /* se barrar de novo, volta pra fila */
+    }else pendingSpeak=null;
+  }
+}
+["pointerdown","touchstart","keydown","click"].forEach(ev=>
+  document.addEventListener(ev,()=>unlockAudio(true),{capture:true,passive:true}));
+window.addEventListener("focus",()=>unlockAudio(false));
+window.addEventListener("pageshow",()=>unlockAudio(false));
 
 /* ---------- música de fundo contínua (sem direitos autorais) ----------
    Groove funky do Stop ORIGINAL, composta aqui no código e tocada pelo WebAudio:
@@ -582,8 +752,15 @@ document.getElementById("musicBtn").addEventListener("click",e=>{
   if(musOn)musStart();else musStop();
 });
 musPaintBtn();
-document.addEventListener("pointerdown",()=>musStart(),{once:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)musStop();
+  else unlockAudio(false); /* voltou pra aba: retoma musica + fala pendente */
+});
+/* Tenta ja no carregamento (vale o destravamento do menu, &audio=1 /
+   audio_unlocked, e navegadores que ja permitem) e retenta algumas
+   vezes; se o navegador barrar, o primeiro gesto destrava tudo. */
+unlockAudio(false); /* AUDIO_PRIMED libera a tentativa de prime do narrador */
+[300,1000,2500].forEach(ms=>setTimeout(()=>unlockAudio(false),ms));
 
 
 /* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
@@ -616,12 +793,22 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
 <!--
 REGRAS DO STOP DO CHAT (implementadas neste arquivo):
 - LETRA SORTEADA: uma letra por ciclo (ex.: H), mostrada em destaque.
-  5 rodadas por letra, uma categoria por rodada, em rodízio fixo:
-  Nome de gente, Animal, País, Comida, Esporte — mesma letra nas 5.
-  No fim das 5, sorteia outra letra e recomeça.
-- RESPOSTA VÁLIDA: comentário normalizado (sem acento, minúsculas)
-  que comece com a letra sorteada e tenha ao menos 2 letras.
-  Repetida não vale: a mesma resposta só conta uma vez por rodada.
+  5 rodadas por letra, uma categoria por rodada, mesma letra nas 5.
+  As 5 categorias saem de um pool de 18 (Nome, Animal, País, Cidade,
+  Profissão, Comida, Fruta, Bebida, Esporte, Cor, Objeto, Filme ou
+  desenho, Marca, Parte do corpo, Instrumento, Transporte, Roupa,
+  Natureza) via shuffle-bag persistido: nenhuma categoria repete até
+  o pool esgotar. As letras (26, incl. Q/X/Y/K/W) idem: nenhuma
+  repete até esgotar o saco.
+- RESPOSTA VÁLIDA: resposta solta ("banana", "banana!") ou em frase
+  ("eu acho que é banana", "é banana", "minha resposta é banana"):
+  extrai o trecho que começa com a letra sorteada. Conversa solta
+  (boa noite, galera...) não conta. Repetida não vale: a mesma
+  resposta só conta uma vez por rodada.
+- ÁUDIO: se o menu destravou no Jogar (&audio=1/audio_unlocked),
+  tenta música+narrador já no carregamento com retentativas; qualquer
+  gesto na tela destrava tudo e repete a fala barrada pelo autoplay;
+  voltar à aba/janela retoma a música.
 - PONTOS: 1ª resposta válida da rodada +5, 2ª +3, demais +1.
   Respostas válidas aparecem no painel "RESPOSTAS VÁLIDAS".
 - PRESENTE: +5s no timer da rodada + agradecimento por voz com

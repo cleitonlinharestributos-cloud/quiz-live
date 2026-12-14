@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caça-Palavras do Chat · Verbos de Ação</title>
+<title>Caça-Palavras do Chat</title>
 <style>
 :root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;--purple:#7c3aed;color-scheme:dark}
 *{box-sizing:border-box}
@@ -94,7 +94,7 @@ body.clean .tools{display:none}
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
  <div class="topbar">🔎 CAÇA-PALAVRAS <span class="y">DO CHAT</span></div>
- <div class="theme">⭐ TEMA: <b>VERBOS DE AÇÃO</b> · ache a palavra e comente no chat!</div>
+ <div class="theme" id="themeLabel">⭐ TEMA: <b>…</b> · ache a palavra e comente no chat!</div>
  <div class="hud">
   <div class="chip"><small>⏱ TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="chip"><small>🔎 ACHADAS</small><b id="foundCount">0/10</b></div>
@@ -103,10 +103,10 @@ body.clean .tools{display:none}
  <div class="status" id="status">Caça-palavras pronto — comente uma palavra que achou!</div>
  <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
- <div class="msg" id="msg">🔎 ACHE UM VERBO NA GRADE E COMENTE NO CHAT!</div>
+ <div class="msg" id="msg">🔎 ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
  <div class="bottom">
   <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
-  <div class="panel"><h3>⭐ COMO JOGAR</h3><p class="gift-hint">Ache um verbo e <b>comente a palavra</b> no chat!</p><p>⭐ <b>NESTA GRADE</b><br>10 verbos · grade 12×12<br>1º achou: <b>10 pts</b> 💛</p></div>
+  <div class="panel"><h3>⭐ COMO JOGAR</h3><p class="gift-hint" id="howText">Ache uma palavra e <b>comente a palavra</b> no chat!</p><p>⭐ <b>NESTA GRADE</b><br><span id="gradeInfo">10 palavras · grade 12×12</span><br>1º achou: <b>10 pts</b> 💛</p></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live<small>comente a palavra que achou no chat!</small></div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs</div>
@@ -123,7 +123,105 @@ const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
 const SIZE=12;                 // grade 12x12
 const ROUND_MS=9*60*1000+27*1000; // 09:27 por rodada
-const WORDS=["ATRAVESSAR","COZINHAR","DESENHAR","BRINCAR","CORRER","DORMIR","CANTAR","JOGAR","NADAR","PULAR"];
+/* Banco de palavras: 12 temas, palavras mais difíceis (maioria de 6 a
+   11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
+   por "shuffle-bag": embaralha o tema e vai tirando sem repetir até
+   o tema acabar; só então reembaralha (sem repetir as da rodada em
+   que acabou). Os temas também rodam sem repetir até passarem todos.
+   O que resta da bolsa fica salvo no navegador (localStorage), então
+   recarregar a página NÃO repete palavra nem tema. */
+const THEMES=[
+ {name:"ANIMAIS",say:"animais",words:"CAPIVARA TAMANDUA PREGUICA GOLFINHO TARTARUGA BORBOLETA ELEFANTE GIRAFA HIPOPOTAMO RINOCERONTE CROCODILO ESCORPIAO CARANGUEJO PAPAGAIO FLAMINGO PINGUIM JAGUATIRICA CASTOR COELHO CAVALO GALINHA MACACO GORILA CHIMPANZE ORANGOTANGO LEOPARDO GUEPARDO PANTERA RAPOSA ESQUILO MORCEGO CORUJA FALCAO PELICANO AVESTRUZ TUBARAO BALEIA CAMARAO CARACOL MINHOCA ABELHA FORMIGA BESOURO MOSQUITO BARATA ARANHA LAGARTO IGUANA SUCURI JIBOIA PIRANHA DOURADO SALMAO SARDINHA BACALHAU LONTRA".split(" ")},
+ {name:"FRUTAS",say:"frutas",words:"ABACAXI MARACUJA MELANCIA MORANGO BANANA LARANJA ABACATE GOIABA PITANGA JABUTICABA ACEROLA TAMARINDO GRAVIOLA CUPUACU BURITI AMEIXA PESSEGO NECTARINA CEREJA FRAMBOESA MIRTILO GROSELHA TANGERINA BERGAMOTA MEXERICA POMELO TORANJA MANGOSTAO RAMBUTAO LICHIA CARAMBOLA TAMARA UVAPASSA CASTANHA AMENDOA PISTACHE PINHAO SERIGUELA BACURI BACABA TAPEREBA MURICI CAMBUCI JENIPAPO".split(" ")},
+ {name:"PROFISSÕES",say:"profissões",words:"PROFESSOR MEDICO ENGENHEIRO ADVOGADO ENFERMEIRO BOMBEIRO POLICIAL MOTORISTA COZINHEIRO GARCOM PEDREIRO ELETRICISTA ENCANADOR MECANICO CARPINTEIRO PINTOR JARDINEIRO DENTISTA VETERINARIO JORNALISTA FOTOGRAFO DESIGNER PROGRAMADOR ARQUITETO CONTADOR VENDEDOR ATENDENTE SECRETARIA CIENTISTA PESQUISADOR ASTRONAUTA PILOTO MARINHEIRO PESCADOR AGRICULTOR PECUARISTA COSTUREIRA ALFAIATE BARBEIRO MANICURE ESTETICISTA PSICOLOGO PSIQUIATRA PEDIATRA".split(" ")},
+ {name:"CIDADES E LUGARES",say:"cidades e lugares",words:"FORTALEZA SALVADOR RECIFE MANAUS CURITIBA GOIANIA BRASILIA PORTOALEGRE SAOPAULO VITORIA MACEIO ARACAJU TERESINA SAOLUIS PALMAS CUIABA CAMPOGRANDE PORTOVELHO BOAVISTA MACAPA RIOBRANCO SOBRAL JUAZEIRO BARBALHA IGUATU QUIXADA CANINDE ACARAU CAMOCIM TIANGUA BATURITE ARACATI LIMOEIRO RUSSAS MORADANOVA PACAJUS HORIZONTE CAUCAIA MARACANAU EUSEBIO AQUIRAZ CASCAVEL PINDORETAMA MONTANHA CACHOEIRA FLORESTA DESERTO PENINSULA ARQUIPELAGO CONTINENTE CAPITAL INTERIOR LITORAL SERTAO CAATINGA CERRADO PANTANAL AMAZONIA".split(" ")},
+ {name:"NATUREZA",say:"natureza",words:"VULCAO TERREMOTO TEMPESTADE TROVAO RELAMPAGO ARCOIRIS ESTRELA PLANETA GALAXIA UNIVERSO COMETA METEORO ECLIPSE AURORA CREPUSCULO AMANHECER ENTARDECER PRIMAVERA OUTONO INVERNO ESTACAO OCEANO CRISTAL DIAMANTE ESMERALDA SAFIRA ARVORE SEMENTE TRONCO SAMAMBAIA ORQUIDEA GIRASSOL MARGARIDA TULIPA VIOLETA JASMIM HORTENSIA BROMELIA LAGOA BRISA NUVEM AREIA PEDRA ROCHA".split(" ")},
+ {name:"OBJETOS",say:"objetos",words:"CADEIRA ARMARIO ESTANTE GAVETA ESPELHO QUADRO TAPETE CORTINA ABAJUR LUMINARIA VENTILADOR GELADEIRA MICROONDAS BATEDEIRA TORRADEIRA CAFETEIRA CHALEIRA PANELA FRIGIDEIRA COLHER CANECA GARRAFA VASSOURA ESPONJA SABONETE TOALHA ESCOVA TESOURA AGULHA MOCHILA CARTEIRA CADEADO CORRENTE PULSEIRA BRINCO RELOGIO OCULOS CHAPEU CAMISA VESTIDO SAPATO SANDALIA CACHECOL GUARDACHUVA SACOLA LANTERNA FOSFORO ISQUEIRO BATERIA CARREGADOR COMPUTADOR TECLADO MONITOR IMPRESSORA TELEFONE CELULAR CAMERA TELEVISAO".split(" ")},
+ {name:"COMIDAS",say:"comidas",words:"FEIJAO MACARRAO LASANHA HAMBURGUER SANDUICHE COXINHA PASTEL EMPADA ESFIHA BRIGADEIRO BEIJINHO CAJUZINHO CHOCOLATE SORVETE GELATINA SALADA VINAGRETE FAROFA BATATA MANDIOCA INHAME ABOBORA CENOURA BETERRABA ALFACE TOMATE CEBOLA PIMENTA PIMENTAO PEPINO ABOBRINHA BERINJELA BROCOLIS ESPINAFRE RUCULA COENTRO MANJERICAO ALECRIM OREGANO GENGIBRE CURCUMA QUEIJO PRESUNTO MORTADELA SALAME LINGUICA SALSICHA FRANGO LAGOSTA IOGURTE MANTEIGA MARGARINA REQUEIJAO ACUCAR FARINHA FERMENTO GRANOLA TAPIOCA CUSCUZ PAMONHA CANJICA MUNGUZA VATAPA ACARAJE MOQUECA FEIJOADA GALINHADA PANELADA SARAPATEL BUCHADA DOBRADINHA".split(" ")},
+ {name:"ESPORTES",say:"esportes",words:"FUTEBOL BASQUETE HANDEBOL NATACAO CORRIDA CICLISMO ATLETISMO GINASTICA KARATE CAPOEIRA ESGRIMA CANOAGEM PATINS SNOWBOARD MERGULHO ESCALADA MONTANHISMO TRIATLO MARATONA ARREMESSO LANCAMENTO FLECHA BEISEBOL SOFTBOL HOQUEI XADREZ BILHAR BOLICHE SINUCA CANASTRA FUTSAL BEACHTENNIS FUTEVOLEI JIUJITSU MUAYTHAI TAEKWONDO KUNGFU AIKIDO WRESTLING CROSSFIT MUSCULACAO PILATES MEDITACAO BALLET".split(" ")},
+ {name:"VERBOS DIFÍCEIS",say:"verbos difíceis",words:"ATRAVESSAR DESAPARECER APARECER PERMANECER DESENVOLVER CONSTRUIR DESTRUIR DESCOBRIR INVESTIGAR EXPLORAR OBSERVAR ANALISAR COMPARAR ORGANIZAR PLANEJAR EXECUTAR REALIZAR CONQUISTAR SUPERAR ENFRENTAR DESAFIAR COMPETIR VENCER EMPATAR TREINAR PRATICAR ESTUDAR APRENDER ENSINAR EXPLICAR PERGUNTAR RESPONDER ESCUTAR CONVERSAR DISCUTIR DEBATER NEGOCIAR CONVENCER PERSUADIR INFLUENCIAR MOTIVAR INSPIRAR IMAGINAR INVENTAR DESENHAR ESCULPIR DANCAR COZINHAR CONGELAR DERRETER MISTURAR AMASSAR ENROLAR DESDOBRAR TRANCAR DESTRANCAR EMPURRAR LEVANTAR ABAIXAR ACORDAR SONHAR LEMBRAR ESQUECER REFLETIR DECIDIR ESCOLHER PREFERIR DESEJAR AGUARDAR PROCURAR ENCONTRAR PERCEBER CHEIRAR SABOREAR MASTIGAR ENGOLIR RESPIRAR ESPIRRAR BOCEJAR SUSSURRAR MURMURAR GARGALHAR".split(" ")},
+ {name:"CORPO HUMANO",say:"corpo humano",words:"CABECA PESCOCO COTOVELO COSTAS BARRIGA CINTURA QUADRIL JOELHO TORNOZELO CALCANHAR ROSTO SOBRANCELHA CILIOS NARIZ BOCHECHA LABIO DENTE LINGUA GARGANTA ORELHA CABELO BIGODE MUSCULO ARTERIA CORACAO PULMAO FIGADO ESTOMAGO INTESTINO CEREBRO COLUNA COSTELA CRANIO MANDIBULA QUEIXO AXILA UMBIGO VIRILHA PANTURRILHA CANELA DEDAO INDICADOR POLEGAR MINDINHO ANELAR OMBRO BRACO PULSO PEITO PERNA".split(" ")},
+ {name:"TRANSPORTE",say:"transporte",words:"BICICLETA MOTOCICLETA ONIBUS CAMINHAO CARRETA TRATOR AMBULANCIA VIATURA HELICOPTERO FOGUETE JANGADA VELEIRO SUBMARINO LANCHA JETSKI PATINETE ELEVADOR ESCADA ESTEIRA TELEFERICO CHARRETE CARROCA PICAPE FURGAO RODOVIA FERROVIA AEROPORTO TERMINAL GARAGEM OFICINA SEMAFORO ROTATORIA VIADUTO TUNEL CALCADA CICLOVIA CRUZAMENTO ESQUINA AVENIDA LADEIRA DESCIDA SUBIDA".split(" ")},
+ {name:"ESCOLA",say:"escola",words:"ESTUDANTE DIRETOR COORDENADOR BIBLIOTECA LOUSA CANETA LAPIS BORRACHA APONTADOR REGUA COMPASSO ESQUADRO CADERNO APOSTILA DICIONARIO GLOBO ESTOJO PAPEL CARTOLINA TINTA PINCEL MATEMATICA PORTUGUES HISTORIA GEOGRAFIA CIENCIAS FISICA QUIMICA BIOLOGIA INGLES ESPANHOL EDUCACAO FILOSOFIA SOCIOLOGIA LITERATURA REDACAO LEITURA ESCRITA CALIGRAFIA ORTOGRAFIA GRAMATICA VOCABULARIO PROVA BOLETIM DIPLOMA CERTIFICADO FORMATURA RECREIO INTERVALO MERENDA LANCHEIRA UNIFORME FARDAMENTO".split(" ")},
+];
+const BANK_SIZE=THEMES.reduce((n,t)=>n+t.words.length,0);
+let WORDS=[];                  // as 10 palavras da rodada atual
+let currentTheme=null;         // tema da rodada atual
+function shuffled(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
+const BAG_KEY="caca_bag_v1_"+(room||"demo");
+let bagState=null;
+function loadBag(){
+  if(bagState)return bagState;
+  bagState={themeOrder:[],bags:{},lastTheme:null};
+  try{
+    const s=JSON.parse(localStorage.getItem(BAG_KEY)||"null");
+    if(s&&typeof s==="object"){
+      if(Array.isArray(s.themeOrder))bagState.themeOrder=s.themeOrder.filter((n,i,a)=>THEMES.some(t=>t.name===n)&&a.indexOf(n)===i);
+      if(s.bags&&typeof s.bags==="object")for(const t of THEMES){
+        const b=s.bags[t.name];
+        if(Array.isArray(b))bagState.bags[t.name]=b.filter((w,i,a)=>t.words.includes(w)&&a.indexOf(w)===i);
+      }
+      if(THEMES.some(t=>t.name===s.lastTheme))bagState.lastTheme=s.lastTheme;
+    }
+  }catch(_){}
+  return bagState;
+}
+function saveBag(){try{localStorage.setItem(BAG_KEY,JSON.stringify(bagState));}catch(_){}}
+function drawRoundWords(){
+  const st=loadBag();
+  if(!st.themeOrder.length){
+    st.themeOrder=shuffled(THEMES.map(t=>t.name));
+    /* não repetir o tema da rodada anterior na virada do ciclo */
+    if(st.themeOrder.length>1&&st.themeOrder[0]===st.lastTheme){
+      const j=1+Math.floor(Math.random()*(st.themeOrder.length-1));
+      const t=st.themeOrder[0];st.themeOrder[0]=st.themeOrder[j];st.themeOrder[j]=t;
+    }
+  }
+  const themeName=st.themeOrder.shift();
+  const theme=THEMES.find(t=>t.name===themeName)||THEMES[0];
+  st.lastTheme=theme.name;
+  let bag=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:shuffled(theme.words);
+  const drawn=[];let tail=[];
+  while(drawn.length<10){
+    if(bag.length)drawn.push(...bag.splice(0,Math.min(10-drawn.length,bag.length)));
+    if(drawn.length<10){ /* tema acabou no meio da rodada: novo ciclo completo,
+       sem repetir as desta rodada agora — mas elas voltam pra bolsa do
+       novo ciclo, pra nenhuma palavra repetir antes de todas passarem */
+      tail=drawn.slice();
+      bag=shuffled(theme.words.filter(w=>!drawn.includes(w)));
+    }
+  }
+  if(tail.length)bag=shuffled(bag.concat(tail));
+  st.bags[theme.name]=bag;
+  currentTheme=theme;WORDS=drawn;
+  saveBag();
+  return WORDS;
+}
+/* Palavra reserva da bolsa do tema (usada se uma não couber na grade):
+   sai da bolsa salva, então também não repete até o tema acabar. */
+function drawReplacement(exclude){
+  const st=loadBag();const theme=currentTheme;if(!theme)return null;
+  const ex=new Set(exclude||WORDS);
+  let bag=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:[];
+  const pickFrom=b=>{
+    let idx=-1;
+    for(let i=b.length-1;i>=0;i--){if(!ex.has(b[i])&&b[i].length<=8){idx=i;break;}}
+    if(idx<0)for(let i=b.length-1;i>=0;i--){if(!ex.has(b[i])){idx=i;break;}}
+    return idx<0?null:b.splice(idx,1)[0];
+  };
+  let w=pickFrom(bag);
+  if(!w){bag=shuffled(theme.words.filter(x=>!ex.has(x)));w=pickFrom(bag);
+    bag=shuffled(bag.concat(theme.words.filter(x=>ex.has(x))));}
+  st.bags[theme.name]=bag;saveBag();
+  return w;
+}
+function updateThemeUI(){
+  if(!currentTheme)return;
+  document.title="Caça-Palavras do Chat · "+currentTheme.name;
+  $("themeLabel").innerHTML="⭐ TEMA: <b>"+esc(currentTheme.name)+"</b> · ache a palavra e comente no chat!";
+  $("howText").innerHTML="Ache uma palavra de <b>"+esc(currentTheme.say)+"</b> e <b>comente a palavra</b> no chat!";
+  $("gradeInfo").textContent="10 palavras de "+currentTheme.say+" · grade 12×12";
+}
 const PTS=[10,5,3,1];          // 1º a achar: 10 · 2º: 5 · 3º: 3 · demais: 1
 const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
@@ -149,12 +247,49 @@ try{Object.assign(players,JSON.parse(localStorage.getItem(RK_KEY)||"{}"));}catch
    MÁXIMA: interrompe qualquer fala na hora, sem esperar, sem 30s,
    sem fila, mesmo com o jogo rolando. */
 let speaking=false,speakingKind="";
+/* Áudio automático ao máximo: o menu prime o áudio no clique do Jogar
+   e navega com &audio=1 + sessionStorage audio_unlocked. Aqui a gente
+   tenta tocar música e narrador já na abertura (com novas tentativas),
+   qualquer gesto na tela destrava na hora, e fala bloqueada pela
+   política de autoplay NÃO é descartada: fica na fila e sai assim que
+   o áudio destravar. */
+const audioPrimed=(function(){try{return P.get("audio")==="1"||!!sessionStorage.getItem("audio_unlocked");}catch(_){return P.get("audio")==="1";}})();
+let audioUnlocked=false,gestureUnlocked=false,pendingSpeak=null;
+const SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+const SPEAK_RANK={greet:1,game:2,gift:3};
+function queuePending(t,kind){
+  if(!pendingSpeak||(SPEAK_RANK[kind]||2)>=(SPEAK_RANK[pendingSpeak.kind]||2))pendingSpeak={t:t,kind:kind};
+}
+function flushPendingSpeak(){
+  if(!pendingSpeak||speaking)return;
+  if(!voiceOn){pendingSpeak=null;return;}
+  const p=pendingSpeak;pendingSpeak=null;
+  speak(p.t,p.kind,true);
+}
+function markAudioUnlocked(source){
+  if(source==="gesture")gestureUnlocked=true;
+  audioUnlocked=true;
+  try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
+  try{speechSynthesis.resume();}catch(_){}
+  try{musStart();}catch(_){}
+  /* destrava o elemento de áudio do narrador dentro do gesto, pra fala
+     que chega depois do fetch não ser bloqueada de novo */
+  try{
+    if(!speaking&&narratorAudio.paused){
+      narratorAudio.muted=true;narratorAudio.src=SILENT_WAV;
+      const p=narratorAudio.play();
+      const done=()=>{try{if(String(narratorAudio.src).indexOf("data:")===0){narratorAudio.pause();narratorAudio.removeAttribute("src");}narratorAudio.muted=false;}catch(_){}};
+      if(p&&p.then)p.then(done).catch(done);else done();
+    }
+  }catch(_){}
+  flushPendingSpeak();
+}
 /* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
    (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
-async function narratorPlay(text,isAlive,done,rate,pitch,pick){
+async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   try{
     const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
@@ -164,22 +299,32 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
     if(!isAlive()){URL.revokeObjectURL(url);return;}
     narratorAudio.src=url;
     narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    await narratorAudio.play();
+    try{await narratorAudio.play();}
+    catch(e){URL.revokeObjectURL(url);if(e&&e.name==="NotAllowedError"&&onBlocked){onBlocked();return;}throw e;}
   }catch(_){
     if(!isAlive())return;
     try{
       const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
       const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
       if(v)u.voice=v;
-      u.onend=u.onerror=done;
+      u.onend=done;
+      u.onerror=e=>{if(e&&/not-allowed/i.test(e.error||"")&&onBlocked)onBlocked();else done();};
       speechSynthesis.cancel();speechSynthesis.speak(u);
     }catch(__){done();}
   }
 }
 let speakToken=0;
-function speak(t,kind){
+function speak(t,kind,force){
   if(!voiceOn||!t)return;
   kind=kind||"game";
+  if(!audioUnlocked&&!force){
+    /* autoplay bloqueado: guarda a fala (presente tem prioridade) e
+       tenta destravar; ela sai no primeiro gesto ou quando o
+       navegador liberar o áudio — nunca é descartada em silêncio. */
+    queuePending(t,kind);
+    try{if(audioPrimed)attemptAutoplay();else musStart();}catch(_){}
+    return;
+  }
   try{
     if(speaking){
       if(kind==="gift"||(kind==="game"&&speakingKind==="greet")){speakToken++;narratorStop();speaking=false;speakingKind="";}
@@ -187,41 +332,84 @@ function speak(t,kind){
     }
     speaking=true;speakingKind=kind;
     const tok=++speakToken;
-    narratorPlay(t,()=>tok===speakToken,()=>{if(tok===speakToken){speaking=false;speakingKind="";}},1.02,1,null);
+    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";}};
+    /* se o navegador segurar o áudio sem avisar, libera a voz depois */
+    setTimeout(finish,Math.min(20000,2500+t.length*110));
+    narratorPlay(t,()=>tok===speakToken,finish,1.02,1,null,()=>{
+      if(tok!==speakToken)return;
+      speaking=false;speakingKind="";
+      if(!gestureUnlocked)audioUnlocked=false;
+      queuePending(t,kind); /* bloqueou: volta pra fila, sai no destrave */
+    });
   }catch(_){speaking=false;speakingKind="";}
 }
 /* ---------- grade: as palavras são colocadas de verdade ----------
    Horizontal ou vertical, para frente ou para trás, podendo cruzar
    em letras iguais. O resto é preenchido com letras aleatórias. */
-function buildGrid(){
+let lastBuildStats={attempts:0,replacements:0,fallback:false};
+/* Uma tentativa de montar a grade: palavras maiores primeiro, todas as
+   posições possíveis embaralhadas, preferência por cruzamentos. */
+function tryPlaceAll(){
   grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
   placed={};
   const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
-  for(const w of WORDS){
-    let ok=false;
-    for(let tries=0;tries<300&&!ok;tries++){
-      const d=R(dirs);
-      const r0=Math.floor(Math.random()*SIZE),c0=Math.floor(Math.random()*SIZE);
+  const order=WORDS.slice().sort((a,b)=>b.length-a.length);
+  for(const w of order){
+    const cands=[];
+    for(const d of dirs)for(let r0=0;r0<SIZE;r0++)for(let c0=0;c0<SIZE;c0++){
       const r1=r0+d[0]*(w.length-1),c1=c0+d[1]*(w.length-1);
       if(r1<0||r1>=SIZE||c1<0||c1>=SIZE)continue;
-      let good=true;
+      let cross=0,good=true;
       for(let k=0;k<w.length;k++){
         const cell=grid[r0+d[0]*k][c0+d[1]*k];
-        if(cell&&cell!==w[k]){good=false;break;}
+        if(cell){if(cell!==w[k]){good=false;break;}cross++;}
       }
-      if(!good)continue;
-      const cells=[];
-      for(let k=0;k<w.length;k++){
-        const r=r0+d[0]*k,c=c0+d[1]*k;
-        grid[r][c]=w[k];cells.push([r,c]);
-      }
-      placed[w]=cells;ok=true;
+      if(good)cands.push({cross:cross,r:r0,c:c0,d:d});
     }
-    if(!ok)throw new Error("não coube a palavra "+w+" na grade");
+    if(!cands.length)return false;
+    const sh=shuffled(cands);
+    sh.sort((a,b)=>b.cross-a.cross); /* estável: aleatório entre iguais */
+    const pick=sh[Math.floor(Math.random()*Math.min(5,sh.length))];
+    const cells=[];
+    for(let k=0;k<w.length;k++){
+      const r=pick.r+pick.d[0]*k,c=pick.c+pick.d[1]*k;
+      grid[r][c]=w[k];cells.push([r,c]);
+    }
+    placed[w]=cells;
   }
+  return true;
+}
+function fillGridRandom(){
   const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)
     if(!grid[r][c])grid[r][c]=letters[Math.floor(Math.random()*letters.length)];
+}
+/* Monta a grade SEM nunca quebrar: tenta de novo a grade inteira várias
+   vezes; se mesmo assim uma palavra não couber, troca a maior por outra
+   da bolsa do tema e tenta de novo. Último recurso garantido: uma
+   palavra por linha (10 linhas, até 11 letras — sempre cabe). */
+function buildGrid(){
+  try{
+    for(let repl=0;repl<=6;repl++){
+      for(let attempt=1;attempt<=60;attempt++){
+        lastBuildStats={attempts:attempt,replacements:repl,fallback:false};
+        if(tryPlaceAll()){fillGridRandom();return grid;}
+      }
+      const longest=WORDS.slice().sort((a,b)=>b.length-a.length)[0];
+      const repWord=drawReplacement(WORDS);
+      if(!repWord||!longest)break;
+      WORDS[WORDS.indexOf(longest)]=repWord;
+    }
+  }catch(_){}
+  lastBuildStats={attempts:60,replacements:6,fallback:true};
+  grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
+  placed={};
+  WORDS.forEach((w,i)=>{
+    const cells=[];
+    for(let k=0;k<w.length&&k<SIZE;k++){grid[i][k]=w[k];cells.push([i,k]);}
+    placed[w]=cells;
+  });
+  fillGridRandom();
   return grid;
 }
 /* Confere que a palavra está na grade (usado no teste local). */
@@ -344,10 +532,12 @@ function endRound(allFound){
   setTimeout(newRound,12000);
 }
 function newRound(){
-  buildGrid();foundBy={};phase="play";
+  drawRoundWords();foundBy={};phase="play";
+  buildGrid(); /* pode trocar palavra que não coube por outra da bolsa */
   roundEndsAt=Date.now()+ROUND_MS;
-  $("msg").textContent="🔎 NOVA GRADE! ACHE UM VERBO E COMENTE NO CHAT!";
-  speak("Nova rodada! Tema: verbos de ação. Achem as dez palavras na grade e comentem no chat!");
+  updateThemeUI();
+  $("msg").textContent="🔎 NOVA GRADE! TEMA: "+currentTheme.name+" — ACHE UMA PALAVRA E COMENTE!";
+  speak("Nova rodada! Tema: "+currentTheme.say+". Achem as dez palavras escondidas na grade e comentem no chat!");
   drawGrid();drawWords();tick();
   clearInterval(timerInt);timerInt=setInterval(tick,1000);
 }
@@ -387,7 +577,7 @@ function demoChat(){
   const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
   const pool=missing.length?missing:WORDS;
   const word=pool[Math.floor(Math.random()*pool.length)];
-  const comment=Math.random()<0.5?word:R(["achei "+word,"é "+word+"!","vi o "+word,word+"!!"]);
+  const comment=Math.random()<0.5?word:R(["achei "+word,"é "+word+"!","vi "+word,word+"!!"]);
   handle({type:"chat",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:"",comment});
   if(Math.random()<0.1)handle({type:"gift",user:"dm"+(demoN%DEMO_NAMES.length),nick:name,pic:""});
 }
@@ -404,15 +594,20 @@ $("simGift").onclick=()=>{
   if(!arr.length){demoChat();return;}
   const p=R(arr);onGift({user:Object.keys(players).find(k=>players[k]===p),nick:p.nick,pic:p.pic});
 };
-function setVoice(on){voiceOn=on;if(!on){speaking=false;narratorStop();}}
+function setVoice(on){voiceOn=on;if(!on){pendingSpeak=null;speaking=false;narratorStop();}}
 setVoice(voiceOn);
-document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
 $("rst").onclick=newRound;
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 /* Gancho de teste local (não afeta o jogo): */
-window.__cacaTest={WORDS,SIZE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime};
+window.__cacaTest={get WORDS(){return WORDS;},SIZE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
+ THEMES:THEMES,BANK:THEMES,bankSize:BANK_SIZE,themeCounts:Object.fromEntries(THEMES.map(t=>[t.name,t.words.length])),
+ get theme(){return currentTheme?currentTheme.name:null;},get currentTheme(){return currentTheme;},
+ get bagState(){return JSON.parse(JSON.stringify(loadBag()));},drawRoundWords,drawReplacement,
+ get buildStats(){return lastBuildStats;},
+ get audioUnlocked(){return audioUnlocked;},get audioPrimed(){return audioPrimed;},
+ get pendingSpeak(){return pendingSpeak;},unlockAudio:unlockAudio,attemptAutoplay:attemptAutoplay};
 newRound();drawRank();updDiag();connect();
 
 
@@ -423,7 +618,14 @@ newRound();drawRank();updDiag();connect();
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
 const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
-const CHATTER=["E aí, galera! Quem achar um verbo escondido na grade, comenta a palavra no chat!", "Bora caçar palavras, pessoal! Tem dez verbos escondidos aí. Quem acha primeiro ganha mais pontos!", "Olho vivo na grade, chat! Achou a palavra, digita ela no comentário!", "Chama os amigos pra ajudar! Quanto mais gente procurando, mais rápido a gente acha tudo!"];
+function chatterLine(i){
+  const tema=currentTheme?currentTheme.say:"palavras";
+  const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
+   "Bora caçar palavras, pessoal! O tema é "+tema+", tem dez escondidas aí. Quem acha primeiro ganha mais pontos!",
+   "Olho vivo na grade, chat! Achou a palavra de "+tema+", digita ela no comentário!",
+   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!"];
+  return lines[i%lines.length];
+}
 function queueJoin(e){
   try{
     const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
@@ -444,18 +646,19 @@ function flushJoin(){
   const names=joinQ.splice(0,3).map(x=>x.nm);
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
-  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Acha um verbo na grade e comenta a palavra no chat pra pontuar!";
+  const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! O tema é "+(currentTheme?currentTheme.say:"palavras")+". Acha uma palavra na grade e comenta no chat pra pontuar!";
   speak(t,"greet");
   return true;
 }
 setInterval(()=>{
   try{
+    flushPendingSpeak(); /* fala que estava bloqueada sai assim que der */
     if(flushJoin())return;
     if(!voiceFreeNow())return;
     const now=Date.now();
     if(now-lastChatter<30000||now-lastJoinSay<14000)return;
     lastChatter=now;
-    const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
+    const t=chatterLine(chatterIdx);chatterIdx++;
     speak(t,"greet");
   }catch(_){}
 },4000);
@@ -552,7 +755,9 @@ function musStart(){
       const comp=musCtx.createDynamicsCompressor();
       musMaster.connect(comp);comp.connect(musCtx.destination);
     }
-    musCtx.resume();
+    musCtx.onstatechange=()=>{if(musCtx&&musCtx.state==="running"&&!audioUnlocked)markAudioUnlocked();};
+    const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});
+    if(musCtx.state==="running"&&!audioUnlocked)markAudioUnlocked();
     if(musTimer)return;
     musNext=Math.max(musNext,musCtx.currentTime+.06);
     musTick();
@@ -577,9 +782,41 @@ document.getElementById("musicBtn").addEventListener("click",e=>{
   if(musOn)musStart();else musStop();
 });
 musPaintBtn();
-document.addEventListener("pointerdown",()=>musStart(),{once:true});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(musOn&&musCtx)musStart();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();else if(!audioUnlocked)attemptAutoplay();else if(musOn)musStart();});
 
+
+
+/* ---------- destrave de áudio: gesto, foco e autoplay primado ----------
+   Qualquer gesto (toque, clique, tecla) em qualquer lugar da tela
+   destrava música + narrador na hora. Na abertura, se o menu primou o
+   áudio (&audio=1 / sessionStorage) — ou mesmo sem primar — tentamos
+   tocar automaticamente algumas vezes; o que o navegador bloquear
+   fica na fila e sai no primeiro gesto. */
+function unlockAudio(){markAudioUnlocked("gesture");}
+function attemptAutoplay(){
+  if(audioUnlocked){try{musStart();}catch(_){}flushPendingSpeak();return;}
+  try{musStart();}catch(_){}
+  try{if(musCtx&&musCtx.state==="running"){markAudioUnlocked();return;}}catch(_){}
+  /* truque mudo->desmudo no elemento do narrador, depois tenta a fala
+     da fila de verdade; se o navegador bloquear, ela volta pra fila. */
+  try{
+    if(!speaking){
+      narratorAudio.muted=true;narratorAudio.src=SILENT_WAV;
+      const p=narratorAudio.play();
+      const done=()=>{try{if(String(narratorAudio.src).indexOf("data:")===0){narratorAudio.pause();narratorAudio.removeAttribute("src");}narratorAudio.muted=false;}catch(_){}flushPendingSpeak();};
+      if(p&&p.then)p.then(done).catch(done);
+      else done();
+      return;
+    }
+  }catch(_){}
+  flushPendingSpeak();
+}
+["pointerdown","touchstart","keydown","click"].forEach(ev=>
+  window.addEventListener(ev,()=>{if(!audioUnlocked)unlockAudio();else{try{musStart();}catch(_){}flushPendingSpeak();}},{capture:true,passive:true}));
+window.addEventListener("focus",()=>{if(!audioUnlocked)attemptAutoplay();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!audioUnlocked)attemptAutoplay();});
+attemptAutoplay();
+[400,1200,3000].forEach(ms=>setTimeout(()=>{if(!audioUnlocked)attemptAutoplay();},ms));
 
 /* Botão do narrador na tela do jogo, logo abaixo do 🎵: liga/desliga na
    hora e sincroniza cfg_narrador/cfg_voz com as Configurações do menu.
@@ -612,9 +849,16 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
 REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
 - GRADE 12x12 com as 10 palavras colocadas DE VERDADE: horizontal ou
   vertical, para frente ou para trás, podendo cruzar em letras iguais;
-  o resto é preenchido com letras aleatórias. Tema: VERBOS DE AÇÃO.
-- PALAVRAS (10): ATRAVESSAR (10), COZINHAR (8), DESENHAR (8), BRINCAR (7),
-  CORRER (6), DORMIR (6), CANTAR (6), JOGAR (5), NADAR (5), PULAR (5).
+  o resto é preenchido com letras aleatórias. A montagem nunca quebra:
+  maiores primeiro, tenta a grade inteira de novo, troca palavra que
+  não coube por outra da bolsa e, no limite, uma palavra por linha.
+- PALAVRAS: banco de 646 palavras em 12 temas (animais, frutas,
+  profissões, cidades e lugares, natureza, objetos, comidas, esportes,
+  verbos difíceis, corpo humano, transporte, escola), maioria de 6 a
+  11 letras, sem acento. Cada rodada sorteia 10 de UM tema por
+  shuffle-bag sem repetir até o tema acabar; os temas rodam sem
+  repetir até passarem todos. A bolsa restante fica salva no
+  navegador (caca_bag_v1_<@>), então recarregar não repete.
   A lista mostra traços + tamanho enquanto a palavra não foi achada.
 - TEMPO: 09:27 por rodada (contagem regressiva). Acabou o tempo ou
   achadas as 10 palavras, a rodada termina e uma NOVA GRADE começa
@@ -636,7 +880,13 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   mudança — e a rota genérica de .html já serve /caca e /caca.html.
   Para entrar no menu, basta adicionar um card em index.html apontando
   para /caca (não feito aqui, a pedido).
-- VOZ: começa OFF; liga na engrenagem Configurações do menu.
+- VOZ: narrador ligado por padrão (cfg_voz/cfg_narrador); botão 🎙️ na
+  tela liga/desliga. ÁUDIO: o menu prime no clique do Jogar e navega
+  com &audio=1 + sessionStorage audio_unlocked; aqui música e
+  narrador tentam tocar já na abertura (com novas tentativas), fala
+  bloqueada pelo autoplay fica na fila e sai no primeiro gesto
+  (toque/clique/tecla em qualquer lugar), no foco ou ao voltar pra
+  aba — nunca é descartada em silêncio.
 - DEMO: ?demo=1 simula espectadores comentando as palavras (e às
   vezes mandando presente), sem precisar de live.
 -->

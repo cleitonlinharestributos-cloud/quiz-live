@@ -18,8 +18,8 @@ body{background:radial-gradient(circle at 85% 0%,rgba(255,46,136,.30),transparen
  padding:env(safe-area-inset-top,0px) 0 calc(78px + env(safe-area-inset-bottom,0px))}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(10,0,24,.95);border-bottom:1px solid var(--line);
  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
-.sess{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px;min-width:0}
-.sess span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:14px;min-width:0;flex:1 1 auto}
+.sess span{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .dot{width:10px;height:10px;border-radius:50%;background:#555;flex:none}
 .dot.w{background:var(--gold)}.dot.g{background:var(--ok)}
 .chipbtn{background:var(--card);border:1px solid var(--line);color:#fff;border-radius:12px;padding:9px 14px;font:inherit;font-size:14px}
@@ -36,7 +36,7 @@ main{max-width:640px;margin:0 auto;padding:16px}
 .chip.on{background:linear-gradient(135deg,#a855f7,#ff2e88);border-color:#fff}
 nav button.on{color:#ff2e88}
 .badge{align-self:flex-start;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:800;letter-spacing:.12em}
-.hero h2{margin:0;font-size:28px;line-height:1.1}
+.hero h2{margin:0;font-size:28px;line-height:1.1;max-width:calc(100% - 92px)}
 .hero p{margin:0;color:#dfe3ff;font-size:15px;line-height:1.4;max-width:80%}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
 .play{display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,#ff2e88,#a855f7);color:#fff;border:0;border-radius:99px;padding:8px 22px 8px 8px;font:inherit;font-size:17px;font-weight:800}
@@ -272,7 +272,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
   <div class="st" id="lgMsg"></div>
   <p>Você tem 30 minutos grátis todo dia, em qualquer jogo. Acabou hoje? Amanhã renova — ou escolha um plano na aba 💳 Planos.</p>
  </div>
- <a class="demo-link" href="/jogo?demo=1">▶ Ver demonstração (sem login)</a>
+ <a class="demo-link" href="/jogo?demo=1&audio=1">▶ Ver demonstração (sem login)</a>
 </section>
 
 <div class="top">
@@ -430,7 +430,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
     <button class="chipbtn" id="cfgNarrador" type="button" style="min-width:96px;font-weight:800">Desligado</button>
    </div>
    <button class="go" id="cfgTestVoice" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔊 Testar a voz</button>
-   <button class="go" id="cfgTestConn" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔍 Testar conexão</button>
+   <button class="go" id="cfgTestGame" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🎮 Testar jogo</button>
    <div class="st" id="cfgMsg"></div>
   </div>
   <button class="go" id="cfgStartLive" type="button">🔴 Começar live agora</button>
@@ -696,7 +696,14 @@ $("cfgTestVoice").onclick=async()=>{
   if(await speakNarrador(texto))return;
   $("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";
 };
-$("cfgTestConn").onclick=()=>{show("conn");$("diagBtn").click();};
+
+/* Testar jogo: abre a demonstração (demo) do jogo escolhido no menu,
+   com áudio destravado no clique. Sem jogo escolhido, pede p/ escolher. */
+$("cfgTestGame").onclick=()=>{
+  if(!selectedGame){show("games");toast("Escolha um jogo primeiro para testar.");return;}
+  primeAudio();want=false;
+  location.href=selectedGame.path+"?demo=1&audio=1"+(selectedGame.isMundo?"":voiceQS());
+};
 /* Começar live agora: vai para onde coloca o @ do TikTok; se a conta já
    está vinculada, conecta direto nela (mesmo fluxo do botão Conectar). */
 $("cfgStartLive").onclick=()=>{
@@ -858,6 +865,35 @@ async function accessCheck(){
     return{ok:true,status:d};
   }catch(_){return{ok:true};} // se o servidor nao responder, nao trava o jogo
 }
+
+/* ---------- destravar áudio no clique do Jogar ----------
+   Navegador só libera som depois de gesto da pessoa. O clique no
+   card/Jogar/teste é esse gesto: aqui a gente cria/resume o
+   AudioContext, toca um silêncio curtinho e acorda a voz do
+   aparelho ANTES de navegar. Como o jogo é do mesmo site, o Chrome
+   costuma manter a liberação na página do jogo (media engagement /
+   ativação transitória) e música+narrador já começam sozinhos.
+   Limite honesto: abrir o link do jogo direto, sem passar pelo menu
+   e sem nenhum toque, o navegador pode segurar o som até o 1º toque
+   — nenhum site consegue furar isso. */
+let _primeCtx=null;
+function primeAudio(){
+  try{sessionStorage.setItem("audio_unlocked",String(Date.now()));}catch(_){}
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){_primeCtx=_primeCtx||new AC();
+      if(_primeCtx.state==="suspended")_primeCtx.resume();
+      const o=_primeCtx.createOscillator(),g=_primeCtx.createGain();
+      g.gain.value=0.0001;o.connect(g);g.connect(_primeCtx.destination);
+      o.start();o.stop(_primeCtx.currentTime+0.05);}
+  }catch(_){}
+  try{const a=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+    a.volume=0.01;const p=a.play();if(p&&p.catch)p.catch(()=>{});}catch(_){}
+  try{if("speechSynthesis" in window){speechSynthesis.resume();
+    const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.rate=2;speechSynthesis.speak(u);}}catch(_){}
+}
+["pointerdown","touchstart","keydown","click"].forEach(ev=>
+  document.addEventListener(ev,primeAudio,{capture:true,passive:true}));
 function voiceQS(){
   /* Narrador ligado por padrão; só desliga se a pessoa desligar nas
      Configurações. Vai explícito na URL p/ o jogo não depender só do
@@ -889,8 +925,8 @@ async function playGame(path,isMundo,enterNow){
     toast("O Mundo 3D é do Plano Premium 💎. Seu Plano Plus libera os jogos 2D; o Mundo 3D só nos 30 minutos grátis do dia.");
     return;
   }
-  want=false;
-  location.href=path+"?room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
+  want=false;primeAudio();
+  location.href=path+"?audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
 }
 const playMundo3d=()=>playGame("/mundo3d",true);
 const playQuiz=()=>playGame("/jogo");
@@ -903,17 +939,17 @@ const playForca=()=>playGame("/forca");
 const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
 const playFoto=()=>playGame("/desenha-foto");
-function testMundo3d(){want=false;location.href="/mundo3d";}
-function testQuiz(){want=false;location.href="/jogo?demo=1"+voiceQS();}
-function testDraw(){want=false;location.href="/desenho?demo=1"+voiceQS();}
-function testBingo(){want=false;location.href="/bingo?demo=1"+voiceQS();}
-function testArena(){want=false;location.href="/arena?demo=1"+voiceQS();}
-function testPipas(){want=false;location.href="/pipas?demo=1"+voiceQS();}
-function testCaca(){want=false;location.href="/caca?demo=1"+voiceQS();}
-function testForca(){want=false;location.href="/forca?demo=1"+voiceQS();}
-function testStop(){want=false;location.href="/stop?demo=1"+voiceQS();}
-function testCorrida(){want=false;location.href="/corrida?demo=1"+voiceQS();}
-function testFoto(){want=false;location.href="/desenha-foto?demo=1"+voiceQS();}
+function testMundo3d(){want=false;primeAudio();location.href="/mundo3d?audio=1";}
+function testQuiz(){want=false;primeAudio();location.href="/jogo?demo=1&audio=1"+voiceQS();}
+function testDraw(){want=false;primeAudio();location.href="/desenho?demo=1&audio=1"+voiceQS();}
+function testBingo(){want=false;primeAudio();location.href="/bingo?demo=1&audio=1"+voiceQS();}
+function testArena(){want=false;primeAudio();location.href="/arena?demo=1&audio=1"+voiceQS();}
+function testPipas(){want=false;primeAudio();location.href="/pipas?demo=1&audio=1"+voiceQS();}
+function testCaca(){want=false;primeAudio();location.href="/caca?demo=1&audio=1"+voiceQS();}
+function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=1"+voiceQS();}
+function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
+function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
+function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
