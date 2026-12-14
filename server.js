@@ -459,12 +459,6 @@ function vozCredenciais(speaker) {
     // Sem ElevenLabs aqui p/ nunca sair a voz dela; vai direto no Edge.
     return { apiKey: "", voiceId: "", settings: {} };
   }
-  if (speaker === "cigano") {
-    // Cigano das Cartas: HOMEM, voz de locutor masculino. Sem
-    // ElevenLabs aqui p/ nunca sair voz feminina de outra conta;
-    // vai direto no Edge masculino (AntonioNeural).
-    return { apiKey: "", voiceId: "", settings: {} };
-  }
   if (speaker === "pintor") {
     return {
       // So usa ElevenLabs se houver uma voz MASCULINA configurada p/ ele;
@@ -497,8 +491,6 @@ const VOZ_EDGE = {
   mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
   // Pintor: homem adulto, caloroso e natural, ritmo de conversa.
   pintor: { voice: "pt-BR-AntonioNeural", rate: "-2%", pitch: "-6Hz" },
-  // Cigano: locutor masculino, grave e claro, ritmo de apresentador.
-  cigano: { voice: "pt-BR-AntonioNeural", rate: "-3%", pitch: "-14Hz" },
   // Narrador dos outros jogos: normal, sem sotaque regional marcado.
   narrador: { voice: "pt-BR-FranciscaNeural", rate: "+0%", pitch: "+0Hz" },
 };
@@ -831,11 +823,11 @@ async function vozGoogle(texto) {
   return Buffer.concat(partes);
 }
 async function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), ciganoConfigurada: vozConfigurada("cigano"), fallbackGratis: true });
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
   const spk = String((body && body.speaker) || "").trim().toLowerCase();
-  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" || spk === "cigano" ? spk : "boquenilce";
+  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
 
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
@@ -861,11 +853,11 @@ async function handleVoz(req, res, method, body) {
     vozCacheSet(speaker + ":edge:" + texto, buf);
     return vozEnviar(res, buf, "edge");
   } catch (e) {
-    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" || speaker === "cigano" ? "" : "; tentando Google Translate TTS"));
+    console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" ? "" : "; tentando Google Translate TTS"));
   }
   // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
   // fallback — 503 e a pagina usa a voz masculina do aparelho.
-  if (speaker === "pintor" || speaker === "cigano") return sendJson(res, 503, { ok: false, error: "A voz masculina nao respondeu agora." });
+  if (speaker === "pintor") return sendJson(res, 503, { ok: false, error: "A voz masculina nao respondeu agora." });
   try {
     const buf = await vozGoogle(texto);
     vozCacheSet(speaker + ":google:" + texto, buf);
@@ -982,7 +974,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/cigano": "cigano.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
@@ -994,7 +986,7 @@ const server = http.createServer((req, res) => {
   if (p === "/sitemap.xml") {
     const base = "https://live-interativa-ttk.onrender.com";
     const hoje = new Date().toISOString().slice(0, 10);
-    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/cigano", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
+    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
       "\n</urlset>\n";
@@ -1028,19 +1020,6 @@ const server = http.createServer((req, res) => {
   } else if (/^\/card-[a-z]+\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (p === "/cigano-cartas.jpg") {
-    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" });
-    fs.createReadStream(path.join(__dirname, "cigano-cartas.jpg")).pipe(res);
-  } else if (p === "/cigano-fundo.jpg") {
-    res.writeHead(200, { "Content-Type": "image/jpeg" });
-    fs.createReadStream(path.join(__dirname, "cigano-fundo.jpg")).pipe(res);
-  } else if (p === "/cigano-loop.mp4") {
-    const fp = path.join(__dirname, "cigano-loop.mp4");
-    fs.stat(fp, (err, st) => {
-      if (err) { res.writeHead(404); return res.end(); }
-      res.writeHead(200, { "Content-Type": "video/mp4", "Content-Length": st.size, "Cache-Control": "public, max-age=86400" });
-      fs.createReadStream(fp).pipe(res);
-    });
   } else if (p === "/desenha-fundo.jpg") {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, "desenha-fundo.jpg")).pipe(res);

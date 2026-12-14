@@ -296,7 +296,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
-  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 12 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
+  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 11 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
   <label for="lgName">Seu nome (só para criar a conta)</label>
   <input class="in" id="lgName" placeholder="Seu nome" autocomplete="name">
   <label for="lgContact">E-mail ou celular</label>
@@ -338,7 +338,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">12</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">11</b></button>
    <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">1</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
@@ -350,10 +350,9 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="chip" data-c="stop">🛑 Stop <b id="n-stop">1</b></button>
    <button class="chip" data-c="corrida">🏎️ Corrida <b id="n-corrida">1</b></button>
    <button class="chip" data-c="foto">🎨 Desenha sua foto <b id="n-foto">1</b></button>
-   <button class="chip" data-c="cigano">🔮 Cigano das Cartas <b id="n-cigano">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">12 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">11 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="mundo3d" data-n="boquenilce mundo 3d beco live fala chat presentes">
     <button class="card" id="cardMundo3d">
@@ -431,13 +430,6 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <div class="name"><small>Comente EU e entre na fila</small></div>
     </button>
     <button class="test" id="cardFotoTest">▶ Ver teste</button>
-   </div>
-   <div class="card" data-c="cigano" data-n="cigano cartas tarot amor saude familia financeiro fila leitura">
-    <button class="card" id="cardCigano">
-     <div class="thumb t2" style="background-image:linear-gradient(rgba(10,0,24,.05),rgba(10,0,24,.55)),url(/cigano-fundo.jpg);background-size:cover;background-position:center 22%"><span class="tag">NOVO</span><em>CIGANO DAS CARTAS 🔮</em></div>
-     <div class="name"><small>Comente EU e tire suas cartas</small></div>
-    </button>
-    <button class="test" id="cardCiganoTest">▶ Ver teste</button>
    </div>
   </div>
   <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
@@ -579,11 +571,11 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    </div>
    <div class="unlock-card tier-info">
     <h4>🎮 O que vem no Plus</h4>
-    <p>Os 11 jogos 2D pro chat jogar junto, sem limite de partidas:</p>
+    <p>Os 10 jogos 2D pro chat jogar junto, sem limite de partidas:</p>
     <ul class="game-chips">
      <li>❓ Quiz dos Pontos</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
      <li>⚔️ Arena da Treta</li><li>🪁 Duelo de Pipas</li><li>🔍 Caça-Palavras</li>
-     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🎨 Desenha sua foto</li><li>🔮 Cigano das Cartas</li>
+     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🎨 Desenha sua foto</li>
     </ul>
    </div>
    <div class="tier-title tier-premium">💎 Plano Premium 💎<small>jogos 2D inclusos + Mundo 3D</small></div>
@@ -594,7 +586,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    </div>
    <div class="unlock-card mundo tier-info">
     <h4>🍊 O que vem no Premium</h4>
-    <p>Tudo do Plus (os 11 jogos 2D) <b>+ Boquenilce — Mundo 3D</b> na sua live:</p>
+    <p>Tudo do Plus (os 10 jogos 2D) <b>+ Boquenilce — Mundo 3D</b> na sua live:</p>
     <ul class="mundo-feats">
      <li>Responde o chat pelo nome, com a voz dela</li>
      <li>Reage aos presentes na hora</li>
@@ -653,7 +645,7 @@ let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
 /* Jogo escolhido pelo clique no card/banner. O botão Jogar do painel
    Conectar abre ESTE jogo — nunca o banner rotativo nem um padrão.
    Fica salvo para sobreviver a recarregar a página no meio da conexão. */
-const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹","/cigano":"Cigano das Cartas 🔮"};
+const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹"};
 let selectedGame=null;
 function selectGame(path,isMundo){
   if(!GAME_PATHS[path])return;
@@ -986,7 +978,6 @@ const playForca=()=>playGame("/forca");
 const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
 const playFoto=()=>playGame("/desenha-foto");
-const playCigano=()=>playGame("/cigano");
 function testMundo3d(){want=false;primeAudio();location.href="/mundo3d?audio=1";}
 function testQuiz(){want=false;primeAudio();location.href="/jogo?demo=1&audio=1"+voiceQS();}
 function testDraw(){want=false;primeAudio();location.href="/desenho?demo=1&audio=1"+voiceQS();}
@@ -998,7 +989,6 @@ function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=
 function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
 function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
-function testCigano(){want=false;primeAudio();location.href="/cigano?demo=1&audio=1&v=20261214c"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
@@ -1012,7 +1002,6 @@ const HERO=[
  {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
  {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},
  {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura, ao vivo!",bg:"linear-gradient(135deg,#0ea5e9,#f472b6 60%,#be123c)",play:playFoto,test:testFoto},
- {emoji:"🔮",badge:"NOVO",title:"Cigano das Cartas",desc:"Comente EU, AMOR, SAÚDE, FAMÍLIA ou FINANCEIRO: o cigano abre suas cartas e fala com você pelo nome.",bg:"linear-gradient(135deg,#4c1d95,#be185d 55%,#0b0620)",play:playCigano,test:testCigano},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){
@@ -1049,8 +1038,6 @@ $("cardCorrida").onclick=playCorrida;
 $("cardCorridaTest").onclick=testCorrida;
 $("cardFoto").onclick=playFoto;
 $("cardFotoTest").onclick=testFoto;
-$("cardCigano").onclick=playCigano;
-$("cardCiganoTest").onclick=testCigano;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
 $("cardQuiz").onclick=playQuiz;
 $("heroTest").onclick=()=>HERO[heroIdx].test();
