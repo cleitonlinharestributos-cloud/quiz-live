@@ -460,13 +460,10 @@ function vozCredenciais(speaker) {
     return { apiKey: "", voiceId: "", settings: {} };
   }
   if (speaker === "cigano") {
-    // Cigano das Cartas: homem mistico, grave e humanizado. So usa
-    // ElevenLabs se houver voz configurada p/ ele; senao Edge grave.
-    return {
-      apiKey: String(process.env.ELEVENLABS_API_KEY_CIGANO || process.env.ELEVENLABS_API_KEY_MAINHA || process.env.ELEVENLABS_API_KEY || "").trim(),
-      voiceId: String(process.env.ELEVENLABS_VOICE_ID_CIGANO || "").trim(),
-      settings: { stability: 0.5, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true },
-    };
+    // Cigano das Cartas: HOMEM, voz de locutor masculino. Sem
+    // ElevenLabs aqui p/ nunca sair voz feminina de outra conta;
+    // vai direto no Edge masculino (AntonioNeural).
+    return { apiKey: "", voiceId: "", settings: {} };
   }
   if (speaker === "pintor") {
     return {
@@ -500,8 +497,8 @@ const VOZ_EDGE = {
   mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
   // Pintor: homem adulto, caloroso e natural, ritmo de conversa.
   pintor: { voice: "pt-BR-AntonioNeural", rate: "-2%", pitch: "-6Hz" },
-  // Cigano: mesma base masculina, bem mais grave e pausada (mistico).
-  cigano: { voice: "pt-BR-AntonioNeural", rate: "-10%", pitch: "-28Hz" },
+  // Cigano: locutor masculino, grave e claro, ritmo de apresentador.
+  cigano: { voice: "pt-BR-AntonioNeural", rate: "-3%", pitch: "-14Hz" },
   // Narrador dos outros jogos: normal, sem sotaque regional marcado.
   narrador: { voice: "pt-BR-FranciscaNeural", rate: "+0%", pitch: "+0Hz" },
 };
