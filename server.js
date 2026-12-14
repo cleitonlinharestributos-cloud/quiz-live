@@ -904,6 +904,28 @@ const rooms = new Map();
 const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
+  // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
+  if (p === "/robots.txt") {
+    res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+    res.end("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /diag\nDisallow: /test\n\nSitemap: https://live-interativa-ttk.onrender.com/sitemap.xml\n");
+    return;
+  }
+  if (p === "/sitemap.xml") {
+    const base = "https://live-interativa-ttk.onrender.com";
+    const hoje = new Date().toISOString().slice(0, 10);
+    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
+      "\n</urlset>\n";
+    res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" });
+    res.end(xml);
+    return;
+  }
+  if (p === "/index.html") { // endereço oficial único (canonical): /index.html -> /
+    res.writeHead(301, { Location: "/" });
+    res.end();
+    return;
+  }
   if (p === "/auth/google") { handleGoogleStart(req, res); return; }
   if (p === "/auth/google/callback") { handleGoogleCallback(req, res); return; }
   if (p.startsWith("/api/")) { handleApi(req, res, p); return; }
