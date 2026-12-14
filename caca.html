@@ -24,16 +24,20 @@ body{color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif
  background:linear-gradient(180deg,rgba(59,17,102,.55),rgba(12,20,80,.35) 45%,rgba(10,4,24,.55));
  border:3px solid var(--gold);border-radius:22px;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 34px rgba(255,46,136,.35),inset 0 0 42px rgba(124,58,237,.35)}
 .game>*{flex:0 0 auto;min-height:0}
-.topbar{background:linear-gradient(90deg,#ff2d95,#a855f7 55%,#22d3ee);border:2px solid var(--gold);border-radius:99px;
- text-align:center;font-weight:900;font-size:2.6cqh;letter-spacing:.03em;padding:.7cqh 1cqw;color:#fff;
+/* Cabeçalho numa linha só, como o Cleiton pediu:
+   Tempo        Caça-Palavras        Palavras
+   07:00                               4/10     */
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2cqw;
+ background:linear-gradient(90deg,#ff2d95,#a855f7 55%,#22d3ee);border:2px solid var(--gold);border-radius:22px;
+ padding:.55cqh 3cqw;color:#fff;
  text-shadow:0 2px 0 rgba(0,0,0,.45),0 3px 10px rgba(0,0,0,.6);box-shadow:0 4px 18px rgba(0,0,0,.5),0 0 22px rgba(168,85,247,.65)}
-.topbar .y{color:var(--gold)}
-.hud{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.chip{background:#170a33;border:2px solid var(--gold);border-radius:99px;padding:.5cqh 2.2cqw;text-align:center;min-width:20cqw;box-shadow:0 3px 10px rgba(0,0,0,.45)}
-.chip small{display:block;font-size:1.2cqh;letter-spacing:.08em;color:#ffd6ea;opacity:.95}
-.chip b{font-size:2.3cqh;color:var(--gold)}
-.chip b.time{font-variant-numeric:tabular-nums}
-.chip b.time.low{color:#ff5b5b}
+.topbar .ttl{text-align:center;font-weight:900;font-size:2.55cqh;line-height:1.05;letter-spacing:.02em;white-space:nowrap}
+.topbar .ttl .y{color:#ffe9f4}
+.topbar .side{text-align:center;font-weight:900;line-height:1.1}
+.topbar .side small{display:block;font-size:1.35cqh;letter-spacing:.14em;color:#fff;opacity:.95}
+.topbar .side b{display:block;font-size:2.5cqh;color:#fff;font-variant-numeric:tabular-nums}
+.topbar .side b.time.low{color:#ffe08a}
+.hud{display:none}
 .theme{text-align:center;font-weight:800;font-size:1.9cqh;color:#ffd6ea;letter-spacing:.06em;background:rgba(0,0,0,.45);border:1px solid rgba(255,46,136,.55);border-radius:99px;padding:.4cqh 2cqw}
 .theme b{color:var(--gold)}
 .status{text-align:center;font-weight:700;font-size:1.6cqh;color:#e9d5ff;min-height:2cqh}
@@ -93,13 +97,13 @@ body.clean .tools{display:none}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="topbar">🔎 CAÇA-PALAVRAS <span class="y">DO CHAT</span></div>
- <div class="theme" id="themeLabel">⭐ TEMA: <b>…</b> · ache a palavra e comente no chat!</div>
- <div class="hud">
-  <div class="chip"><small>⏱ TEMPO</small><b class="time" id="timer">09:27</b></div>
-  <div class="chip"><small>🔎 ACHADAS</small><b id="foundCount">0/10</b></div>
-  <div class="chip"><small>💬 COMENTÁRIOS</small><b id="cnum">0</b></div>
+ <div class="topbar">
+  <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
+  <div class="ttl">🔎 CAÇA-PALAVRAS<br><span class="y">DO CHAT</span></div>
+  <div class="side"><small>PALAVRAS</small><b id="foundCount">0/10</b></div>
  </div>
+ <div class="theme" id="themeLabel">⭐ TEMA: <b>…</b> · ache a palavra e comente no chat!</div>
+ <span id="cnum" hidden>0</span>
  <div class="status" id="status">Caça-palavras pronto — comente uma palavra que achou!</div>
  <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
