@@ -86,6 +86,20 @@
   #settingsPanel .testSection .panelBtns{margin-top:8px}
   #settingsPanel .testSection button{flex:1 1 30%;max-width:none;font-size:12px;padding:10px 6px}
   #liveStatus{color:#ffb3c8;font-size:12px;margin-top:10px;text-align:center}
+  /* AVATAR 3D IA — painel administrativo (dentro da engrenagem) */
+  #settingsPanel{max-height:88vh;overflow-y:auto}
+  .adminSection{margin-top:12px;border-top:1px dashed rgba(255,255,255,.3);padding-top:10px;color:#fff}
+  .adminSection>b{color:#ffd23e;font-size:13px}
+  .adminRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#e9d5ff}
+  .adminRow label{flex:0 0 118px}
+  .adminRow input[type=range]{flex:1}
+  .adminRow input[type=text]{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);border-radius:8px;color:#fff;padding:8px;font-size:12px}
+  #avatarStatus{font-size:12px;color:#9be7c4;margin-top:8px;line-height:1.5}
+  #avatarHistory{margin-top:8px;max-height:130px;overflow-y:auto;font-size:11px;line-height:1.5;color:#e9d5ff;background:rgba(255,255,255,.06);border-radius:8px;padding:8px}
+  #avatarHistory b{color:#ffd36a}
+  /* OBS: camada transparente — só as personagens, sem HUD/cidade */
+  body.obs{background:transparent}
+  body.obs #hud,body.obs #topSupporters,body.obs #giftPanel,body.obs #giftAlert,body.obs #siteFooter,body.obs #commentFeed,body.obs #liveCounters,body.obs #testFooter,body.obs #btnGear,body.obs #startScreen{display:none !important}
   /* Tela da live limpa: nenhum botão à vista. Só uma engrenagem pequena
      no canto; as opções ficam dentro do painel de configurações. */
   #btnGear{position:fixed;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(10,0,24,.55);color:#fff;font-size:20px;z-index:6;cursor:pointer;opacity:.75}
@@ -173,6 +187,20 @@
     <button id="btnQuality" class="alt">✨ Qualidade: Alta</button>
     <button id="btnVoice" class="alt">🔊 Voz dela: Ligada</button>
   </div>
+  <!-- AVATAR 3D IA — controle do personagem (spec Cleiton 2026-12-14) -->
+  <div class="adminSection">
+    <b>🤖 Avatar 3D IA</b>
+    <div class="adminRow"><label>🔊 Volume da voz</label><input id="admVolume" type="range" min="0" max="100" value="100"></div>
+    <div class="adminRow"><label>🗣️ Velocidade da fala</label><input id="admRate" type="range" min="70" max="130" value="100"></div>
+    <div class="adminRow"><label>🎭 Personalidade</label><input id="admPersonality" type="text" maxlength="160" placeholder="Ex.: engraçada, dramática, carinhosa"></div>
+    <div class="panelBtns" style="margin-top:8px">
+      <button id="btnAdmIA" class="alt">🧠 IA: Ligada</button>
+      <button id="btnAdmMod" class="alt">🛡️ Moderação: Ligada</button>
+      <button id="btnAdmObs" class="alt">🎬 OBS transparente</button>
+    </div>
+    <div id="avatarStatus">IA: verificando… · TikTok: —</div>
+    <div id="avatarHistory"><i>Histórico de comentários e respostas aparece aqui.</i></div>
+  </div>
   <!-- ETAPA 5 — MODO DE TESTE: SIMULAÇÃO, sem LIVE. Os botões de presente
        entram na mesma fila que os presentes reais vão usar (via
        LiveConnector.onGift), para testar cada animação. Nada aqui é live real. -->
@@ -214,7 +242,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8ec8ee);
 scene.fog = new THREE.Fog(0x8ec8ee, 45, 110);
 const camera = new THREE.PerspectiveCamera(58, 9/16, 0.1, 200);
-const renderer = new THREE.WebGLRenderer({antialias: !IS_MOBILE, powerPreference:'high-performance'});
+const renderer = new THREE.WebGLRenderer({antialias: !IS_MOBILE, powerPreference:'high-performance', alpha:true}); // alpha: camada OBS transparente (?obs=1)
 const PR_HIGH = IS_MOBILE ? 1.0 : 1.5; // celular: 1,0 — 1,25² renderiza 56% mais pixels sem ganho visível em tela pequena
 renderer.setPixelRatio(Math.min(devicePixelRatio, PR_HIGH));
 // Sombras DESLIGADAS por padrão no celular (ver highQ): o passe de sombra
@@ -1319,6 +1347,22 @@ function updateMouth(dt){
   if(mouthForce !== null) target = mouthForce; // só p/ teste visual
   if(typeof VozChat !== 'undefined' && VozChat.speaking && !preview){
     quemFala = VozChat.speakerAtual || 'boquenilce';
+    // lip sync real: amplitude do áudio tocando (AnalyserNode) manda;
+    // sem analisador (voz do aparelho), cai no envelope de sílaba abaixo
+    const amp = (typeof VozChat._amplitude === 'function') ? VozChat._amplitude() : -1;
+    if(amp >= 0 && mouthForce === null){
+      target = clampNum(amp*2.6, 0, 1);
+      const alvoB2 = quemFala === 'boquenilce' ? target : 0;
+      const alvoM2 = quemFala === 'mainha' ? target : 0;
+      mouthOpen += (alvoB2-mouthOpen)*Math.min(1, dtReal*(alvoB2>mouthOpen?26:18));
+      if(alvoB2===0 && mouthOpen<0.01) mouthOpen = 0;
+      mouthUniform.value = mouthOpen;
+      mainhaMouthOpen += (alvoM2-mainhaMouthOpen)*Math.min(1, dtReal*(alvoM2>mainhaMouthOpen?24:18));
+      if(alvoM2===0 && mainhaMouthOpen<0.01) mainhaMouthOpen = 0;
+      mainhaMouthUniform.value = mainhaMouthOpen;
+      if(typeof procMouth !== 'undefined' && procMouth){ procMouth.visible = mouthOpen>0.03; procMouth.scale.y = 0.004+mouthOpen*0.048; }
+      return;
+    }
     const el = performance.now() - VozChat._falaInicio;
     const dur = Math.max(VozChat._falaDurMs || 2000, 1);
     const edge = Math.min(1, el/130, Math.max(0, (dur-el))/160);
@@ -1342,6 +1386,81 @@ function updateMouth(dt){
     procMouth.scale.y = 0.004 + mouthOpen*0.048;
   }
 }
+/* ============ AVATAR 3D IA — VIDA PROCEDURAL (spec 2026-12-14) ============
+   Camada de vida sobre o esqueleto real (21 juntas), aplicada DEPOIS do
+   AnimationMixer a cada quadro: respiração, olhar ao redor (volta pra
+   câmera), postura/balanço de peso, gesto de falar com os antebraços
+   (o GLB da Boquenilce não tem clipe Talk; a Mainha tem) e emoção
+   (inclinação da cabeça). Todos os clipes animam todas as juntas, então
+   o mixer sobrescreve a pose a cada quadro e o acréscimo não acumula;
+   pausado, a camada não roda (mixer congelado).
+   PISCAR: o GLB não tem morph target nem osso de pálpebra (olhos são
+   pintura na textura) — piscar de verdade exige shape key no Blender e
+   re-export. O relógio do piscar já roda (blinkPhase) p/ ligar no morph
+   quando existir; nada é fingido na tela. */
+const AvatarLife = {
+  chars: {}, emotion: 'neutra', emotionUntil: 0,
+  register(name, model){
+    const g = n => model.getObjectByName(n);
+    this.chars[name] = { bones:{ head:g('Head'), neck:g('Neck'), chest:g('Chest'), spine:g('Spine'),
+      uaL:g('UpperArm_L'), uaR:g('UpperArm_R'), faL:g('Forearm_L'), faR:g('Forearm_R'),
+      shL:g('Shoulder_L'), shR:g('Shoulder_R') },
+      gazeYaw:0, gazePitch:0, gazeYawT:0, gazePitchT:0, gazeNextAt:0,
+      breathPhase: Math.random()*6.28, blinkNextAt: performance.now()+rand(1800,4200), blinkPhase:0,
+      swayPhase: Math.random()*6.28 };
+  },
+  setEmotion(e, ms){ this.emotion = e; this.emotionUntil = performance.now() + (ms||3500); },
+  update(dt, t){
+    if(paused) return;
+    const now = performance.now();
+    const speakingWho = (typeof VozChat !== 'undefined' && VozChat.speaking && !preview) ? (VozChat.speakerAtual||'boquenilce') : null;
+    for(const [name,c] of Object.entries(this.chars)){
+      const b = c.bones; if(!b.head) continue;
+      const falando = speakingWho === name;
+      // respiração: peito/coluna, mais funda falando
+      const br = Math.sin(t*1.55 + c.breathPhase) * (falando ? 0.020 : 0.013);
+      if(b.chest) b.chest.rotation.z += br;          // eixo local: z = inclinar p/ frente (frente +x)
+      if(b.spine) b.spine.rotation.z += br*0.55;
+      if(b.shL) b.shL.rotation.x += br*0.8;
+      if(b.shR) b.shR.rotation.x -= br*0.8;
+      // postura: transferência de peso lenta e irregular
+      const sway = Math.sin(t*0.42 + c.swayPhase)*0.014 + Math.sin(t*0.17 + c.swayPhase*2)*0.010;
+      if(b.spine) b.spine.rotation.x += sway;
+      if(b.chest) b.chest.rotation.x += sway*0.6;
+      // olhar: alvo novo a cada 2,5–6 s; maioria das vezes câmera (0,0)
+      if(now > c.gazeNextAt){
+        c.gazeNextAt = now + rand(2500, 6000);
+        if(falando || Math.random() < 0.55){ c.gazeYawT = rand(-0.06,0.06); c.gazePitchT = rand(-0.03,0.03); }
+        else { c.gazeYawT = rand(-0.34,0.34); c.gazePitchT = rand(-0.10,0.08); }
+      }
+      const k = Math.min(1, dt*3.4);
+      c.gazeYaw += (c.gazeYawT-c.gazeYaw)*k; c.gazePitch += (c.gazePitchT-c.gazePitch)*k;
+      // emoção: inclinação de cabeça (só quem fala / Boquenilce)
+      let tilt = 0;
+      if(now < this.emotionUntil && (falando || name==='boquenilce')){
+        if(this.emotion==='feliz') tilt = 0.10; else if(this.emotion==='surpresa') tilt = -0.07;
+        else if(this.emotion==='carinho') tilt = 0.14;
+      }
+      b.head.rotation.y += c.gazeYaw*0.72 + Math.sin(t*0.9 + c.swayPhase)*0.012;
+      b.head.rotation.z += c.gazePitch*0.72 + (falando ? Math.sin(t*5.1)*0.016 : 0);
+      b.head.rotation.x += tilt + sway*0.5;
+      if(b.neck){ b.neck.rotation.y += c.gazeYaw*0.28; b.neck.rotation.z += c.gazePitch*0.28; }
+      // gesto de falar: antebraços alternando no ritmo da fala (sem lutar
+      // com clipe de ação/presente — aí o clipe manda)
+      const gestoLivre = falando && !currentAction && (name==='mainha' || state==='walk' || state==='look' || state==='stop');
+      if(gestoLivre){
+        const g1 = Math.sin(t*4.6 + c.swayPhase), g2 = Math.sin(t*4.6 + c.swayPhase + Math.PI);
+        if(b.faL) b.faL.rotation.z += g1*0.11;
+        if(b.faR) b.faR.rotation.z += g2*0.11;
+        if(b.uaL) b.uaL.rotation.x += g2*0.045;
+        if(b.uaR) b.uaR.rotation.x += g1*0.045;
+      }
+      // relógio do piscar (ver nota acima: sem morph, ainda não aparece)
+      if(now > c.blinkNextAt){ c.blinkNextAt = now + rand(2200,5200); c.blinkPhase = 1; }
+      if(c.blinkPhase > 0) c.blinkPhase = Math.max(0, c.blinkPhase - dt*7);
+    }
+  }
+};
 const glbGroup = new THREE.Group();
 glbGroup.visible = false;
 boq.add(glbGroup);
@@ -1371,6 +1490,7 @@ glbLoader.load('boquenilce-sem-bolsa-rigged-opt.glb', (gltf)=>{
   model.scale.setScalar(s);
   model.traverse((o)=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; } });
   installMouthShader(model); // boca abre/fechando só enquanto fala
+  AvatarLife.register('boquenilce', model);
   glbGroup.add(model);
   glbGroup.updateMatrixWorld(true);
   // A caixa e o quadril são medidos em ESPAÇO DO MUNDO (incluem boqZ, que
@@ -1465,6 +1585,7 @@ glbLoader.load('mainha-rigged-opt.glb', (gltf)=>{
   installMouthShader(model, { uniform: mainhaMouthUniform, qs: 6.11708456e-05,
     off: [-0.179312646, -0.501365125, -0.234289289], centro: [0.135, 0.242, 0.0],
     raio: [0.050, 0.040, 0.050], chave: 'mainha-mouth-v1' }); // boca so falando
+  AvatarLife.register('mainha', model);
   mainhaGroup.add(model);
   mainhaGroup.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(model);
@@ -3393,6 +3514,14 @@ const VozChat = {
   _dialogoNextAt: 0,   // próxima conversinha ambiente (45-90 s)
   _unlocked: false,
   minIntervalMs: VOZ_MIN_INTERVAL_MS,
+  /* AVATAR 3D IA: configuração do painel (salva no aparelho) */
+  cfg: { volume:1, rate:1, ia:true, moderacao:true, personalidade:'' },
+  iaConfigurada: null, // null=não sabe; false=servidor sem chave de IA (frases prontas)
+  contexto: [],        // últimas trocas {nome,texto,resposta} p/ IA manter conversa
+  historico: [],       // {nome,texto,resposta,at} p/ painel administrativo
+  _vistos: new Map(),  // dedupe: usuário+texto -> quando
+  _spam: new Map(),    // texto normalizado -> [timestamps]
+  _actx: null, _analyser: null, _gain: null, _routed: false,
 
   /* Saquinho embaralhado por intenção: nenhuma frase repete até o
      saquinho esvaziar (anti-loop, igual aos gestos ambientes). */
@@ -3439,14 +3568,41 @@ const VozChat = {
 
   /* Navegador só deixa tocar áudio depois de um toque na tela:
      destrava no primeiro toque/tecla, sem erro na tela se bloquear. */
+  /* Liga o AnalyserNode no elemento de voz p/ boca seguir a amplitude
+     real. Só dentro de gesto do usuário e só com o contexto RODANDO —
+     rotear com contexto suspenso deixaria ela muda (armadilha conhecida). */
+  _ligarAnalisador(){
+    if(this._routed || !this._audio) return;
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      if(!this._actx) this._actx = new AC();
+      if(this._actx.state !== 'running'){ this._actx.resume().catch(()=>{}); return; }
+      const src = this._actx.createMediaElementSource(this._audio);
+      this._analyser = this._actx.createAnalyser(); this._analyser.fftSize = 512;
+      this._gain = this._actx.createGain(); this._gain.gain.value = this.cfg.volume;
+      src.connect(this._analyser); this._analyser.connect(this._gain); this._gain.connect(this._actx.destination);
+      this._routed = true;
+    }catch(_){ /* sem analisador: envelope de sílaba assume */ }
+  },
+  _amplitude(){
+    if(!this._analyser || !this._audio || this._audio.paused || this._audio.ended) return -1;
+    try{
+      const buf = new Uint8Array(this._analyser.fftSize);
+      this._analyser.getByteTimeDomainData(buf);
+      let sum = 0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; sum += v*v; }
+      return Math.sqrt(sum/buf.length);
+    }catch(_){ return -1; }
+  },
   _destravarAudio(){
-    if(this._unlocked) return;
+    if(this._unlocked){ this._ligarAnalisador(); return; }
     this._unlocked = true;
     try{
       if(!this._audio) this._audio = new Audio();
       this._audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
       const p = this._audio.play();
       if(p && p.catch) p.catch(() => { this._unlocked = false; });
+      this._ligarAnalisador();
     }catch(_){ this._unlocked = false; }
   },
 
@@ -3474,6 +3630,9 @@ const VozChat = {
   _falarTexto(texto, intent, nome, animar, speaker){
     speaker = speaker === 'mainha' ? 'mainha' : 'boquenilce';
     this.lastReply = { intent, nome: nome || null, texto, speaker, at: Date.now() };
+    try{ AvatarLife.setEmotion(intent==='elogio'||intent==='abraco'||intent==='beijo' ? 'feliz'
+      : intent==='surpresa'||intent==='pergunta_viu' ? 'surpresa'
+      : intent==='gentil' ? 'carinho' : 'neutra'); }catch(_){}
     this.lastSpokeAt = Date.now();
     this.speaking = true;
     this.speakerAtual = speaker;
@@ -3568,6 +3727,9 @@ const VozChat = {
       if(this._audioUrl) URL.revokeObjectURL(this._audioUrl);
       this._audioUrl = URL.createObjectURL(blob);
       this._audio.src = this._audioUrl;
+      this._audio.volume = this._routed ? 1 : this.cfg.volume;
+      if(this._gain) this._gain.gain.value = this.cfg.volume;
+      try{ this._audio.playbackRate = this.cfg.rate; }catch(_){}
       const p = this._audio.play();
       if(p && p.catch) p.catch(() => { this._unlocked = false; this._falarNavegador(texto, token, speaker); });
     }catch(_){ this._falarNavegador(texto, token, speaker); }
@@ -3601,8 +3763,9 @@ const VozChat = {
       const v = this._vozNavegador();
       if(v) u.voice = v;
       u.lang = 'pt-BR';
-      if(speaker === 'mainha'){ u.rate = 0.92; u.pitch = 0.62; } // madura e firme
-      else { u.rate = 1.06; u.pitch = 0.85; } // rapidinha, do jeitinho dela
+      if(speaker === 'mainha'){ u.rate = 0.92*this.cfg.rate; u.pitch = 0.62; } // madura e firme
+      else { u.rate = 1.06*this.cfg.rate; u.pitch = 0.85; } // rapidinha, do jeitinho dela
+      u.volume = this.cfg.volume;
       speechSynthesis.speak(u);
     }catch(_){ /* sem voz do aparelho: fica no balao */ }
   },
@@ -3622,14 +3785,36 @@ const VozChat = {
      curta com prioridade e espera a vez. Não responde tudo. */
   onChat(user, texto, opts={}){
     if(!this.enabled || preview) return false;
+    const bruto = String(texto||'').trim();
+    if(this.cfg.moderacao){
+      // dado pessoal não entra nem vira resposta
+      if(/[^\s@]+@[^\s@]+\.[^\s@]+/.test(bruto)) return false;
+      if(/(\d[\s.\-]?){8,}/.test(bruto)) return false; // telefone/CPF/cartão
+      const tn = vozNormalizar(bruto);
+      const nowS = Date.now();
+      const hits = (this._spam.get(tn)||[]).filter(t => nowS-t < 30000);
+      hits.push(nowS); this._spam.set(tn, hits);
+      if(hits.length > 3) return false; // spam repetido
+      if(this._spam.size > 300) this._spam.clear();
+    }
     const c = vozClassificar(texto);
     if(!c) return false;
     const nome = vozLimparNome(user);
     const chave = nome.toLowerCase();
     const now = Date.now();
+    const dedupeKey = chave + '|' + vozNormalizar(bruto);
+    if(now - (this._vistos.get(dedupeKey)||0) < 60000) return false; // mesmo comentário de novo
+    this._vistos.set(dedupeKey, now);
+    if(this._vistos.size > 400) this._vistos.clear();
     if(now - (this.userLast.get(chave) || 0) < VOZ_USER_COOLDOWN_MS) return false;
     if(this.queue.some(it => it.chave === chave)) return false;
-    const item = { intent:c.intent, prio:c.prio, nome, chave, target:c.target || null, at:now };
+    const item = { intent:c.intent, prio:c.prio, nome, chave, target:c.target || null, at:now, texto: bruto, iaTexto:null, iaPronto:false };
+    // Pergunta aberta vai pra IA (com contexto); intenção conhecida usa
+    // frase dela. A IA roda enquanto espera na fila; se falhar/sem chave,
+    // a frase pronta assume — ela nunca fica muda esperando.
+    if(this.cfg.ia && this.iaConfigurada !== false && ['pergunta','pergunta_viu','generico'].includes(c.intent) && bruto.length >= 4){
+      this._perguntarIA(item);
+    } else item.iaPronto = true;
     if(this.queue.length >= VOZ_QUEUE_MAX){
       if(item.prio <= this.queue[this.queue.length-1].prio) return false;
       this.queue.pop(); // sai a de menor prioridade
@@ -3649,8 +3834,16 @@ const VozChat = {
     if(!this.enabled || preview || paused || this.speaking) return;
     if(now - this.lastSpokeAt < this.minIntervalMs) return;
     if(currentAction || giftQueue.length) return; // presente manda
+    // IA ainda pensando na frente da fila: espera até 4 s, depois frase pronta
+    if(liveEntered && this.queue.length && !this.queue[0].iaPronto && now - this.queue[0].at < 4000) return;
     const item = liveEntered ? this.queue.shift() : null; // chat só depois do Entrar
     if(item){
+      if(item.iaTexto){
+        this.userLast.set(item.chave, now);
+        this._registrar(item.nome, item.texto, item.iaTexto);
+        this._falarTexto(item.iaTexto, 'ia', item.nome, true);
+        return;
+      }
       this.userLast.set(item.chave, now);
       // Perguntaram pela Mainha: metade das vezes ELA mesma responde
       // (pelo nome de quem chamou); na outra, a Boquenilce conta dela
@@ -3659,7 +3852,8 @@ const VozChat = {
           .replace(/\{nome\}/g, item.nome);
         this._falarTexto(texto, item.intent, item.nome, false, 'mainha');
       } else {
-        this._falar(item.intent, item.nome, item.target, true);
+        const dito = this._falar(item.intent, item.nome, item.target, true);
+        this._registrar(item.nome, item.texto, dito);
       }
       return;
     }
@@ -3673,6 +3867,25 @@ const VozChat = {
      com aceno — nunca nome atrás de nome sem respiro, mesmo se
      entrar uma multidão de uma vez. Nome repetido/excesso/velho é
      descartado em silêncio. */
+  async _perguntarIA(item){
+    try{
+      const r = await fetch('/api/avatar-ia', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ nome:item.nome, texto:item.texto, personalidade:this.cfg.personalidade,
+          contexto:this.contexto.slice(-8) }) });
+      const d = await r.json().catch(()=>null);
+      if(d && d.configured === false) this.iaConfigurada = false;
+      if(d && d.ok && d.resposta){ this.iaConfigurada = true; item.iaTexto = String(d.resposta).slice(0,180); }
+    }catch(_){ /* rede/IA fora: frase pronta */ }
+    item.iaPronto = true;
+  },
+  _registrar(nome, texto, resposta){
+    if(!nome) return;
+    this.contexto.push({ nome, texto: texto||'', resposta });
+    if(this.contexto.length > 12) this.contexto.shift();
+    this.historico.unshift({ nome, texto: texto||'', resposta, at: Date.now() });
+    if(this.historico.length > 40) this.historico.pop();
+    try{ avatarRenderHistory(); }catch(_){}
+  },
   queueJoin(user, opts={}){
     if(!this.enabled || preview) return false;
     const nome = vozLimparNome(user);
@@ -3787,6 +4000,79 @@ if(btnVoice) btnVoice.onclick = () => {
   renderBtnVoice();
 };
 renderBtnVoice();
+/* ===== AVATAR 3D IA — painel administrativo + OBS transparente ===== */
+try{ const saved = JSON.parse(localStorage.getItem('mundo3d-avatar')||'null');
+  if(saved) Object.assign(VozChat.cfg, saved); }catch(_){}
+function avatarSaveCfg(){ try{ localStorage.setItem('mundo3d-avatar', JSON.stringify(VozChat.cfg)); }catch(_){} }
+function avatarRenderHistory(){
+  const el = document.getElementById('avatarHistory'); if(!el) return;
+  if(!VozChat.historico.length){ el.innerHTML = '<i>Histórico de comentários e respostas aparece aqui.</i>'; return; }
+  el.innerHTML = VozChat.historico.slice(0,15).map(h =>
+    '<div><b>' + h.nome.replace(/</g,'&lt;') + ':</b> ' + String(h.texto).replace(/</g,'&lt;').slice(0,80) +
+    '<br>↳ ' + String(h.resposta).replace(/</g,'&lt;').slice(0,140) + '</div>').join('');
+}
+function avatarStatus(){
+  const el = document.getElementById('avatarStatus'); if(!el) return;
+  const ia = !VozChat.cfg.ia ? 'desligada no painel'
+    : VozChat.iaConfigurada === true ? 'conectada ✅'
+    : VozChat.iaConfigurada === false ? 'sem chave no servidor (frases prontas)'
+    : 'verificando…';
+  let live = '—'; try{ live = LiveConnector.status; }catch(_){ /* ainda inicializando */ }
+  el.textContent = '🧠 IA: ' + ia + ' · 📡 TikTok: ' + live + ' · 🎙️ Voz: ' + (VozChat.enabled ? 'ligada' : 'desligada');
+}
+(function avatarAdmin(){
+  const vol = document.getElementById('admVolume'), rate = document.getElementById('admRate'),
+        pers = document.getElementById('admPersonality'),
+        bIA = document.getElementById('btnAdmIA'), bMod = document.getElementById('btnAdmMod'),
+        bObs = document.getElementById('btnAdmObs');
+  if(vol){ vol.value = Math.round(VozChat.cfg.volume*100);
+    vol.oninput = () => { VozChat.cfg.volume = vol.value/100;
+      if(VozChat._gain) VozChat._gain.gain.value = VozChat.cfg.volume; avatarSaveCfg(); }; }
+  if(rate){ rate.value = Math.round(VozChat.cfg.rate*100);
+    rate.oninput = () => { VozChat.cfg.rate = rate.value/100; avatarSaveCfg(); }; }
+  if(pers){ pers.value = VozChat.cfg.personalidade || '';
+    pers.onchange = () => { VozChat.cfg.personalidade = pers.value.slice(0,160); avatarSaveCfg(); }; }
+  const paint = () => { if(bIA) bIA.textContent = '🧠 IA: ' + (VozChat.cfg.ia ? 'Ligada' : 'Desligada');
+    if(bMod) bMod.textContent = '🛡️ Moderação: ' + (VozChat.cfg.moderacao ? 'Ligada' : 'Desligada');
+    avatarStatus(); };
+  if(bIA) bIA.onclick = () => { VozChat.cfg.ia = !VozChat.cfg.ia; avatarSaveCfg(); paint(); };
+  if(bMod) bMod.onclick = () => { VozChat.cfg.moderacao = !VozChat.cfg.moderacao; avatarSaveCfg(); paint(); };
+  if(bObs) bObs.onclick = () => applyObs(!obsMode);
+  paint();
+  fetch('/api/avatar-ia').then(r=>r.json()).then(d=>{ VozChat.iaConfigurada = !!(d && d.configured); avatarStatus(); })
+    .catch(()=>{ VozChat.iaConfigurada = false; avatarStatus(); });
+  setInterval(avatarStatus, 3000);
+})();
+/* OBS: ?obs=1 (Browser Source) ou botão no painel. Fundo transparente,
+   cidade/HUD escondidos, só Boquenilce + Mainha. Áudio sai normal. */
+let obsMode = false;
+const _fogRef = scene.fog;
+function applyObs(on){
+  obsMode = !!on;
+  document.body.classList.toggle('obs', obsMode);
+  if(obsMode){
+    scene.background = null; scene.fog = null;
+    renderer.setClearColor(0x000000, 0);
+    liveEntered = true; // sem clique no OBS: ela já entra falando
+    const ss = document.getElementById('startScreen'); if(ss) ss.style.display = 'none';
+    obsHideCity();
+  } else {
+    scene.fog = _fogRef;
+    renderer.setClearColor(0x000000, 1);
+    for(const ch of scene.children){ if(ch.userData._obsPrev !== undefined){ ch.visible = ch.userData._obsPrev; delete ch.userData._obsPrev; } }
+    applyMode(dayNight);
+  }
+  const b = document.getElementById('btnAdmObs');
+  if(b) b.textContent = obsMode ? '🎬 OBS: ligado' : '🎬 OBS transparente';
+}
+function obsHideCity(){
+  for(const ch of scene.children){
+    if(ch === boq || ch === mainhaGroup || ch.isLight) continue;
+    if(ch.userData._obsPrev === undefined) ch.userData._obsPrev = ch.visible;
+    ch.visible = false;
+  }
+}
+if(new URLSearchParams(location.search).get('obs') === '1') applyObs(true);
 VozChat._checarConfig();
 addEventListener('pointerdown', () => VozChat._destravarAudio(), { passive:true });
 addEventListener('keydown', () => VozChat._destravarAudio());
@@ -4710,6 +4996,13 @@ window.__mundo3d = {
      cérebro de chat, para conferir intenções/frases sem live. */
   get voz(){ return { enabled: VozChat.enabled, configurada: VozChat.configurada, configuradaMainha: VozChat.configuradaMainha, speaking: VozChat.speaking, speaker: VozChat.speakerAtual, queue: VozChat.queue.map(it => it.intent + ':' + it.nome), joinPending: VozChat.joinPending.map(it => it.nome), lastJoinGreetAt: VozChat.lastJoinGreetAt, lastReply: VozChat.lastReply, minIntervalMs: VozChat.minIntervalMs, lastAmbientAt: VozChat.lastAmbientAt, ambientNextInMs: Math.max(0, VozChat._ambientNextAt - Date.now()) }; },
   get vozChat(){ return VozChat; },
+  get avatar(){ return { iaConfigurada: VozChat.iaConfigurada, cfg: VozChat.cfg, obs: obsMode,
+    contexto: VozChat.contexto.length, historico: VozChat.historico.length,
+    emotion: AvatarLife.emotion, chars: Object.keys(AvatarLife.chars),
+    blink: Object.fromEntries(Object.entries(AvatarLife.chars).map(([k,c])=>[k,+c.blinkPhase.toFixed(2)])),
+    gaze: Object.fromEntries(Object.entries(AvatarLife.chars).map(([k,c])=>[k,[+c.gazeYaw.toFixed(2),+c.gazePitch.toFixed(2)]])),
+    lipSyncReal: !!VozChat._analyser,
+    sceneVisible: scene.children.filter(c=>c.visible).map(c=>c.type+(c===boq?':boq':c===mainhaGroup?':mainha':'')) }; },
   vozClassificar: (t) => vozClassificar(t),
   vozNome: (n) => vozLimparNome(n),
   vozFrase: (intent, nome, alvo) => VozChat._frase(intent, nome, alvo),
@@ -4944,6 +5237,8 @@ function animate(){
   // ETAPA 4/8: fogos reaproveitados (pool fixo, sem alocação por explosão).
   updateMouth(dt); // boca só mexe falando; calada fecha
   updateMainha(dt, t); // Mainha ao lado + foco de quem fala
+  AvatarLife.update(dt, t); // respiração/olhar/postura/gesto sobre o rig
+  if(obsMode && (animate._obsN = ((animate._obsN||0)+1) % 10) === 0) obsHideCity();
   if(!preview){ applyActionPose(t); updateFireworks(dt); }
 
   for(const v of vehicles){
@@ -5076,6 +5371,7 @@ function animate(){
   }
 }
 
+if(obsMode) obsHideCity(); // cidade montada depois do applyObs inicial
 animate();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}</script>
