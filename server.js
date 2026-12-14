@@ -502,9 +502,9 @@ const VOZ_EDGE = {
   boquenilce: { voice: "pt-BR-FranciscaNeural", rate: "+12%", pitch: "-8Hz" },
   mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
   // Pintor: homem adulto, caloroso e natural, ritmo de conversa.
-  pintor: { voice: "pt-BR-AntonioNeural", rate: "-2%", pitch: "-6Hz" },
+  pintor: { voice: "pt-BR-AntonioNeural", rate: "+6%", pitch: "-6Hz" },
   // Narrador dos outros jogos: normal, sem sotaque regional marcado.
-  narrador: { voice: "pt-BR-FranciscaNeural", rate: "+0%", pitch: "+0Hz" },
+  narrador: { voice: "pt-BR-FranciscaNeural", rate: "+10%", pitch: "+0Hz" },
 };
 function vozCacheGet(key) {
   const c = vozCache.get(key);
@@ -532,7 +532,7 @@ function vozElevenLabs(speaker, texto) {
       hostname: "api.elevenlabs.io",
       path: "/v1/text-to-speech/" + encodeURIComponent(cred.voiceId) + "?output_format=mp3_44100_128",
       method: "POST",
-      timeout: 15000,
+      timeout: 7000,
       headers: {
         "xi-api-key": cred.apiKey,
         "Content-Type": "application/json",
@@ -551,7 +551,7 @@ function vozElevenLabs(speaker, texto) {
         resolve(buf);
       });
     });
-    const deadline = setTimeout(() => upstream.destroy(new Error("timeout")), 12000);
+    const deadline = setTimeout(() => upstream.destroy(new Error("timeout")), 6000);
     upstream.on("timeout", () => upstream.destroy(new Error("timeout")));
     upstream.on("error", (e) => { clearTimeout(deadline); reject(e); });
     upstream.on("close", () => clearTimeout(deadline));
@@ -717,7 +717,7 @@ function vozEdgeTentativa(speaker, texto) {
       try { ws.close(); } catch (_) {}
       if (err) reject(err); else resolve(buf);
     };
-    const deadline = setTimeout(() => finish(new Error("edge timeout apos 8s (" + chunks.length + " trechos de audio)")), 8000);
+    const deadline = setTimeout(() => finish(new Error("edge timeout apos 5s (" + chunks.length + " trechos de audio)")), 5000);
     // Formato que o Edge manda: "Tue Dec 13 2026 12:00:00 GMT+0000
     // (Coordinated Universal Time)"; no ssml vai um Z a mais (bug do Edge).
     const stamp = () => {

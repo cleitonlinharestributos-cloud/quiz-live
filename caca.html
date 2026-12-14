@@ -348,10 +348,10 @@ body.clean .rank{margin-right:0!important}
    }catch(_){}
  }
  var TAP_LINES=[
-  "Bora, minha gente! Tap tap na tela pra bater a meta de curtidas!",
-  "Tap tap na tela, galera! Cada curtida ajuda a bater a meta!",
-  "Minha gente, bora bater a meta! Tap tap na tela, sem parar!",
-  "Quem tá assistindo, tap tap na tela! A meta de curtidas tá chegando!"];
+  "Bora, minha gente! Tap tap na tela!",
+  "Tap tap na tela, galera! Bora bater a meta!",
+  "Minha gente, tap tap na tela, sem parar!",
+  "Quem tá assistindo, tap tap na tela!"];
  var tapIdx=0;
  setInterval(function(){
    if(!document.body.classList.contains("clean")&&!room)return;
@@ -365,7 +365,7 @@ body.clean .rank{margin-right:0!important}
  /* Presentes (Cleiton 2026-12-14): narrador explica a mecânica de vez
     em quando, em prioridade baixa (greet: só com a voz livre, nunca
     corta o jogo). Frase informativa, sem pedir presente. */
- var GIFT_LINE="Aqui no Caça-Palavras, presente revela uma palavra e vale dez pontos pra quem mandou!";
+ var GIFT_LINE="Presente revela uma palavra e vale dez pontos!";
  setTimeout(function(){
    if((document.body.classList.contains("clean")||room)&&!celebrating)
      narrate(GIFT_LINE,"greet");
@@ -647,15 +647,57 @@ function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(
 function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
 
 function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+/* Anti-atraso PROFUNDO (Cleiton 2026-12-14, live cheia: "a voz fica
+   atrasada, nao acompanha o jogo"): a fala velha NAO termina a forca.
+   Evento novo corta saudacao na hora, cancela fetch que ainda nao
+   virou som, presente corta jogo ja falado um pouco e jogo novo corta
+   jogo velho que ja falou 2,6s+. A proxima fala da fila e PRE-BUSCADA
+   (prefetch) enquanto a atual toca, frase repetida sai do cache do
+   aparelho e fetch de voz tem teto de 3,5s (passou, voz do aparelho
+   na hora em vez de esperar o servidor). */
+let speakStartedAt=0,speakAudibleAt=0,voiceLastAudibleAt=0;
+const ttsCache=new Map(),ttsFlight=new Map();
+function ttsFetch(text){
+  const key=String(text).slice(0,200);
+  if(ttsCache.has(key))return Promise.resolve(ttsCache.get(key));
+  if(ttsFlight.has(key))return ttsFlight.get(key);
+  const pr=(async()=>{
+    let ctrl=null,timer=0;
+    try{ctrl=new AbortController();timer=setTimeout(()=>{try{ctrl.abort();}catch(_){}},3500);}catch(_){}
+    try{
+      const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({texto:key,speaker:"narrador"}),signal:ctrl?ctrl.signal:undefined});
+      if(!r.ok)throw new Error("voz "+r.status);
+      const blob=await r.blob();
+      ttsCache.set(key,blob);
+      if(ttsCache.size>30)ttsCache.delete(ttsCache.keys().next().value);
+      return blob;
+    }finally{clearTimeout(timer);ttsFlight.delete(key);}
+  })();
+  ttsFlight.set(key,pr);
+  return pr;
+}
+function ttsPrefetch(text){try{const p=ttsFetch(text);if(p&&p.catch)p.catch(()=>{});}catch(_){}}
+function voiceRank(k){return k==="gift"?3:k==="greet"?1:2;}
+function voiceCutCurrent(){
+  speakToken++;speaking=false;speakingKind="";speakingText="";speakAudibleAt=0;
+  narratorStop();
+}
+function voiceShouldCut(kind){
+  if(!speaking||speakingKind==="gift")return false;
+  const now=Date.now(),age=now-speakStartedAt;
+  if(speakingKind==="greet")return true;
+  if(!speakAudibleAt)return age>800&&(Date.now()-voiceLastAudibleAt<6000||age>3400); /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
+  const audibleAge=now-speakAudibleAt;
+  if(kind==="gift")return audibleAge>2000;
+  return audibleAge>2600||(speakingText.length>70&&audibleAge>1800);
+}
 async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   try{
-    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})});
+    const blob=await ttsFetch(text);
     if(!isAlive())return;
-    if(!r.ok)throw new Error("voz "+r.status);
-    const url=URL.createObjectURL(await r.blob());
-    if(!isAlive()){URL.revokeObjectURL(url);return;}
-    narratorAudio.src=url;
+    const url=URL.createObjectURL(blob);
+    narratorAudio.src=url;try{narratorAudio.playbackRate=1.14;}catch(_){}speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
     narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
     try{await narratorAudio.play();}
     catch(e){URL.revokeObjectURL(url);if(e&&e.name==="NotAllowedError"&&onBlocked){onBlocked();return;}throw e;}
@@ -667,7 +709,7 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
       if(v)u.voice=v;
       u.onend=done;
       u.onerror=e=>{if(e&&/not-allowed/i.test(e.error||"")&&onBlocked)onBlocked();else done();};
-      try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
+      speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
     }catch(__){done();}
   }
 }
@@ -686,14 +728,14 @@ let speakQueue=[];
    agradecimento de presente e parabens do vencedor ficam) e
    o narrador pula direto pro que esta acontecendo agora. */
 let voiceGen=0;
-function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}}
+function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}if(speaking&&speakingKind!=="gift")voiceCutCurrent();}
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
   if(voiceNorm(t)===voiceNorm(speakingText))return;
   if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
   const nowQ=Date.now();
-  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen));
-  const item={t:t,kind:kind,at:nowQ,gen:voiceGen};
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen));
+  const item={t:t,kind:kind,at:nowQ,gen:voiceGen};ttsPrefetch(t);
   if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
@@ -706,7 +748,7 @@ function speakEnqueue(t,kind){
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?15000:8000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind,true);
 }
@@ -722,17 +764,17 @@ function speak(t,kind,force){
     return;
   }
   try{
-    if(speaking){speakEnqueue(t,kind);return;} /* presente fura a fila, mas nao corta a fala atual */
+    if(speaking){if(kind==="greet")return;if(voiceShouldCut(kind)){if(kind!=="gift")speakQueue=speakQueue.filter(q=>q.kind==="gift");voiceCutCurrent();}else{speakEnqueue(t,kind);return;}}
     if(!force&&voiceDupe(t,kind==="gift"?8000:18000))return;
     voiceMark(t);speakingText=t;
-    speaking=true;speakingKind=kind;
+    speaking=true;speakingKind=kind;speakStartedAt=Date.now();speakAudibleAt=0;
     const tok=++speakToken;
     const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakingText="";speakNext();}};
     /* watchdog: so libera quando nada esta tocando (fetch lento em
        live cheia nao pode liberar a proxima fala por cima) */
     const startedAt=Date.now();
-    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<12000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(8000,t.length*110+5000));
-    narratorPlay(t,()=>tok===speakToken,finish,1.02,1,null,()=>{
+    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(6000,t.length*85+3500));
+    narratorPlay(t,()=>tok===speakToken,finish,1.12,1,null,()=>{
       if(tok!==speakToken)return;
       speaking=false;speakingKind="";
       if(!gestureUnlocked)audioUnlocked=false;
@@ -878,13 +920,13 @@ function flushFoundSpeak(){
   if(!b.names.length)return;
   lastFoundSay=Date.now();
   const top=b.names.slice(0,2).join(" e ");
-  if(b.names.length===1)speak(top+" achou uma palavra! Mais dez pontos!");
-  else speak(b.names.length+" palavras achadas! Destaque pra "+top+(b.names.length>2?" e mais "+(b.names.length-2)+" pessoas":"")+"!");
+  if(b.names.length===1)speak(top+" achou uma palavra, dez pontos!");
+  else speak(b.names.length+" palavras achadas! Destaque pra "+top+"!");
 }
 function queueFoundSpeak(nick){
   if(!foundBatch.names.includes(nick))foundBatch.names.push(nick);
   clearTimeout(foundBatch.timer);
-  foundBatch.timer=setTimeout(flushFoundSpeak,3500);
+  foundBatch.timer=setTimeout(flushFoundSpeak,1200);
 }
 function onWord(e,word){
   const p=info(e);
@@ -898,9 +940,9 @@ function onWord(e,word){
   if(isLastWord){
     /* Ultima palavra: quem anuncia e o endRound, sem parabens e sem
        fala duplicada aqui — parabens e so do vencedor da rodada. */
-  }else if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>8000){
+  }else if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>4000){
     lastFoundSay=Date.now();
-    speak(clean(p.nick)+" achou a palavra "+sayWord(word)+"! Mais dez pontos!");
+    speak(clean(p.nick)+" achou "+sayWord(word)+", dez pontos!");
   }else queueFoundSpeak(clean(p.nick));
   drawGrid();drawWords();drawRank();
   if(Object.keys(foundBy).length===WORDS.length)endRound(true);
@@ -926,13 +968,13 @@ function onGift(e){
     const finders=foundBy[word]||(foundBy[word]=[]);
     if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};p.pts+=GIFT_PTS;}
     $("msg").textContent="🎁 "+clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
-    speak("Obrigado pelo presente, "+clean(p.nick)+"! Revelou a palavra "+sayWord(word)+" e você ganhou dez pontos!","gift");
+    speak("Obrigado, "+clean(p.nick)+"! Revelou "+sayWord(word)+", dez pontos!","gift");
     drawGrid();drawWords();drawRank();
     if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
   }else{
     p.pts+=GIFT_PTS;
     $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
-    speak("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou dez pontos!","gift");
+    speak("Obrigado, "+clean(p.nick)+"! Dez pontos!","gift");
     drawRank();
   }
 }
@@ -964,7 +1006,7 @@ function endRound(allFound){
     $("msg").textContent="🔎 "+clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
     speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
   }else if(!allFound){
-    speak("Tempo esgotado! Foram achadas "+n+" de dez palavras!");
+    speak("Tempo esgotado! "+n+" de dez palavras!");
   }else{
     speak("Todas as dez palavras foram achadas!");
   }
@@ -979,7 +1021,7 @@ function newRound(){
   roundEndsAt=Date.now()+ROUND_MS;
   updateThemeUI();
   $("msg").textContent="🔎 NOVA GRADE! TEMA: "+currentTheme.name+" — ACHE UMA PALAVRA E COMENTE!";
-  speak("Nova rodada! Tema: "+currentTheme.say+". Achem as dez palavras escondidas na grade e comentem no chat!");
+  speak("Nova rodada! Tema: "+currentTheme.say+". Comentem as palavras!");
   drawGrid();drawWords();tick();
   clearInterval(timerInt);timerInt=setInterval(tick,1000);
 }
@@ -1420,7 +1462,7 @@ function render(){
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();
-   var txt="Destaque da rodada: "+clean(roundArr[0].nick)+", com "+fmt(roundArr[0].pts)+" pontos nesta rodada!";
+   var txt="Destaque da rodada: "+clean(roundArr[0].nick)+", "+fmt(roundArr[0].pts)+" pontos!";
    try{if(typeof speak==="function")speak(txt,"game");else if(typeof sayGame==="function")sayGame(txt);}catch(_){}
  }
  if(topUser)window.__dualTopUser=topUser;

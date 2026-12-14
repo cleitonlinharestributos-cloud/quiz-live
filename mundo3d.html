@@ -3808,7 +3808,7 @@ const VozChat = {
        (era isso que sobrepunha/engasgava a voz em live cheia). */
     const ocupado = (this._audio && !this._audio.paused && !this._audio.ended)
       || (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending))
-      || (this._audioFetchAt && Date.now() - this._audioFetchAt < 12000);
+      || (this._audioFetchAt && Date.now() - this._audioFetchAt < 5000);
     if(ocupado){
       try{ if(window.speechSynthesis) speechSynthesis.resume(); }catch(_){}
       clearTimeout(this._speakTimer);
@@ -3878,11 +3878,14 @@ const VozChat = {
     if(!cfg){ this._falarNavegador(texto, token, speaker); return; }
     this._audioFetchAt = Date.now();
     try{
+      let ctrl = null, timer = 0;
+      try{ ctrl = new AbortController(); timer = setTimeout(() => { try{ ctrl.abort(); }catch(_){} }, 4000); }catch(_){}
       const r = await fetch('/api/voz', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ texto, speaker: speaker === 'mainha' ? 'mainha' : 'boquenilce' }),
-      });
+        signal: ctrl ? ctrl.signal : undefined,
+      }).finally(() => clearTimeout(timer));
       if(r.status === 503){
         if(speaker === 'mainha') this.configuradaMainha = false; else this.configurada = false;
         this._falarNavegador(texto, token, speaker); return;
