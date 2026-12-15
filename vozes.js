@@ -7,6 +7,17 @@
    obrigatório: Edge grátis / Piper / Coqui / eSpeak locais no servidor. */
 (function(){
 "use strict";
+/* Narrador LIGADO por padrão a cada entrada (Cleiton 2026-12-15: "sem
+   voz e botão não apareceu" — cfg_voz/cfg_narrador="0" salvo no aparelho
+   fazia voiceOn=false, nenhuma fala era tentada e o botão de ativar som
+   nunca aparecia). Desligar no 🎙️ vale só pra sessão; ao reabrir, liga.
+   Roda antes do script do jogo ler o localStorage/URL. */
+try{
+ if(localStorage.getItem("cfg_voz")==="0")localStorage.setItem("cfg_voz","1");
+ if(localStorage.getItem("cfg_narrador")==="0")localStorage.setItem("cfg_narrador","1");
+ var _u=new URL(location.href);
+ if(_u.searchParams.get("voice")==="0"){_u.searchParams.set("voice","1");history.replaceState(null,"",_u.toString());}
+}catch(_){}
 var FRASE="Maria encontrou a palavra cachorro! Dez pontos para ela! Parabéns, minha gente!";
 var PERFIS=[
  {id:"edge-francisca",nome:"Francisca Neural",motor:"Edge grátis",genero:"Feminina",estilo:"Natural",desc:"Português brasileiro natural."},
@@ -82,33 +93,53 @@ function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.ca
       do destrave mudo->desmudo que deixava a 1a fala muda);
    2) play bloqueado mostra "Toque para ativar o som" e a fala mais
       recente toca de verdade no primeiro toque, em qualquer lugar. */
-var somDesbloqueado=false,bloqueadoEl=null,bloqueadoEm=0,overlaySom=null,esperasGesto=[];
+var somDesbloqueado=false,bloqueadoEl=null,bloqueadoEm=0,overlaySom=null,esperasGesto=[],ativandoSom=false;
+/* Botão SEMPRE visível na tela do jogo até o som ser PROVADO (uma fala
+   blob: tocando de verdade). Antes ele só aparecia depois de um play()
+   rejeitado — se nenhuma fala era tentada (narrador salvo desligado,
+   fila esperando gesto), não aparecia botão nenhum e ficava sem voz. */
+function paginaDeJogo(){
+ try{var p=location.pathname;return p!=="/"&&p!=="/index.html"&&p!=="/laboratorio-vozes"&&p!=="/laboratorio-vozes.html";}catch(_){return true;}
+}
 function mostrarOverlaySom(){
- if(overlaySom||somDesbloqueado)return;
+ if(overlaySom||somDesbloqueado||!paginaDeJogo())return;
  try{
   overlaySom=document.createElement("button");
   overlaySom.type="button";overlaySom.id="ativarSomBtn";
   overlaySom.textContent="🔊 Toque para ativar o som";
-  overlaySom.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99999;padding:14px 22px;border:0;border-radius:999px;background:#fe2c55;color:#fff;font:700 17px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer";
+  overlaySom.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:2147483647;padding:14px 22px;border:0;border-radius:999px;background:#fe2c55;color:#fff;font:700 17px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer";
   overlaySom.addEventListener("click",function(){ativarSom();});
   (document.body||document.documentElement).appendChild(overlaySom);
  }catch(_){}
 }
 function esconderOverlaySom(){try{if(overlaySom)overlaySom.remove();}catch(_){}overlaySom=null;}
-function ativarSom(){
+function somProvado(){
  somDesbloqueado=true;esconderOverlaySom();
  try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
  var esperas=esperasGesto;esperasGesto=[];
  esperas.forEach(function(r){try{r();}catch(_){}});
- var el=bloqueadoEl;bloqueadoEl=null;
- if(el&&Date.now()-bloqueadoEm<20000){
-  try{
-   if(String(el.src).indexOf("blob:")===0&&el.paused){
-    el.muted=false;if(!(el.volume>0))el.volume=1;
-    var p=el.play();if(p&&p.catch)p.catch(function(){});
-   }
-  }catch(_){}
+}
+async function ativarSom(){
+ if(somDesbloqueado||ativandoSom)return;
+ ativandoSom=true;
+ if(overlaySom)overlaySom.textContent="🔊 Ativando o som…";
+ try{
+  var el=bloqueadoEl;bloqueadoEl=null;
+  if(el&&Date.now()-bloqueadoEm<20000&&String(el.src).indexOf("blob:")===0&&el.paused){
+   el.muted=false;if(!(el.volume>0))el.volume=1;
+   await el.play(); /* fala que estava bloqueada toca agora */
+  }else{
+   var blob=await fetchBlob("Som ativado! Bora jogar, minha gente!",{speaker:"narrador"});
+   var a=new Audio(URL.createObjectURL(blob));a.volume=1;
+   await a.play();
+  }
+  somProvado();
+ }catch(_){
+  /* Não provou: botão continua na tela pra tocar de novo. */
+  somDesbloqueado=false;mostrarOverlaySom();
+  if(overlaySom)overlaySom.textContent="🔊 Toque para ativar o som";
  }
+ ativandoSom=false;
 }
 function aguardarGesto(){
  if(somDesbloqueado)return Promise.resolve();
@@ -116,9 +147,11 @@ function aguardarGesto(){
  return new Promise(function(r){esperasGesto.push(r);});
 }
 try{
- ["pointerdown","touchstart","keydown","click"].forEach(function(ev){
-  window.addEventListener(ev,function(){if(!somDesbloqueado)ativarSom();},{capture:true,passive:true});
- });
+ /* Gesto qualquer NÃO finge desbloqueio: só fala tocando prova o som.
+    O botão fica visível desde a abertura até essa prova. */
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mostrarOverlaySom);
+ else mostrarOverlaySom();
+ setTimeout(mostrarOverlaySom,800);
  var playOriginal=HTMLMediaElement.prototype.play;
  HTMLMediaElement.prototype.play=function(){
   var el=this,src=String(el.src||"");
@@ -132,7 +165,7 @@ try{
   var p;
   try{p=playOriginal.apply(el,arguments);}catch(e){p=Promise.reject(e);}
   if(p&&p.then){
-   p.then(function(){if(src.indexOf("blob:")===0){somDesbloqueado=true;esconderOverlaySom();}}).catch(function(e){
+   p.then(function(){if(src.indexOf("blob:")===0&&!el.muted&&el.volume>0)somProvado();}).catch(function(e){
     if(e&&e.name==="NotAllowedError"&&src.indexOf("blob:")===0){
      somDesbloqueado=false;bloqueadoEl=el;bloqueadoEm=Date.now();mostrarOverlaySom();
     }
