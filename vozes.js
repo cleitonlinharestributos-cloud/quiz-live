@@ -50,6 +50,34 @@ function perfilPara(speaker){
  if(c.aplicarPersonagens)return c.perfil;
  return ""; /* personagem mantém a voz própria */
 }
+/* Valida magic bytes: resposta HTML/JSON/truncada ou MP3 sem o sync
+   FF Fx (bug do corte +2 no servidor) NUNCA vai pro decode/play —
+   era o EncodingError/NotSupportedError no aparelho do Cleiton. */
+function tipoAudio(buf){
+ var b=new Uint8Array(buf);
+ if(b.length<500)return "";
+ if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x41&&b[10]===0x56&&b[11]===0x45)return "audio/wav";
+ if(b[0]===0x49&&b[1]===0x44&&b[2]===0x33)return "audio/mpeg"; /* ID3 */
+ if(b[0]===0xff&&(b[1]&0xe0)===0xe0&&(b[1]&0x06)!==0&&(b[2]&0xf0)!==0xf0&&(b[2]&0xf0)!==0)return "audio/mpeg";
+ return "";
+}
+function magicHex(buf){var b=new Uint8Array(buf.slice(0,4)),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s;}
+async function buscarAudio(texto,speaker,perfil,timeoutMs,semCache){
+ var ctrl=null,timer=0;
+ try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},timeoutMs||9000);}catch(_){}
+ try{
+  var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+   cache:semCache?"no-store":"default",
+   body:JSON.stringify({texto:String(texto).slice(0,200),speaker:speaker,perfil:perfil||undefined}),
+   signal:ctrl?ctrl.signal:undefined});
+  var ct=r.headers.get("content-type")||"";
+  if(!r.ok)throw new Error("HTTP "+r.status+" "+ct);
+  var buf=await r.arrayBuffer();
+  var tipo=tipoAudio(buf);
+  if(!tipo)throw new Error("audio invalido "+buf.byteLength+"B ct="+ct+" magic="+magicHex(buf));
+  return {blob:new Blob([buf],{type:tipo}),buf:buf,perfil:perfil,tipo:tipo,provedor:r.headers.get("x-voz-provedor")||"?"};
+ }finally{clearTimeout(timer);}
+}
 function fetchBlob(texto,opts){
  opts=opts||{};var speaker=opts.speaker||"narrador";
  var perfil=opts.perfil!==undefined?opts.perfil:perfilPara(speaker);
@@ -57,26 +85,18 @@ function fetchBlob(texto,opts){
  if(cache.has(key))return Promise.resolve(cache.get(key));
  if(flight.has(key))return flight.get(key);
  var pr=(async function(){
-  /* Perfil local sem modelo / falha qualquer: cai SEMPRE no Edge gratis
-     (perfil edge-animada) antes de desistir — jogo nunca fica mudo por
-     perfil salvo. Servidor ja faz isso; aqui e a segunda rede. */
-  var perfis=[perfil];
-  if(perfil!=="edge-animada")perfis.push("edge-animada");
+  /* Invalido/falha: refetch SEM cache no proximo perfil, ate o
+     eSpeak WAV (sempre valido). So blob validado entra no cache. */
+  var perfis=[],vistos={};
+  [perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p!==undefined&&!vistos[p]){vistos[p]=1;perfis.push(p);}});
   var ultimoErro=null;
   for(var pi=0;pi<perfis.length;pi++){
    for(var tent=0;tent<2;tent++){
-    var ctrl=null,timer=0;
-    try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},opts.timeoutMs||9000);}catch(_){}
     try{
-     var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({texto:String(texto).slice(0,200),speaker:speaker,perfil:perfis[pi]||undefined}),
-      signal:ctrl?ctrl.signal:undefined});
-     if(!r.ok)throw new Error("voz "+r.status);
-     var blob=await r.blob();
-     if(!blob||blob.size<500)throw new Error("voz vazia");
-     cache.set(key,blob);if(cache.size>40)cache.delete(cache.keys().next().value);
-     clearTimeout(timer);flight.delete(key);return blob;
-    }catch(e){clearTimeout(timer);ultimoErro=e;if(tent===0)await new Promise(function(r){setTimeout(r,450);});}
+     var dados=await buscarAudio(texto,speaker,perfis[pi],opts.timeoutMs||9000,pi>0||tent>0);
+     cache.set(key,dados.blob);if(cache.size>40)cache.delete(cache.keys().next().value);
+     flight.delete(key);return dados.blob;
+    }catch(e){ultimoErro=e;if(tent===0)await new Promise(function(r){setTimeout(r,450);});}
    }
   }
   flight.delete(key);throw ultimoErro||new Error("voz indisponivel");
@@ -119,17 +139,7 @@ function garantirCtx(){
  return audioCtx;
 }
 async function fetchPerfil(texto,perfil,timeoutMs){
- var ctrl=null,timer=0;
- try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},timeoutMs||7000);}catch(_){}
- try{
-  var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({texto:String(texto).slice(0,200),speaker:"narrador",perfil:perfil}),
-   signal:ctrl?ctrl.signal:undefined});
-  if(!r.ok)throw new Error("HTTP "+r.status);
-  var blob=await r.blob();
-  if(!blob||blob.size<500)throw new Error("audio vazio "+(blob?blob.size:0)+"B");
-  return {blob:blob,perfil:perfil,tipo:blob.type||r.headers.get("content-type")||"?",provedor:r.headers.get("x-voz-provedor")||"?"};
- }finally{clearTimeout(timer);}
+ return buscarAudio(texto,"narrador",perfil,timeoutMs||7000,true);
 }
 async function fetchVozRobusto(texto){
  var c=config(),ordem=[],vistos={};
@@ -149,13 +159,14 @@ function prepararAtivar(){
  preAtivar.catch(function(){});
  return preAtivar;
 }
+function comTimeout(p,ms,msg){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error(msg));},ms);})]);}
 async function tocarWebAudio(dados){
  var ctx=garantirCtx();
  if(!ctx)throw new Error("sem AudioContext");
- await ctx.resume();
+ await comTimeout(ctx.resume(),2500,"AudioContext resume timeout");
  if(ctx.state!=="running")throw new Error("AudioContext "+ctx.state);
  var buf=dados.buf||await dados.blob.arrayBuffer();
- var decoded=await ctx.decodeAudioData(buf.slice(0));
+ var decoded=await comTimeout(ctx.decodeAudioData(buf.slice(0)),4000,"decode timeout");
  var src=ctx.createBufferSource();src.buffer=decoded;
  var gain=ctx.createGain();gain.gain.value=1;
  src.connect(gain);gain.connect(ctx.destination);

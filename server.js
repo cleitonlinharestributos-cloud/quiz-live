@@ -544,6 +544,13 @@ function vozCacheSet(key, buf) {
   if (vozCache.size >= VOZ_CACHE_MAX) vozCache.delete(vozCache.keys().next().value);
   vozCache.set(key, { buf, at: Date.now() });
 }
+function vozAudioValido(buf) {
+  if (!buf || buf.length < 500) return false;
+  if (buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WAVE") return true;
+  if (buf.toString("ascii", 0, 3) === "ID3") return true;
+  // MP3: sync de frame no byte 0 (FF Ex/Fx), camada e bitrate validos.
+  return buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0 && (buf[1] & 0x06) !== 0 && (buf[2] & 0xf0) !== 0xf0 && (buf[2] & 0xf0) !== 0;
+}
 function vozEnviar(res, buf, provedor) {
   const wav = buf.length > 4 && buf.toString("ascii", 0, 4) === "RIFF";
   res.writeHead(200, { "Content-Type": wav ? "audio/wav" : "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600", "X-Voz-Provedor": provedor });
@@ -771,12 +778,14 @@ function vozEdgeTentativa(speaker, texto, cfgOverride) {
     });
     ws.on("message", (data, isBinary) => {
       if (isBinary) {
-        // Binario: 2 bytes com o tamanho do cabecalho, cabecalho,
-        // \r\n e o audio. (Procurar "\r\n\r\n" descartava o audio.)
+        // Binario: 2 bytes com o tamanho do cabecalho, cabecalho
+        // (headerLen JA inclui o \r\n final) e o audio logo depois.
+        // Cortar +2 a mais comia o sync FF F3 do 1o frame MP3 e o
+        // aparelho recusava: EncodingError/NotSupportedError.
         if (data.length < 2) return;
         const headerLen = data.readUInt16BE(0);
         const header = data.slice(2, 2 + headerLen).toString("utf8");
-        if (header.includes("Path:audio")) chunks.push(data.slice(2 + headerLen + 2));
+        if (header.includes("Path:audio")) chunks.push(data.slice(2 + headerLen));
         return;
       }
       const msg = String(data);
@@ -882,7 +891,7 @@ async function handleVoz(req, res, method, body) {
   // cheia, cair no 429 jogava toda fala pra voz do aparelho (bugando).
   for (const provedor of ["elevenlabs", "local", "edge", "azure"]) {
     const cached = vozCacheGet(speaker + ":" + perfil + ":" + provedor + ":" + texto);
-    if (cached) return vozEnviar(res, cached, provedor);
+    if (cached && vozAudioValido(cached)) return vozEnviar(res, cached, provedor);
   }
   const flightKey = speaker + ":" + perfil + ":" + texto;
   if (vozInFlight.has(flightKey)) {
@@ -920,6 +929,7 @@ async function handleVoz(req, res, method, body) {
     }
     try {
       const buf = await vozEdge(speaker, texto, cfgPerfil);
+      if (!vozAudioValido(buf)) throw new Error("edge audio invalido " + buf.length + "B magic " + buf.slice(0, 4).toString("hex"));
       vozCacheSet(speaker + ":" + perfil + ":edge:" + texto, buf);
       return { buf, provedor: "edge" };
     } catch (e) {
