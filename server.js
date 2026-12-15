@@ -2127,7 +2127,10 @@ function onGift(room, d) {
       if (seen[giftId].n <= 10) console.log(`[${room.name}] presente: giftId=${giftId} giftName=${giftName || "(vazio)"} coins=${Number.isFinite(coins) ? coins : "?"} de ${w.nick}`);
     }
   }
-  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
+  // Quantidade da sequencia (ex.: 5 rosas = repeatCount 5 no evento
+  // final): repassa para o jogo somar/revelar por unidade.
+  const count = Math.max(1, Math.floor(repeatCount) || 1);
+  broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, count, repeatCount: count, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
 }
 
 // Curtida: o evento traz likeCount (deste evento) E totalLikeCount

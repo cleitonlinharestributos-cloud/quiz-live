@@ -331,9 +331,25 @@ body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.3)!impo
 .nm{font-weight:750;color:#eef0f4}.pt{color:var(--champ);font-weight:800;font-variant-numeric:tabular-nums}
 .empty{color:rgba(238,240,244,.55)}
 .row.round-top{background:linear-gradient(90deg,rgba(201,164,92,.34),rgba(201,164,92,.06));box-shadow:0 0 0 1px rgba(230,207,154,.75)}
-/* faixa de presentes: vidro escuro, GG mantido */
-.gift-strip{background:rgba(10,13,22,.9)!important;border:1px solid rgba(201,164,92,.55)!important;color:#eef0f4;letter-spacing:.1em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
-.gift-strip b{color:var(--champ)}
+/* faixa de presentes BEM destacada (Cleiton 2026-12-15): brilho
+   dourado pulsante, rosa grande, GG em relevo, texto claro.
+   Informativo, sem pedir presente (anti-restricao). */
+.gift-strip{background:linear-gradient(180deg,rgba(46,32,10,.96),rgba(16,12,20,.96))!important;
+ border:2px solid #e8c877!important;color:#fff7e0;letter-spacing:.04em;
+ box-shadow:0 0 18px rgba(232,200,119,.55),0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,200,.35);
+ animation:giftGlow 2.2s ease-in-out infinite}
+@keyframes giftGlow{0%,100%{box-shadow:0 0 10px rgba(232,200,119,.35),0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,200,.3)}
+ 50%{box-shadow:0 0 26px rgba(232,200,119,.85),0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,200,.5)}}
+.gift-strip .gs-rose{font-size:3.1cqh;line-height:1;filter:drop-shadow(0 0 6px rgba(255,80,120,.8))}
+.gift-strip .gs-icons{font-size:2.2cqh!important}
+.gift-strip .gs-gg{font-size:2.3cqh!important;padding:.1cqh 2cqw!important;border:1.5px solid rgba(255,255,255,.75);
+ box-shadow:0 0 14px rgba(255,46,136,.8),0 0 6px rgba(0,194,255,.6)}
+.gift-strip .gs-txt{font-weight:950;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.gift-strip b{color:#ffd23e;text-shadow:0 0 8px rgba(255,210,62,.65)}
+body.clean .gift-strip{font-size:1.7cqh!important;padding:.3cqh 2cqw!important;gap:1.1cqw;flex:0 0 auto}
+.gift-strip .gs-gift{font-size:3.2cqh;line-height:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65)) drop-shadow(0 0 7px rgba(255,210,62,.45))}
+body.clean .gift-strip .gs-gift{font-size:3.4cqh}
+body.clean .gift-strip .gs-gg{font-size:2.6cqh!important;padding:.15cqh 2.2cqw!important}
 /* cabeçalho: placar de estúdio */
 .topbar{background:linear-gradient(180deg,rgba(24,31,47,.92),rgba(12,16,26,.95));border:1px solid rgba(201,164,92,.45);border-radius:1.4cqh;text-shadow:none;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
 .topbar .ttl{color:#fff;font-weight:850;letter-spacing:.14em}
@@ -357,7 +373,7 @@ body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.3)!impo
 .status{color:rgba(238,240,244,.75)}
 .status b{color:var(--ok)}
 /* grade: papel marfim em moldura de galeria, maior e legível */
-body.clean .gridwrap{height:min(94vw,38.5dvh)!important;width:min(100%,94vw)}
+body.clean .gridwrap{height:min(94vw,37dvh)!important;width:min(100%,94vw)} /* faixa de presentes maior: grade cede 1.5dvh */
 .grid{background:linear-gradient(155deg,#f8f3e7,#efe6d2 58%,#e3d5b8);border:1px solid rgba(201,164,92,.85);border-radius:1.1cqh;padding:7px;gap:3px;
  box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 6px rgba(16,20,32,.9),0 0 0 7px rgba(201,164,92,.5),0 0 54px rgba(230,207,154,.16)}
 .cell{background:rgba(255,253,246,.72);border:1px solid rgba(90,74,44,.22);border-radius:5px;color:#232838;font-weight:850;box-shadow:none}
@@ -484,15 +500,18 @@ body.clean .words .w{font-size:2cqh!important}
  /* Presentes (Cleiton 2026-12-14): narrador explica a mecânica de vez
     em quando, em prioridade baixa (greet: só com a voz livre, nunca
     corta o jogo). Frase informativa, sem pedir presente. */
- var GIFT_LINE="Presente revela uma palavra e vale cinco pontos!";
- setTimeout(function(){
+ var GIFT_LINES=[
+  "Lembrando a regra, minha gente: cada rosa revela uma palavra e vale dez pontos pra quem enviou!",
+  "Aqui no Caça-Palavras, rosa revela palavra: uma rosa, uma palavra revelada e dez pontos!",
+  "Cinco rosas revelam cinco palavras e valem cinquenta pontos pra quem enviou!",
+  "A rosa é forte aqui: revela uma palavra da grade e soma dez pontos pra quem mandou!"];
+ var giftLineIdx=0;
+ function giftRuleLine(){
    if((document.body.classList.contains("clean")||room)&&!celebrating)
-     narrate(GIFT_LINE,"greet");
- },75000);
- setInterval(function(){
-   if((document.body.classList.contains("clean")||room)&&!celebrating)
-     narrate(GIFT_LINE,"greet");
- },180000);
+     narrate(GIFT_LINES[giftLineIdx++%GIFT_LINES.length],"greet");
+ }
+ setTimeout(giftRuleLine,15000);
+ setInterval(giftRuleLine,60000);
  function celebrate(hit,next){
    if(!celeb)return;
    celeb.innerHTML='META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas</small>';
@@ -557,7 +576,7 @@ body.clean .words .w{font-size:2cqh!important}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><span class="gs-icons">🌹🍦🍰🥰</span><span class="gs-gg" title="GG">GG</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>5 PTS</b></span></div>
+ <div class="gift-strip"><span class="gs-gift">🌹</span><span class="gs-gift">🍦</span><span class="gs-gift">🍰</span><span class="gs-gift">🥰</span><span class="gs-gg" title="GG">GG</span><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>10 PTS</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="ttl">CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
@@ -690,7 +709,7 @@ function updateThemeUI(){
 const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
 const PTS=[5];                // palavra vale UMA vez: so o 1o a achar ganha 5; depois, nada
-const GIFT_PTS=5;              // presente revela 1 palavra e vale 5 pts
+const GIFT_PTS=10;             // cada rosa/presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
 let grid=[],placed={},foundBy={},hintWords={},revealMiss=false,players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
 /* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
@@ -1041,36 +1060,48 @@ function leader(){
    (nem voz). Nomes de quem achou sao falados em LOTE resumido:
    no maximo 2 nomes + contagem, nunca a lista inteira. */
 let foundBatch={items:[],timer:0},lastFoundSay=0,lastFinder=null; /* ultima pessoa/palavra da rodada */
+/* Trava unica da palavra (Cleiton 2026-12-15): so a PRIMEIRA pessoa
+   ganha os 5 pontos e a fala. Comentario duplicado/simultaneo da
+   mesma palavra nao pontua, nao entra em lote e nao gera fala. */
+function foundCount(){return WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length;}
+function claimWord(e,p,word){
+  const finders=foundBy[word]||(foundBy[word]=[]);
+  if(finders.length)return false; /* ja tem ganhador: sem ponto, sem voz */
+  finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};
+  return true;
+}
 function flushFoundSpeak(){
   const b=foundBatch;foundBatch={items:[],timer:0};
-  if(!b.items.length)return;
+  /* so fala quem e o ganhador registrado da palavra, uma vez por palavra */
+  const seen={},items=b.items.filter(i=>{const f=foundBy[i.word]&&foundBy[i.word][0];return f&&f.user===i.user&&!seen[i.word]&&(seen[i.word]=1);});
+  if(!items.length)return;
   lastFoundSay=Date.now();
-  if(b.items.length===1)speak(b.items[0].nick+" encontrou a palavra "+sayWord(b.items[0].word)+"! Cinco pontos! Parabéns!","hit");
-  else speak(b.items.length+" palavras encontradas! "+b.items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Cinco pontos pra cada um! Parabéns, minha gente!","hit");
+  if(items.length===1)speak(items[0].nick+" encontrou a palavra "+sayWord(items[0].word)+"! Cinco pontos! Parabéns!","hit");
+  else speak(items.length+" palavras encontradas! "+items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Cinco pontos pra cada um! Parabéns, minha gente!","hit");
 }
-function queueFoundSpeak(nick,word){
-  if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({nick:nick,word:word});
+function queueFoundSpeak(user,nick,word){
+  if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({user:user,nick:nick,word:word});
   clearTimeout(foundBatch.timer);
   foundBatch.timer=setTimeout(flushFoundSpeak,1200);
 }
 function onWord(e,word){
+  if(phase!=="play")return;
+  if(foundBy[word]&&foundBy[word].length)return; /* duplicado nem registra jogador */
   const p=info(e);
-  const finders=foundBy[word]||(foundBy[word]=[]);
-  if(finders.length)return; /* palavra ja achada: sem ponto, sem voz, sem lista de nomes */
+  if(!claimWord(e,p,word))return; /* palavra ja achada: sem ponto, sem voz, sem lista de nomes */
   const pts=PTS[0];
-  finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};
   p.pts+=pts;
    $("msg").textContent=clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
-  const isLastWord=Object.keys(foundBy).length===WORDS.length;
+  const isLastWord=foundCount()===WORDS.length;
   if(isLastWord){
     /* Ultima palavra: quem anuncia e o endRound, sem parabens e sem
        fala duplicada aqui — parabens e so do vencedor da rodada. */
   }else if(!speaking&&!speakQueue.length&&!foundBatch.items.length&&Date.now()-lastFoundSay>4000){
     lastFoundSay=Date.now();
     speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! Cinco pontos! Parabéns!","hit");
-  }else queueFoundSpeak(clean(p.nick),word);
+  }else queueFoundSpeak(e.user,clean(p.nick),word);
   drawGrid();drawWords();drawRank();
-  if(Object.keys(foundBy).length===WORDS.length)endRound(true);
+  if(isLastWord)endRound(true);
 }
 function onComment(e){
   comments++;
@@ -1081,25 +1112,36 @@ function onComment(e){
     if(WORDS.includes(t)){onWord(e,t);return;}
   }
 }
-/* ---------- presente: 1 palavra achada pra você ----------
-   Revela uma palavra ainda não achada e dá 5 pontos para quem mandou
-   o presente. A voz agradece na hora, com
-   prioridade máxima (frente da fila, sem cortar a fala atual). */
+/* ---------- presente: cada rosa revela 1 palavra ----------
+   Cada rosa vale 10 pontos e revela 1 palavra ainda nao achada para
+   quem enviou (5 rosas = 50 pontos e 5 palavras, limitado as que
+   restam). A voz resume o total em UMA fala, com prioridade maxima. */
 function onGift(e){
   const p=info(e);p.gift=true;
-  const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
-  if(missing.length){
-    const word=R(missing);
-    const finders=foundBy[word]||(foundBy[word]=[]);
-    if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};p.pts+=GIFT_PTS;}
-     $("msg").textContent=clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
-    speak("Obrigado, "+clean(p.nick)+"! Revelou "+sayWord(word)+", cinco pontos!","gift");
+  const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
+  const totalPts=qty*GIFT_PTS;
+  p.pts+=totalPts;
+  /* presente so revela palavra durante a rodada; no fim, so agradece
+     (sem reivindicar palavra nem disparar o fim de novo) */
+  const missing=phase==="play"?WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length)):[];
+  const revealed=[];
+  while(revealed.length<Math.min(qty,missing.length)){
+    const word=R(missing.filter(w=>!revealed.includes(w)));
+    if(!claimWord(e,p,word))break;
+    revealed.push(word);
+  }
+  if(revealed.length){
+     $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" = "+revealed.length+(revealed.length===1?" PALAVRA":" PALAVRAS")+" +"+totalPts+" PTS";
+    speak(qty===1
+      ?"Obrigado, "+clean(p.nick)+"! Uma rosa, revelou "+sayWord(revealed[0])+" e ganhou dez pontos!"
+      :"Obrigado, "+clean(p.nick)+"! "+qty+" rosas, revelou "+revealed.length+(revealed.length===1?" palavra":" palavras")+" e ganhou "+totalPts+" pontos!","gift");
     drawGrid();drawWords();drawRank();
-    if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
+    if(foundCount()===WORDS.length){endRound(true);return;}
   }else{
-    p.pts+=GIFT_PTS;
-     $("msg").textContent=clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
-    speak("Obrigado, "+clean(p.nick)+"! Cinco pontos!","gift");
+     $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" +"+totalPts+" PTS";
+    speak(qty===1
+      ?"Obrigado, "+clean(p.nick)+"! Uma rosa, dez pontos pra você!"
+      :"Obrigado, "+clean(p.nick)+"! "+qty+" rosas, "+totalPts+" pontos pra você!","gift");
     drawRank();
   }
 }
@@ -1115,6 +1157,7 @@ function tick(){
   if(left<=0&&phase==="play")endRound(false);
 }
 function endRound(allFound){
+  if(phase==="end")return; /* fim uma vez so: sem fala/vencedor duplicado */
   voiceNewRound(); /* limpa fala velha da rodada; sequencia do fim entra fresca */
   clearTimeout(foundBatch.timer);foundBatch={items:[],timer:0};
   phase="end";clearInterval(timerInt);timerInt=null;
@@ -1244,7 +1287,8 @@ function chatterLine(i){
   const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
    "Bora caçar palavras, pessoal! O tema é "+tema+", tem dez escondidas aí. Quem acha primeiro ganha mais pontos!",
    "Olho vivo na grade, chat! Achou a palavra de "+tema+", digita ela no comentário!",
-   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!"];
+   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!",
+   "E a regra da rosa, minha gente: cada rosa revela uma palavra e vale dez pontos pra quem enviou!"];
   return lines[i%lines.length];
 }
 function queueJoin(e){
