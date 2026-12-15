@@ -118,7 +118,7 @@ async function tocarTeste(texto,speaker){
    em silencio, sem aviso. Aqui, central p/ todos os jogos + Mundo 3D:
    1) fala (blob:) nunca toca mutada nem com volume 0 (corrige a corrida
       do destrave mudo->desmudo que deixava a 1a fala muda);
-   2) play bloqueado mostra "Toque para ativar o som" e a fala mais
+   2) play bloqueado mostra só o microfone 🎙️ no canto e a fala mais
       recente toca de verdade no primeiro toque, em qualquer lugar. */
 var somDesbloqueado=false,bloqueadoEl=null,bloqueadoEm=0,overlaySom=null,esperasGesto=[],ativandoSom=false;
 /* Botão SEMPRE visível na tela do jogo até o som ser PROVADO (uma fala
@@ -133,13 +133,20 @@ function mostrarOverlaySom(){
  try{
   overlaySom=document.createElement("button");
   overlaySom.type="button";overlaySom.id="ativarSomBtn";
-  overlaySom.textContent="🔊 Toque para ativar o som";
-  overlaySom.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:2147483647;padding:14px 22px;border:0;border-radius:999px;background:#fe2c55;color:#fff;font:700 17px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer";
+  overlaySom.textContent="🎙️";
+  overlaySom.title="Ativar o narrador";overlaySom.setAttribute("aria-label","Ativar o narrador");
+  overlaySom.style.cssText="position:fixed;right:10px;bottom:10px;z-index:2147483647;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);font-size:20px;line-height:44px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer";
   overlaySom.addEventListener("click",function(){ativarSom();});
   (document.body||document.documentElement).appendChild(overlaySom);
+  esconderMicJogo();if(!micJogoTimer)micJogoTimer=setInterval(esconderMicJogo,500);
  }catch(_){}
 }
-function esconderOverlaySom(){try{if(overlaySom)overlaySom.remove();}catch(_){}overlaySom=null;}
+/* Somente UM microfone na tela: enquanto o de ativar está visível, o
+   botão 🎙️ liga/desliga do jogo fica escondido; volta ao ativar. */
+var micJogoTimer=null;
+function esconderMicJogo(){try{var b=document.getElementById("narratorBtn");if(b)b.style.visibility="hidden";}catch(_){}}
+function mostrarMicJogo(){try{var b=document.getElementById("narratorBtn");if(b)b.style.visibility="";}catch(_){}}
+function esconderOverlaySom(){try{if(overlaySom)overlaySom.remove();}catch(_){}overlaySom=null;if(micJogoTimer){clearInterval(micJogoTimer);micJogoTimer=null;}mostrarMicJogo();}
 function somProvado(){
  somDesbloqueado=true;esconderOverlaySom();
  try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
@@ -149,14 +156,14 @@ function somProvado(){
 async function ativarSom(){
  if(somDesbloqueado||ativandoSom)return;
  ativandoSom=true;
- if(overlaySom)overlaySom.textContent="🔊 Ativando o som…";
+ if(overlaySom)overlaySom.style.opacity=".55";
  try{
   var el=bloqueadoEl;bloqueadoEl=null;
   if(el&&Date.now()-bloqueadoEm<20000&&String(el.src).indexOf("blob:")===0&&el.paused){
    el.muted=false;if(!(el.volume>0))el.volume=1;
    await el.play(); /* fala que estava bloqueada toca agora */
   }else{
-   var blob=await fetchBlob("Som ativado! Bora jogar, minha gente!",{speaker:"narrador"});
+   var blob=await fetchBlob("Narrador ativado! Bora jogar, minha gente!",{speaker:"narrador"});
    var a=new Audio(URL.createObjectURL(blob));a.volume=1;
    await a.play();
   }
@@ -164,7 +171,7 @@ async function ativarSom(){
  }catch(_){
   /* Não provou: botão continua na tela pra tocar de novo. */
   somDesbloqueado=false;mostrarOverlaySom();
-  if(overlaySom)overlaySom.textContent="🔊 Toque para ativar o som";
+  if(overlaySom){overlaySom.textContent="🎙️";overlaySom.style.opacity="1";}
  }
  ativandoSom=false;
 }
