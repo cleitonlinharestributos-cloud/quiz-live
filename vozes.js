@@ -21,7 +21,17 @@ var PERFIS=[
  {id:"espeak-f3",nome:"eSpeak NG pt-br f3",motor:"eSpeak NG local",genero:"Feminina",estilo:"Emergência",desc:"Variante feminina do eSpeak, reserva leve.",local:true}
 ];
 var cache=new Map(),flight=new Map();
-function config(){try{return Object.assign({perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false},JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}"));}catch(_){return{perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false};}}
+function config(){
+ var c={perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false};
+ try{Object.assign(c,JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}"));}catch(_){}
+ /* Perfil salvo invalido/antigo nunca pode deixar o jogo mudo. */
+ if(!PERFIS.some(function(p){return p.id===c.perfil;}))c.perfil="edge-animada";
+ c.velocidade=Math.min(1.6,Math.max(0.6,Number(c.velocidade)||1));
+ c.volume=Math.min(1,Math.max(0,Number(c.volume)));
+ if(!isFinite(c.volume))c.volume=1;
+ c.aplicarPersonagens=!!c.aplicarPersonagens;
+ return c;
+}
 function salvar(patch){var c=Object.assign(config(),patch||{});try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}return c;}
 function perfilPara(speaker){
  var c=config();
@@ -36,23 +46,101 @@ function fetchBlob(texto,opts){
  if(cache.has(key))return Promise.resolve(cache.get(key));
  if(flight.has(key))return flight.get(key);
  var pr=(async function(){
-  for(var tent=0;tent<2;tent++){
-   var ctrl=null,timer=0;
-   try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},opts.timeoutMs||9000);}catch(_){}
-   try{
-    var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-     body:JSON.stringify({texto:String(texto).slice(0,200),speaker:speaker,perfil:perfil||undefined}),
-     signal:ctrl?ctrl.signal:undefined});
-    if(!r.ok)throw new Error("voz "+r.status);
-    var blob=await r.blob();
-    cache.set(key,blob);if(cache.size>40)cache.delete(cache.keys().next().value);
-    clearTimeout(timer);flight.delete(key);return blob;
-   }catch(e){clearTimeout(timer);if(tent===1){flight.delete(key);throw e;}await new Promise(function(r){setTimeout(r,450);});}
+  /* Perfil local sem modelo / falha qualquer: cai SEMPRE no Edge gratis
+     (perfil edge-animada) antes de desistir — jogo nunca fica mudo por
+     perfil salvo. Servidor ja faz isso; aqui e a segunda rede. */
+  var perfis=[perfil];
+  if(perfil!=="edge-animada")perfis.push("edge-animada");
+  var ultimoErro=null;
+  for(var pi=0;pi<perfis.length;pi++){
+   for(var tent=0;tent<2;tent++){
+    var ctrl=null,timer=0;
+    try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},opts.timeoutMs||9000);}catch(_){}
+    try{
+     var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:String(texto).slice(0,200),speaker:speaker,perfil:perfis[pi]||undefined}),
+      signal:ctrl?ctrl.signal:undefined});
+     if(!r.ok)throw new Error("voz "+r.status);
+     var blob=await r.blob();
+     if(!blob||blob.size<500)throw new Error("voz vazia");
+     cache.set(key,blob);if(cache.size>40)cache.delete(cache.keys().next().value);
+     clearTimeout(timer);flight.delete(key);return blob;
+    }catch(e){clearTimeout(timer);ultimoErro=e;if(tent===0)await new Promise(function(r){setTimeout(r,450);});}
+   }
   }
+  flight.delete(key);throw ultimoErro||new Error("voz indisponivel");
  })();
  flight.set(key,pr);return pr;
 }
 function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.catch(function(){});}catch(_){}}
+/* ---------- guarda de autoplay (causa do "sem vozes nos jogos") ----------
+   Entrar pelo Jogar NAO garante autoplay na pagina do jogo (Chrome
+   Android nao carrega a ativacao do clique do menu): o play() da fala
+   rejeita NotAllowedError e, na maioria dos jogos, a fala era perdida
+   em silencio, sem aviso. Aqui, central p/ todos os jogos + Mundo 3D:
+   1) fala (blob:) nunca toca mutada nem com volume 0 (corrige a corrida
+      do destrave mudo->desmudo que deixava a 1a fala muda);
+   2) play bloqueado mostra "Toque para ativar o som" e a fala mais
+      recente toca de verdade no primeiro toque, em qualquer lugar. */
+var somDesbloqueado=false,bloqueadoEl=null,bloqueadoEm=0,overlaySom=null,esperasGesto=[];
+function mostrarOverlaySom(){
+ if(overlaySom||somDesbloqueado)return;
+ try{
+  overlaySom=document.createElement("button");
+  overlaySom.type="button";overlaySom.id="ativarSomBtn";
+  overlaySom.textContent="🔊 Toque para ativar o som";
+  overlaySom.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99999;padding:14px 22px;border:0;border-radius:999px;background:#fe2c55;color:#fff;font:700 17px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer";
+  overlaySom.addEventListener("click",function(){ativarSom();});
+  (document.body||document.documentElement).appendChild(overlaySom);
+ }catch(_){}
+}
+function esconderOverlaySom(){try{if(overlaySom)overlaySom.remove();}catch(_){}overlaySom=null;}
+function ativarSom(){
+ somDesbloqueado=true;esconderOverlaySom();
+ try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
+ var esperas=esperasGesto;esperasGesto=[];
+ esperas.forEach(function(r){try{r();}catch(_){}});
+ var el=bloqueadoEl;bloqueadoEl=null;
+ if(el&&Date.now()-bloqueadoEm<20000){
+  try{
+   if(String(el.src).indexOf("blob:")===0&&el.paused){
+    el.muted=false;if(!(el.volume>0))el.volume=1;
+    var p=el.play();if(p&&p.catch)p.catch(function(){});
+   }
+  }catch(_){}
+ }
+}
+function aguardarGesto(){
+ if(somDesbloqueado)return Promise.resolve();
+ mostrarOverlaySom();
+ return new Promise(function(r){esperasGesto.push(r);});
+}
+try{
+ ["pointerdown","touchstart","keydown","click"].forEach(function(ev){
+  window.addEventListener(ev,function(){if(!somDesbloqueado)ativarSom();},{capture:true,passive:true});
+ });
+ var playOriginal=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  var el=this,src=String(el.src||"");
+  if(src.indexOf("blob:")===0){
+   try{
+    el.muted=false;
+    var v=config().volume;
+    el.volume=v>0?v:1; /* volume 0 salvo no lab nao pode mutar o jogo */
+   }catch(_){}
+  }
+  var p;
+  try{p=playOriginal.apply(el,arguments);}catch(e){p=Promise.reject(e);}
+  if(p&&p.then){
+   p.then(function(){if(src.indexOf("blob:")===0){somDesbloqueado=true;esconderOverlaySom();}}).catch(function(e){
+    if(e&&e.name==="NotAllowedError"&&src.indexOf("blob:")===0){
+     somDesbloqueado=false;bloqueadoEl=el;bloqueadoEm=Date.now();mostrarOverlaySom();
+    }
+   });
+  }
+  return p;
+ };
+}catch(_){}
 /* Fila de anúncios: ordem, sem sobrepor/cortar, dedupe por chave,
    pausar/retomar/limpar, atual e histórico. Usada no laboratório e
    disponível p/ anúncios de acerto. */
@@ -72,7 +160,18 @@ Fila.prototype._pump=async function(){
   var c=config();var url=URL.createObjectURL(blob);
   this.audio.src=url;this.audio.volume=Math.min(1,Math.max(0,c.volume));
   try{this.audio.playbackRate=Math.min(1.6,Math.max(0.6,c.velocidade));}catch(_){}
-  await new Promise(function(res){this.audio.onended=this.audio.onerror=function(){res();};this.audio.play().catch(function(){res();});}.bind(this));
+  var self=this;
+  await new Promise(function(res){
+   var tentou=false;
+   function tocar(){
+    self.audio.onended=self.audio.onerror=function(){res();};
+    self.audio.play().catch(function(e){
+     if(e&&e.name==="NotAllowedError"&&!tentou){tentou=true;aguardarGesto().then(tocar);}
+     else res();
+    });
+   }
+   tocar();
+  });
   URL.revokeObjectURL(url);
  }catch(_){}
  this.historico.unshift({texto:item.texto,at:Date.now()});this.historico=this.historico.slice(0,30);
@@ -81,5 +180,5 @@ Fila.prototype._pump=async function(){
 Fila.prototype.pausar=function(){this.pausada=true;try{this.audio.pause();}catch(_){}this._avisa();};
 Fila.prototype.retomar=function(){this.pausada=false;if(this.atual&&this.audio.src){this.audio.play().catch(function(){});}else this._pump();this._avisa();};
 Fila.prototype.limpar=function(){this.itens=[];this._avisa();};
-window.Vozes={FRASE:FRASE,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,Fila:Fila};
+window.Vozes={FRASE:FRASE,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
 })();
