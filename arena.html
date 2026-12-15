@@ -251,11 +251,124 @@ body.clean .rank{padding-right:2.6cqw!important}
    antes do titulo/meta/jogo; comentarios livres embaixo. So modo live. */
 body.clean .game>.rank,body.clean .game>.bottom,body.clean .game>.bottomrow{order:-10!important}
 body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*rank-topo-flex*/
+
+/* ===== ADULTO PREMIUM — programa de TV (Cleiton 2026-12-15) =====
+   Mesmo visual aprovado no Desenho e no Caça-Palavras: estúdio escuro
+   azul-marinho/preto, dourado champanhe + marfim, vidro escuro,
+   tipografia forte em caixa alta. Nada infantil: sem emojis
+   decorativos, sem rosa/roxo berrante. Só camada visual. */
+:root{--gold:#c9a45c;--gold2:#8a6d35;--ok:#3f9d74;--bad:#b3402f;--pink:#c9a45c;--cyan:#9db8d2;--purple:#2a3448;--purp:#2a3448;--red:#b3402f;--ink:#10131c;--ivory:#f4efe4;--champ:#e6cf9a;color-scheme:dark}
+html,body{background:#07090f}
+body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.01em}
+.stage{background:
+ radial-gradient(ellipse 70% 34% at 50% -6%,rgba(230,207,154,.20),transparent 70%),
+ radial-gradient(ellipse 55% 40% at 8% 108%,rgba(38,64,96,.55),transparent 70%),
+ radial-gradient(ellipse 55% 40% at 96% 104%,rgba(90,64,28,.35),transparent 70%),
+ linear-gradient(168deg,#0d1220 0%,#090c15 46%,#05070c 100%);animation:none}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(230,207,154,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(230,207,154,.04) 1px,transparent 1px);background-size:72px 72px;opacity:.5;letter-spacing:0;animation:none;
+ -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 38%,#000 30%,transparent 92%);mask-image:radial-gradient(ellipse 90% 70% at 50% 38%,#000 30%,transparent 92%)}
+.stage::after{content:"";position:absolute;left:12%;right:12%;top:0;height:46%;background:linear-gradient(180deg,rgba(246,231,190,.13),transparent 78%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:1;animation:beamSway 9s ease-in-out infinite alternate}
+@keyframes beamSway{from{transform:translateX(-2.5%)}to{transform:translateX(2.5%)}}
+.game{background:linear-gradient(180deg,rgba(16,20,32,.55),rgba(8,10,17,.45) 45%,rgba(5,7,12,.6));border:1px solid rgba(201,164,92,.5);box-shadow:0 0 0 2px rgba(0,0,0,.45),0 24px 60px rgba(0,0,0,.6),inset 0 0 42px rgba(0,0,0,.35)}
+/* rankings rodada|semana no topo: vidro escuro, fio dourado, nomes fortes */
+.rank,.panel,.rank-panel{background:linear-gradient(180deg,rgba(20,26,40,.88),rgba(10,13,22,.92))!important;border:1px solid rgba(201,164,92,.45)!important;border-radius:1.4cqh;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+.rank h3,.panel h3,.rank-panel h3{color:var(--champ);letter-spacing:.22em;font-weight:800}
+.dual-rank .dr-title{color:var(--champ);letter-spacing:.18em;font-weight:800}
+body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.3)!important}
+.dual-rank .dr-top,.row.dr-top{background:linear-gradient(90deg,rgba(201,164,92,.34),rgba(201,164,92,.06))!important;outline:1px solid rgba(230,207,154,.75)}
+.dual-rank .dr-week-top,.row.dr-week-top{background:linear-gradient(90deg,rgba(96,130,170,.32),rgba(96,130,170,.05))!important;outline:1px solid rgba(150,180,215,.6)}
+.row{border-top-color:rgba(255,255,255,.06)}
+.pos{color:var(--champ);font-weight:800}
+.av{background:linear-gradient(145deg,#2a3448,#141a28);border:1px solid rgba(201,164,92,.55);color:var(--ivory)}
+.nm{font-weight:750;color:#eef0f4}.pt{color:var(--champ);font-weight:800;font-variant-numeric:tabular-nums}
+.empty{color:rgba(238,240,244,.55)}
+/* HUD / cabeçalho: placar de estúdio */
+.hud .chip,.chip{background:linear-gradient(180deg,rgba(24,31,47,.9),rgba(12,16,26,.94));border:1px solid rgba(201,164,92,.4);border-radius:1.2cqh;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.hud .chip:nth-child(1),.hud .chip:nth-child(3){background:linear-gradient(180deg,rgba(24,31,47,.9),rgba(12,16,26,.94));border-color:rgba(201,164,92,.4)}
+.chip small{color:rgba(230,207,154,.85);letter-spacing:.24em;font-weight:800}
+.chip b{font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+.ring circle{fill:rgba(10,13,22,.92)}
+.ring .bg{stroke:rgba(255,255,255,.12)}
+.ring .fg{stroke:var(--gold)}
+.ring span{font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+.topbar{background:linear-gradient(180deg,rgba(24,31,47,.92),rgba(12,16,26,.95));border:1px solid rgba(201,164,92,.45);border-radius:1.4cqh;color:#fff;font-weight:850;letter-spacing:.14em;text-transform:uppercase;text-shadow:none;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+.title{color:#fff;font-weight:850;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+.title span,.title .y,.topbar .y{color:var(--champ)}
+.status{color:rgba(238,240,244,.75)}
+.status b{color:var(--ok)}
+/* meta de curtidas discreta */
+#likesGoal{background:rgba(10,13,22,.9)!important;border:1px solid rgba(201,164,92,.55)!important;color:#eef0f4;font-weight:800;letter-spacing:.14em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#likesGoal b{color:var(--champ)!important}
+#likesGoal .lg-track{background:rgba(255,255,255,.1)}
+#likesGoal .lg-fill{background:linear-gradient(90deg,#8a6d35,#e6cf9a,#c9a45c)}
+#likesCeleb{background:linear-gradient(160deg,#141a28,#2a2113);border:2px solid var(--gold);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+#likesCeleb small{color:var(--champ)}
+/* chamada / aviso: lower-third elegante */
+.hint{color:#fff;font-weight:850;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+.tbar{height:.65cqh;background:rgba(255,255,255,.1)}
+.tbar i{background:linear-gradient(90deg,#8a6d35,#e6cf9a)}
+.tbar.low i{background:linear-gradient(90deg,#8f2f22,#d4694f)}
+.msg{background:linear-gradient(90deg,rgba(16,20,32,.96),rgba(42,33,19,.96));border:1px solid rgba(201,164,92,.7);color:#fff;border-radius:1cqh;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.wl{background:linear-gradient(90deg,rgba(16,20,32,.96),rgba(42,33,19,.96));border:1px solid rgba(201,164,92,.7);color:#fff;border-radius:1cqh;letter-spacing:.04em;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.toast{background:linear-gradient(90deg,rgba(16,20,32,.94),rgba(42,33,19,.94))!important;border:1px solid rgba(201,164,92,.6);color:#eef0f4;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.toast b{color:var(--champ)}
+.cmds{background:rgba(10,13,22,.85);border:1px solid rgba(255,255,255,.1);color:rgba(238,240,244,.85);letter-spacing:.1em;text-transform:uppercase}
+.cmds span{background:rgba(255,255,255,.05);border:1px solid rgba(201,164,92,.4);color:#eef0f4}
+.footer{background:linear-gradient(180deg,rgba(20,26,40,.9),rgba(10,13,22,.94));border:1px solid rgba(201,164,92,.45);color:#eef0f4;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 10px 26px rgba(0,0,0,.48)}
+.footer small{color:rgba(230,207,154,.85)}
+.diag{color:rgba(238,240,244,.6)}
+.gift-strip,.giftbox,.gift{background:rgba(10,13,22,.9)!important;border:1px solid rgba(201,164,92,.55)!important;color:#eef0f4;letter-spacing:.08em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.giftbox b,.gift b,.gift-strip b{color:var(--champ)}
+.tools button{background:linear-gradient(180deg,rgba(24,31,47,.9),rgba(12,16,26,.94));border:1px solid rgba(201,164,92,.45);color:#eef0f4}
+/* faixa do programa */
+#brand{display:flex;align-items:center;gap:3cqw;color:rgba(238,240,244,.78);font-size:1.3cqh;font-weight:850;letter-spacing:.34em;text-transform:uppercase;padding:.15cqh 1cqw 0;flex:none}
+#brand::before,#brand::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.65))}
+#brand::after{background:linear-gradient(90deg,rgba(201,164,92,.65),transparent)}
+#brand i{width:7px;height:7px;border-radius:50%;background:#c0392b;box-shadow:0 0 10px rgba(192,57,43,.9);animation:liveDot 1.6s ease-in-out infinite;flex:none}
+@keyframes liveDot{50%{opacity:.35}}
+body.clean #brand{padding-right:60px}
+/* botões música/narrador: vidro escuro; música ♪, narrador só o microfone */
+#musicBtn,#narratorBtn{background:rgba(10,13,22,.82)!important;border:1px solid rgba(201,164,92,.6)!important;color:var(--champ)!important;backdrop-filter:blur(6px);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#musicBtn{font-size:0!important}
+#musicBtn::before{content:"♪";font-size:17px}
+#musicBtn.off::before{content:"♪";opacity:.5}
+#confetti .cf{border-radius:1px;width:6px;height:9px;opacity:.85}
+/* vencedor: troféu de estúdio, sem festa infantil */
+#roundWinner{background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.22),rgba(4,6,11,.72) 72%)}
+#roundWinner .rw-card{background:linear-gradient(165deg,#171e2e,#0d111c 58%,#241b0e);border:2px solid var(--gold);border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 54px rgba(201,164,92,.35)}
+#roundWinner .rw-card::after{display:none}
+#roundWinner .rw-crown{font-size:34px;color:var(--champ);animation:none}
+#roundWinner .rw-photo{border:3px solid var(--gold);background:#1a2233;animation:none;box-shadow:0 0 34px rgba(201,164,92,.5)}
+#roundWinner .rw-title{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--champ);letter-spacing:.3em;animation:none}
+#roundWinner .rw-pts{background:linear-gradient(90deg,#a8843f,#e6cf9a);color:#171207;border-radius:99px}
+#roundWinner .rw-fw i{box-shadow:0 -52px #e6cf9a,37px -37px #c9a45c,52px 0 #f4efe4,37px 37px #8a6d35,0 52px #9db8d2,-37px 37px #e6cf9a,-52px 0 #c9a45c,-37px -37px #fff7cc}
+
+/* Arena: piso de estúdio escuro; bolinhas com foto/pontos/-4/CRIT/coroa */
+.furybar{background:rgba(10,13,22,.9);border:1px solid rgba(201,164,92,.55);color:#eef0f4;letter-spacing:.14em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.furybar i{background:linear-gradient(90deg,#8a6d35,#e6cf9a,#c9a45c)}
+.furybar.fury{border-color:var(--champ);box-shadow:0 0 24px rgba(201,164,92,.45)}
+.floor{border:1px solid rgba(201,164,92,.55);border-radius:1.4cqh;
+ background:
+  radial-gradient(ellipse 62% 46% at 50% 44%,rgba(230,207,154,.12),transparent 72%),
+  linear-gradient(rgba(230,207,154,.055) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(90deg,rgba(230,207,154,.045) 1px,transparent 1px) 0 0/44px 44px,
+  linear-gradient(180deg,#131a2a,#0a0e18 60%,#06080f);
+ box-shadow:inset 0 0 60px rgba(0,0,0,.65),0 18px 44px rgba(0,0,0,.55)}
+.floor.fury{border-color:var(--champ);box-shadow:inset 0 0 60px rgba(0,0,0,.65),0 0 34px rgba(201,164,92,.4)}
+.floor .empty{color:rgba(238,240,244,.6);letter-spacing:.04em}
+.fav{background:linear-gradient(145deg,#2a3448,#141a28);border:2px solid rgba(201,164,92,.7);box-shadow:0 8px 22px rgba(0,0,0,.55)}
+.fav.leader{border-color:var(--champ);box-shadow:0 0 0 2px rgba(230,207,154,.75),0 0 30px rgba(201,164,92,.55)}
+.fpts{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85);font-variant-numeric:tabular-nums}
+.fpts.crit{color:var(--champ)}
+.fname{background:rgba(10,13,22,.88);border:1px solid rgba(255,255,255,.14);color:#eef0f4}
+.floater{color:#eef0f4;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.floater.crit{color:var(--champ)}
+.floater.gain{color:#6fce9f}
 </style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215h"></script>
+<script src="/vozes.js?v=20261215i"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -394,6 +507,7 @@ body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*
  <div class="msg" id="msg">⚔️ ARENA DA TRETA — QUEM COMENTA, LUTA! ⚔️</div>
  <div class="cmds"><span>TRETA</span><span>ATACA</span><span>ESCUDO</span><span>💬 comente e entre!</span></div>
  <div class="rank"><h3>🏆 RANKING DA TRETA <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem entrar na treta e sobreviver ganha pontos aqui!</div></div></div>
+  <div id="brand"><i></i>ARENA DA TRETA · AO VIVO</div>
  <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Reiniciar</button></div>
 </div>
 <script>
@@ -825,8 +939,8 @@ window.__arenaTest={fighters,addFighter,handle,onComment,onGift,dealDamage,updat
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
-   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
-   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   Quem entra na live e saudado pelo nome (2 nomes resumidos, a cada
+   ~30s, resto descartado). Entre uma fala e outra, o narrador
    chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
@@ -840,16 +954,16 @@ function queueJoin(e){
     joinSeen.set(key,now);
     if(joinQ.some(x=>x.key===key))return;
     joinQ.push({key:key,nm:nm,at:now});
-    while(joinQ.length>9)joinQ.shift();
+    while(joinQ.length>6)joinQ.shift(); /* muita gente: fica so o recente */
   }catch(_){}
 }
 function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();
-  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
-  if(!joinQ.length||now-lastJoinSay<20000)return false;
-  const names=joinQ.splice(0,2).map(x=>x.nm);
+  while(joinQ.length&&now-joinQ[0].at>30000)joinQ.shift(); /* saudacao velha: descarta */
+  if(!joinQ.length||now-lastJoinSay<30000)return false; /* poucas: no maximo 1 saudacao a cada 30s */
+  const names=joinQ.splice(0,2).map(x=>x.nm);joinQ.length=0; /* resumida em 2 nomes; o resto e descartado, sem lista */
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Comenta qualquer coisa e entra na treta! Comenta ATACA pra bater e ESCUDO pra se proteger!";
@@ -861,7 +975,7 @@ setInterval(()=>{
     if(flushJoin())return;
     if(!voiceFreeNow())return;
     const now=Date.now();
-    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    if(now-lastChatter<60000||now-lastJoinSay<30000)return; /* convite tambem e baixa prioridade e espacado */
     lastChatter=now;
     const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
     speak(t,"greet");
@@ -1127,6 +1241,41 @@ if(typeof drawRank==="function"){var _dr=drawRank;drawRank=function(){_dr();rend
 if(typeof updateHud==="function"){var _uh=updateHud;updateHud=function(){_uh();render();};}
 render();setInterval(render,700);
  try{var _el=document.getElementById("rank");if(_el&&window.MutationObserver)new MutationObserver(function(){if(_el.innerHTML.indexOf("dual-rank")<0)render();}).observe(_el,{childList:true});}catch(_){}
+})();
+</script>
+
+<script>
+/* Camada visual premium: remove emojis decorativos dos textos da tela,
+   como no Desenho/Caça aprovados. Só apresentação — o jogo, a voz e a
+   pontuação não são tocados. */
+(function(){
+ var SEL=".dr-title,#likesGoal,#likesCeleb,.msg,.topbar,.title,.hint,.status,.footer,.cmds,.pot,.glabel,.ptitle,.vhint,.wl,.toast,.answers h3,.rank h3,.panel h3,.rank-panel h3,.chip small,.giftbox,.gift,.empty,.countdown .sub,.lettersq,.catbox,.timerline";
+ var RE=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
+ var KEEP={"\u{1F451}":1,"\u{1F381}":1};
+ function strip(s){
+   return s.replace(RE,function(c){return KEEP[c]?c:"";})
+           .replace(/\s{2,}/g," ").replace(/^\s+|\s+$/g,function(m){return m.length>1?" ":m;});
+ }
+ function cleanEl(el){
+   var w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n;
+   while(n=w.nextNode()){
+     if(!n.nodeValue||!RE.test(n.nodeValue)){RE.lastIndex=0;continue;}
+     RE.lastIndex=0;
+     var v=strip(n.nodeValue);
+     if(v!==n.nodeValue)n.nodeValue=v;
+   }
+ }
+ function cleanAll(){
+   var els=document.querySelectorAll(SEL);
+   for(var i=0;i<els.length;i++)cleanEl(els[i]);
+ }
+ var busy=false;
+ function schedule(){
+   if(busy)return;busy=true;
+   requestAnimationFrame(function(){busy=false;cleanAll();});
+ }
+ cleanAll();
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
 </body>

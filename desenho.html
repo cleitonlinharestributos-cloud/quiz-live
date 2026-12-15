@@ -365,7 +365,7 @@ body.clean #recent{padding-right:60px}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215h"></script>
+<script src="/vozes.js?v=20261215i"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -1162,8 +1162,8 @@ drawRank();updDiag();connect();
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
-   Quem entra na live e saudado pelo nome (ate 3 nomes juntos, a cada
-   ~20s, fila curta que expira). Entre uma fala e outra, o narrador
+   Quem entra na live e saudado pelo nome (2 nomes resumidos, a cada
+   ~30s, resto descartado). Entre uma fala e outra, o narrador
    chama a galera pra brincar e ensina como joga. Prioridade BAIXA:
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
@@ -1177,16 +1177,16 @@ function queueJoin(e){
     joinSeen.set(key,now);
     if(joinQ.some(x=>x.key===key))return;
     joinQ.push({key:key,nm:nm,at:now});
-    while(joinQ.length>9)joinQ.shift();
+    while(joinQ.length>6)joinQ.shift(); /* muita gente: fica so o recente */
   }catch(_){}
 }
 function voiceFreeNow(){return voiceOn&&(!voiceActive&&!voicePending.length);}
 function flushJoin(){
   if(!voiceFreeNow())return false;
   const now=Date.now();
-  while(joinQ.length&&now-joinQ[0].at>90000)joinQ.shift();
-  if(!joinQ.length||now-lastJoinSay<20000)return false;
-  const names=joinQ.splice(0,2).map(x=>x.nm);
+  while(joinQ.length&&now-joinQ[0].at>30000)joinQ.shift(); /* saudacao velha: descarta */
+  if(!joinQ.length||now-lastJoinSay<30000)return false; /* poucas: no maximo 1 saudacao a cada 30s */
+  const names=joinQ.splice(0,2).map(x=>x.nm);joinQ.length=0; /* resumida em 2 nomes; o resto e descartado, sem lista */
   lastJoinSay=now;lastChatter=now;
   const quem=names.length===1?names[0]:names.slice(0,-1).join(", ")+" e "+names[names.length-1];
   const t=(names.length===1?"Olá, ":"Olá, pessoal! ")+quem+"! Que bom que vocês chegaram! Digita no chat o que você acha que é o desenho! Quem acerta primeiro ganha mais pontos!";
@@ -1198,7 +1198,7 @@ setInterval(()=>{
     if(flushJoin())return;
     if(!voiceFreeNow())return;
     const now=Date.now();
-    if(now-lastChatter<30000||now-lastJoinSay<14000)return;
+    if(now-lastChatter<60000||now-lastJoinSay<30000)return; /* convite tambem e baixa prioridade e espacado */
     lastChatter=now;
     const t=CHATTER[chatterIdx%CHATTER.length];chatterIdx++;
     voiceSpeakNow(t,"greet",null,0);

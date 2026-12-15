@@ -131,7 +131,7 @@ function diag(msg,erro){
  try{
   if(!diagEl){
    diagEl=document.createElement("div");diagEl.id="vozDiag";
-   diagEl.style.cssText="position:fixed;left:10px;bottom:10px;z-index:2147483647;max-width:72vw;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.35 system-ui,sans-serif;pointer-events:none;white-space:pre-wrap";
+   diagEl.style.cssText="position:fixed;left:10px;bottom:48px;z-index:2147483647;max-width:72vw;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.35 system-ui,sans-serif;pointer-events:none;white-space:pre-wrap";
    (document.body||document.documentElement).appendChild(diagEl);
   }
   diagEl.textContent="🎙️ "+msg;
@@ -344,6 +344,78 @@ try{
   return p;
  };
 }catch(_){}
+/* ---------- botão "Agradecimentos" (encerramento da live) ----------
+   Pedido do Cleiton (2026-12-15): nomezinho discreto embaixo, só pra
+   ele apertar no fim da live; a narradora avisa que a live vai ser
+   encerrada, agradece de coração quem assistiu, pede pra seguir pras
+   novidades e ficar atento à próxima live pra não perder o ranking
+   da semana. Uma fala só (192 caracteres, dentro do teto de 200 do
+   /api/voz), pré-carregada na abertura pra sair na hora do toque.
+   Central aqui no vozes.js: entra no Caça e nos outros 9 jogos 2D;
+   menu, laboratório, Mundo 3D e Cris/Greg ficam sem o botão.
+   Prioridade: entra como "gift" na fila do próprio jogo (a maior
+   que existe: fura a fila, só interrompe saudação/convite e corta
+   fala de jogo já audível há 2s+), sem sobrepor outra fala. */
+var FRASE_AGRADECIMENTOS="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking da semana!";
+var agradBtn=null,agradFalando=false;
+function pagina2D(){
+ try{return /^\/(arena|bingo|caca|corrida|desenha-foto|desenho|forca|jogo|pipas|stop)(\.html)?$/.test(location.pathname);}catch(_){return false;}
+}
+function agradRestaurar(){
+ agradFalando=false;
+ if(agradBtn){agradBtn.disabled=false;agradBtn.textContent="Agradecimentos";agradBtn.style.opacity=".85";}
+}
+async function falarAgradecimentos(){
+ if(agradFalando)return;
+ agradFalando=true;
+ garantirCtx(); /* síncrono no toque: não perder a ativação do gesto */
+ if(agradBtn){agradBtn.disabled=true;agradBtn.textContent="Agradecimentos…";agradBtn.style.opacity=".55";}
+ var mic=document.getElementById("narratorBtn");
+ var narradorDesligado=!!(mic&&/🔇/.test(mic.textContent||""));
+ try{
+  if(!narradorDesligado&&(typeof window.sayGift==="function"||typeof window.speak==="function")){
+   /* Bingo/Desenho/Forca/Quiz não têm speak(): a fila deles é
+      sayGift (prioridade máxima). Sem isso o botão cairia no caminho
+      direto e falaria por cima do jogo/presente. */
+   if(typeof window.sayGift==="function")window.sayGift(FRASE_AGRADECIMENTOS);
+   else window.speak(FRASE_AGRADECIMENTOS,"gift");
+   /* trava o botão enquanto a fala sai (fila + ~15s de fala):
+      toque duplo não repete o encerramento */
+   setTimeout(agradRestaurar,25000);
+   return;
+  }
+  /* Narrador desligado no 🎙️ (ou jogo sem speak): toca direto pelo
+     motor robusto, sem depender da fila — apertou, falou. */
+  var blob=await fetchBlob(FRASE_AGRADECIMENTOS,{speaker:"narrador",timeoutMs:12000});
+  var r=await tocarDados({blob:blob});
+  somProvado();
+  setTimeout(agradRestaurar,Math.max(4000,(r.dur||15)*1000));
+ }catch(e){
+  diag("agradecimentos falhou: "+(e&&e.message||e),true);
+  agradRestaurar();
+ }
+}
+function mostrarBotaoAgradecimentos(){
+ if(agradBtn||!pagina2D())return;
+ try{
+  agradBtn=document.createElement("button");
+  agradBtn.type="button";agradBtn.id="agradecimentosBtn";
+  agradBtn.textContent="Agradecimentos";
+  agradBtn.title="Encerrar a live agradecendo";
+  agradBtn.setAttribute("aria-label","Agradecimentos: encerrar a live agradecendo");
+  agradBtn.style.cssText="position:fixed;left:10px;bottom:10px;z-index:2147483646;padding:6px 11px;border-radius:999px;background:rgba(10,13,22,.72);color:#f4efe4;border:1px solid rgba(201,164,92,.55);font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.04em;opacity:.85;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer";
+  agradBtn.addEventListener("click",function(ev){try{ev.stopPropagation();}catch(_){}falarAgradecimentos();});
+  (document.body||document.documentElement).appendChild(agradBtn);
+  /* voz já pronta: pré-busca a frase (cache do aparelho) um pouco
+     depois da abertura, sem competir com a primeira fala do jogo */
+  setTimeout(function(){prefetch(FRASE_AGRADECIMENTOS,{speaker:"narrador",timeoutMs:12000});},2500);
+ }catch(_){}
+}
+try{
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mostrarBotaoAgradecimentos);
+ else mostrarBotaoAgradecimentos();
+ setTimeout(mostrarBotaoAgradecimentos,800);
+}catch(_){}
 /* Fila de anúncios: ordem, sem sobrepor/cortar, dedupe por chave,
    pausar/retomar/limpar, atual e histórico. Usada no laboratório e
    disponível p/ anúncios de acerto. */
@@ -383,5 +455,5 @@ Fila.prototype._pump=async function(){
 Fila.prototype.pausar=function(){this.pausada=true;try{this.audio.pause();}catch(_){}this._avisa();};
 Fila.prototype.retomar=function(){this.pausada=false;if(this.atual&&this.audio.src){this.audio.play().catch(function(){});}else this._pump();this._avisa();};
 Fila.prototype.limpar=function(){this.itens=[];this._avisa();};
-window.Vozes={FRASE:FRASE,diag:diag,prepararAtivar:prepararAtivar,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
+window.Vozes={FRASE:FRASE,FRASE_AGRADECIMENTOS:FRASE_AGRADECIMENTOS,falarAgradecimentos:falarAgradecimentos,diag:diag,prepararAtivar:prepararAtivar,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
 })();
