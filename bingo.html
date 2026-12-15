@@ -269,7 +269,7 @@ body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*
 </head>
 <body>
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215g"></script>
+<script src="/vozes.js?v=20261215h"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -632,20 +632,20 @@ function voiceShouldCut(kind,hasCb){
   if(a.cb&&!hasCb&&kind!=="gift")return false; /* sequencia do jogo nao corta por anuncio */
   const now=Date.now(),age=now-speakStartedAt;
   if(a.kind==="greet")return true;
-  if(!speakAudibleAt)return age>800&&(Date.now()-voiceLastAudibleAt<6000||age>3400);
+  if(!speakAudibleAt)return age>4200;
   const audibleAge=now-speakAudibleAt;
   if(kind==="gift")return !a.cb&&audibleAge>2000;
   if(hasCb)return !a.cb;
-  return audibleAge>2600||((a.text||"").length>70&&audibleAge>1800);
+  return audibleAge>5200;
 }
 async function narratorPlay(text,isAlive,done,rate,pitch,pick){
   try{
     const blob=await ttsFetch(text);
     if(!isAlive())return;
     const url=URL.createObjectURL(blob);
-    narratorAudio.src=url;try{narratorAudio.playbackRate=1.14;}catch(_){}speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
+    narratorAudio.src=url;try{narratorAudio.playbackRate=1.14;}catch(_){}
     narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    await narratorAudio.play();
+    await narratorAudio.play();speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
   }catch(_){
     if(!isAlive())return;
     /* Edge/Azure falharam apos retry curto: silencio, sem voz do aparelho. */

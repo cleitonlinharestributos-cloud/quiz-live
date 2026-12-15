@@ -85,21 +85,32 @@ function fetchBlob(texto,opts){
  if(cache.has(key))return Promise.resolve(cache.get(key));
  if(flight.has(key))return flight.get(key);
  var pr=(async function(){
-  /* Invalido/falha: refetch SEM cache no proximo perfil, ate o
-     eSpeak WAV (sempre valido). So blob validado entra no cache. */
+  /* Prazo TOTAL (nao por tentativa): antes eram ate 8 pedidos de 9s
+     por fala; em live cheia isso estourava o limite do servidor
+     (429) e a narradora falava um pouco e parava. Agora: 1 tentativa
+     por perfil, dentro do prazo, 429 nao vira tempestade de retry. */
+  var prazo=Date.now()+(opts.timeoutMs||9000);
   var perfis=[],vistos={};
-  [perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p!==undefined&&!vistos[p]){vistos[p]=1;perfis.push(p);}});
+  [perfil,"edge-animada","espeak-ptbr"].forEach(function(p){if(p!==undefined&&!vistos[p]){vistos[p]=1;perfis.push(p);}});
   var ultimoErro=null;
   for(var pi=0;pi<perfis.length;pi++){
-   for(var tent=0;tent<2;tent++){
-    try{
-     var dados=await buscarAudio(texto,speaker,perfis[pi],opts.timeoutMs||9000,pi>0||tent>0);
-     cache.set(key,dados.blob);if(cache.size>40)cache.delete(cache.keys().next().value);
-     flight.delete(key);return dados.blob;
-    }catch(e){ultimoErro=e;if(tent===0)await new Promise(function(r){setTimeout(r,450);});}
+   var restante=prazo-Date.now();
+   if(restante<600)break;
+   try{
+    var dados=await buscarAudio(texto,speaker,perfis[pi],restante,pi>0);
+    cache.set(key,dados.blob);if(cache.size>40)cache.delete(cache.keys().next().value);
+    flight.delete(key);return dados.blob;
+   }catch(e){
+    ultimoErro=e;
+    if(/HTTP 429/.test(String(e&&e.message))&&perfis[pi]!=="espeak-ptbr"){
+     /* limite do servidor: pula direto pro eSpeak local (barato) */
+     pi=perfis.length-2;
+    }
    }
   }
-  flight.delete(key);throw ultimoErro||new Error("voz indisponivel");
+  flight.delete(key);
+  try{window.__vozUltimoErro={msg:String(ultimoErro&&ultimoErro.message||ultimoErro),at:Date.now()};diag("voz falhou: "+window.__vozUltimoErro.msg,true);}catch(_){}
+  throw ultimoErro||new Error("voz indisponivel");
  })();
  flight.set(key,pr);return pr;
 }
@@ -310,7 +321,21 @@ try{
   var p;
   try{p=playOriginal.apply(el,arguments);}catch(e){p=Promise.reject(e);}
   if(p&&p.then){
-   p.then(function(){if(src.indexOf("blob:")===0&&!el.muted&&el.volume>0)somProvado();}).catch(function(e){
+   p.then(function(){
+    if(src.indexOf("blob:")!==0)return;
+    if(!el.muted&&el.volume>0)somProvado();
+    /* Android as vezes nao dispara onended em blob MP3: sem isso a
+       fila trava na primeira fala e a narradora para. Monitora o fim
+       (ended / pausado no fim / currentTime>=duration) e avanca. */
+    var vigia=setInterval(function(){
+     try{
+      if(String(el.src||"")!==src){clearInterval(vigia);return;}
+      var dur=el.duration,fim=el.ended||(isFinite(dur)&&dur>0&&el.currentTime>=dur-0.08)||(el.paused&&el.currentTime>0.2&&isFinite(dur)&&el.currentTime>=dur-0.35);
+      if(fim){clearInterval(vigia);if(!el.ended){try{el.dispatchEvent(new Event("ended"));}catch(_){}}}
+     }catch(_){clearInterval(vigia);}
+    },250);
+    setTimeout(function(){clearInterval(vigia);},30000);
+   }).catch(function(e){
     if(e&&e.name==="NotAllowedError"&&src.indexOf("blob:")===0){
      somDesbloqueado=false;bloqueadoEl=el;bloqueadoEm=Date.now();mostrarOverlaySom();
     }

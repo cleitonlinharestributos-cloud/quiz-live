@@ -239,7 +239,7 @@ body.clean #narratorBtn{top:32.8cqh!important}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215g"></script>
+<script src="/vozes.js?v=20261215h"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -549,10 +549,10 @@ function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
   const now=Date.now(),age=now-speakStartedAt;
   if(speakingKind==="greet")return true;
-  if(!speakAudibleAt)return age>800&&(Date.now()-voiceLastAudibleAt<6000||age>3400); /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
+  if(!speakAudibleAt)return age>4200; /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
   const audibleAge=now-speakAudibleAt;
   if(kind==="gift")return audibleAge>2000;
-  return audibleAge>2600||(speakingText.length>70&&audibleAge>1800);
+  return audibleAge>5200;
 }
 async function speak(t,kind){
   if(!voiceOn||!t)return;
@@ -569,9 +569,9 @@ async function speak(t,kind){
     const blob=await ttsFetch(t);
     if(tok!==speakToken)return;
     const url=URL.createObjectURL(blob);
-    pintorAudio.src=url;try{pintorAudio.playbackRate=1.12;}catch(_){}speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
+    pintorAudio.src=url;try{pintorAudio.playbackRate=1.12;}catch(_){}
     pintorAudio.onended=pintorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    await pintorAudio.play();
+    await pintorAudio.play();speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
     audioUnlocked=true;pendingSpeak=null; // tocou: destravado, nada pendente
   }catch(e){
     if(tok!==speakToken)return;

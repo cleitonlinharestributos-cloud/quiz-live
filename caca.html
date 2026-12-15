@@ -303,7 +303,7 @@ body.clean .rank{margin-right:0!important}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215g"></script>
+<script src="/vozes.js?v=20261215h"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -685,19 +685,19 @@ function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
   const now=Date.now(),age=now-speakStartedAt;
   if(speakingKind==="greet")return true;
-  if(!speakAudibleAt)return age>800&&(Date.now()-voiceLastAudibleAt<6000||age>3400); /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
+  if(!speakAudibleAt)return age>4200; /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
   const audibleAge=now-speakAudibleAt;
   if(kind==="gift")return audibleAge>2000;
-  return audibleAge>2600||(speakingText.length>70&&audibleAge>1800);
+  return audibleAge>5200;
 }
 async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
   try{
     const blob=await ttsFetch(text);
     if(!isAlive())return;
     const url=URL.createObjectURL(blob);
-    narratorAudio.src=url;try{narratorAudio.playbackRate=1.14;}catch(_){}speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;
+    narratorAudio.src=url;try{narratorAudio.playbackRate=1.14;}catch(_){}
     narratorAudio.onended=narratorAudio.onerror=()=>{URL.revokeObjectURL(url);done();};
-    try{await narratorAudio.play();}
+    try{await narratorAudio.play();speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;}
     catch(e){URL.revokeObjectURL(url);if(e&&e.name==="NotAllowedError"&&onBlocked){onBlocked();return;}throw e;}
   }catch(_){
     if(!isAlive())return;
@@ -767,11 +767,11 @@ function speak(t,kind,force){
     voiceMark(t);speakingText=t;
     speaking=true;speakingKind=kind;speakStartedAt=Date.now();speakAudibleAt=0;
     const tok=++speakToken;
-    const finish=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakingText="";speakNext();}};
+    let finished=false;const finish=()=>{if(finished||tok!==speakToken)return;finished=true;speaking=false;speakingKind="";speakingText="";speakNext();};
     /* watchdog: so libera quando nada esta tocando (fetch lento em
        live cheia nao pode liberar a proxima fala por cima) */
     const startedAt=Date.now();
-    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(6000,t.length*85+3500));
+    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){setTimeout(chk,2000);return;}narratorStop();finish();},Math.max(6000,t.length*85+3500));
     narratorPlay(t,()=>tok===speakToken,finish,1.12,1,null,()=>{
       if(tok!==speakToken)return;
       speaking=false;speakingKind="";

@@ -465,7 +465,7 @@ const VOZ_CACHE_MAX = 200;
 const VOZ_CACHE_TTL_MS = 60 * 60 * 1000;
 const vozRate = new Map(); // ip -> [timestamps] (compartilhado)
 const vozInFlight = new Map(); // "speaker:texto" -> Promise (pedidos iguais juntos = 1 geracao so)
-const VOZ_RATE_MAX = 30; // por minuto, por IP
+const VOZ_RATE_MAX = 150; // por minuto, por IP (live cheia: narrador + prefetch; 30 fazia falar um pouco e parar)
 function vozCredenciais(speaker) {
   if (speaker === "narrador") {
     // Narrador dos jogos 2D e do "Testar a voz": pt-BR normal e
@@ -902,8 +902,9 @@ async function handleVoz(req, res, method, body) {
   const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "?").split(",")[0].trim();
   const now = Date.now();
   const hits = (vozRate.get(ip) || []).filter((t) => now - t < 60000);
-  if (hits.length >= VOZ_RATE_MAX) return sendJson(res, 429, { ok: false, error: "Muitas falas seguidas. Espera um pouquinho." });
-  hits.push(now);
+  const perfilLocal = !!(perfil && VOZ_PERFIS[perfil].local);
+  if (!perfilLocal && hits.length >= VOZ_RATE_MAX) return sendJson(res, 429, { ok: false, error: "Muitas falas seguidas. Espera um pouquinho." });
+  if (!perfilLocal) hits.push(now);
   vozRate.set(ip, hits);
   if (vozRate.size > 500) { for (const [k, v] of vozRate) if (!v.length || now - v[v.length - 1] > 60000) vozRate.delete(k); }
 
