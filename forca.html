@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Forca do Chat · Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--bad:#e53935;--cyan:#22d3ee;color-scheme:dark}
 *{box-sizing:border-box}
@@ -388,6 +391,49 @@ body.clean #brand{padding-right:60px}
 .key.top{border-color:var(--champ);box-shadow:0 0 14px rgba(201,164,92,.4)}
 .key.ok{background:linear-gradient(180deg,rgba(38,90,64,.95),rgba(24,64,45,.97));border-color:rgba(111,206,159,.8);color:#fff}
 .key.bad{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08);color:rgba(238,240,244,.35)}
+
+/* ===== FORCA ORGANIZADA — letras bonitas premium (Cleiton 2026-12-15) =====
+   Print dele: titulo estourando a tela, "RANKINGS" redundante, titulos
+   desalinhados, emojis no vencedor. So camada visual: mecanica e voz
+   intactas. Display: Cinzel (serifada de programa); texto: Manrope. */
+body{font-family:"Manrope","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.title,.ptitle,.dr-title,.rank-panel h3,.pill.theme,#roundWinner .rw-title,#roundWinner .rw-name,.bigletter,.slot,.key,#brand{font-family:"Cinzel","Playfair Display",Georgia,"Times New Roman",serif}
+/* titulo: cabe na tela, centralizado, fio dourado embaixo */
+.title{font-size:3.55cqh;font-weight:800;letter-spacing:.16em;line-height:1.15;padding:.1cqh 0 .55cqh;position:relative}
+.title::after{content:"";position:absolute;left:16%;right:16%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.85),transparent)}
+.title .rbadge{font-family:"Manrope",sans-serif;font-size:1.35cqh;font-weight:800;letter-spacing:.16em;padding:.4cqh 2.2cqw;margin-left:2cqw;vertical-align:.55cqh}
+/* rankings: sem o "RANKINGS" redundante, colunas iguais e alinhadas */
+.rank-panel h3{display:none!important}
+.rank-panel{padding:.85cqh 2.6cqw!important}
+.dual-rank{gap:0!important}
+body.clean .dual-rank{grid-template-columns:1fr 1fr!important;gap:0!important}
+.dual-rank .dr-col{padding:0 2.2cqw;min-width:0}
+.dual-rank .dr-col:first-child{padding-left:.4cqw}
+.dual-rank .dr-col:last-child{padding-right:.4cqw}
+body.clean .dual-rank .dr-col+.dr-col{border-left:1px solid rgba(201,164,92,.32)!important;padding-left:2.2cqw}
+.dual-rank .dr-title{font-size:1.5cqh!important;font-weight:700;letter-spacing:.14em;text-align:center;white-space:nowrap;padding-bottom:.45cqh;margin-bottom:.45cqh;border-bottom:1px solid rgba(201,164,92,.28)}
+.dual-rank .row{display:grid!important;grid-template-columns:3.4cqw 3.1cqh 1fr auto;align-items:center;gap:1.6cqw!important;padding:.34cqh .9cqw!important;border-radius:.9cqh;border-top:0!important}
+.dual-rank .pos{width:auto!important;text-align:center;font-size:1.7cqh!important;font-weight:800}
+.dual-rank .av{width:3.1cqh!important;height:3.1cqh!important;font-size:1.35cqh!important}
+.dual-rank .nm{font-size:1.8cqh!important;font-weight:700;letter-spacing:.01em}
+.dual-rank .pt{font-size:1.8cqh!important;font-weight:800;text-align:right;min-width:6cqw}
+.dual-rank .empty{text-align:center;font-size:1.55cqh;padding:.7cqh 0}
+/* letras do jogo: placa bonita, serifada, respiro */
+.slot{font-family:"Cinzel",Georgia,serif;font-weight:700}
+.key{font-family:"Cinzel",Georgia,serif;font-weight:700}
+.bigletter{font-weight:800}
+.ptitle{font-size:1.65cqh;font-weight:700;letter-spacing:.26em}
+.pill.theme{font-size:1.8cqh;font-weight:700;letter-spacing:.12em}
+.msg{font-family:"Manrope",sans-serif;font-weight:800;letter-spacing:.1em}
+/* vencedor: cartao de estudio, uma linha, sem emoji */
+#roundWinner .rw-card{width:min(88vw,400px);max-width:min(88vw,400px);padding:30px 30px 28px;border:1px solid rgba(230,207,154,.9);border-radius:22px}
+#roundWinner .rw-card::before{content:"";position:absolute;inset:7px;border:1px solid rgba(201,164,92,.35);border-radius:16px;pointer-events:none}
+#roundWinner .rw-crown{display:none}
+#roundWinner .rw-photo{width:128px;height:128px;margin:2px auto 16px;font-family:"Cinzel",Georgia,serif;font-size:56px;font-weight:700;border:2px solid var(--gold);box-shadow:0 0 0 5px rgba(201,164,92,.16),0 18px 44px rgba(0,0,0,.55)}
+#roundWinner .rw-title{font-size:clamp(17px,4.6vw,22px);font-weight:700;letter-spacing:.22em;white-space:nowrap;color:var(--champ)}
+#roundWinner .rw-name{font-size:clamp(30px,8vw,42px);font-weight:800;letter-spacing:.04em;line-height:1.12;margin:8px 0 4px;color:#fff}
+#roundWinner .rw-sub{font-size:clamp(13px,3.6vw,16px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(238,240,244,.72)}
+#roundWinner .rw-pts{margin-top:18px;font-size:clamp(17px,4.6vw,22px);font-weight:800;letter-spacing:.04em;padding:9px 26px}
 </style>
 </head>
 <body>
@@ -1569,7 +1615,7 @@ function showRoundWinner(best,sayFn){
   if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
   var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
   for(var k=0;k<90;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';width:'+(6+Math.random()*8)+'px;height:'+(9+Math.random()*12)+'px;animation-delay:'+(Math.random()*1.4)+'s;animation-duration:'+(2.2+Math.random()*1.8)+'s"></i>';
-  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">VENCEDOR DA RODADA</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
   clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
   var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
@@ -1632,7 +1678,7 @@ function sync(){
 function fmt(n){n=Math.round(n*10)/10;return String(n).replace(".",",");}
 function row(p,k,top){
  var ini=(clean(p.nick)||"?")[0].toUpperCase();
- return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+(top?"🏆 ":k===0?"👑 ":"")+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
+ return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
 }
 function col(title,arr,empty,roundCol){
  return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,3).map(function(p,k){var r=row(p,k,roundCol&&k===0);return roundCol?r:(k===0?r.replace('class="row"','class="row dr-week-top"'):r);}).join(""):'<div class="empty">'+empty+'</div>')+'</div>';
@@ -1650,7 +1696,7 @@ function render(){
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
- if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
+ if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='<span id="rcount" style="display:none"></span>';}
  window.__dualRank={round:roundArr,week:weekArr,render:render};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
