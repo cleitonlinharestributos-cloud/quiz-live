@@ -299,6 +299,115 @@ body.clean .rank{margin-right:46px!important} /* botoes musica/narrador nao cobr
 body.clean .game>.rank,body.clean .game>.bottom,body.clean .game>.bottomrow{order:-10!important}
 body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*rank-topo-flex*/
 body.clean .rank{margin-right:0!important}
+
+/* ===== ADULTO PREMIUM — programa de TV (Cleiton 2026-12-15) =====
+   Mesmo visual aprovado no Desenho: estúdio escuro sofisticado,
+   dourado champanhe, marfim, tipografia forte em caixa alta.
+   Nada infantil: sem emojis decorativos (só os presentes de
+   1 moeda + GG, que são a mecânica), sem rosa/roxo berrante. */
+:root{--gold:#c9a45c;--gold2:#8a6d35;--ok:#3f9d74;--pink:#c9a45c;--cyan:#9db8d2;--purple:#2a3448;--ink:#10131c;--ivory:#f4efe4;--champ:#e6cf9a;color-scheme:dark}
+html,body{background:#07090f}
+body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.01em}
+.stage{background:
+ radial-gradient(ellipse 70% 34% at 50% -6%,rgba(230,207,154,.20),transparent 70%),
+ radial-gradient(ellipse 55% 40% at 8% 108%,rgba(38,64,96,.55),transparent 70%),
+ radial-gradient(ellipse 55% 40% at 96% 104%,rgba(90,64,28,.35),transparent 70%),
+ linear-gradient(168deg,#0d1220 0%,#090c15 46%,#05070c 100%)}
+.stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(230,207,154,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(230,207,154,.04) 1px,transparent 1px);background-size:72px 72px;opacity:.5;letter-spacing:0;
+ -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 38%,#000 30%,transparent 92%);mask-image:radial-gradient(ellipse 90% 70% at 50% 38%,#000 30%,transparent 92%)}
+.stage::after{content:"";position:absolute;left:12%;right:12%;top:0;height:46%;background:linear-gradient(180deg,rgba(246,231,190,.13),transparent 78%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:1;animation:beamSway 9s ease-in-out infinite alternate}
+@keyframes beamSway{from{transform:translateX(-2.5%)}to{transform:translateX(2.5%)}}
+.game{background:linear-gradient(180deg,rgba(16,20,32,.55),rgba(8,10,17,.45) 45%,rgba(5,7,12,.6));border:1px solid rgba(201,164,92,.5);box-shadow:0 0 0 2px rgba(0,0,0,.45),0 24px 60px rgba(0,0,0,.6),inset 0 0 42px rgba(0,0,0,.35)}
+/* rankings no topo: vidro escuro, fio dourado, nomes fortes */
+.rank{background:linear-gradient(180deg,rgba(20,26,40,.88),rgba(10,13,22,.92))!important;border:1px solid rgba(201,164,92,.45)!important;border-radius:1.4cqh;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+.rank h3{color:var(--champ);letter-spacing:.34em;font-weight:800}
+.dual-rank .dr-title{color:var(--champ);letter-spacing:.18em;font-weight:800}
+body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.3)!important}
+.dual-rank .dr-top{background:linear-gradient(90deg,rgba(201,164,92,.34),rgba(201,164,92,.06))!important;outline:1px solid rgba(230,207,154,.75)}
+.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(96,130,170,.32),rgba(96,130,170,.05))!important;outline:1px solid rgba(150,180,215,.6)}
+.row{border-top-color:rgba(255,255,255,.06)}
+.pos{color:var(--champ);font-weight:800}
+.av{background:linear-gradient(145deg,#2a3448,#141a28);border:1px solid rgba(201,164,92,.55);color:var(--ivory)}
+.nm{font-weight:750;color:#eef0f4}.pt{color:var(--champ);font-weight:800;font-variant-numeric:tabular-nums}
+.empty{color:rgba(238,240,244,.55)}
+.row.round-top{background:linear-gradient(90deg,rgba(201,164,92,.34),rgba(201,164,92,.06));box-shadow:0 0 0 1px rgba(230,207,154,.75)}
+/* faixa de presentes: vidro escuro, GG mantido */
+.gift-strip{background:rgba(10,13,22,.9)!important;border:1px solid rgba(201,164,92,.55)!important;color:#eef0f4;letter-spacing:.1em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+.gift-strip b{color:var(--champ)}
+/* cabeçalho: placar de estúdio */
+.topbar{background:linear-gradient(180deg,rgba(24,31,47,.92),rgba(12,16,26,.95));border:1px solid rgba(201,164,92,.45);border-radius:1.4cqh;text-shadow:none;box-shadow:0 10px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}
+.topbar .ttl{color:#fff;font-weight:850;letter-spacing:.14em}
+.topbar .ttl .achadas{color:rgba(230,207,154,.9);letter-spacing:.3em;font-weight:800}
+.topbar .ttl .achadas b{color:var(--champ)}
+.topbar .side small{color:rgba(230,207,154,.85);letter-spacing:.3em;font-weight:800}
+.topbar .side b{color:#fff;font-weight:850}
+.topbar .side b.time.low{color:#e08a6d}
+/* meta de curtidas discreta */
+#likesGoal{background:rgba(10,13,22,.9)!important;border:1px solid rgba(201,164,92,.55)!important;color:#eef0f4;font-weight:800;letter-spacing:.14em;box-shadow:0 8px 22px rgba(0,0,0,.45)}
+#likesGoal b{color:var(--champ)!important}
+#likesGoal .lg-track{background:rgba(255,255,255,.1)}
+#likesGoal .lg-fill{background:linear-gradient(90deg,#8a6d35,#e6cf9a,#c9a45c)}
+#likesCeleb{background:linear-gradient(160deg,#141a28,#2a2113);border:2px solid var(--gold);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+#likesCeleb small{color:var(--champ)}
+/* tema: chamada de programa */
+.theme{color:#fff;font-weight:850;letter-spacing:.14em;text-transform:uppercase;background:transparent;border:0;border-radius:0;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+.theme b{color:var(--champ)}
+.theme::before,.theme::after{content:"";display:inline-block;vertical-align:middle;width:6cqw;height:1px;background:linear-gradient(90deg,transparent,var(--gold));margin:0 2.4cqw}
+.theme::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.status{color:rgba(238,240,244,.75)}
+.status b{color:var(--ok)}
+/* grade: papel marfim em moldura de galeria, maior e legível */
+body.clean .gridwrap{height:min(94vw,33dvh)!important;width:min(100%,94vw)}
+.grid{background:linear-gradient(155deg,#f8f3e7,#efe6d2 58%,#e3d5b8);border:1px solid rgba(201,164,92,.85);border-radius:1.1cqh;padding:7px;gap:3px;
+ box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 6px rgba(16,20,32,.9),0 0 0 7px rgba(201,164,92,.5),0 0 54px rgba(230,207,154,.16)}
+.cell{background:rgba(255,253,246,.72);border:1px solid rgba(90,74,44,.22);border-radius:5px;color:#232838;font-weight:850;box-shadow:none}
+body.clean .cell{font-size:clamp(13px,2.4cqh,32px)!important}
+.cell.hit{background:linear-gradient(180deg,#3f9d74,#2c7a57);color:#fff;border-color:#256b4b;box-shadow:0 0 10px rgba(63,157,116,.55)}
+.cell.hint{background:linear-gradient(180deg,#e6cf9a,#c9a45c);color:#2a2113;border-color:#8a6d35;box-shadow:0 0 10px rgba(201,164,92,.6)}
+.cell.miss{background:linear-gradient(180deg,#b3402f,#8f2f22);color:#fff;border-color:#73261b;box-shadow:0 0 10px rgba(179,64,47,.5)}
+/* palavras: placa de programa */
+.words{background:linear-gradient(180deg,rgba(20,26,40,.88),rgba(10,13,22,.94));border:1px solid rgba(201,164,92,.45);border-radius:1.2cqh;box-shadow:0 10px 26px rgba(0,0,0,.48)}
+.w{color:#eef0f4;font-weight:800}
+.w .n{color:rgba(230,207,154,.75)}
+.w.found{color:#6fce9f}
+.w.miss{color:#e08a6d}
+.w.hint{color:var(--champ)}
+/* aviso: lower-third elegante */
+.msg{background:linear-gradient(90deg,rgba(16,20,32,.96),rgba(42,33,19,.96));border:1px solid rgba(201,164,92,.7);color:#fff;border-radius:1cqh;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+/* acertos recentes + faixa do programa */
+#recent{flex:0 0 auto;display:flex;flex-direction:column;gap:.4cqh;background:linear-gradient(180deg,rgba(18,23,37,.78),rgba(9,12,20,.9));border:1px solid rgba(255,255,255,.09);border-radius:1.2cqh;padding:.6cqh 3cqw;overflow:hidden}
+#recent h4{margin:0;color:rgba(230,207,154,.92);font-size:1.25cqh;letter-spacing:.32em;font-weight:850;display:flex;justify-content:space-between}
+#recent h4 span{color:rgba(238,240,244,.55);letter-spacing:.12em}
+#recentList{display:flex;flex-direction:column;gap:.35cqh}
+.rc{display:flex;align-items:center;gap:2.4cqw;background:rgba(255,255,255,.045);border-left:3px solid var(--gold);border-radius:.7cqh;padding:.38cqh 2.4cqw;font-size:1.75cqh;font-weight:750;color:#eef0f4;animation:rcIn .45s cubic-bezier(.2,1.2,.3,1);white-space:nowrap;overflow:hidden}
+.rc .wd{color:var(--champ);letter-spacing:.08em}
+.rc b{margin-left:auto;color:var(--champ);font-variant-numeric:tabular-nums}
+.rc .av{width:3cqh;height:3cqh;font-size:1.4cqh}
+@keyframes rcIn{from{opacity:0;transform:translateX(-4cqw)}to{opacity:1;transform:none}}
+#recentEmpty{color:rgba(238,240,244,.48);font-size:1.6cqh;padding:.4cqh 0}
+body.clean #recent{padding-right:60px}
+#brand{display:flex;align-items:center;gap:3cqw;color:rgba(238,240,244,.78);font-size:1.3cqh;font-weight:850;letter-spacing:.34em;text-transform:uppercase;padding:.15cqh 1cqw 0}
+#brand::before,#brand::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.65))}
+#brand::after{background:linear-gradient(90deg,rgba(201,164,92,.65),transparent)}
+#brand i{width:7px;height:7px;border-radius:50%;background:#c0392b;box-shadow:0 0 10px rgba(192,57,43,.9);animation:liveDot 1.6s ease-in-out infinite}
+@keyframes liveDot{50%{opacity:.35}}
+.footer{background:linear-gradient(180deg,rgba(20,26,40,.9),rgba(10,13,22,.94));border:1px solid rgba(201,164,92,.45);color:#eef0f4;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 10px 26px rgba(0,0,0,.48)}
+.footer small{color:rgba(230,207,154,.85)}
+.diag{color:rgba(238,240,244,.6)}
+/* botões música/narrador: vidro escuro; narrador só o microfone */
+#musicBtn,#narratorBtn{background:rgba(10,13,22,.82)!important;border:1px solid rgba(201,164,92,.6)!important;color:var(--champ)!important;backdrop-filter:blur(6px);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+#musicBtn{font-size:0!important}
+#musicBtn::before{content:"♪";font-size:17px}
+#musicBtn.off::before{content:"♪";opacity:.5}
+/* vencedor: troféu de estúdio, sem festa infantil */
+#roundWinner{background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.22),rgba(4,6,11,.72) 72%)}
+#roundWinner .rw-card{background:linear-gradient(165deg,#171e2e,#0d111c 58%,#241b0e);border:2px solid var(--gold);border-radius:20px;box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 54px rgba(201,164,92,.35)}
+#roundWinner .rw-card::after{display:none}
+#roundWinner .rw-crown{font-size:34px;color:var(--champ);animation:none}
+#roundWinner .rw-photo{border:3px solid var(--gold);background:#1a2233;animation:none;box-shadow:0 0 34px rgba(201,164,92,.5)}
+#roundWinner .rw-title{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--champ);letter-spacing:.3em;animation:none}
+#roundWinner .rw-pts{background:linear-gradient(90deg,#a8843f,#e6cf9a);color:#171207;border-radius:99px}
+#roundWinner .rw-fw i{box-shadow:0 -52px #e6cf9a,37px -37px #c9a45c,52px 0 #f4efe4,37px 37px #8a6d35,0 52px #9db8d2,-37px 37px #e6cf9a,-52px 0 #c9a45c,-37px -37px #fff7cc}
 </style>
 </head>
 <body>
@@ -338,7 +447,7 @@ body.clean .rank{margin-right:0!important}
  }
  function paint(){
    if(!txt)return;var g=goal();
-   txt.innerHTML="❤️ META DE CURTIDAS: <b>"+fmt(total)+"</b> / <b>"+fmt(g)+"</b>";
+   txt.innerHTML="META DE CURTIDAS: <b>"+fmt(total)+"</b> / <b>"+fmt(g)+"</b>";
    fill.style.width=Math.min(100,total/g*100)+"%";
  }
  function narrate(text,kind){
@@ -377,7 +486,7 @@ body.clean .rank{margin-right:0!important}
  },180000);
  function celebrate(hit,next){
    if(!celeb)return;
-   celeb.innerHTML='<div class="lg-hearts">❤️🎉❤️</div>META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas ❤️</small>';
+   celeb.innerHTML='META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas</small>';
    celeb.classList.add("show");bar.classList.add("lg-hit");
    setTimeout(function(){celeb.classList.remove("show");bar.classList.remove("lg-hit");celebrating=false;paint();},4200);
    var extra="";
@@ -442,20 +551,22 @@ body.clean .rank{margin-right:0!important}
  <div class="gift-strip"><span class="gs-icons">🌹🍦🍰🥰</span><span class="gs-gg" title="GG">GG</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>10 PTS</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
-  <div class="ttl">🔎 CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
+  <div class="ttl">CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
   <div class="side"><small>COMENTÁRIOS</small><b id="cnum">0</b></div>
  </div>
- <div class="theme" id="themeLabel">⭐ TEMA: <b>…</b> · ache a palavra e comente no chat!</div>
+ <div class="theme" id="themeLabel">TEMA: <b>…</b></div>
  <div class="status" id="status">Caça-palavras pronto — comente uma palavra que achou!</div>
  <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
- <div class="msg" id="msg">🔎 ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
+ <div class="msg" id="msg">ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
+ <div id="recent"><h4>ACERTOS RECENTES <span id="recentStage"></span></h4><div id="recentList"><div id="recentEmpty">Quem achar uma palavra aparece aqui, em destaque.</div></div></div>
+ <div id="brand"><i></i>CAÇA-PALAVRAS · AO VIVO</div>
  <div class="bottom">
-  <div class="rank"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
+  <div class="rank"><h3>RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
  </div>
- <div class="footer">🎮 Jogos interativos nesta live<small>comente a palavra que achou no chat!</small></div>
+ <div class="footer">Jogos interativos nesta live<small>comente a palavra que achou no chat!</small></div>
  <div class="diag" id="diag">● conectando… · chat: 0 msgs</div>
- <div class="tools"><button id="sim">Simular chat</button><button id="simGift">🎁 Simular presente</button><button id="rst">Nova grade</button></div>
+ <div class="tools"><button id="sim">Simular chat</button><button id="simGift">Simular presente</button><button id="rst">Nova grade</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
@@ -563,7 +674,7 @@ function drawReplacement(exclude){
 function updateThemeUI(){
   if(!currentTheme)return;
   document.title="Caça-Palavras do Chat · "+currentTheme.name;
-  $("themeLabel").innerHTML="⭐ TEMA: <b>"+esc(currentTheme.name)+"</b> · ache a palavra e comente no chat!";
+   $("themeLabel").innerHTML="TEMA: <b>"+esc(currentTheme.name)+"</b>";
 }
 /* Palavra achada vai INTEIRA pra voz (pedido do Cleiton: nada de
    soletrar letra por letra). Minuscula pra TTS nao ler como sigla;
@@ -879,7 +990,7 @@ function drawWords(){
     const f=foundBy[w];
     if(f&&f.length)return '<div class="w found">✓ '+w+' <span class="n">('+w.length+')</span></div>';
     if(revealMiss)return '<div class="w miss">✗ '+w+' <span class="n">('+w.length+')</span></div>';
-    if(hintWords[w])return '<div class="w hint">💡 '+w+' <span class="n">('+w.length+')</span></div>';
+    if(hintWords[w])return '<div class="w hint">'+w+' <span class="n">('+w.length+')</span></div>';
     return '<div class="w">'+w.split("").map(()=>" _").join("").replace(/^ /,"")+' <span class="n">('+w.length+')</span></div>';
   }).join("");
   $("foundCount").textContent=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length+"/"+WORDS.length;
@@ -899,7 +1010,7 @@ function drawRank(){
   $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>{
     const ini=(clean(p.nick)||"?")[0].toUpperCase();
     const isTop=roundTop&&clean(p.nick)===clean(roundTop.nick);
-    return '<div class="row'+(isTop?" round-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(isTop?"🏆 ":k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+(isTop?" · top da rodada":"")+'</span><span class="pt">'+p.pts+' pts</span></div>';
+    return '<div class="row'+(isTop?" round-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+""+esc(p.nick)+(isTop?" · top da rodada":"")+'</span><span class="pt">'+p.pts+' pts</span></div>';
   }).join(""):'<div class="empty">Quem achar palavras ganha pontos aqui!</div>';
   try{ /* virada de semana com a pagina aberta: salva na chave da semana nova.
           Salva os pontos DA SEMANA (dual), nao so os da sessao, p/ reabrir igual. */
@@ -941,7 +1052,7 @@ function onWord(e,word){
   const pts=PTS[0];
   finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};
   p.pts+=pts;
-  $("msg").textContent="🎉 "+clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
+   $("msg").textContent=clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
   const isLastWord=Object.keys(foundBy).length===WORDS.length;
   if(isLastWord){
     /* Ultima palavra: quem anuncia e o endRound, sem parabens e sem
@@ -973,13 +1084,13 @@ function onGift(e){
     const word=R(missing);
     const finders=foundBy[word]||(foundBy[word]=[]);
     if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};p.pts+=GIFT_PTS;}
-    $("msg").textContent="🎁 "+clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
+     $("msg").textContent=clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
     speak("Obrigado, "+clean(p.nick)+"! Revelou "+sayWord(word)+", dez pontos!","gift");
     drawGrid();drawWords();drawRank();
     if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
   }else{
     p.pts+=GIFT_PTS;
-    $("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
+     $("msg").textContent=clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
     speak("Obrigado, "+clean(p.nick)+"! Dez pontos!","gift");
     drawRank();
   }
@@ -1002,14 +1113,14 @@ function endRound(allFound){
   revealMiss=!allFound; /* tempo acabou: nao achadas aparecem em vermelho */
   const n=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length;
   const top=(typeof roundBest==="function")?roundBest(players):null;
-  $("msg").textContent=(allFound?"🏆 TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!":"⏰ TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS")+(top?" · 🏆 Top da rodada: "+clean(top.nick)+" (+"+top.roundPts+" pts)":"");
+  $("msg").textContent=(allFound?"TODAS AS "+WORDS.length+" PALAVRAS ACHADAS!": "TEMPO ESGOTADO! "+n+"/"+WORDS.length+" PALAVRAS ACHADAS")+(top? " · Top da rodada: "+clean(top.nick)+" (+"+top.roundPts+" pts)":"");
   drawGrid();drawWords();drawRank();
   /* Sequencia do fim (Cleiton 2026-12-14): 1) quem achou a ultima
      palavra e anunciado SEM parabens ("fulano achou a ultima
      palavra"), 2) destaque com foto do maior pontuador da rodada e
      parabens SO pra ele (celebrateRound), 3) nova rodada. */
   if(allFound&&lastFinder){
-    $("msg").textContent="🔎 "+clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
+     $("msg").textContent=clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
     speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
   }else if(!allFound){
     speak("Tempo esgotado! "+n+" de dez palavras!");
@@ -1026,7 +1137,7 @@ function newRound(){
   buildGrid(); /* pode trocar palavra que não coube por outra da bolsa */
   roundEndsAt=Date.now()+ROUND_MS;
   updateThemeUI();
-  $("msg").textContent="🔎 NOVA GRADE! TEMA: "+currentTheme.name+" — ACHE UMA PALAVRA E COMENTE!";
+   $("msg").textContent="NOVA GRADE! TEMA: "+currentTheme.name+" — ACHE UMA PALAVRA E COMENTE!";
   speak("Nova rodada! Tema: "+currentTheme.say+". Comentem as palavras!");
   drawGrid();drawWords();tick();
   clearInterval(timerInt);timerInt=setInterval(tick,1000);
@@ -1038,7 +1149,7 @@ function revealHintWord(){
   const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length)&&!hintWords[w]);
   if(!missing.length)return "";
   const word=R(missing);hintWords[word]=true;
-  $("msg").textContent="💡 META BATIDA! PALAVRA REVELADA: "+word+" — COMENTA ELA!";
+   $("msg").textContent="META BATIDA! PALAVRA REVELADA: "+word+" — COMENTA ELA!";
   drawGrid();drawWords();drawRank(); /* meta tambem atualiza os rankings na hora */
   return "Revelei uma palavra pra vocês: "+sayWord(word)+"! Comenta ela no chat!";
 }
@@ -1363,7 +1474,7 @@ function showRoundWinner(best,sayFn){
   if(!el){el=document.createElement("div");el.id="roundWinner";document.body.appendChild(el);}
   var ini=esc((nm[0]||"?").toUpperCase()),conf="",cols=["#ffd700","#ff2e88","#22d3ee","#7dffb0","#a78bfa"];
   for(var k=0;k<90;k++)conf+='<i style="left:'+(Math.random()*100)+'%;background:'+cols[k%5]+';width:'+(6+Math.random()*8)+'px;height:'+(9+Math.random()*12)+'px;animation-delay:'+(Math.random()*1.4)+'s;animation-duration:'+(2.2+Math.random()*1.8)+'s"></i>';
-  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">👑</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">🏆 VENCEDOR DA RODADA 🏆</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada! 🎉</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
+  el.innerHTML='<div class="rw-fw"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rw-conf">'+conf+'</div><div class="rw-card"><div class="rw-crown">★</div><div class="rw-photo">'+ini+(best.pic?'<img src="'+esc(best.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="rw-title">VENCEDOR DA RODADA</div><div class="rw-name">'+esc(nm)+'</div><div class="rw-sub">Melhor pontuação da rodada!</div><br><div class="rw-pts">Total de pontos: '+rwFmt(best.roundPts)+'</div></div>';
   el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
   clearTimeout(roundWinTimer);roundWinTimer=setTimeout(function(){el.classList.remove("show");},7000);
   var txt="Parabéns para "+nm+", que teve a melhor pontuação nessa rodada! Total de pontos: "+rwFmt(best.roundPts)+"!";
@@ -1487,7 +1598,7 @@ function sync(){
 function fmt(n){n=Math.round(n*10)/10;return String(n).replace(".",",");}
 function row(p,k,top){
  var ini=(clean(p.nick)||"?")[0].toUpperCase();
- return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+(top?"🏆 ":k===0?"👑 ":"")+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
+ return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
 }
 function col(title,arr,empty,roundCol){
  return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,3).map(function(p,k){var r=row(p,k,roundCol&&k===0);return roundCol?r:(k===0?r.replace('class="row"','class="row dr-week-top"'):r);}).join(""):'<div class="empty">'+empty+'</div>')+'</div>';
@@ -1501,11 +1612,11 @@ function render(){
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
  var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0};})
   .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||String(a.nick).localeCompare(String(b.nick));});
- var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
+ var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
- if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
+ if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='RANKINGS <span id="rcount" style="display:none"></span>';}
  window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek,ledger:ledger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
@@ -1519,6 +1630,37 @@ if(typeof drawRank==="function"){var _dr=drawRank;drawRank=function(){_dr();rend
 if(typeof updateHud==="function"){var _uh=updateHud;updateHud=function(){_uh();render();};}
 render();setInterval(render,700);
  try{var _el=document.getElementById("rank");if(_el&&window.MutationObserver)new MutationObserver(function(){if(_el.innerHTML.indexOf("dual-rank")<0)render();}).observe(_el,{childList:true});}catch(_){}
+})();
+</script>
+
+<script>
+/* Camada visual premium: acertos recentes a partir do aviso do jogo.
+   Só observa o #msg — não mexe em mecânica, voz, fila ou rankings. */
+(function(){
+ var msg=document.getElementById("msg"),list=document.getElementById("recentList"),stage=document.getElementById("recentStage");
+ if(!msg||!list)return;
+ var seen="",items=[];
+ function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function paint(){
+   if(!items.length)return;
+   list.innerHTML=items.slice(0,2).map(function(it){
+     return '<div class="rc"><span class="av">'+esc((it.nick||"?").charAt(0).toUpperCase())+'</span><span>'+esc(it.nick)+' achou <span class="wd">'+esc(it.word)+'</span></span><b>+'+it.pts+' pts</b></div>';
+   }).join("");
+ }
+ function check(){
+   var t=(msg.textContent||"").trim();
+   if(!t||t===seen)return;seen=t;
+   var m=t.match(/^(.+?) ACHOU ([A-ZÀ-Ú]+)! \+(\d+) pts$/);
+   if(m){items.unshift({nick:m[1],word:m[2],pts:m[3]});items=items.slice(0,2);paint();return;}
+   var g=t.match(/^(.+?) GANHOU A PALAVRA ([A-ZÀ-Ú]+) DE PRESENTE! \+(\d+) pts$/);
+   if(g){items.unshift({nick:g[1],word:g[2],pts:g[3]});items=items.slice(0,2);paint();}
+ }
+ if(window.MutationObserver)new MutationObserver(check).observe(msg,{childList:true,characterData:true,subtree:true});
+ setInterval(function(){
+   var fc=document.getElementById("foundCount");
+   if(stage&&fc)stage.textContent=fc.textContent+" PALAVRAS";
+ },800);
+ check();
 })();
 </script>
 </body>
