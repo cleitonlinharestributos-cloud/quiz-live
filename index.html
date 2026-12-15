@@ -24,7 +24,7 @@
 <meta name="twitter:description" content="O chat da sua live joga pelos comentários: Quiz, Bingo, Arena, Desenha sua foto e Boquenilce Mundo 3D.">
 <meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/logo.png">
 <meta name="twitter:image:alt" content="Live Interativa TTK — jogos interativos para live">
-<script src="/vozes.js?v=20261215b"></script>
+<script src="/vozes.js?v=20261215c"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://live-interativa-ttk.onrender.com/#website","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","alternateName":"LIVE INTERATIVA TTK","inLanguage":"pt-BR","description":"Jogos interativos para live no TikTok em que o chat joga pelos comentários."},
@@ -715,28 +715,27 @@ $("cfgNarrador").onclick=()=>{
 };
 /* Testar a voz: narrador normal e humanizado em pt-BR, SEM sotaque
    cearense — esse é só da Boquenilce, no Mundo 3D. */
+const VOZ_TESTE_TEXTO="Olá! A voz do jogo está funcionando. Bom jogo para você!";
+/* Pre-busca a frase de teste: no clique o blob ja esta no cache e o
+   play() sai dentro da ativacao do gesto, sem esperar a rede. */
+try{if(window.Vozes)Vozes.prefetch(VOZ_TESTE_TEXTO,{speaker:"narrador"});}catch(_){}
 async function speakNarrador(texto){
-  /* Edge primeiro, Azure de reserva no servidor; retry curto e
-     silencio se falhar — sem voz do aparelho. */
-  for(let tent=0;tent<2;tent++){
-    try{
-      const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({texto:texto,speaker:"narrador"})});
-      if(!r.ok)throw new Error("voz "+r.status);
-      const url=URL.createObjectURL(await r.blob());
-      const a=new Audio(url);
-      a.onended=a.onerror=()=>URL.revokeObjectURL(url);
-      await a.play();return true;
-    }catch(_){ if(tent===0)await new Promise(r=>setTimeout(r,450)); }
+  /* MESMO caminho dos jogos: Vozes.fetchBlob (perfil do laboratorio,
+     fallback edge-animada) + audio criado no gesto. Sem voz do aparelho. */
+  if(window.Vozes&&Vozes.tocarTeste){
+    const r=await Vozes.tocarTeste(texto,"narrador");
+    if(r.ok)return true;
+    if(r.pronto)$("cfgMsg").textContent="A voz está pronta. Toque em Testar a voz de novo para ouvir.";
+    return false;
   }
   return false;
 }
 $("cfgTestVoice").onclick=async()=>{
   if(cfgGet("cfg_voz","1")==="0"){$("cfgMsg").textContent="A voz está desligada. Ligue a Voz aqui em cima para testar.";return;}
   $("cfgMsg").textContent="Testando a voz…";
-  const texto="Olá! A voz do jogo está funcionando. Bom jogo para você!";
-  if(await speakNarrador(texto))return;
-  $("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";
+  if(await speakNarrador(VOZ_TESTE_TEXTO)){$("cfgMsg").textContent="Voz funcionando! É essa que fala nos jogos.";return;}
+  if(!$("cfgMsg").textContent.includes("pronta"))
+    $("cfgMsg").textContent="Não consegui tocar a voz de teste neste aparelho.";
 };
 
 /* Testar jogo: abre a demonstração (demo) do jogo escolhido no menu,

@@ -84,6 +84,33 @@ function fetchBlob(texto,opts){
  flight.set(key,pr);return pr;
 }
 function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.catch(function(){});}catch(_){}}
+/* Testar voz (menu): MESMO caminho blob/perfil/fallback dos jogos.
+   O elemento de audio nasce SINCRONO no clique e a frase e pre-buscada,
+   p/ o play() nao perder a ativacao do gesto esperando a rede (causa do
+   "Nao consegui tocar a voz de teste" no aparelho). Se o navegador
+   segurar mesmo assim, o audio fica PRONTO e o proximo toque toca na
+   hora, sem descartar. Erro detalhado fica em window.__vozTesteErro. */
+var testeAudio=null,testeUrl="",testeTexto="",testePronto=false;
+async function tocarTeste(texto,speaker){
+ speaker=speaker||"narrador";
+ if(!testeAudio)testeAudio=new Audio();
+ var a=testeAudio;
+ try{a.muted=false;a.volume=config().volume>0?config().volume:1;}catch(_){}
+ if(testePronto&&testeTexto===texto&&a.src){
+  try{await a.play();return {ok:true,replay:true};}catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"replay",at:Date.now()};}
+ }
+ testePronto=false;testeTexto=texto;
+ var blob;
+ try{blob=await fetchBlob(texto,{speaker:speaker});}
+ catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"fetch",at:Date.now()};return {ok:false,etapa:"fetch",erro:e};}
+ if(testeUrl)try{URL.revokeObjectURL(testeUrl);}catch(_){}
+ testeUrl=URL.createObjectURL(blob);a.src=testeUrl;testePronto=true;
+ try{await a.play();return {ok:true};}
+ catch(e){
+  window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"play",at:Date.now()};
+  return {ok:false,etapa:"play",pronto:true,erro:e};
+ }
+}
 /* ---------- guarda de autoplay (causa do "sem vozes nos jogos") ----------
    Entrar pelo Jogar NAO garante autoplay na pagina do jogo (Chrome
    Android nao carrega a ativacao do clique do menu): o play() da fala
@@ -213,5 +240,5 @@ Fila.prototype._pump=async function(){
 Fila.prototype.pausar=function(){this.pausada=true;try{this.audio.pause();}catch(_){}this._avisa();};
 Fila.prototype.retomar=function(){this.pausada=false;if(this.atual&&this.audio.src){this.audio.play().catch(function(){});}else this._pump();this._avisa();};
 Fila.prototype.limpar=function(){this.itens=[];this._avisa();};
-window.Vozes={FRASE:FRASE,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
+window.Vozes={FRASE:FRASE,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
 })();
