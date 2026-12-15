@@ -240,7 +240,7 @@ body.clean .rank{padding-top:.4cqh!important;padding-bottom:.4cqh!important}
 /* PRESENTES ACIMA DO TÍTULO (Cleiton 2026-12-14): símbolos dos
    presentes de 1 moeda nos prints dele (Rosa, Casquinha, Fatia de
    bolo e Amo você) + o que eles fazem no jogo (revelam 1 palavra
-   e valem 10 pts). Rosquinha (30) e Coração (10) saíram da faixa.
+   e valem 5 pts). Rosquinha (30) e Coração (10) saíram da faixa.
    Texto informativo da mecânica, sem pedir presente
    (anti-restrição). Compacto pra não empurrar o ranking pra área dos
    comentários: a grade cede um pouco de altura no modo live. */
@@ -484,7 +484,7 @@ body.clean .words .w{font-size:2cqh!important}
  /* Presentes (Cleiton 2026-12-14): narrador explica a mecânica de vez
     em quando, em prioridade baixa (greet: só com a voz livre, nunca
     corta o jogo). Frase informativa, sem pedir presente. */
- var GIFT_LINE="Presente revela uma palavra e vale dez pontos!";
+ var GIFT_LINE="Presente revela uma palavra e vale cinco pontos!";
  setTimeout(function(){
    if((document.body.classList.contains("clean")||room)&&!celebrating)
      narrate(GIFT_LINE,"greet");
@@ -557,7 +557,7 @@ body.clean .words .w{font-size:2cqh!important}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><span class="gs-icons">🌹🍦🍰🥰</span><span class="gs-gg" title="GG">GG</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>10 PTS</b></span></div>
+ <div class="gift-strip"><span class="gs-icons">🌹🍦🍰🥰</span><span class="gs-gg" title="GG">GG</span><span>PRESENTE <b>REVELA 1 PALAVRA</b> + <b>5 PTS</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="ttl">CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
@@ -689,8 +689,8 @@ function updateThemeUI(){
    compostas ganham espaco pra pronunciar direito. */
 const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
-const PTS=[10];               // palavra vale UMA vez: so o 1o a achar ganha 10; depois, nada
-const GIFT_PTS=10;             // presente revela 1 palavra e vale 10 pts
+const PTS=[5];                // palavra vale UMA vez: so o 1o a achar ganha 5; depois, nada
+const GIFT_PTS=5;              // presente revela 1 palavra e vale 5 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
 let grid=[],placed={},foundBy={},hintWords={},revealMiss=false,players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
 /* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
@@ -1036,7 +1036,7 @@ function leader(){
   return top?" O líder da semana é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
 }
 /* ---------- acerto: palavra achada vale UMA vez ----------
-   So o primeiro a comentar a palavra ganha 10 pontos. Depois que ela
+   So o primeiro a comentar a palavra ganha 5 pontos. Depois que ela
    foi achada, comentar a mesma palavra de novo nao da ponto nenhum
    (nem voz). Nomes de quem achou sao falados em LOTE resumido:
    no maximo 2 nomes + contagem, nunca a lista inteira. */
@@ -1045,8 +1045,8 @@ function flushFoundSpeak(){
   const b=foundBatch;foundBatch={items:[],timer:0};
   if(!b.items.length)return;
   lastFoundSay=Date.now();
-  if(b.items.length===1)speak(b.items[0].nick+" encontrou a palavra "+sayWord(b.items[0].word)+"! Dez pontos! Parabéns!","hit");
-  else speak(b.items.length+" palavras encontradas! "+b.items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Dez pontos pra cada um! Parabéns, minha gente!","hit");
+  if(b.items.length===1)speak(b.items[0].nick+" encontrou a palavra "+sayWord(b.items[0].word)+"! Cinco pontos! Parabéns!","hit");
+  else speak(b.items.length+" palavras encontradas! "+b.items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Cinco pontos pra cada um! Parabéns, minha gente!","hit");
 }
 function queueFoundSpeak(nick,word){
   if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({nick:nick,word:word});
@@ -1067,7 +1067,7 @@ function onWord(e,word){
        fala duplicada aqui — parabens e so do vencedor da rodada. */
   }else if(!speaking&&!speakQueue.length&&!foundBatch.items.length&&Date.now()-lastFoundSay>4000){
     lastFoundSay=Date.now();
-    speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! Dez pontos! Parabéns!","hit");
+    speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! Cinco pontos! Parabéns!","hit");
   }else queueFoundSpeak(clean(p.nick),word);
   drawGrid();drawWords();drawRank();
   if(Object.keys(foundBy).length===WORDS.length)endRound(true);
@@ -1082,7 +1082,7 @@ function onComment(e){
   }
 }
 /* ---------- presente: 1 palavra achada pra você ----------
-   Revela uma palavra ainda não achada e dá 10 pontos para quem mandou
+   Revela uma palavra ainda não achada e dá 5 pontos para quem mandou
    o presente. A voz agradece na hora, com
    prioridade máxima (frente da fila, sem cortar a fala atual). */
 function onGift(e){
@@ -1093,13 +1093,13 @@ function onGift(e){
     const finders=foundBy[word]||(foundBy[word]=[]);
     if(!finders.some(f=>f.user===e.user)){finders.push({user:e.user,nick:p.nick});lastFinder={nick:p.nick,word:word};p.pts+=GIFT_PTS;}
      $("msg").textContent=clean(p.nick)+" GANHOU A PALAVRA "+word+" DE PRESENTE! +"+GIFT_PTS+" pts";
-    speak("Obrigado, "+clean(p.nick)+"! Revelou "+sayWord(word)+", dez pontos!","gift");
+    speak("Obrigado, "+clean(p.nick)+"! Revelou "+sayWord(word)+", cinco pontos!","gift");
     drawGrid();drawWords();drawRank();
     if(Object.keys(foundBy).length===WORDS.length){endRound(true);return;}
   }else{
     p.pts+=GIFT_PTS;
      $("msg").textContent=clean(p.nick)+" mandou presente! +"+GIFT_PTS+" pts";
-    speak("Obrigado, "+clean(p.nick)+"! Dez pontos!","gift");
+    speak("Obrigado, "+clean(p.nick)+"! Cinco pontos!","gift");
     drawRank();
   }
 }
@@ -1662,13 +1662,13 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
 - TEMPO: 09:27 por rodada (contagem regressiva). Acabou o tempo ou
   achadas as 10 palavras, a rodada termina e uma NOVA GRADE começa
   depois de 12s. Contador "0/10" no topo.
-- ACERTO: quem comenta a palavra que achou ganha ponto — 1º a comentar
-  a palavra: 10 pts; 2º: 5; 3º: 3; demais: 1. Cada pessoa pontua uma
-  vez por palavra. A palavra achada fica revelada em verde na lista
+- ACERTO: quem comenta a palavra que achou ganha ponto — só o 1º a
+  comentar a palavra ganha 5 pts; depois que ela foi achada, ninguém
+  mais pontua nela. A palavra achada fica revelada em verde na lista
   (só a palavra, sem nome de pessoa) e marcada em verde na grade.
   A voz narra o acerto.
 - PRESENTE: revela 1 palavra ainda não achada PARA QUEM MANDOU,
-  +10 pts. A voz agradece na hora com prioridade
+  +5 pts. A voz agradece na hora com prioridade
   MÁXIMA: frente da fila sem cortar a fala atual, mesmo com o
   jogo rolando. Quem deu presente ganha 🎁 no ranking.
 - RANKING SEMANAL: top 5 por pontos, salvo no navegador por semana
