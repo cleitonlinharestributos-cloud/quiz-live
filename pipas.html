@@ -527,7 +527,11 @@ const kites=new Map();     // user -> {user,nick,pic,pts,alt,x,phaseX,speed,colo
 const pairCut=new Map();   // "a|b" -> último instante do corte entre o par
 let weekPts={};            // ranking da semana, persistido por sala
 try{weekPts=JSON.parse(localStorage.getItem("pipas_week_"+(room||"demo"))||"{}");}catch(_){weekPts={};}
-function saveWeek(){try{localStorage.setItem("pipas_week_"+(room||"demo"),JSON.stringify(weekPts));}catch(_){}}
+let weekReached={};try{weekReached=JSON.parse(localStorage.getItem("pipas_week_at_"+(room||"demo"))||"{}")||{};}catch(_){weekReached={};}
+function saveWeek(){try{localStorage.setItem("pipas_week_"+(room||"demo"),JSON.stringify(weekPts));localStorage.setItem("pipas_week_at_"+(room||"demo"),JSON.stringify(weekReached));}catch(_){}}
+/* EMPATE (Cleiton 2026-12-15): destaque/parabens de quem chegou PRIMEIRO
+   ao total (rodada e semana); quem empata depois nao rouba o 1o lugar. */
+var ptsSeq=0;function markReached(k){if(!k)return;var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);k.reachedSeq=ptsSeq;k.reachedAt=now;if(k.user)weekReached[k.user]={at:now,seq:ptsSeq};}
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
 function skyW(){return $("sky").clientWidth||320;}
 function skyH(){return $("sky").clientHeight||400;}
@@ -716,11 +720,11 @@ function onComment(e){
   const turbo=Date.now()<k.turboUntil;
   const rise=RISE_PER_COMMENT*(turbo?2:1);
   k.alt=Math.min(100,k.alt+rise);
-  k.pts+=PTS_PER_COMMENT;
+  k.pts+=PTS_PER_COMMENT;markReached(k);
   weekPts[e.user]=(weekPts[e.user]||0)+PTS_PER_COMMENT;
   k.lastAct=Date.now();
   saveWeek();
-  if(k.alt>=100){k.pts+=10;weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),kiteY(k.alt),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
+  if(k.alt>=100){k.pts+=10;markReached(k);weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),kiteY(k.alt),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
   checkCuts();
   updateHud();
 }
@@ -728,7 +732,7 @@ function onGift(e){
   const k=addKite(e);
   if(!k)return;
   k.alt=Math.min(100,k.alt+GIFT_RISE);
-  k.pts+=GIFT_PTS;
+  k.pts+=GIFT_PTS;markReached(k);
   weekPts[e.user]=(weekPts[e.user]||0)+GIFT_PTS;
   k.turboUntil=Date.now()+TURBO_MS;   // turbo de subida por 10s
   k.lastAct=Date.now();
@@ -755,7 +759,7 @@ function checkCuts(){
        da outra); empate: a mais alta corta a mais baixa. */
     const cutter=(a.lastAct===b.lastAct)?(a.alt>=b.alt?a:b):(a.lastAct>b.lastAct?a:b);
     const victim=cutter===a?b:a;
-    cutter.pts+=CUT_PTS;
+    cutter.pts+=CUT_PTS;markReached(cutter);
     weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
     victim.alt=Math.max(0,victim.alt-CUT_FALL);
     victim.cutBy=Date.now();
@@ -787,9 +791,9 @@ function queueCutSpeak(nick){
   clearTimeout(cutBatch.timer);cutBatch.timer=setTimeout(flushCutSpeak,6000);
 }
 /* ---------- rankings: semana (esquerda) + NO CÉU (direita, live) ---------- */
-function sortedLive(){return [...kites.values()].sort((a,b)=>b.pts-a.pts);}
+function sortedLive(){return [...kites.values()].sort((a,b)=>b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));} /* empate: 1o e quem chegou primeiro */
 function sortedWeek(){
-  return Object.entries(weekPts).map(([user,pts])=>({user,nick:(kites.get(user)||{}).nick||user,pic:(kites.get(user)||{}).pic||"",pts,alt:(kites.get(user)||{}).alt||0})).sort((a,b)=>b.pts-a.pts);
+  return Object.entries(weekPts).map(([user,pts])=>({user,nick:(kites.get(user)||{}).nick||user,pic:(kites.get(user)||{}).pic||"",pts,alt:(kites.get(user)||{}).alt||0,reachedAt:(weekReached[user]||{}).at||0,reachedSeq:(weekReached[user]||{}).seq||0})).sort((a,b)=>b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));
 }
 function rowHtml(q,k){
   const ini=(clean(q.nick)||"?")[0].toUpperCase();
@@ -1105,7 +1109,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
 var roundBase=null,roundWinTimer=null;
 function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
 function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
-function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+/* Empate: parabens/destaque de quem chegou PRIMEIRO ao total da rodada
+   (menor reachedSeq), nunca de quem empatou por ultimo. */
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;var seq=Number(p.reachedSeq)||0;if(gain>0&&(!best||gain>best.roundPts||(gain===best.roundPts&&seq<best.reachedSeq)))best={user:en[0],nick:p.nick||en[0],pic:p.pic||"",roundPts:gain,reachedSeq:seq};});return best;}
 function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
 function showRoundWinner(best,sayFn){
   if(!best||!(best.roundPts>0))return false;
@@ -1134,7 +1140,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
 var MKEY="dual_week_marker_pipas_"+(room||"demo"),marker=null;
 try{marker=localStorage.getItem(MKEY);}catch(_){}
-if(marker&&marker!==wk()){weekPts={};saveWeek();}
+if(marker&&marker!==wk()){weekPts={};weekReached={};saveWeek();}
 try{localStorage.setItem(MKEY,wk());}catch(_){}
 var meta={};try{meta=JSON.parse(localStorage.getItem("pipas_meta_"+(room||"demo"))||"{}")||{};}catch(_){}
 if(!roundBase)roundSnapshot(kites);
@@ -1145,9 +1151,9 @@ function render(){
  var changed=false;
  kites.forEach(function(k,u){if(!meta[u]||meta[u].nick!==k.nick||meta[u].pic!==k.pic){meta[u]={nick:k.nick,pic:k.pic||""};changed=true;}});
  if(changed)try{localStorage.setItem("pipas_meta_"+(room||"demo"),JSON.stringify(meta));}catch(_){}
- var roundArr=[...kites.values()].filter(function(k){return k.pts>0;}).sort(function(a,b){return b.pts-a.pts;});
- var weekArr=Object.keys(weekPts).map(function(u){var m=meta[u]||{};return{user:u,nick:m.nick||u,pic:m.pic||"",pts:weekPts[u]||0};})
-  .filter(function(q){return q.pts>0;}).sort(function(a,b){return b.pts-a.pts;});
+ var roundArr=[...kites.values()].filter(function(k){return k.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||""));}); /* empate: quem chegou primeiro fica em 1o */
+ var weekArr=Object.keys(weekPts).map(function(u){var m=meta[u]||{},wr=(typeof weekReached!=="undefined"&&weekReached[u])||{};return{user:u,nick:m.nick||u,pic:m.pic||"",pts:weekPts[u]||0,reachedAt:wr.at||0,reachedSeq:wr.seq||0};})
+  .filter(function(q){return q.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||""));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html=roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join("")+"|"+weekArr.slice(0,3).map(function(q,k){return row(q,k,k===0?"week":false);}).join("");
  if(html!==last||$("skyList").innerHTML.indexOf("dr-top")<0){last=html;
   $("skyList").innerHTML=roundArr.length?roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join(""):'<div class="empty">Ninguém pontuou nesta rodada ainda!</div>';

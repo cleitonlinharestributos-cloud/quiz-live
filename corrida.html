@@ -600,11 +600,15 @@ const DEMO_NAMES=["lu.vzz","zzgabih","kauanZinho_01","Liz","Abraham","fellpeplay
 let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),raceNum=1,phase="lobby",cdLeft=COUNTDOWN_S,raceLeftMs=RACE_MS,likes=0,leaderId="";
 const racers=new Map();    // user -> {user,nick,pic,type,pos,color,el,vehEl,nameEl,posEl,shieldUntil,turboUntil,giftTurboUntil}
 const players={};          // user -> {nick,pic,pts,gift} (ranking da live, persiste por sala)
+/* EMPATE (Cleiton 2026-12-15): destaque e parabens sao de quem chegou
+   PRIMEIRO ao total; quem empata depois nao rouba o 1o lugar. Cada
+   ganho (e perda, na Arena) carimba a ordem de chegada. */
+var ptsSeq=0;function markReached(p){if(!p)return;var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);p.reachedSeq=ptsSeq;p.reachedAt=now;}
 try{Object.assign(players,JSON.parse(localStorage.getItem("rk_corrida_"+room)||"{}"));}catch(_){}
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
 function fmtTime(ms){const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
 function sortedRacers(){return [...racers.values()].sort((a,b)=>b.pos-a.pos);}
-function sortedPlayers(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function sortedPlayers(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));}
 /* ---------- voz: presente tem prioridade MÁXIMA ----------
    speak(t,"gift") é o agradecimento a quem deu presente: interrompe
    qualquer fala na hora, sem esperar, sem fila, sem 30s — mesmo com a
@@ -888,7 +892,7 @@ function onGift(e){
   const r=addRacer(e,null);
   if(!r)return;
   const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
-  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10;
+  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10;markReached(p);
   r.turboUntil=Date.now()+2000;
   r.giftTurboUntil=r.turboUntil;
   r.shieldUntil=Date.now()+SHIELD_MS;
@@ -962,7 +966,7 @@ function finishRace(winner){
   order.forEach((r,k)=>{
     if(k<WIN_PTS.length){
       const p=players[r.user]||(players[r.user]={nick:r.nick,pic:r.pic,pts:0});
-      p.nick=r.nick;p.pic=r.pic;p.pts+=WIN_PTS[k];
+      p.nick=r.nick;p.pic=r.pic;p.pts+=WIN_PTS[k];markReached(p);
     }
   });
   const wname=clean(winner.nick);
@@ -1321,7 +1325,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
 var roundBase=null,roundWinTimer=null;
 function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
 function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
-function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+/* Empate: parabens/destaque de quem chegou PRIMEIRO ao total da rodada
+   (menor reachedSeq), nunca de quem empatou por ultimo. */
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;var seq=Number(p.reachedSeq)||0;if(gain>0&&(!best||gain>best.roundPts||(gain===best.roundPts&&seq<best.reachedSeq)))best={user:en[0],nick:p.nick||en[0],pic:p.pic||"",roundPts:gain,reachedSeq:seq};});return best;}
 function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
 function showRoundWinner(best,sayFn){
   if(!best||!(best.roundPts>0))return false;
@@ -1384,7 +1390,7 @@ function sync(){
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
   var d=cur-(Number(L.last)||0);
-  if(d>0){L.pts=(Number(L.pts)||0)+d;changed=true;}
+  if(d>0){L.pts=(Number(L.pts)||0)+d;L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
  if(ABSENT>0)Object.keys(ledger).forEach(function(u){if(!present[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
@@ -1403,10 +1409,10 @@ function render(){
  sync();
  var roundArr=entries().map(function(en){var p=en[1];if(!p)return null;
    var base=(typeof roundBase!=="undefined"&&roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:ABSENT;
-   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base};
- }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
- var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0};})
-  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
+   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base,reachedSeq:Number(p.reachedSeq)||0};
+ }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
+ var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
+  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}

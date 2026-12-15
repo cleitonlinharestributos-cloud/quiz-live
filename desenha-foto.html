@@ -1678,9 +1678,14 @@ function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMont
 var WKEY="dual_week_desenha_"+(room||"demo")+"_"+wk();
 var week={};try{week=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){week={};}
 var round={},lastDrawn=(typeof drawnCount!=="undefined")?drawnCount:0,last="";
+/* EMPATE (Cleiton 2026-12-15): destaque de quem chegou PRIMEIRO ao
+   total de retratos; quem empata depois nao rouba o 1o lugar. */
+var roundAt={},weekAt={};try{weekAt=JSON.parse(localStorage.getItem(WKEY+"_at")||"{}")||{};}catch(_){weekAt={};}
+var ptsSeq=0;function stampAt(map,nick){var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);map[nick]={at:now,seq:ptsSeq};}
 function col(title,obj,roundCol){
- var arr=Object.keys(obj).map(function(n){return{nick:n,pts:obj[n]};}).filter(function(q){return q.pts>0;})
-  .sort(function(a,b){return b.pts-a.pts||a.nick.localeCompare(b.nick);});
+ var atMap=roundCol?roundAt:weekAt;
+ var arr=Object.keys(obj).map(function(n){var a=atMap[n]||{};return{nick:n,pts:obj[n],reachedAt:a.at||0,reachedSeq:a.seq||0};}).filter(function(q){return q.pts>0;})
+  .sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||a.nick.localeCompare(b.nick);}); /* empate: quem chegou primeiro fica em 1o */
  return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,2).map(function(q,k){
   return '<div class="dr-row'+(k===0?(roundCol?" dr-top":" dr-week-top"):"")+'"><span>'+(k+1)+'. '+(roundCol&&k===0?"🏆 ":k===0?"👑 ":"")+esc(q.nick)+'</span><b>'+q.pts+'</b></div>';}).join("")
   :'<div class="dr-empty">Comente EU!</div>')+'</div>';
@@ -1689,7 +1694,8 @@ function render(){
  if(typeof drawnCount!=="undefined"&&drawnCount>lastDrawn){
    var nick=(typeof gallery!=="undefined"&&gallery[0]&&gallery[0].nick)||"";
    if(nick){round[nick]=(round[nick]||0)+(drawnCount-lastDrawn);week[nick]=(week[nick]||0)+(drawnCount-lastDrawn);
-     try{localStorage.setItem(WKEY,JSON.stringify(week));}catch(_){}}
+     stampAt(roundAt,nick);stampAt(weekAt,nick);
+     try{localStorage.setItem(WKEY,JSON.stringify(week));localStorage.setItem(WKEY+"_at",JSON.stringify(weekAt));}catch(_){}}
    lastDrawn=drawnCount;
  }
  var html=col("🏆 DESTAQUE DA RODADA",round,true)+col("📅 DESTAQUE DA SEMANA",week,false);

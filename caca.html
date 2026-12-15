@@ -433,6 +433,71 @@ body.clean .words .w{font-size:2cqh!important}
 .dual-rank .dr-top{background:linear-gradient(90deg,rgba(201,164,92,.38),rgba(201,164,92,.08))!important;outline:1px solid rgba(230,207,154,.85);outline-offset:-1px}
 .dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(96,130,170,.36),rgba(96,130,170,.07))!important;outline:1px solid rgba(150,180,215,.75);outline-offset:-1px}
 .dual-rank .empty{min-height:10.65cqh;display:flex;align-items:center;justify-content:center;text-align:center}
+
+/* ===== PACOTE CACA 2026-12-15 (formato premium anterior) =====
+   Cleiton nao gostou do formato do mockup: volta a tela premium
+   que estava (rankings no topo, faixa de presentes fina, placar,
+   meta, tema, grade de papel marfim, palavras, aviso), mantendo
+   a rosa real em PNG sem fundo e a opcao de grade 12x24.
+   Sem o nome do jogo na tela. */
+#vozDiag{display:none!important} /* aviso vermelho "voz falhou" nunca na live */
+#brand{display:none!important}
+/* faixa de presentes fina, como estava: rosa real PNG + GG PNG + regra */
+.gift-strip .gs-rose-img{height:3.6cqh;width:auto;object-fit:contain;background:transparent;
+ filter:drop-shadow(0 2px 5px rgba(0,0,0,.65)) drop-shadow(0 0 7px rgba(255,210,62,.45))}
+.gift-strip .gs-gg-img{height:2.9cqh;width:auto;object-fit:contain;background:transparent;
+ filter:drop-shadow(0 2px 5px rgba(0,0,0,.65)) drop-shadow(0 0 7px rgba(255,46,136,.5))}
+body.clean .gift-strip{flex:0 0 auto}
+/* cabecalho sem nome: tempo | achadas | comentarios */
+.topbar .ttl .achadas{display:block;font-size:2.1cqh;letter-spacing:.18em}
+.topbar .ttl .achadas b{font-size:2.5cqh}
+/* grade 12x24: ocupa o espaco que sobra, letras do formato premium */
+body.grande.clean .game{padding:8.6dvh 8px 64px!important;gap:.38cqh!important}
+body.grande.clean .gridwrap{flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;margin:0!important}
+body.grande .cell{font-size:clamp(10px,1.45cqh,26px)!important}
+/* palavras: 3 colunas no 12x24 (15 palavras) */
+body.grande .words{grid-template-columns:1fr 1fr 1fr!important}
+body.grande .words .w{font-size:1.5cqh!important;letter-spacing:.03em!important;gap:.4cqw}
+body.grande.clean .words{padding:.5cqh 2.6cqw!important;gap:.3cqh 1cqw!important}
+/* rankings compactos sem perder leitura */
+body.grande .dual-rank .row{min-height:3.1cqh!important}
+body.grande .dual-rank .av{width:2.8cqh!important;height:2.8cqh!important}
+/* musica + microfone embaixo, perto do Agradecimentos */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;
+ width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;
+ width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important}
+#agradecimentosBtn{bottom:14px!important}
+/* painelzinho do presente: foto, nome, pontos, palavra revelada */
+#giftPanel{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.85);z-index:9997;
+ pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;text-align:center;
+ background:linear-gradient(165deg,rgba(23,30,46,.97),rgba(13,17,28,.97) 58%,rgba(36,27,14,.97));
+ border:2px solid var(--gold);border-radius:18px;padding:16px 22px 14px;color:#fff;
+ box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 44px rgba(201,164,92,.4);max-width:88vw;min-width:230px}
+#giftPanel.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#giftPanel .gp-photo{position:relative;width:92px;height:92px;margin:0 auto 8px;border-radius:50%;
+ border:3px solid var(--gold);background:#1a2233;display:grid;place-items:center;
+ font-size:40px;font-weight:900;overflow:hidden;box-shadow:0 0 26px rgba(201,164,92,.55)}
+#giftPanel .gp-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#giftPanel .gp-name{font-size:22px;font-weight:900;line-height:1.15;word-break:break-word}
+#giftPanel .gp-pts{display:inline-block;margin-top:8px;background:linear-gradient(90deg,#a8843f,#e6cf9a);
+ color:#171207;font-weight:900;font-size:19px;border-radius:99px;padding:5px 18px}
+#giftPanel .gp-word{margin-top:9px;font-size:16px;font-weight:800;color:#6fce9f;letter-spacing:.05em}
+/* agradecimentos: jogo congela, mensagem na tela, voltar discreto */
+#thanksOverlay{position:fixed;inset:0;z-index:9996;display:none;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.2),rgba(4,6,11,.78) 74%);padding:20px}
+#thanksOverlay.show{display:flex}
+#thanksOverlay .th-card{text-align:center;background:linear-gradient(165deg,#171e2e,#0d111c 58%,#241b0e);
+ border:2px solid var(--gold);border-radius:20px;padding:30px 26px 24px;color:#fff;max-width:430px;
+ box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 54px rgba(201,164,92,.35)}
+#thanksOverlay .th-star{font-size:36px;color:var(--champ);line-height:1}
+#thanksOverlay .th-title{font-size:15px;font-weight:900;letter-spacing:.32em;color:var(--champ);margin:10px 0 14px}
+#thanksOverlay .th-msg{font-size:21px;font-weight:750;line-height:1.45}
+#thanksBack{margin-top:22px;padding:8px 20px;border-radius:999px;background:rgba(10,13,22,.72);
+ color:#f4efe4;border:1px solid rgba(201,164,92,.55);font:600 13px/1.2 system-ui,sans-serif;
+ letter-spacing:.04em;opacity:.9;cursor:pointer}
 </style>
 </head>
 <body>
@@ -483,10 +548,10 @@ body.clean .words .w{font-size:2cqh!important}
    }catch(_){}
  }
  var TAP_LINES=[
-  "Bora, minha gente! Tap tap na tela!",
-  "Tap tap na tela, galera! Bora bater a meta!",
-  "Minha gente, tap tap na tela, sem parar!",
-  "Quem tá assistindo, tap tap na tela!"];
+  "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
+  "Vamos bater essa meta, minha gente! Tap tap na tela, tap tap agora todo mundo!",
+  "Tap tap na tela, pessoal! Bora bater essa meta e revelar uma palavra!",
+  "Quem tá assistindo, tap tap na tela! Vamos bater essa meta juntos!"];
  var tapIdx=0;
  setInterval(function(){
    if(!document.body.classList.contains("clean")&&!room)return;
@@ -501,10 +566,10 @@ body.clean .words .w{font-size:2cqh!important}
     em quando, em prioridade baixa (greet: só com a voz livre, nunca
     corta o jogo). Frase informativa, sem pedir presente. */
  var GIFT_LINES=[
-  "Lembrando a regra, minha gente: cada rosa revela uma palavra e vale dez pontos pra quem enviou!",
-  "Aqui no Caça-Palavras, rosa revela palavra: uma rosa, uma palavra revelada e dez pontos!",
-  "Cinco rosas revelam cinco palavras e valem cinquenta pontos pra quem enviou!",
-  "A rosa é forte aqui: revela uma palavra da grade e soma dez pontos pra quem mandou!"];
+  "Lembrando as regras, minha gente: a primeira palavra achada da rodada vale cinco pontos, as demais valem três!",
+  "Rosa ou GG revela uma palavra e vale dez pontos pra quem enviou! Cinco rosas, cinquenta pontos e cinco palavras!",
+  "Seguiu a live, ganhou cinco pontos! Compartilhou a live, mais cinco pontos uma vez por rodada!",
+  "Tap tap na tela revela uma palavra quando a gente bate a meta! Vamos bater essa meta, pessoal!"];
  var giftLineIdx=0;
  function giftRuleLine(){
    if((document.body.classList.contains("clean")||room)&&!celebrating)
@@ -576,18 +641,18 @@ body.clean .words .w{font-size:2cqh!important}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><span class="gs-gift">🌹</span><span class="gs-gift">🍦</span><span class="gs-gift">🍰</span><span class="gs-gift">🥰</span><span class="gs-gg" title="GG">GG</span><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>10 PTS</b></span></div>
+ <div class="gift-strip"><img class="gs-rose-img" src="/presente-rosa.png" alt="Rosa"><img class="gs-gg-img" src="/presente-gg.png" alt="GG"><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>10 PTS</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
-  <div class="ttl">CAÇA-PALAVRAS<span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
+  <div class="ttl"><span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
   <div class="side"><small>COMENTÁRIOS</small><b id="cnum">0</b></div>
  </div>
  <div class="theme" id="themeLabel">TEMA: <b>…</b></div>
- <div class="status" id="status">Caça-palavras pronto — comente uma palavra que achou!</div>
+ <div class="status" id="status">Pronto — comente uma palavra que achou!</div>
  <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
  <div class="msg" id="msg">ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
- <div id="brand"><i></i>CAÇA-PALAVRAS · AO VIVO</div>
+ <div id="brand"><i></i>AO VIVO</div>
  <div class="bottom">
   <div class="rank"><h3>RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
  </div>
@@ -604,7 +669,12 @@ const norm=s=>String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u03
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
-const SIZE=12;                 // grade 12x12
+/* Grade escolhida no menu (Jogar/teste): 12x12 menor (10 palavras) ou
+   12x24 maior (15 palavras). Sem parametro, fica o 12x12 de sempre. */
+const GRADE_GRANDE=P.get("grade")==="12x24";
+const COLS=12,ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?15:10;
+const SIZE=COLS;               // compat: largura da grade
+if(GRADE_GRANDE)document.body.classList.add("grande");
 const ROUND_MS=9*60*1000+27*1000; // 09:27 por rodada
 /* Banco de palavras: 12 temas, palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
@@ -628,7 +698,7 @@ const THEMES=[
  {name:"ESCOLA",say:"escola",words:"ESTUDANTE DIRETOR COORDENADOR BIBLIOTECA LOUSA CANETA LAPIS BORRACHA APONTADOR REGUA COMPASSO ESQUADRO CADERNO APOSTILA DICIONARIO GLOBO ESTOJO PAPEL CARTOLINA TINTA PINCEL MATEMATICA PORTUGUES HISTORIA GEOGRAFIA CIENCIAS FISICA QUIMICA BIOLOGIA INGLES ESPANHOL EDUCACAO FILOSOFIA SOCIOLOGIA LITERATURA REDACAO LEITURA ESCRITA CALIGRAFIA ORTOGRAFIA GRAMATICA VOCABULARIO PROVA BOLETIM DIPLOMA CERTIFICADO FORMATURA RECREIO INTERVALO MERENDA LANCHEIRA UNIFORME FARDAMENTO".split(" ")},
 ];
 const BANK_SIZE=THEMES.reduce((n,t)=>n+t.words.length,0);
-let WORDS=[];                  // as 10 palavras da rodada atual
+let WORDS=[];                  // as palavras da rodada atual (10 ou 15)
 let currentTheme=null;         // tema da rodada atual
 function shuffled(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
 const BAG_KEY="caca_bag_v1_"+(room||"demo");
@@ -665,9 +735,9 @@ function drawRoundWords(){
   st.lastTheme=theme.name;
   let bag=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:shuffled(theme.words);
   const drawn=[];let tail=[];
-  while(drawn.length<10){
-    if(bag.length)drawn.push(...bag.splice(0,Math.min(10-drawn.length,bag.length)));
-    if(drawn.length<10){ /* tema acabou no meio da rodada: novo ciclo completo,
+  while(drawn.length<WORD_COUNT){
+    if(bag.length)drawn.push(...bag.splice(0,Math.min(WORD_COUNT-drawn.length,bag.length)));
+    if(drawn.length<WORD_COUNT){ /* tema acabou no meio da rodada: novo ciclo completo,
        sem repetir as desta rodada agora — mas elas voltam pra bolsa do
        novo ciclo, pra nenhuma palavra repetir antes de todas passarem */
       tail=drawn.slice();
@@ -700,7 +770,7 @@ function drawReplacement(exclude){
 }
 function updateThemeUI(){
   if(!currentTheme)return;
-  document.title="Caça-Palavras do Chat · "+currentTheme.name;
+  document.title="Tema: "+currentTheme.name;
    $("themeLabel").innerHTML="TEMA: <b>"+esc(currentTheme.name)+"</b>";
 }
 /* Palavra achada vai INTEIRA pra voz (pedido do Cleiton: nada de
@@ -708,10 +778,14 @@ function updateThemeUI(){
    compostas ganham espaco pra pronunciar direito. */
 const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
-const PTS=[5];                // palavra vale UMA vez: so o 1o a achar ganha 5; depois, nada
+const PTS_FIRST=5,PTS_NEXT=3;  // 1a palavra achada da rodada vale 5; as demais, 3. So UMA pessoa pontua por palavra
 const GIFT_PTS=10;             // cada rosa/presente revela 1 palavra e vale 10 pts
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Kleber","Larissa","Marcos"];
-let grid=[],placed={},foundBy={},hintWords={},revealMiss=false,players={},comments=0,chatMsgs=0,phase="play",roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
+let grid=[],placed={},foundBy={},hintWords={},revealMiss=false,players={},comments=0,chatMsgs=0,phase="play",paused=false,roundEndsAt=Date.now()+ROUND_MS,timerInt=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
+/* EMPATE (Cleiton 2026-12-15): destaque e parabens sao de quem chegou
+   PRIMEIRO ao total; quem empata depois nao rouba o 1o lugar. Cada
+   ganho (e perda, na Arena) carimba a ordem de chegada. */
+var ptsSeq=0;function markReached(p){if(!p)return;var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);p.reachedSeq=ptsSeq;p.reachedAt=now;}
 /* Ranking semanal: uma chave por semana (ISO), para o top 5 zerar toda segunda. */
 function weekKey(d){
   d=d||new Date();
@@ -735,7 +809,7 @@ try{ /* mescla variantes antigas da chave (com/sem @, maiusculas) pelo maior pts
     const k="rk_caca_"+rv+"_"+RK_WEEK;if(seenKeys[k])return;seenKeys[k]=1;
     let old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
     Object.keys(old).forEach(function(u){const o=old[u];if(!o)return;const p=players[u];
-      if(!p)players[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift};
+      if(!p)players[u]={user:u,nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift,reachedSeq:Number(o.reachedSeq)||0,reachedAt:Number(o.reachedAt)||0};
       else if((Number(o.pts)||0)>(Number(p.pts)||0)){p.pts=Number(o.pts)||0;
         if(o.nick)p.nick=o.nick;if(o.pic)p.pic=o.pic;if(o.gift)p.gift=true;}});
   });
@@ -822,10 +896,10 @@ function voiceCutCurrent(){
 function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
   const now=Date.now(),age=now-speakStartedAt;
-  if(speakingKind==="greet")return true;
+  if(speakingKind==="greet")return true; /* so saudacao/convite e interrompido */
+  if(kind==="gift")return false; /* presente espera a fala atual terminar (prioridade na fila) */
   if(!speakAudibleAt)return age>4200; /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
   const audibleAge=now-speakAudibleAt;
-  if(kind==="gift")return audibleAge>2000;
   return audibleAge>5200;
 }
 async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
@@ -888,6 +962,11 @@ function speakNext(){
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind,true);
 }
+function speakQueued(t,kind){ /* prioridade sem cortar a fala atual */
+  if(!voiceOn||!t)return;
+  if(speaking){speakEnqueue(t,kind||"gift");return;}
+  speak(t,kind||"gift");
+}
 function speak(t,kind,force){
   if(!voiceOn||!t)return;
   kind=kind||"game";
@@ -925,15 +1004,15 @@ let lastBuildStats={attempts:0,replacements:0,fallback:false};
 /* Uma tentativa de montar a grade: palavras maiores primeiro, todas as
    posições possíveis embaralhadas, preferência por cruzamentos. */
 function tryPlaceAll(){
-  grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(""));
   placed={};
   const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
   const order=WORDS.slice().sort((a,b)=>b.length-a.length);
   for(const w of order){
     const cands=[];
-    for(const d of dirs)for(let r0=0;r0<SIZE;r0++)for(let c0=0;c0<SIZE;c0++){
+    for(const d of dirs)for(let r0=0;r0<ROWS;r0++)for(let c0=0;c0<COLS;c0++){
       const r1=r0+d[0]*(w.length-1),c1=c0+d[1]*(w.length-1);
-      if(r1<0||r1>=SIZE||c1<0||c1>=SIZE)continue;
+      if(r1<0||r1>=ROWS||c1<0||c1>=COLS)continue;
       let cross=0,good=true;
       for(let k=0;k<w.length;k++){
         const cell=grid[r0+d[0]*k][c0+d[1]*k];
@@ -956,7 +1035,7 @@ function tryPlaceAll(){
 }
 function fillGridRandom(){
   const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)
     if(!grid[r][c])grid[r][c]=letters[Math.floor(Math.random()*letters.length)];
 }
 /* Monta a grade SEM nunca quebrar: tenta de novo a grade inteira várias
@@ -977,11 +1056,11 @@ function buildGrid(){
     }
   }catch(_){}
   lastBuildStats={attempts:60,replacements:6,fallback:true};
-  grid=Array.from({length:SIZE},()=>Array(SIZE).fill(""));
+  grid=Array.from({length:ROWS},()=>Array(COLS).fill(""));
   placed={};
   WORDS.forEach((w,i)=>{
     const cells=[];
-    for(let k=0;k<w.length&&k<SIZE;k++){grid[i][k]=w[k];cells.push([i,k]);}
+    for(let k=0;k<w.length&&k<COLS;k++){grid[i][k]=w[k];cells.push([i,k]);}
     placed[w]=cells;
   });
   fillGridRandom();
@@ -990,18 +1069,21 @@ function buildGrid(){
 /* Confere que a palavra está na grade (usado no teste local). */
 function findWord(w){
   const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
-  for(let r=0;r<SIZE;r++)for(let c=0;c<SIZE;c++)for(const d of dirs){
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)for(const d of dirs){
     let ok=true;
     for(let k=0;k<w.length;k++){
       const rr=r+d[0]*k,cc=c+d[1]*k;
-      if(rr<0||rr>=SIZE||cc<0||cc>=SIZE||grid[rr][cc]!==w[k]){ok=false;break;}
+      if(rr<0||rr>=ROWS||cc<0||cc>=COLS||grid[rr][cc]!==w[k]){ok=false;break;}
     }
     if(ok)return true;
   }
   return false;
 }
 function drawGrid(){
-  $("grid").innerHTML=grid.map((row,r)=>row.map((ch,c)=>{
+  const gEl=$("grid");
+  gEl.style.gridTemplateColumns="repeat("+COLS+",1fr)";
+  gEl.style.gridTemplateRows="repeat("+ROWS+",minmax(0,1fr))";
+  gEl.innerHTML=grid.map((row,r)=>row.map((ch,c)=>{
     const hit=isFoundAt(r,c);
     const miss=!hit&&revealMiss&&WORDS.some(w=>!(foundBy[w]&&foundBy[w].length)&&placed[w]&&placed[w].some(([rr,cc])=>rr===r&&cc===c));
     const hint=!hit&&!miss&&WORDS.some(w=>hintWords[w]&&!(foundBy[w]&&foundBy[w].length)&&placed[w]&&placed[w].some(([rr,cc])=>rr===r&&cc===c));
@@ -1024,10 +1106,11 @@ function drawWords(){
 }
 /* ---------- jogadores e ranking semanal ---------- */
 function info(e){
-  const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
+  const p=players[e.user]||(players[e.user]={user:e.user,nick:e.nick||e.user,pic:"",pts:0,reachedSeq:0,reachedAt:0});
+  p.user=e.user;
   if(e.nick)p.nick=e.nick;if(e.pic)p.pic=e.pic;return p;
 }
-function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);}
+function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));} /* empate: 1o e quem chegou primeiro */
 function drawRank(){
   const arr=sorted();
   const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
@@ -1036,7 +1119,7 @@ function drawRank(){
   const roundTop=(phase==="end"&&typeof roundBest==="function")?roundBest(players):null;
   $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>{
     const ini=(clean(p.nick)||"?")[0].toUpperCase();
-    const isTop=roundTop&&clean(p.nick)===clean(roundTop.nick);
+    const isTop=roundTop&&((roundTop.user&&p.user)?p.user===roundTop.user:clean(p.nick)===clean(roundTop.nick));
     return '<div class="row'+(isTop?" round-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+""+esc(p.nick)+(isTop?" · top da rodada":"")+'</span><span class="pt">'+p.pts+' pts</span></div>';
   }).join(""):'<div class="empty">Quem achar palavras ganha pontos aqui!</div>';
   try{ /* virada de semana com a pagina aberta: salva na chave da semana nova.
@@ -1046,7 +1129,7 @@ function drawRank(){
     const saveObj={};
     Object.keys(players).forEach(function(u){const p=players[u];if(!p)return;
       const wp=(typeof window.__dualWeekPts==="function")?window.__dualWeekPts(u,Number(p.pts)||0):(Number(p.pts)||0);
-      saveObj[u]={nick:p.nick||u,pic:p.pic||"",pts:wp,gift:!!p.gift};});
+      saveObj[u]={nick:p.nick||u,pic:p.pic||"",pts:wp,gift:!!p.gift,reachedSeq:Number(p.reachedSeq)||0,reachedAt:Number(p.reachedAt)||0};});
     localStorage.setItem(RK_KEY,JSON.stringify(saveObj));
   }catch(_){}
 }
@@ -1076,21 +1159,22 @@ function flushFoundSpeak(){
   const seen={},items=b.items.filter(i=>{const f=foundBy[i.word]&&foundBy[i.word][0];return f&&f.user===i.user&&!seen[i.word]&&(seen[i.word]=1);});
   if(!items.length)return;
   lastFoundSay=Date.now();
-  if(items.length===1)speak(items[0].nick+" encontrou a palavra "+sayWord(items[0].word)+"! Cinco pontos! Parabéns!","hit");
-  else speak(items.length+" palavras encontradas! "+items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Cinco pontos pra cada um! Parabéns, minha gente!","hit");
+  const ptsTxt=n=>n===5?"Cinco pontos":"Três pontos";
+  if(items.length===1)speak(items[0].nick+" encontrou a palavra "+sayWord(items[0].word)+"! "+ptsTxt(items[0].pts)+"! Parabéns!","hit");
+  else speak(items.length+" palavras encontradas! "+items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)+" e ganhou "+(i.pts===5?"cinco":"três")+" pontos").join(", ")+"! Parabéns, minha gente!","hit");
 }
-function queueFoundSpeak(user,nick,word){
-  if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({user:user,nick:nick,word:word});
+function queueFoundSpeak(user,nick,word,pts){
+  if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({user:user,nick:nick,word:word,pts:pts||PTS_NEXT});
   clearTimeout(foundBatch.timer);
   foundBatch.timer=setTimeout(flushFoundSpeak,1200);
 }
 function onWord(e,word){
-  if(phase!=="play")return;
+  if(phase!=="play"||paused)return;
   if(foundBy[word]&&foundBy[word].length)return; /* duplicado nem registra jogador */
   const p=info(e);
+  const pts=foundCount()===0?PTS_FIRST:PTS_NEXT; /* 1a da rodada 5, demais 3 */
   if(!claimWord(e,p,word))return; /* palavra ja achada: sem ponto, sem voz, sem lista de nomes */
-  const pts=PTS[0];
-  p.pts+=pts;
+  p.pts+=pts;markReached(p);
    $("msg").textContent=clean(p.nick)+" ACHOU "+word+"! +"+pts+" pts";
   const isLastWord=foundCount()===WORDS.length;
   if(isLastWord){
@@ -1098,8 +1182,8 @@ function onWord(e,word){
        fala duplicada aqui — parabens e so do vencedor da rodada. */
   }else if(!speaking&&!speakQueue.length&&!foundBatch.items.length&&Date.now()-lastFoundSay>4000){
     lastFoundSay=Date.now();
-    speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! Cinco pontos! Parabéns!","hit");
-  }else queueFoundSpeak(e.user,clean(p.nick),word);
+    speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! "+(pts===5?"Cinco":"Três")+" pontos! Parabéns!","hit");
+  }else queueFoundSpeak(e.user,clean(p.nick),word,pts);
   drawGrid();drawWords();drawRank();
   if(isLastWord)endRound(true);
 }
@@ -1116,11 +1200,25 @@ function onComment(e){
    Cada rosa vale 10 pontos e revela 1 palavra ainda nao achada para
    quem enviou (5 rosas = 50 pontos e 5 palavras, limitado as que
    restam). A voz resume o total em UMA fala, com prioridade maxima. */
+let giftPanelTimer=0;
+function showGiftPanel(p,totalPts,revealed){
+  let el=document.getElementById("giftPanel");
+  if(!el){el=document.createElement("div");el.id="giftPanel";document.body.appendChild(el);}
+  const ini=esc((clean(p.nick)||"?")[0].toUpperCase());
+  el.innerHTML='<div class="gp-photo">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div>'
+    +'<div class="gp-name">'+esc(p.nick)+'</div>'
+    +'<div class="gp-pts">+'+totalPts+' PONTOS</div>'
+    +(revealed&&revealed.length?'<div class="gp-word">REVELOU: '+revealed.map(esc).join(", ")+'</div>':"");
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+  clearTimeout(giftPanelTimer);
+  giftPanelTimer=setTimeout(()=>el.classList.remove("show"),4500); /* some sozinho; presente novo substitui, sem empilhar */
+}
 function onGift(e){
+  if(paused)return;
   const p=info(e);p.gift=true;
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
   const totalPts=qty*GIFT_PTS;
-  p.pts+=totalPts;
+  p.pts+=totalPts;markReached(p);
   /* presente so revela palavra durante a rodada; no fim, so agradece
      (sem reivindicar palavra nem disparar o fim de novo) */
   const missing=phase==="play"?WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length)):[];
@@ -1132,18 +1230,49 @@ function onGift(e){
   }
   if(revealed.length){
      $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" = "+revealed.length+(revealed.length===1?" PALAVRA":" PALAVRAS")+" +"+totalPts+" PTS";
-    speak(qty===1
-      ?"Obrigado, "+clean(p.nick)+"! Uma rosa, revelou "+sayWord(revealed[0])+" e ganhou dez pontos!"
-      :"Obrigado, "+clean(p.nick)+"! "+qty+" rosas, revelou "+revealed.length+(revealed.length===1?" palavra":" palavras")+" e ganhou "+totalPts+" pontos!","gift");
+    speakQueued(qty===1
+      ?"Obrigado, "+clean(p.nick)+"! Presente recebido, revelou a palavra "+sayWord(revealed[0])+" e ganhou dez pontos!"
+      :"Obrigado, "+clean(p.nick)+"! "+qty+" presentes, revelou "+revealed.length+(revealed.length===1?" palavra":" palavras")+" e ganhou "+totalPts+" pontos!","gift");
+    showGiftPanel(p,totalPts,revealed);
     drawGrid();drawWords();drawRank();
     if(foundCount()===WORDS.length){endRound(true);return;}
   }else{
      $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" +"+totalPts+" PTS";
-    speak(qty===1
-      ?"Obrigado, "+clean(p.nick)+"! Uma rosa, dez pontos pra você!"
-      :"Obrigado, "+clean(p.nick)+"! "+qty+" rosas, "+totalPts+" pontos pra você!","gift");
+    speakQueued(qty===1
+      ?"Obrigado, "+clean(p.nick)+"! Presente recebido, dez pontos pra você!"
+      :"Obrigado, "+clean(p.nick)+"! "+qty+" presentes, "+totalPts+" pontos pra você!","gift");
+    showGiftPanel(p,totalPts,revealed);
     drawRank();
   }
+}
+/* ---------- seguir/compartilhar: +5 pontos (Cleiton 2026-12-15) ----------
+   Seguiu a live: +5 SO na primeira vez (persistido por sala neste
+   aparelho; deixar de seguir e seguir de novo nao vale).
+   Compartilhou: +5 uma vez por pessoa por rodada. Pontos entram nos
+   rankings rodada e semana pelo mesmo caminho (p.pts + drawRank). */
+const FOLLOW_KEY="caca_follow_"+RK_ROOM;
+let followDone=(function(){try{return JSON.parse(localStorage.getItem(FOLLOW_KEY)||"{}")||{};}catch(_){return{};}})();
+let shareDoneRound=new Set();
+function onFollow(e){
+  if(paused||!e||!e.user)return;
+  const p=info(e);
+  if(followDone[e.user])return; /* ja ganhou: seguir de novo nao vale */
+  followDone[e.user]=Date.now();
+  try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followDone));}catch(_){}
+  p.pts+=5;markReached(p);
+  $("msg").textContent=clean(p.nick)+" SEGUIU A LIVE! +5 PTS";
+  speak("Obrigado por seguir, "+clean(p.nick)+"! Cinco pontos pra você!","greet");
+  drawRank();
+}
+function onShare(e){
+  if(paused||!e||!e.user)return;
+  const p=info(e);
+  if(shareDoneRound.has(e.user))return; /* 1x por pessoa por rodada */
+  shareDoneRound.add(e.user);
+  p.pts+=5;markReached(p);
+  $("msg").textContent=clean(p.nick)+" COMPARTILHOU A LIVE! +5 PTS";
+  speak("Obrigado por compartilhar, "+clean(p.nick)+"! Cinco pontos pra você!","greet");
+  drawRank();
 }
 /* ---------- rodada: 09:27, depois nova grade ---------- */
 function fmtTime(ms){
@@ -1156,6 +1285,8 @@ function tick(){
   $("timer").classList.toggle("low",left<=60000&&phase==="play");
   if(left<=0&&phase==="play")endRound(false);
 }
+let endTimers=[];
+function endAfter(ms,fn){const t={fn:fn,due:Date.now()+ms,id:0};t.id=setTimeout(()=>{endTimers=endTimers.filter(x=>x!==t);fn();},ms);endTimers.push(t);return t;}
 function endRound(allFound){
   if(phase==="end")return; /* fim uma vez so: sem fala/vencedor duplicado */
   voiceNewRound(); /* limpa fala velha da rodada; sequencia do fim entra fresca */
@@ -1174,15 +1305,15 @@ function endRound(allFound){
      $("msg").textContent=clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
     speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
   }else if(!allFound){
-    speak("Tempo esgotado! "+n+" de dez palavras!");
+    speak("Tempo esgotado! "+n+" de "+(WORD_COUNT===15?"quinze":"dez")+" palavras!");
   }else{
-    speak("Todas as dez palavras foram achadas!");
+    speak("Todas as "+(WORD_COUNT===15?"quinze":"dez")+" palavras foram achadas!");
   }
-  setTimeout(()=>{if(phase==="end")celebrateRound(players,t=>speak(t,"gift")) /* parabens do vencedor: prioridade, nao expira na virada */;},4500);
-  setTimeout(newRound,12000);
+  endAfter(4500,()=>{if(phase==="end")celebrateRound(players,t=>speakQueued(t,"gift")) /* parabens do vencedor: prioridade, nao expira na virada */;});
+  endAfter(12000,newRound);
 }
 function newRound(){
-  lastFinder=null;
+  lastFinder=null;shareDoneRound=new Set();
   roundSnapshot(players);
   drawRoundWords();foundBy={};hintWords={};revealMiss=false;phase="play";
   buildGrid(); /* pode trocar palavra que não coube por outra da bolsa */
@@ -1224,6 +1355,12 @@ function handle(m){
   if(m.type==="status")return status(m);
   if(m.type==="chat"){diagChat++;updDiag();onComment(m);return;}
   if(m.type==="gift"){onGift(m);return;}
+  if(m.type==="follow"){onFollow(m);return;}
+  if(m.type==="share"){onShare(m);return;}
+  if(m.type==="social"){
+    const k=String(m.action||m.displayType||"").toLowerCase();
+    if(k.includes("follow"))onFollow(m);else if(k.includes("share"))onShare(m);
+    return;}
   if(m.type==="join"){info(m);queueJoin(m);return;}
 }
 function connect(){
@@ -1237,6 +1374,7 @@ function connect(){
 /* ---------- demo: espectadores simulados comentam palavras ---------- */
 let demoN=0,demoWordIdx=0;
 function demoChat(){
+  if(paused)return;
   const name=DEMO_NAMES[demoN%DEMO_NAMES.length];demoN++;
   const missing=WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length));
   const pool=missing.length?missing:WORDS;
@@ -1265,7 +1403,7 @@ if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 /* Gancho de teste local (não afeta o jogo): */
-window.__cacaTest={get WORDS(){return WORDS;},SIZE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
+window.__cacaTest={get WORDS(){return WORDS;},SIZE,COLS,ROWS,WORD_COUNT,GRADE_GRANDE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,onFollow,onShare,showGiftPanel,freezeThanks,unfreezeThanks,get paused(){return paused;},get shareDoneRound(){return shareDoneRound;},get followDone(){return followDone;},get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
  THEMES:THEMES,BANK:THEMES,bankSize:BANK_SIZE,themeCounts:Object.fromEntries(THEMES.map(t=>[t.name,t.words.length])),
  get theme(){return currentTheme?currentTheme.name:null;},get currentTheme(){return currentTheme;},
  get bagState(){return JSON.parse(JSON.stringify(loadBag()));},drawRoundWords,drawReplacement,
@@ -1273,6 +1411,46 @@ window.__cacaTest={get WORDS(){return WORDS;},SIZE,ROUND_MS,buildGrid,findWord,h
  get audioUnlocked(){return audioUnlocked;},get audioPrimed(){return audioPrimed;},
  get pendingSpeak(){return pendingSpeak;},unlockAudio:unlockAudio,attemptAutoplay:attemptAutoplay};
 newRound();drawRank();updDiag();connect();
+
+/* ---------- agradecimentos: congela o jogo (Cleiton 2026-12-15) ----------
+   Apertou Agradecimentos: timer e rodada param, a mensagem aparece na
+   tela e a narradora fala a frase atual (prioridade, sem cortar a
+   fala em andamento). Botao discreto "Voltar ao jogo" retoma de onde
+   parou, caso aperte sem querer. O botao em si vem do vozes.js
+   (compartilhado); aqui interceptamos o clique so neste jogo. */
+const THANKS_MSG="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking da semana!";
+let pausedRemaining=0,pausedEndTimers=[];
+function freezeThanks(){
+  if(paused)return;paused=true;
+  pausedRemaining=Math.max(0,roundEndsAt-Date.now());
+  clearInterval(timerInt);timerInt=null;
+  pausedEndTimers=endTimers.map(t=>({fn:t.fn,left:Math.max(0,t.due-Date.now())}));
+  endTimers.forEach(t=>clearTimeout(t.id));endTimers=[];
+  let ov=document.getElementById("thanksOverlay");
+  if(!ov){
+    ov=document.createElement("div");ov.id="thanksOverlay";
+    ov.innerHTML='<div class="th-card"><div class="th-star">★</div><div class="th-title">AGRADECIMENTOS</div><div class="th-msg">'+esc(THANKS_MSG)+'</div><button id="thanksBack" type="button">Voltar ao jogo</button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector("#thanksBack").addEventListener("click",unfreezeThanks);
+  }
+  ov.classList.add("show");
+  if(voiceOn)speakQueued(THANKS_MSG,"gift");
+  else if(window.Vozes&&Vozes.tocarTeste)Vozes.tocarTeste(THANKS_MSG,"narrador");
+}
+function unfreezeThanks(){
+  if(!paused)return;paused=false;
+  const ov=document.getElementById("thanksOverlay");
+  if(ov)ov.classList.remove("show");
+  roundEndsAt=Date.now()+pausedRemaining;
+  if(phase==="play"){tick();clearInterval(timerInt);timerInt=setInterval(tick,1000);}
+  pausedEndTimers.forEach(t=>endAfter(t.left,t.fn));pausedEndTimers=[];
+}
+document.addEventListener("click",function(ev){
+  const b=ev.target&&ev.target.closest?ev.target.closest("#agradecimentosBtn"):null;
+  if(!b)return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  freezeThanks();
+},true);
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
@@ -1285,10 +1463,12 @@ const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now()
 function chatterLine(i){
   const tema=currentTheme?currentTheme.say:"palavras";
   const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
-   "Bora caçar palavras, pessoal! O tema é "+tema+", tem dez escondidas aí. Quem acha primeiro ganha mais pontos!",
-   "Olho vivo na grade, chat! Achou a palavra de "+tema+", digita ela no comentário!",
-   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!",
-   "E a regra da rosa, minha gente: cada rosa revela uma palavra e vale dez pontos pra quem enviou!"];
+   "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===15?"quinze":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
+   "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
+   "Seguiu a live, ganhou cinco pontos! Compartilhou a live, mais cinco pontos uma vez por rodada!",
+   "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
+   "Rosa ou GG revela uma palavra e vale dez pontos pra quem enviou!",
+   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!"];
   return lines[i%lines.length];
 }
 function queueJoin(e){
@@ -1304,7 +1484,7 @@ function queueJoin(e){
 }
 function voiceFreeNow(){return voiceOn&&(!speaking&&!speakQueue.length);}
 function flushJoin(){
-  if(!voiceFreeNow())return false;
+  if(paused||!voiceFreeNow())return false;
   const now=Date.now();
   while(joinQ.length&&now-joinQ[0].at>30000)joinQ.shift(); /* saudacao velha: descarta */
   if(!joinQ.length||now-lastJoinSay<30000)return false; /* poucas: no maximo 1 saudacao a cada 30s */
@@ -1519,7 +1699,9 @@ attemptAutoplay();
 var roundBase=null,roundWinTimer=null;
 function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
 function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
-function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+/* Empate: parabens/destaque de quem chegou PRIMEIRO ao total da rodada
+   (menor reachedSeq), nunca de quem empatou por ultimo. */
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;var seq=Number(p.reachedSeq)||0;if(gain>0&&(!best||gain>best.roundPts||(gain===best.roundPts&&seq<best.reachedSeq)))best={user:en[0],nick:p.nick||en[0],pic:p.pic||"",roundPts:gain,reachedSeq:seq};});return best;}
 function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
 function showRoundWinner(best,sayFn){
   if(!best||!(best.roundPts>0))return false;
@@ -1555,7 +1737,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
   if(!km||String(km[1]).trim().toLowerCase().replace(/^@/,"")!==rkRoom)continue;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){continue;}
   Object.keys(old).forEach(function(u){var o=old[u];if(!o)return;var p=players[u];
-   if(!p)players[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift};
+   if(!p)players[u]={user:u,nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift,reachedSeq:Number(o.reachedSeq)||0,reachedAt:Number(o.reachedAt)||0};
    else if((Number(o.pts)||0)>(Number(p.pts)||0)){p.pts=Number(o.pts)||0;
     if(o.nick)p.nick=o.nick;if(o.pic)p.pic=o.pic;}});}
 }catch(_){}})();
@@ -1581,9 +1763,9 @@ function loadLedger(week){
   var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
   Object.keys(old).forEach(function(u){var o=old[u];if(!o)return;var L=out[u];
-   if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0};
+   if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};
    else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;L.last=Number(o.last)||0;
-    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||L.reachedAt||0;}});
+    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}});
  });
  return out;
 }
@@ -1644,7 +1826,7 @@ function sync(){
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
   var wp=weekPts(u,cur);
-  if(wp!==(Number(L.pts)||0)){if(wp>(Number(L.pts)||0))L.reachedAt=Date.now();L.pts=wp;changed=true;}
+  if(wp!==(Number(L.pts)||0)){if(wp>(Number(L.pts)||0)){L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;}L.pts=wp;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
  if(changed)save();
@@ -1662,10 +1844,10 @@ function render(){
  sync();
  var roundArr=entries().map(function(en){var p=en[1];if(!p)return null;
    var base=(typeof roundBase!=="undefined"&&roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:ABSENT;
-   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base};
- }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
- var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0};})
-  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||String(a.nick).localeCompare(String(b.nick));});
+   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base,reachedSeq:Number(p.reachedSeq)||0};
+ }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
+ var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
+  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}

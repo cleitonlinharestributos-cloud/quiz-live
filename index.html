@@ -136,6 +136,7 @@ label{display:block;margin:18px 0 6px;font-weight:700}
 .swap{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;font-weight:700;padding:8px 0;cursor:pointer;text-decoration:underline}
 .chosen{margin-top:14px;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.5);color:#bbf7d0;border-radius:12px;padding:12px 14px;font-weight:800;line-height:1.4}
 .st{margin-top:14px;font-weight:700;min-height:26px}
+#vozDiag{display:none!important} /* aviso vermelho "voz falhou" nunca na tela */
 .diagout{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.6;white-space:pre-line}
 .diagout b{color:var(--gold)}
 .err{color:#ff8a80}
@@ -288,6 +289,26 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 .pf-days{font-size:28px;font-weight:800;color:#fff;margin-top:10px}
 .pf-item{display:flex;justify-content:space-between;width:100%;background:none;border:0;border-top:1px solid #22345a;color:#fff;font:inherit;font-size:16px;padding:18px 2px;text-align:left;cursor:pointer}
 .pf-item.sair{color:#f87171;justify-content:flex-start;gap:8px}
+
+#vozDiag{display:none!important} /* aviso vermelho de voz nunca na tela */
+/* Tabelinha do tamanho da grade do Caça-Palavras (12x12 / 12x24) */
+#gradeModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;
+ background:rgba(4,6,11,.72);padding:20px}
+#gradeModal.show{display:flex}
+#gradeModal .gm-card{background:linear-gradient(165deg,#171e2e,#0d111c 58%,#241b0e);
+ border:2px solid #c9a45c;border-radius:20px;padding:22px 20px 18px;color:#fff;width:min(92vw,380px);
+ text-align:center;box-shadow:0 34px 90px rgba(0,0,0,.7)}
+#gradeModal h3{margin:0 0 4px;font-size:19px;letter-spacing:.04em}
+#gradeModal p{margin:0 0 16px;opacity:.85;font-size:14px}
+#gradeModal .gm-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#gradeModal .gm-opt{padding:16px 8px 14px;border-radius:16px;cursor:pointer;color:#fff;
+ background:rgba(10,13,22,.82);border:1px solid rgba(201,164,92,.6);font:inherit}
+#gradeModal .gm-opt:active{transform:scale(.97)}
+#gradeModal .gm-size{display:block;font-size:26px;font-weight:900;color:#e6cf9a}
+#gradeModal .gm-kind{display:block;font-size:14px;font-weight:800;margin-top:2px}
+#gradeModal .gm-words{display:block;font-size:13px;opacity:.85;margin-top:4px}
+#gradeModal .gm-cancel{margin-top:16px;padding:8px 20px;border-radius:999px;background:transparent;
+ color:#f4efe4;border:1px solid rgba(201,164,92,.55);font:600 13px system-ui,sans-serif;cursor:pointer;opacity:.9}
 </style>
 </head>
 <body class="locked">
@@ -627,6 +648,17 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  <button id="nav-perfil"><span>👤</span>Perfil</button>
 </nav>
 <div id="toast"></div>
+<div id="gradeModal" role="dialog" aria-label="Escolher tamanho da grade">
+ <div class="gm-card">
+  <h3>Qual tamanho da grade?</h3>
+  <p>Escolha e o jogo abre direto nesse tamanho.</p>
+  <div class="gm-opts">
+   <button class="gm-opt" id="grade12x12" type="button"><span class="gm-size">12×12</span><span class="gm-kind">Menor</span><span class="gm-words">10 palavras</span></button>
+   <button class="gm-opt" id="grade12x24" type="button"><span class="gm-size">12×24</span><span class="gm-kind">Maior</span><span class="gm-words">15 palavras</span></button>
+  </div>
+  <button class="gm-cancel" id="gradeCancel" type="button">Cancelar</button>
+ </div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -735,6 +767,7 @@ $("cfgTestVoice").onclick=async()=>{
    com áudio destravado no clique. Sem jogo escolhido, pede p/ escolher. */
 $("cfgTestGame").onclick=()=>{
   if(!selectedGame){show("games");toast("Escolha um jogo primeiro para testar.");return;}
+  if(selectedGame.path==="/caca"){openGradeChooser("test");return;}
   primeAudio();want=false;
   location.href=selectedGame.path+"?demo=1&audio=1&v=20261214c"+(selectedGame.isMundo?"":voiceQS());
 };
@@ -933,7 +966,7 @@ function voiceQS(){
   const on=cfgGet("cfg_voz","1")!=="0"&&cfgGet("cfg_narrador","1")!=="0";
   return "&voice="+(on?"1":"0");
 }
-async function playGame(path,isMundo,enterNow){
+async function playGame(path,isMundo,enterNow,grade){
   selectGame(path,isMundo); /* lembra o jogo clicado p/ o Jogar do painel */
   if(!enterNow){
     /* Clicar num jogo SEMPRE abre esta abinha antes de entrar — mesmo com
@@ -942,6 +975,8 @@ async function playGame(path,isMundo,enterNow){
     showConnMode();show("conn");cfgPaint();
     return;
   }
+  /* Jogar no Caça: primeiro a tabelinha 12x12/12x24; escolheu, entra. */
+  if(path==="/caca"&&!grade){openGradeChooser("play");return;}
   if(state!=="connected"){
     toast(name?"Entre ao vivo no TikTok e espere ficar ao vivo ✅ no topo.":"Conecte seu @ primeiro.");
     show("conn");return;
@@ -958,7 +993,7 @@ async function playGame(path,isMundo,enterNow){
     return;
   }
   want=false;primeAudio();
-  location.href=path+"?v=20261214c&audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
+  location.href=path+"?v=20261214c&audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(grade?"&grade="+grade:"")+(isMundo?"":voiceQS());
 }
 const playMundo3d=()=>playGame("/mundo3d",true);
 const playQuiz=()=>playGame("/jogo");
@@ -977,7 +1012,25 @@ function testDraw(){want=false;primeAudio();location.href="/desenho?demo=1&audio
 function testBingo(){want=false;primeAudio();location.href="/bingo?demo=1&audio=1"+voiceQS();}
 function testArena(){want=false;primeAudio();location.href="/arena?demo=1&audio=1"+voiceQS();}
 function testPipas(){want=false;primeAudio();location.href="/pipas?demo=1&audio=1"+voiceQS();}
-function testCaca(){want=false;primeAudio();location.href="/caca?demo=1&audio=1"+voiceQS();}
+function testCaca(){openGradeChooser("test");}
+/* Tabelinha 12x12 (menor) / 12x24 (maior) do Caça-Palavras: aparece
+   ao apertar Jogar com o Caça escolhido e no teste; escolheu, abre
+   direto o jogo/teste naquele tamanho (?grade=12x24). */
+let gradeMode="play";
+function openGradeChooser(mode){
+  gradeMode=mode||"play";
+  const m=$("gradeModal");if(m)m.classList.add("show");
+}
+function closeGradeChooser(){const m=$("gradeModal");if(m)m.classList.remove("show");}
+function chooseGrade(grade){
+  closeGradeChooser();primeAudio();want=false;
+  if(gradeMode==="test"){location.href="/caca?demo=1&audio=1&grade="+grade+voiceQS();return;}
+  playGame("/caca",false,true,grade);
+}
+$("grade12x12").onclick=()=>chooseGrade("12x12");
+$("grade12x24").onclick=()=>chooseGrade("12x24");
+$("gradeCancel").onclick=closeGradeChooser;
+$("gradeModal").addEventListener("click",e=>{if(e.target.id==="gradeModal")closeGradeChooser();});
 function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=1"+voiceQS();}
 function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
@@ -990,7 +1043,7 @@ const HERO=[
  {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
  {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#ff2d95,#7c3aed 50%,#0891b2)",play:playArena,test:testArena},
  {emoji:"🪁",badge:"NOVO",title:"Duelo de Pipas",desc:"Comente e sua pipa sobe no céu do pôr do sol. Corte a pipa dos outros e ganhe pontos.",bg:"linear-gradient(135deg,#f59e0b,#f97316 50%,#7c3aed)",play:playPipas,test:testPipas},
- {emoji:"🔍",badge:"NOVO",title:"Caça-Palavras do Chat",desc:"10 verbos de ação escondidos na grade. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#a855f7,#ec4899 50%,#0891b2)",play:playCaca,test:testCaca},
+ {emoji:"🔍",badge:"NOVO",title:"Caça-Palavras do Chat",desc:"Grade 12×12 ou 12×24 com palavras escondidas. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#a855f7,#ec4899 50%,#0891b2)",play:playCaca,test:testCaca},
  {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#78350f,#451a03 60%,#166534)",play:playForca,test:testForca},
  {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
  {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},

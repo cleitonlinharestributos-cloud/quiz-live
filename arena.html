@@ -528,12 +528,16 @@ const PALETTE=["#ff2d95","#22d3ee","#a855f7","#22c55e","#f59e0b","#ef4444","#ec4
 const DEMO_NAMES=["Abraham","kauanZinho_01","Liz","AMADOU","fellpeplays","Wladimy Paz","thauan lima","cris","pedrinhoofc","EMMANUEL_BIAMA","kaesyofz_edit","Miguel","marcosLC","Adrieln"];
 let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),comments=0,furyUntil=0,leaderId="",lastLeaderSay=0,lastGreetVoice=0;
 const fighters=new Map();   // user -> {user,nick,pic,pts,x,y,vx,vy,r,color,el,ptsEl,favEl,shieldUntil,attackUntil,attackTarget}
+/* EMPATE (Cleiton 2026-12-15): destaque e parabens sao de quem chegou
+   PRIMEIRO ao total; quem empata depois nao rouba o 1o lugar. Cada
+   ganho (e perda, na Arena) carimba a ordem de chegada. */
+var ptsSeq=0;function markReached(p){if(!p)return;var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);p.reachedSeq=ptsSeq;p.reachedAt=now;}
 const pairHit=new Map();    // "a|b" -> último instante do dano entre o par
 function fmt(n){n=Math.max(0,Math.round(n));return n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);}
 function floorW(){return $("floor").clientWidth||320;}
 function floorH(){return $("floor").clientHeight||400;}
 function radius(p){return Math.min(floorW()*0.17,Math.max(floorW()*0.085,26+Math.sqrt(Math.max(0,p.pts))*1.4))+(p.user===leaderId?6:0);}
-function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts);}
+function sorted(){return [...fighters.values()].sort((a,b)=>b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));} /* empate: lider/coroa de quem chegou primeiro */
 /* ---------- voz (só fúria, nocaute e troca de líder — sem spam) ---------- */
 /* Voz: o jogo tem prioridade total. speak(t,"game") é fúria, nocaute e
    troca de líder; speak(t,"greet") é a saudação de quem entra, que só
@@ -722,11 +726,11 @@ function dealDamage(att,def,base,opts){
   if(Date.now()<furyUntil)dmg*=2;                      // fúria dobra o dano
   if(opts.bonus)dmg+=opts.bonus;
   dmg=Math.round(dmg);
-  def.pts-=dmg;
-  if(att&&att!==def){att.pts+=2;}                      // rouba 2 pontos por golpe
+  def.pts-=dmg;markReached(def);
+  if(att&&att!==def){att.pts+=2;markReached(att);}                      // rouba 2 pontos por golpe
   floater(def.x,def.y-(def.r||30)-6,(crit?"CRIT -":"-")+dmg,crit?"crit":"");
   if(def.pts<=0){
-    def.pts=0;
+    def.pts=0;markReached(def);
     const name=clean(def.nick)||"um lutador";
     $("msg").textContent="💥 "+name+" FOI NOCAUTEADO!";
     if(Date.now()-(window.__lastKoSay||0)>12000){window.__lastKoSay=Date.now();speak(name+" foi nocauteado!");} /* rajada de KO nao vira lista falada */
@@ -764,7 +768,7 @@ function onComment(e){
     const t=norm(e.comment||"");
     if(/(^| )(treta|ataca|ataque|luta|briga|soco)( |$)/.test(t))doAttack(p);
     else if(/(^| )(escudo|defesa|protege)( |$)/.test(t))doShield(p);
-    else if(p.pts>0){p.pts+=3;floater(p.x,p.y-(p.r||30)-6,"+3","gain");}
+    else if(p.pts>0){p.pts+=3;markReached(p);floater(p.x,p.y-(p.r||30)-6,"+3","gain");}
   }
   // FÚRIA DA ARENA a cada 100 comentários
   if(comments%FURY_EVERY===0){
@@ -780,7 +784,7 @@ function onComment(e){
 function onGift(e){
   const p=addFighter(e);
   if(!p)return;
-  p.pts+=50;
+  p.pts+=50;markReached(p);
   p.gifted=true;   // quem deu presente: destaque 🎁 na bolinha e no ranking
   floater(p.x,p.y-(p.r||30)-6,"+50 🎁","gain");
   const t=nearest(p);
@@ -1137,7 +1141,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
 var roundBase=null,roundWinTimer=null;
 function rwEntries(src){if(!src)return[];if(src instanceof Map)return Array.from(src.entries());if(Array.isArray(src))return src.map(function(p){return[p.user||p.nick,p];});return Object.entries(src);}
 function roundSnapshot(src){roundBase={};rwEntries(src).forEach(function(en){roundBase[en[0]]=Number(en[1]&&en[1].pts)||0;});}
-function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;if(gain>0&&(!best||gain>best.roundPts))best={nick:p.nick||en[0],pic:p.pic||"",roundPts:gain};});return best;}
+/* Empate: parabens/destaque de quem chegou PRIMEIRO ao total da rodada
+   (menor reachedSeq), nunca de quem empatou por ultimo. */
+function roundBest(src,absentBase){var best=null;rwEntries(src).forEach(function(en){var p=en[1];if(!p)return;var base=(roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:(absentBase||0);var gain=(Number(p.pts)||0)-base;var seq=Number(p.reachedSeq)||0;if(gain>0&&(!best||gain>best.roundPts||(gain===best.roundPts&&seq<best.reachedSeq)))best={user:en[0],nick:p.nick||en[0],pic:p.pic||"",roundPts:gain,reachedSeq:seq};});return best;}
 function rwFmt(n){var v=Math.round(n*10)/10;return String(v).replace(".",",");}
 function showRoundWinner(best,sayFn){
   if(!best||!(best.roundPts>0))return false;
@@ -1200,7 +1206,7 @@ function sync(){
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
   var d=cur-(Number(L.last)||0);
-  if(d>0){L.pts=(Number(L.pts)||0)+d;changed=true;}
+  if(d>0){L.pts=(Number(L.pts)||0)+d;L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
  if(ABSENT>0)Object.keys(ledger).forEach(function(u){if(!present[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
@@ -1219,10 +1225,10 @@ function render(){
  sync();
  var roundArr=entries().map(function(en){var p=en[1];if(!p)return null;
    var base=(typeof roundBase!=="undefined"&&roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:ABSENT;
-   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base};
- }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
- var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0};})
-  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
+   return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base,reachedSeq:Number(p.reachedSeq)||0};
+ }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
+ var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
+  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}

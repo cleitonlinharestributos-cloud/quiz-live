@@ -2948,7 +2948,7 @@ function showGiftAlert(ev){
    O modo de teste continua funcionando exatamente como antes enquanto
    não há live — os números que ele somou ficam guardados no livro de
    teste e reaparecem se a live cair. */
-function newLedger(){ return { gifts:0, likes:0, viewers:0, support:0, supporters:new Map() }; }
+function newLedger(){ return { gifts:0, likes:0, viewers:0, support:0, supporters:new Map(), supporterAt:new Map() }; }
 const testStats = newLedger();
 const liveStats = newLedger();
 function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConnector.status === 'conectado') ? liveStats : testStats; }
@@ -2959,16 +2959,22 @@ function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConn
 function dualWeekKey(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);const y=t.getUTCFullYear();const w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+'-W'+String(w).padStart(2,'0');}
 const DUAL_WKEY='dual_week_mundo3d_'+dualWeekKey();
 let weekSupporters={};try{weekSupporters=JSON.parse(localStorage.getItem(DUAL_WKEY)||'{}')||{};}catch(_){weekSupporters={};}
+/* EMPATE (Cleiton 2026-12-15): no ranking de presentes, quem chegou
+   PRIMEIRO ao total fica na frente; quem empata depois nao rouba o 1o. */
+let weekSupporterAt={};try{weekSupporterAt=JSON.parse(localStorage.getItem(DUAL_WKEY+'_at')||'{}')||{};}catch(_){weekSupporterAt={};}
+let supporterSeq=0;function stampSupporter(){const now=Date.now();supporterSeq=Math.max(supporterSeq+1,now);return {at:now,seq:supporterSeq};}
 function addSupporterTo(st, name){
   st.supporters.set(name, (st.supporters.get(name)||0) + 1);
-  if(st===liveStats){weekSupporters[name]=(weekSupporters[name]||0)+1;
-    try{localStorage.setItem(DUAL_WKEY,JSON.stringify(weekSupporters));}catch(_){}}
+  st.supporterAt.set(name, stampSupporter());
+  if(st===liveStats){weekSupporters[name]=(weekSupporters[name]||0)+1;weekSupporterAt[name]=st.supporterAt.get(name);
+    try{localStorage.setItem(DUAL_WKEY,JSON.stringify(weekSupporters));localStorage.setItem(DUAL_WKEY+'_at',JSON.stringify(weekSupporterAt));}catch(_){}}
   renderTop3();
 }
 function renderTop3(){
   const el = document.getElementById('topList');
   const col=(title,entries,roundCol)=>{
-    const top=entries.sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const atOf=(name)=>{const a=roundCol?activeStats().supporterAt.get(name):weekSupporterAt[name];return a||{at:0,seq:0};};
+    const top=entries.sort((a,b)=>b[1]-a[1]||atOf(a[0]).at-atOf(b[0]).at||atOf(a[0]).seq-atOf(b[0]).seq||String(a[0]).localeCompare(String(b[0]))).slice(0,5); /* empate: quem chegou primeiro fica em 1o */
     return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(top.length
       ? top.map(([name,n],i)=>'<li'+(i===0?(roundCol?' class="dr-top"':' class="dr-week-top"'):'')+'><span class="dr-pos">'+(i+1)+'</span><span class="dr-name">'+esc(name)+'</span><span class="dr-pts">'+n+'</span></li>').join('')
       : '<li class="empty">Aguardando</li>')+'</div>';

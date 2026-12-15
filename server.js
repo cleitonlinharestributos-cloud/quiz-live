@@ -1113,6 +1113,11 @@ const server = http.createServer((req, res) => {
   } else if (/^\/(desenha-teste-(mulher|homem|cachorro|gato)|obra-(paris|praia|montanhas|noite))\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
+  } else if (p === "/presente-rosa.png" || p === "/presente-gg.png") {
+    // Presentes reais do TikTok recortados das fotos do Cleiton (PNG sem
+    // fundo): faixa de presentes do Caça-Palavras (rosa + GG, 10 pontos).
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-pintor.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "desenha-pintor.png")).pipe(res);
@@ -1611,7 +1616,7 @@ function createRoom(name) {
     // mostrou 0: o "B" morreu dentro do onChat, que lia d.comment e
     // d.user.uniqueId — campos que não existem no proto cru (é
     // d.content e d.user.displayId). Ver who()/onChat() abaixo.
-    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false, connectAttempts: 0, lastProbe: null },
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, follow: 0, share: 0, social: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false, connectAttempts: 0, lastProbe: null },
     watchdogTimer: null,
   };
   rooms.set(name, room);
@@ -1798,6 +1803,18 @@ function connectRoom(room) {
   // vez em quando, não a cada curtida — o contador do mundo3d soma o que
   // chega, por isso é aproximado, não o total exato do TikTok).
   conn.on(WebcastEvent.LIKE, (d) => onLike(room, d));
+  // Seguiu/compartilhou a live (Cleiton 2026-12-15): no conector 2.5.0
+  // o WebcastSocialMessage vira WebcastEvent.FOLLOW ("follow") ou
+  // WebcastEvent.SHARE ("share") pelo displayText; o que nao e
+  // reconhecido cai em WebcastEvent.SOCIAL ("social"). Ouvimos os tres
+  // (com fallback por string se o enum mudar) e o onSocial classifica
+  // + deduplica, entao o mesmo evento nunca conta duas vezes.
+  const evFollow = WebcastEvent.FOLLOW || "follow";
+  const evShare = WebcastEvent.SHARE || "share";
+  const evSocial = WebcastEvent.SOCIAL || "social";
+  conn.on(evFollow, (d) => onSocial(room, d, "follow"));
+  conn.on(evShare, (d) => onSocial(room, d, "share"));
+  if (evSocial !== evFollow && evSocial !== evShare) conn.on(evSocial, (d) => onSocial(room, d, ""));
   // ANTES: na desconexão só agendava o retry e o status ficava em
   // "connected" para sempre — a tela mentia "ao vivo ✅ conectado" com o
   // websocket morto. AGORA: avisa na tela e no log, com o motivo.
@@ -2130,6 +2147,35 @@ function onLike(room, d) {
   broadcast(room, { type: "like", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, count: n, totalLikeCount: room.totalLikes });
 }
 
+// Seguiu / compartilhou: repassa {type:"follow"|"share"} para as telas
+// da sala (mesmo padrao de chat/gift/like/join). O Caça-Palavras da
+// +5 pontos (follow so na 1a vez; share 1x por rodada) — a regra de
+// nao repetir fica no jogo, aqui so repassa sem duplicar o mesmo
+// evento (FOLLOW/SHARE e SOCIAL podem vir os dois pelo mesmo ato).
+function onSocial(room, d, kindHint) {
+  room.stats.social = (room.stats.social || 0) + 1;
+  let kind = kindHint || "";
+  if (!kind) {
+    const key = String(
+      d?.common?.displayText?.key ?? d?.displayType ?? d?.action ?? d?.shareType ?? ""
+    ).toLowerCase();
+    if (key.includes("follow")) kind = "follow";
+    else if (key.includes("share")) kind = "share";
+    else return; // social nao reconhecido: nao inventa ponto
+  }
+  const w = who(d);
+  if (!w.id) return;
+  if (!room.socialSeen) room.socialSeen = new Map();
+  const now = Date.now();
+  const dedupeKey = kind + ":" + w.id;
+  if (now - (room.socialSeen.get(dedupeKey) || 0) < 4000) return;
+  room.socialSeen.set(dedupeKey, now);
+  if (room.socialSeen.size > 5000) room.socialSeen.clear();
+  room.stats[kind] = (room.stats[kind] || 0) + 1;
+  console.log(`[${room.name}] ${kind === "follow" ? "seguiu" : "compartilhou"}: ${w.nick}`);
+  broadcast(room, { type: kind, user: w.id, nick: w.nick, pic: w.pic, pics: w.pics });
+}
+
 // ---------- utilidades ----------
 function setStatus(room, state, message) {
   room.status = state;
@@ -2154,4 +2200,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, onLike, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
