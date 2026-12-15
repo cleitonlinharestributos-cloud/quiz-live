@@ -455,10 +455,10 @@ body.clean .gift-strip{flex:0 0 auto}
 body.grande.clean .game{padding:8.6dvh 8px 64px!important;gap:.38cqh!important}
 body.grande.clean .gridwrap{flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;margin:0!important}
 body.grande .cell{font-size:clamp(10px,1.45cqh,26px)!important}
-/* palavras: 3 colunas no 12x24 (15 palavras) */
-body.grande .words{grid-template-columns:1fr 1fr 1fr!important}
-body.grande .words .w{font-size:1.5cqh!important;letter-spacing:.03em!important;gap:.4cqw}
-body.grande.clean .words{padding:.5cqh 2.6cqw!important;gap:.3cqh 1cqw!important}
+/* palavras: 4 colunas no 12x24 (20 palavras, 5 fileiras) */
+body.grande .words{grid-template-columns:1fr 1fr 1fr 1fr!important}
+body.grande .words .w{font-size:1.32cqh!important;letter-spacing:0!important;gap:.3cqw;white-space:nowrap;overflow:hidden}
+body.grande.clean .words{padding:.5cqh 2cqw!important;gap:.32cqh .8cqw!important}
 /* rankings compactos sem perder leitura */
 body.grande .dual-rank .row{min-height:3.1cqh!important}
 body.grande .dual-rank .av{width:2.8cqh!important;height:2.8cqh!important}
@@ -670,12 +670,12 @@ const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
 /* Grade escolhida no menu (Jogar/teste): 12x12 menor (10 palavras) ou
-   12x24 maior (15 palavras). Sem parametro, fica o 12x12 de sempre. */
+   12x24 maior (20 palavras, Cleiton 2026-12-15). Sem parametro, 12x12. */
 const GRADE_GRANDE=P.get("grade")==="12x24";
-const COLS=12,ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?15:10;
+const COLS=12,ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?20:10;
 const SIZE=COLS;               // compat: largura da grade
 if(GRADE_GRANDE)document.body.classList.add("grande");
-const ROUND_MS=9*60*1000+27*1000; // 09:27 por rodada
+const ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 palavras; 12x12: 09:27
 /* Banco de palavras: 12 temas, palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
    por "shuffle-bag": embaralha o tema e vai tirando sem repetir até
@@ -698,7 +698,7 @@ const THEMES=[
  {name:"ESCOLA",say:"escola",words:"ESTUDANTE DIRETOR COORDENADOR BIBLIOTECA LOUSA CANETA LAPIS BORRACHA APONTADOR REGUA COMPASSO ESQUADRO CADERNO APOSTILA DICIONARIO GLOBO ESTOJO PAPEL CARTOLINA TINTA PINCEL MATEMATICA PORTUGUES HISTORIA GEOGRAFIA CIENCIAS FISICA QUIMICA BIOLOGIA INGLES ESPANHOL EDUCACAO FILOSOFIA SOCIOLOGIA LITERATURA REDACAO LEITURA ESCRITA CALIGRAFIA ORTOGRAFIA GRAMATICA VOCABULARIO PROVA BOLETIM DIPLOMA CERTIFICADO FORMATURA RECREIO INTERVALO MERENDA LANCHEIRA UNIFORME FARDAMENTO".split(" ")},
 ];
 const BANK_SIZE=THEMES.reduce((n,t)=>n+t.words.length,0);
-let WORDS=[];                  // as palavras da rodada atual (10 ou 15)
+let WORDS=[];                  // as palavras da rodada atual (10 ou 20)
 let currentTheme=null;         // tema da rodada atual
 function shuffled(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
 const BAG_KEY="caca_bag_v1_"+(room||"demo");
@@ -1305,9 +1305,9 @@ function endRound(allFound){
      $("msg").textContent=clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
     speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
   }else if(!allFound){
-    speak("Tempo esgotado! "+n+" de "+(WORD_COUNT===15?"quinze":"dez")+" palavras!");
+    speak("Tempo esgotado! "+n+" de "+(WORD_COUNT===20?"vinte":"dez")+" palavras!");
   }else{
-    speak("Todas as "+(WORD_COUNT===15?"quinze":"dez")+" palavras foram achadas!");
+    speak("Todas as "+(WORD_COUNT===20?"vinte":"dez")+" palavras foram achadas!");
   }
   endAfter(4500,()=>{if(phase==="end")celebrateRound(players,t=>speakQueued(t,"gift")) /* parabens do vencedor: prioridade, nao expira na virada */;});
   endAfter(12000,newRound);
@@ -1463,7 +1463,7 @@ const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now()
 function chatterLine(i){
   const tema=currentTheme?currentTheme.say:"palavras";
   const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
-   "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===15?"quinze":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
+   "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===20?"vinte":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
    "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
    "Seguiu a live, ganhou cinco pontos! Compartilhou a live, mais cinco pontos uma vez por rodada!",
    "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
