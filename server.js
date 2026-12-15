@@ -926,6 +926,14 @@ async function handleVoz(req, res, method, body) {
       console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + "; tentando Azure Speech");
     }
     try {
+      if (!vozesLocal) throw new Error("modulo local ausente");
+      const buf = await vozesLocal.vozLocal("espeak-ptbr", texto);
+      vozCacheSet(speaker + ":" + perfil + ":local:" + texto, buf);
+      return { buf, provedor: "local:espeak-ptbr" };
+    } catch (e) {
+      console.error("[voz:" + speaker + "] eSpeak reserva falhou: " + (e && e.message) + "; tentando Azure Speech");
+    }
+    try {
       const buf = await vozAzure(speaker, texto, cfgPerfil);
       vozCacheSet(speaker + ":" + perfil + ":azure:" + texto, buf);
       return { buf, provedor: "azure" };

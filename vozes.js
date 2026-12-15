@@ -84,6 +84,98 @@ function fetchBlob(texto,opts){
  flight.set(key,pr);return pr;
 }
 function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.catch(function(){});}catch(_){}}
+
+/* ---------- motor robusto de reproducao (aparelho do Cleiton) ----------
+   Causa provavel do "toquei no microfone e nao saiu voz": ativarSom
+   esperava fetchBlob DEPOIS do toque; quando o play() finalmente
+   saia, a ativacao do gesto ja tinha expirado no Chrome Android e
+   rejeitava calado. Agora: frase pre-carregada na abertura, clique
+   cria/retoma AudioContext SINCRONO, toca via WebAudio
+   decodeAudioData e, em paralelo como rede, Audio blob. Fallback de
+   rede: perfil -> edge-animada -> edge-francisca -> espeak-ptbr
+   (WAV do servidor). Diagnostico pequeno visivel ao tocar, p/ print. */
+var FRASE_ATIVAR="Narrador ativado! Bora jogar, minha gente!";
+var audioCtx=null,diagEl=null,diagTimer=0,preAtivar=null;
+function diag(msg,erro){
+ try{
+  if(!diagEl){
+   diagEl=document.createElement("div");diagEl.id="vozDiag";
+   diagEl.style.cssText="position:fixed;left:10px;bottom:10px;z-index:2147483647;max-width:72vw;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.35 system-ui,sans-serif;pointer-events:none;white-space:pre-wrap";
+   (document.body||document.documentElement).appendChild(diagEl);
+  }
+  diagEl.textContent="🎙️ "+msg;
+  diagEl.style.display="block";
+  diagEl.style.outline=erro?"2px solid #ff3355":"2px solid #22c55e";
+  window.__vozDiag=msg;
+  clearTimeout(diagTimer);
+  if(!erro)diagTimer=setTimeout(function(){if(diagEl)diagEl.style.display="none";},5000);
+ }catch(_){}
+}
+function garantirCtx(){
+ try{
+  if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+ }catch(e){diag("AudioContext: "+(e.name||"erro")+" "+(e.message||""),true);}
+ return audioCtx;
+}
+async function fetchPerfil(texto,perfil,timeoutMs){
+ var ctrl=null,timer=0;
+ try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},timeoutMs||7000);}catch(_){}
+ try{
+  var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({texto:String(texto).slice(0,200),speaker:"narrador",perfil:perfil}),
+   signal:ctrl?ctrl.signal:undefined});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  var blob=await r.blob();
+  if(!blob||blob.size<500)throw new Error("audio vazio "+(blob?blob.size:0)+"B");
+  return {blob:blob,perfil:perfil,tipo:blob.type||r.headers.get("content-type")||"?",provedor:r.headers.get("x-voz-provedor")||"?"};
+ }finally{clearTimeout(timer);}
+}
+async function fetchVozRobusto(texto){
+ var c=config(),ordem=[],vistos={};
+ [c.perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p&&!vistos[p]){vistos[p]=1;ordem.push(p);}});
+ var erros=[];
+ for(var i=0;i<ordem.length;i++){
+  try{return await fetchPerfil(texto,ordem[i],i<2?7000:9000);}
+  catch(e){erros.push(ordem[i]+":"+(e.name||"erro")+" "+(e.message||""));}
+ }
+ throw new Error(erros.join(" | "));
+}
+function prepararAtivar(){
+ if(preAtivar)return preAtivar;
+ preAtivar=fetchVozRobusto(FRASE_ATIVAR).then(async function(r){
+  r.buf=await r.blob.arrayBuffer();return r;
+ }).catch(function(e){preAtivar=null;throw e;});
+ preAtivar.catch(function(){});
+ return preAtivar;
+}
+async function tocarWebAudio(dados){
+ var ctx=garantirCtx();
+ if(!ctx)throw new Error("sem AudioContext");
+ await ctx.resume();
+ if(ctx.state!=="running")throw new Error("AudioContext "+ctx.state);
+ var buf=dados.buf||await dados.blob.arrayBuffer();
+ var decoded=await ctx.decodeAudioData(buf.slice(0));
+ var src=ctx.createBufferSource();src.buffer=decoded;
+ var gain=ctx.createGain();gain.gain.value=1;
+ src.connect(gain);gain.connect(ctx.destination);
+ src.start(0);
+ return {via:"WebAudio",dur:decoded.duration};
+}
+async function tocarAudioEl(dados){
+ var a=new Audio(URL.createObjectURL(dados.blob));
+ a.muted=false;a.volume=1;
+ await a.play();
+ if(a.paused)throw new Error("Audio pausado apos play");
+ return {via:"Audio",dur:a.duration||0};
+}
+async function tocarDados(dados){
+ var erros=[];
+ try{var r=await tocarWebAudio(dados);r.erros=erros;return r;}
+ catch(e){erros.push("WebAudio:"+(e.name||"erro")+" "+(e.message||""));}
+ try{var r2=await tocarAudioEl(dados);r2.erros=erros;return r2;}
+ catch(e2){erros.push("Audio:"+(e2.name||"erro")+" "+(e2.message||""));throw new Error(erros.join(" | "));}
+}
 /* Testar voz (menu): MESMO caminho blob/perfil/fallback dos jogos.
    O elemento de audio nasce SINCRONO no clique e a frase e pre-buscada,
    p/ o play() nao perder a ativacao do gesto esperando a rede (causa do
@@ -100,14 +192,16 @@ async function tocarTeste(texto,speaker){
   try{await a.play();return {ok:true,replay:true};}catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"replay",at:Date.now()};}
  }
  testePronto=false;testeTexto=texto;
- var blob;
- try{blob=await fetchBlob(texto,{speaker:speaker});}
- catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"fetch",at:Date.now()};return {ok:false,etapa:"fetch",erro:e};}
+ garantirCtx();
+ var dados;
+ try{dados=await fetchVozRobusto(texto);}
+ catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"fetch",at:Date.now()};diag("teste fetch: "+e.message,true);return {ok:false,etapa:"fetch",erro:e};}
  if(testeUrl)try{URL.revokeObjectURL(testeUrl);}catch(_){}
- testeUrl=URL.createObjectURL(blob);a.src=testeUrl;testePronto=true;
- try{await a.play();return {ok:true};}
+ testeUrl=URL.createObjectURL(dados.blob);a.src=testeUrl;testePronto=true;
+ try{var rr=await tocarDados(dados);diag("teste OK "+rr.via+" "+dados.perfil+"/"+dados.provedor+" "+dados.blob.size+"B");somProvado();return {ok:true,via:rr.via};}
  catch(e){
   window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"play",at:Date.now()};
+  diag("teste play: "+e.message,true);
   return {ok:false,etapa:"play",pronto:true,erro:e};
  }
 }
@@ -156,22 +250,28 @@ function somProvado(){
 async function ativarSom(){
  if(somDesbloqueado||ativandoSom)return;
  ativandoSom=true;
+ garantirCtx(); /* SINCRONO no gesto: resume antes de qualquer await de rede */
+ diag("tocou: buscando voz...");
  if(overlaySom)overlaySom.style.opacity=".55";
  try{
   var el=bloqueadoEl;bloqueadoEl=null;
   if(el&&Date.now()-bloqueadoEm<20000&&String(el.src).indexOf("blob:")===0&&el.paused){
-   el.muted=false;if(!(el.volume>0))el.volume=1;
-   await el.play(); /* fala que estava bloqueada toca agora */
+   el.muted=false;el.volume=1;
+   await el.play();
+   diag("narrador OK (fala bloqueada)");
   }else{
-   var blob=await fetchBlob("Narrador ativado! Bora jogar, minha gente!",{speaker:"narrador"});
-   var a=new Audio(URL.createObjectURL(blob));a.volume=1;
-   await a.play();
+   var dados=await prepararAtivar(); /* pre-carregado na abertura */
+   diag("voz pronta "+dados.perfil+"/"+dados.provedor+" "+dados.blob.size+"B "+dados.tipo+"; tocando...");
+   var r=await tocarDados(dados);
+   diag("narrador OK "+r.via+" "+dados.perfil+"/"+dados.provedor+" "+dados.blob.size+"B");
   }
   somProvado();
- }catch(_){
-  /* Não provou: botão continua na tela pra tocar de novo. */
-  somDesbloqueado=false;mostrarOverlaySom();
+ }catch(e){
+  somDesbloqueado=false;preAtivar=null;
+  diag("FALHOU: "+(e&&e.message||e)+" — toque de novo",true);
+  mostrarOverlaySom();
   if(overlaySom){overlaySom.textContent="🎙️";overlaySom.style.opacity="1";}
+  prepararAtivar(); /* re-prepara p/ proximo toque */
  }
  ativandoSom=false;
 }
@@ -185,7 +285,7 @@ try{
     O botão fica visível desde a abertura até essa prova. */
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mostrarOverlaySom);
  else mostrarOverlaySom();
- setTimeout(mostrarOverlaySom,800);
+ setTimeout(mostrarOverlaySom,800);prepararAtivar();
  var playOriginal=HTMLMediaElement.prototype.play;
  HTMLMediaElement.prototype.play=function(){
   var el=this,src=String(el.src||"");
@@ -247,5 +347,5 @@ Fila.prototype._pump=async function(){
 Fila.prototype.pausar=function(){this.pausada=true;try{this.audio.pause();}catch(_){}this._avisa();};
 Fila.prototype.retomar=function(){this.pausada=false;if(this.atual&&this.audio.src){this.audio.play().catch(function(){});}else this._pump();this._avisa();};
 Fila.prototype.limpar=function(){this.itens=[];this._avisa();};
-window.Vozes={FRASE:FRASE,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
+window.Vozes={FRASE:FRASE,diag:diag,prepararAtivar:prepararAtivar,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
 })();
