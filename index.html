@@ -297,7 +297,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
-  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 12 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
+  <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 11 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
   <label for="lgName">Seu nome (só para criar a conta)</label>
   <input class="in" id="lgName" placeholder="Seu nome" autocomplete="name">
   <label for="lgContact">E-mail ou celular</label>
@@ -339,8 +339,8 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">12</b></button>
-   <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">2</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">11</b></button>
+   <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">1</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
    <button class="chip" data-c="bingo">🎲 Bingo <b id="n-bingo">1</b></button>
@@ -353,7 +353,7 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="chip" data-c="foto">🎨 Desenha sua foto <b id="n-foto">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">12 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">11 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="mundo3d" data-n="boquenilce mundo 3d beco live fala chat presentes">
     <button class="card" id="cardMundo3d">
@@ -361,13 +361,6 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
      <div class="name"><small>Ela fala com o chat</small></div>
     </button>
     <button class="test" id="cardMundo3dTest">▶ Ver teste</button>
-   </div>
-   <div class="card" data-c="mundo3d" data-n="cris e greg mundo 3d cidade rua live fala chat presentes bicicleta policia">
-    <button class="card" id="cardCrisGreg">
-     <div class="thumb t8" style="background-image:linear-gradient(rgba(10,0,24,.05),rgba(10,0,24,.55)),url(/card-crisgreg.jpg);background-size:cover;background-position:center"><span class="tag">NOVO</span><em>CRIS E GREG — MUNDO 3D</em></div>
-     <div class="name"><small>Eles falam com o chat</small></div>
-    </button>
-    <button class="test" id="cardCrisGregTest">▶ Ver teste</button>
    </div>
    <div class="card" data-c="quiz" data-n="quiz dos pontos perguntas">
     <button class="card" id="cardQuiz">
@@ -654,7 +647,7 @@ let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
 /* Jogo escolhido pelo clique no card/banner. O botão Jogar do painel
    Conectar abre ESTE jogo — nunca o banner rotativo nem um padrão.
    Fica salvo para sobreviver a recarregar a página no meio da conexão. */
-const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/cris-greg":"Cris e Greg — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹"};
+const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹"};
 let selectedGame=null;
 function selectGame(path,isMundo){
   if(!GAME_PATHS[path])return;
@@ -663,7 +656,7 @@ function selectGame(path,isMundo){
   const b=$("playBtn");if(b)b.textContent="▶ Jogar: "+selectedGame.title;
   const cg=$("chosenGame");if(cg){cg.hidden=false;cg.textContent="🎮 Jogo escolhido: "+selectedGame.title+". Ajuste a ⚙️ Configurações aqui embaixo (voz e narrador) ou toque em ▶ Jogar para entrar.";}
 }
-try{const sg=JSON.parse(localStorage.getItem("selected_game")||"null");if(sg&&GAME_PATHS[sg.path])selectGame(sg.path,sg.path==="/mundo3d"||sg.path==="/cris-greg");}catch(_){}
+try{const sg=JSON.parse(localStorage.getItem("selected_game")||"null");if(sg&&GAME_PATHS[sg.path])selectGame(sg.path,sg.path==="/mundo3d");}catch(_){}
 function savedUser(){try{return localStorage.getItem("quiz_user")||"";}catch(_){return "";}}
 function showConnMode(){
   const sv=savedUser();
@@ -968,7 +961,6 @@ async function playGame(path,isMundo,enterNow){
   location.href=path+"?v=20261214c&audio=1&room="+encodeURIComponent(name)+"&auto=1&clean=1"+(isMundo?"":voiceQS());
 }
 const playMundo3d=()=>playGame("/mundo3d",true);
-const playCrisGreg=()=>playGame("/cris-greg",true);
 const playQuiz=()=>playGame("/jogo");
 const playDraw=()=>playGame("/desenho");
 const playBingo=()=>playGame("/bingo");
@@ -980,7 +972,6 @@ const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
 const playFoto=()=>playGame("/desenha-foto");
 function testMundo3d(){want=false;primeAudio();location.href="/mundo3d?audio=1";}
-function testCrisGreg(){want=false;primeAudio();location.href="/cris-greg?demo=1&audio=1";}
 function testQuiz(){want=false;primeAudio();location.href="/jogo?demo=1&audio=1"+voiceQS();}
 function testDraw(){want=false;primeAudio();location.href="/desenho?demo=1&audio=1"+voiceQS();}
 function testBingo(){want=false;primeAudio();location.href="/bingo?demo=1&audio=1"+voiceQS();}
@@ -991,10 +982,9 @@ function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=
 function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
 function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
-/* ---------- herói rotativo: troca a cada 4s entre os 9 jogos jogáveis ---------- */
+/* ---------- herói rotativo: troca a cada 4s entre os 11 jogos jogáveis ---------- */
 const HERO=[
  {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
- {emoji:"🏙️",badge:"NOVO",title:"Cris e Greg — Mundo 3D",desc:"Os dois caminham pela cidade, respondem o chat falando e reagem a cada presente da live.",bg:"linear-gradient(135deg,#0ea5e9,#2563eb 55%,#0c1450)",play:playCrisGreg,test:testCrisGreg},
  {emoji:"❓",badge:"NOVO JOGO",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
  {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
  {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
@@ -1023,8 +1013,6 @@ function heroStart(){
 function heroRestart(){clearInterval(heroTimer);heroTimer=setInterval(()=>showHero((heroIdx+1)%HERO.length),4000);}
 $("cardMundo3d").onclick=playMundo3d;
 $("cardMundo3dTest").onclick=testMundo3d;
-$("cardCrisGreg").onclick=playCrisGreg;
-$("cardCrisGregTest").onclick=testCrisGreg;
 $("cardDraw").onclick=playDraw;
 $("cardDrawTest").onclick=testDraw;
 $("cardBingo").onclick=playBingo;

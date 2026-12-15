@@ -2,7 +2,7 @@
    Só substitui "texto -> Blob"; filas/prioridades/callbacks de cada jogo
    continuam intactos. Config salva no aparelho (localStorage cfg_vozes_v1):
    perfil escolhido vale para narradores de todos os jogos; personagens
-   (Boquenilce/Mainha/Cris/Greg) mantêm identidade, salvo se o dono ligar
+   (Boquenilce/Mainha) mantêm identidade, salvo se o dono ligar
    "aplicarPersonagens" no laboratório. Sem API paga, sem ElevenLabs
    obrigatório: Edge grátis / Piper / Coqui / eSpeak locais no servidor. */
 (function(){
@@ -352,7 +352,7 @@ try{
    da semana. Uma fala só (192 caracteres, dentro do teto de 200 do
    /api/voz), pré-carregada na abertura pra sair na hora do toque.
    Central aqui no vozes.js: entra no Caça e nos outros 9 jogos 2D;
-   menu, laboratório, Mundo 3D e Cris/Greg ficam sem o botão.
+   menu, laboratório e Mundo 3D ficam sem o botão.
    Prioridade: entra como "gift" na fila do próprio jogo (a maior
    que existe: fura a fila, só interrompe saudação/convite e corta
    fala de jogo já audível há 2s+), sem sobrepor outra fala. */
