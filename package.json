@@ -1,7 +1,7 @@
 {
   "name": "quiz-live",
   "version": "1.0.0",
-  "description": "Quiz do Milhão para lives do TikTok",
+  "description": "Quiz do Milh\u00e3o para lives do TikTok",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -14,5 +14,9 @@
     "qrcode": "^1.5.3",
     "tiktok-live-connector": "2.5.0",
     "ws": "8.23.1"
+  },
+  "optionalDependencies": {
+    "sherpa-onnx-node": "1.13.8",
+    "@spelling-creator/spellophone": "0.2.1"
   }
 }

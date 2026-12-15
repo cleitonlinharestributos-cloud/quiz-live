@@ -239,6 +239,7 @@ body.clean #narratorBtn{top:32.8cqh!important}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
+<script src="/vozes.js"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -497,7 +498,7 @@ let speakingText="";const voiceRecent=new Map();
 function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
 function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
 function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
-function voiceBusy(){try{return (!pintorAudio.paused&&!pintorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+function voiceBusy(){try{return (!pintorAudio.paused&&!pintorAudio.ended);}catch(_){return false;}}
 
 /* ÁUDIO O MAIS AUTOMÁTICO POSSÍVEL: o menu já primeia no clique em Jogar
    e navega com &audio=1 + sessionStorage audio_unlocked. Com essa marca,
@@ -523,52 +524,26 @@ function retryPendingSpeak(){
   if(Date.now()-p.at>60000){pendingSpeak=null;return;} // fala velha não repete
   pendingSpeak=null;speak(p.t,p.kind);
 }
-function pintorDeviceVoice(t,done){
-  try{
-    const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.08;u.pitch=.85;
-    const vs=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang));
-    const masc=vs.find(v=>/antonio|daniel|felipe|ricardo|male|masculin/i.test(v.name));
-    if(masc)u.voice=masc;else if(vs.length)u.voice=vs[0];
-    u.onend=u.onerror=done;
-    speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
-  }catch(_){done();}
-}
-function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}}
+function pintorDeviceVoice(t,done){/* Edge/Azure falharam apos retry: silencio curto, sem voz do aparelho. */setTimeout(done,250);}
+function setVoice(on){voiceOn=on;if(!on){speakQueue.length=0;pendingSpeak=null;speakToken++;speaking=false;speakingKind="";try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}}}
 /* Anti-atraso PROFUNDO (Cleiton 2026-12-14, live cheia: "a voz fica
    atrasada, nao acompanha o jogo"): a fala velha NAO termina a forca.
    Evento novo corta saudacao na hora, cancela fetch que ainda nao
    virou som, presente corta jogo ja falado um pouco e jogo novo corta
    jogo velho que ja falou 2,6s+. A proxima fala da fila e PRE-BUSCADA
    (prefetch) enquanto a atual toca, frase repetida sai do cache do
-   aparelho e fetch de voz tem teto de 3,5s (passou, voz do aparelho
-   na hora em vez de esperar o servidor). */
+   aparelho e fetch de voz tem teto de 3,5s (passou, retry curto e silencio, sem voz do aparelho). */
 let speakStartedAt=0,speakAudibleAt=0,voiceLastAudibleAt=0;
 const ttsCache=new Map(),ttsFlight=new Map();
-function ttsFetch(text){
-  const key=String(text).slice(0,200);
-  if(ttsCache.has(key))return Promise.resolve(ttsCache.get(key));
-  if(ttsFlight.has(key))return ttsFlight.get(key);
-  const pr=(async()=>{
-    let ctrl=null,timer=0;
-    try{ctrl=new AbortController();timer=setTimeout(()=>{try{ctrl.abort();}catch(_){}},3500);}catch(_){}
-    try{
-      const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({texto:key,speaker:"pintor"}),signal:ctrl?ctrl.signal:undefined});
-      if(!r.ok)throw new Error("voz "+r.status);
-      const blob=await r.blob();
-      ttsCache.set(key,blob);
-      if(ttsCache.size>30)ttsCache.delete(ttsCache.keys().next().value);
-      return blob;
-    }finally{clearTimeout(timer);ttsFlight.delete(key);}
-  })();
-  ttsFlight.set(key,pr);
-  return pr;
+function ttsFetch(text){ /* Laboratório de Vozes: síntese compartilhada, fila deste jogo intacta */
+  if(window.Vozes)return Vozes.fetchBlob(text,{speaker:"pintor",timeoutMs:9000});
+  return fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(text).slice(0,200),speaker:"pintor"})}).then(r=>{if(!r.ok)throw new Error("voz "+r.status);return r.blob();});
 }
 function ttsPrefetch(text){try{const p=ttsFetch(text);if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 function voiceRank(k){return k==="gift"?3:k==="greet"?1:2;}
 function voiceCutCurrent(){
   speakToken++;speaking=false;speakingKind="";speakingText="";speakAudibleAt=0;
-  try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}
+  try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}
 }
 function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
@@ -588,7 +563,7 @@ async function speak(t,kind){
   const tok=++speakToken;
   speaking=true;speakingKind=kind;speakStartedAt=Date.now();speakAudibleAt=0;
   const startedAt=Date.now();
-  setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speaking=false;speakingKind="";speakingText="";speakToken++;try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}speakNext();},Math.max(6000,t.length*85+3500));
+  setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){setTimeout(chk,2000);return;}speaking=false;speakingKind="";speakingText="";speakToken++;try{pintorAudio.pause();pintorAudio.removeAttribute("src");}catch(_){}speakNext();},Math.max(6000,t.length*85+3500));
   const done=()=>{if(tok===speakToken){speaking=false;speakingKind="";speakingText="";speakNext();}};
   try{
     const blob=await ttsFetch(t);
@@ -792,7 +767,7 @@ function unlockAudio(){
   try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
   musStart(); // cria/retoma o AudioContext e religa a valsa (se ligada)
   if(musCtx&&musCtx.state==="suspended")try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
-  try{speechSynthesis.resume();speechSynthesis.getVoices();}catch(_){}
+  try{speechSynthesis.getVoices();}catch(_){}
   if(!speaking&&pintorAudio.paused&&!pendingSpeak){
     try{ // primeia o elemento do narrador dentro do gesto
       pintorAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
@@ -810,7 +785,7 @@ function resumeAudio(){ // volta pra aba/janela: retoma sem esperar toque
   if(document.hidden)return;
   if(musOn&&(musStarted||AUDIO_PRIMED||audioUnlocked))musStart();
   if(musCtx&&musCtx.state==="suspended")try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
-  try{speechSynthesis.resume();}catch(_){}
+  
   if(audioUnlocked)retryPendingSpeak();
 }
 document.addEventListener("visibilitychange",()=>{
@@ -1685,7 +1660,7 @@ window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMa
     var on=!voiceOn;
     try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
     if(typeof setVoice==="function")setVoice(on);
-    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    else{voiceOn=on;if(!on){try{pintorAudio.pause();}catch(_){}}}
     paint();
     if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
   };

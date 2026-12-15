@@ -303,6 +303,7 @@ body.clean .rank{margin-right:0!important}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
+<script src="/vozes.js"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -585,8 +586,22 @@ function weekKey(d){
   const wk=1+Math.round((t-first)/(7*24*3600*1000));
   return t.getUTCFullYear()+"-W"+String(wk).padStart(2,"0");
 }
-const RK_KEY="rk_caca_"+(room||"demo")+"_"+weekKey();
-try{Object.assign(players,JSON.parse(localStorage.getItem(RK_KEY)||"{}"));}catch(_){}
+/* Sala normalizada p/ ranking: "@usuario" e "usuario" sao a MESMA sala.
+   Sem isso, entrar por caminho diferente abria outro ranking (desatualizado). */
+const RK_ROOM=String(room||"demo").trim().toLowerCase().replace(/^@/,"")||"demo";
+let RK_WEEK=weekKey();
+let RK_KEY="rk_caca_"+RK_ROOM+"_"+RK_WEEK;
+try{ /* mescla variantes antigas da chave (com/sem @, maiusculas) pelo maior pts */
+  const seenKeys={};
+  [RK_ROOM,"@"+RK_ROOM,String(room||"demo")].forEach(function(rv){
+    const k="rk_caca_"+rv+"_"+RK_WEEK;if(seenKeys[k])return;seenKeys[k]=1;
+    let old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
+    Object.keys(old).forEach(function(u){const o=old[u];if(!o)return;const p=players[u];
+      if(!p)players[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift};
+      else if((Number(o.pts)||0)>(Number(p.pts)||0)){p.pts=Number(o.pts)||0;
+        if(o.nick)p.nick=o.nick;if(o.pic)p.pic=o.pic;if(o.gift)p.gift=true;}});
+  });
+}catch(_){}
 /* ---------- voz: jogo narra, presente tem prioridade MÁXIMA ----------
    speak(t,"game"): narração do jogo (palavra achada, fim da rodada).
    Se a voz já está falando, a fala do jogo é descartada (sem fila).
@@ -618,7 +633,7 @@ function markAudioUnlocked(source){
   if(source==="gesture")gestureUnlocked=true;
   audioUnlocked=true;
   try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
-  try{speechSynthesis.resume();}catch(_){}
+  
   try{musStart();}catch(_){}
   /* destrava o elemento de áudio do narrador dentro do gesto, pra fala
      que chega depois do fetch não ser bloqueada de novo */
@@ -634,7 +649,7 @@ function markAudioUnlocked(source){
 }
 /* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
-   (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
+   (Edge neural). Se Edge/Azure nao responderem, silencio curto (sem voz do aparelho). */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
 /* Fila de voz anti-bug (live cheia): uma fala por vez, sem repetir a
    mesma linha, sem cancel() no fallback (cortava/engasgava a voz do
@@ -644,41 +659,24 @@ let speakingText="";const voiceRecent=new Map();
 function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
 function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
 function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
-function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended);}catch(_){return false;}}
 
-function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}}
 /* Anti-atraso PROFUNDO (Cleiton 2026-12-14, live cheia: "a voz fica
    atrasada, nao acompanha o jogo"): a fala velha NAO termina a forca.
    Evento novo corta saudacao na hora, cancela fetch que ainda nao
    virou som, presente corta jogo ja falado um pouco e jogo novo corta
    jogo velho que ja falou 2,6s+. A proxima fala da fila e PRE-BUSCADA
    (prefetch) enquanto a atual toca, frase repetida sai do cache do
-   aparelho e fetch de voz tem teto de 3,5s (passou, voz do aparelho
-   na hora em vez de esperar o servidor). */
+   aparelho e fetch de voz tem teto de 3,5s (passou, retry curto e silencio, sem voz do aparelho). */
 let speakStartedAt=0,speakAudibleAt=0,voiceLastAudibleAt=0;
 const ttsCache=new Map(),ttsFlight=new Map();
-function ttsFetch(text){
-  const key=String(text).slice(0,200);
-  if(ttsCache.has(key))return Promise.resolve(ttsCache.get(key));
-  if(ttsFlight.has(key))return ttsFlight.get(key);
-  const pr=(async()=>{
-    let ctrl=null,timer=0;
-    try{ctrl=new AbortController();timer=setTimeout(()=>{try{ctrl.abort();}catch(_){}},3500);}catch(_){}
-    try{
-      const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({texto:key,speaker:"narrador"}),signal:ctrl?ctrl.signal:undefined});
-      if(!r.ok)throw new Error("voz "+r.status);
-      const blob=await r.blob();
-      ttsCache.set(key,blob);
-      if(ttsCache.size>30)ttsCache.delete(ttsCache.keys().next().value);
-      return blob;
-    }finally{clearTimeout(timer);ttsFlight.delete(key);}
-  })();
-  ttsFlight.set(key,pr);
-  return pr;
+function ttsFetch(text){ /* Laboratório de Vozes: síntese compartilhada, fila deste jogo intacta */
+  if(window.Vozes)return Vozes.fetchBlob(text,{speaker:"narrador",timeoutMs:9000});
+  return fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})}).then(r=>{if(!r.ok)throw new Error("voz "+r.status);return r.blob();});
 }
 function ttsPrefetch(text){try{const p=ttsFetch(text);if(p&&p.catch)p.catch(()=>{});}catch(_){}}
-function voiceRank(k){return k==="gift"?3:k==="greet"?1:2;}
+function voiceRank(k){return k==="gift"?3:k==="hit"?2.5:k==="greet"?1:2;}
 function voiceCutCurrent(){
   speakToken++;speaking=false;speakingKind="";speakingText="";speakAudibleAt=0;
   narratorStop();
@@ -703,14 +701,8 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick,onBlocked){
     catch(e){URL.revokeObjectURL(url);if(e&&e.name==="NotAllowedError"&&onBlocked){onBlocked();return;}throw e;}
   }catch(_){
     if(!isAlive())return;
-    try{
-      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
-      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
-      if(v)u.voice=v;
-      u.onend=done;
-      u.onerror=e=>{if(e&&/not-allowed/i.test(e.error||"")&&onBlocked)onBlocked();else done();};
-      speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
-    }catch(__){done();}
+    /* Edge/Azure falharam apos retry curto: silencio, sem voz do aparelho. */
+    done();
   }
 }
 let speakToken=0;
@@ -734,21 +726,27 @@ function speakEnqueue(t,kind){
   if(voiceNorm(t)===voiceNorm(speakingText))return;
   if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
   const nowQ=Date.now();
-  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="gift"?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen));
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=((q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen));
   const item={t:t,kind:kind,at:nowQ,gen:voiceGen};ttsPrefetch(t);
   if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
+  }else if(kind==="hit"){
+    /* Acerto válido nunca é apagado por fala de jogo: fila só de acertos
+       (máx 3, ordem de chegada, sem duplicar — palavra só pontua 1 vez). */
+    if(speakQueue.filter(q=>q.kind==="hit").length>=3)return;
+    speakQueue.push(item);
   }else{
-    if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);} /* fala nova substitui a velha */
+    if(speakQueue.some(q=>q.kind==="hit"))return; /* jogo não espera atrás de acerto */
+    if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);}
     speakQueue.push(item);
   }
-  while(speakQueue.length>2){const i=speakQueue.findIndex(q=>q.kind!=="gift");if(i<0)break;speakQueue.splice(i,1);}
+  while(speakQueue.length>4){const i=speakQueue.findIndex(q=>q.kind==="game");if(i<0)break;speakQueue.splice(i,1);}
 }
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="gift"?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=((q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind,true);
 }
@@ -773,7 +771,7 @@ function speak(t,kind,force){
     /* watchdog: so libera quando nada esta tocando (fetch lento em
        live cheia nao pode liberar a proxima fala por cima) */
     const startedAt=Date.now();
-    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){try{speechSynthesis.resume();}catch(_){}setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(6000,t.length*85+3500));
+    setTimeout(function chk(){if(tok!==speakToken||!speaking)return;if(voiceBusy()||Date.now()-startedAt<7000){setTimeout(chk,2000);return;}speakToken++;narratorStop();finish();},Math.max(6000,t.length*85+3500));
     narratorPlay(t,()=>tok===speakToken,finish,1.12,1,null,()=>{
       if(tok!==speakToken)return;
       speaking=false;speakingKind="";
@@ -903,7 +901,16 @@ function drawRank(){
     const isTop=roundTop&&clean(p.nick)===clean(roundTop.nick);
     return '<div class="row'+(isTop?" round-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span class="nm">'+(isTop?"🏆 ":k===0?"👑 ":"")+(p.gift?"🎁 ":"")+esc(p.nick)+(isTop?" · top da rodada":"")+'</span><span class="pt">'+p.pts+' pts</span></div>';
   }).join(""):'<div class="empty">Quem achar palavras ganha pontos aqui!</div>';
-  try{localStorage.setItem(RK_KEY,JSON.stringify(players));}catch(_){}
+  try{ /* virada de semana com a pagina aberta: salva na chave da semana nova.
+          Salva os pontos DA SEMANA (dual), nao so os da sessao, p/ reabrir igual. */
+    const wkNow=weekKey();
+    if(wkNow!==RK_WEEK){RK_WEEK=wkNow;RK_KEY="rk_caca_"+RK_ROOM+"_"+RK_WEEK;}
+    const saveObj={};
+    Object.keys(players).forEach(function(u){const p=players[u];if(!p)return;
+      const wp=(typeof window.__dualWeekPts==="function")?window.__dualWeekPts(u,Number(p.pts)||0):(Number(p.pts)||0);
+      saveObj[u]={nick:p.nick||u,pic:p.pic||"",pts:wp,gift:!!p.gift};});
+    localStorage.setItem(RK_KEY,JSON.stringify(saveObj));
+  }catch(_){}
 }
 function leader(){
   const top=sorted()[0];
@@ -914,17 +921,16 @@ function leader(){
    foi achada, comentar a mesma palavra de novo nao da ponto nenhum
    (nem voz). Nomes de quem achou sao falados em LOTE resumido:
    no maximo 2 nomes + contagem, nunca a lista inteira. */
-let foundBatch={names:[],timer:0},lastFoundSay=0,lastFinder=null; /* ultima pessoa/palavra da rodada */
+let foundBatch={items:[],timer:0},lastFoundSay=0,lastFinder=null; /* ultima pessoa/palavra da rodada */
 function flushFoundSpeak(){
-  const b=foundBatch;foundBatch={names:[],timer:0};
-  if(!b.names.length)return;
+  const b=foundBatch;foundBatch={items:[],timer:0};
+  if(!b.items.length)return;
   lastFoundSay=Date.now();
-  const top=b.names.slice(0,2).join(" e ");
-  if(b.names.length===1)speak(top+" achou uma palavra, dez pontos!");
-  else speak(b.names.length+" palavras achadas! Destaque pra "+top+"!");
+  if(b.items.length===1)speak(b.items[0].nick+" encontrou a palavra "+sayWord(b.items[0].word)+"! Dez pontos! Parabéns!","hit");
+  else speak(b.items.length+" palavras encontradas! "+b.items.slice(0,2).map(i=>i.nick+" achou "+sayWord(i.word)).join(", ")+". Dez pontos pra cada um! Parabéns, minha gente!","hit");
 }
-function queueFoundSpeak(nick){
-  if(!foundBatch.names.includes(nick))foundBatch.names.push(nick);
+function queueFoundSpeak(nick,word){
+  if(!foundBatch.items.some(i=>i.word===word))foundBatch.items.push({nick:nick,word:word});
   clearTimeout(foundBatch.timer);
   foundBatch.timer=setTimeout(flushFoundSpeak,1200);
 }
@@ -940,10 +946,10 @@ function onWord(e,word){
   if(isLastWord){
     /* Ultima palavra: quem anuncia e o endRound, sem parabens e sem
        fala duplicada aqui — parabens e so do vencedor da rodada. */
-  }else if(!speaking&&!speakQueue.length&&!foundBatch.names.length&&Date.now()-lastFoundSay>4000){
+  }else if(!speaking&&!speakQueue.length&&!foundBatch.items.length&&Date.now()-lastFoundSay>4000){
     lastFoundSay=Date.now();
-    speak(clean(p.nick)+" achou "+sayWord(word)+", dez pontos!");
-  }else queueFoundSpeak(clean(p.nick));
+    speak(clean(p.nick)+" encontrou a palavra "+sayWord(word)+"! Dez pontos! Parabéns!","hit");
+  }else queueFoundSpeak(clean(p.nick),word);
   drawGrid();drawWords();drawRank();
   if(Object.keys(foundBy).length===WORDS.length)endRound(true);
 }
@@ -991,7 +997,7 @@ function tick(){
 }
 function endRound(allFound){
   voiceNewRound(); /* limpa fala velha da rodada; sequencia do fim entra fresca */
-  clearTimeout(foundBatch.timer);foundBatch={names:[],timer:0};
+  clearTimeout(foundBatch.timer);foundBatch={items:[],timer:0};
   phase="end";clearInterval(timerInt);timerInt=null;
   revealMiss=!allFound; /* tempo acabou: nao achadas aparecem em vermelho */
   const n=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length;
@@ -1033,7 +1039,7 @@ function revealHintWord(){
   if(!missing.length)return "";
   const word=R(missing);hintWords[word]=true;
   $("msg").textContent="💡 META BATIDA! PALAVRA REVELADA: "+word+" — COMENTA ELA!";
-  drawGrid();drawWords();
+  drawGrid();drawWords();drawRank(); /* meta tambem atualiza os rankings na hora */
   return "Revelei uma palavra pra vocês: "+sayWord(word)+"! Comenta ela no chat!";
 }
 window.__likesGoalReveal=revealHintWord;
@@ -1331,7 +1337,7 @@ attemptAutoplay();
     var on=!voiceOn;
     try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
     if(typeof setVoice==="function")setVoice(on);
-    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    else{voiceOn=on;if(!on){try{pintorAudio.pause();}catch(_){}}}
     paint();
     if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
   };
@@ -1374,11 +1380,14 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
    quem ja estava no ranking da semana NAO sai: na migracao unica, os
    pontos da chave antiga entram antes da semente do ranking duplo. */
 (function(){try{
- var mk="dual_week_marker_caca_"+(room||"demo");
- if((localStorage.getItem(mk)||"").indexOf("|seeded1")>=0)return;
- var prefix="rk_caca_"+(room||"demo")+"_";
+ var rkRoom=(typeof RK_ROOM!=="undefined")?RK_ROOM:String(room||"demo").trim().toLowerCase().replace(/^@/,"");
+ var seeded=false;
+ [rkRoom,"@"+rkRoom,String(room||"demo")].forEach(function(rv){
+  if((localStorage.getItem("dual_week_marker_caca_"+rv)||"").indexOf("|seeded1")>=0)seeded=true;});
+ if(seeded)return;
  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
-  if(!k||k.indexOf(prefix)!==0)continue;
+  var km=k&&k.match(/^rk_caca_(.+)_(\d{4}-W\d{2})$/);
+  if(!km||String(km[1]).trim().toLowerCase().replace(/^@/,"")!==rkRoom)continue;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){continue;}
   Object.keys(old).forEach(function(u){var o=old[u];if(!o)return;var p=players[u];
    if(!p)players[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,gift:!!o.gift};
@@ -1397,43 +1406,82 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 var GAME="caca",ABSENT=0,SEED=true;
 function src(){try{return (players);}catch(_){return{};}}
 function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-var roomKey=(typeof room!=="undefined"&&room)?room:"demo";
-var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+wk(),MKEY="dual_week_marker_"+GAME+"_"+roomKey;
-var ledger={};try{ledger=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){ledger={};}
-var marker=null;try{marker=localStorage.getItem(MKEY);}catch(_){}
-var markerWeek=marker?String(marker).split("|")[0]:null;
-var migrated=!!(marker&&String(marker).indexOf("|seeded1")>=0);
-var firstEver=!marker,newWeek=markerWeek&&markerWeek!==wk();
+var roomKey=String((typeof room!=="undefined"&&room)?room:"demo").trim().toLowerCase().replace(/^@/,"")||"demo";
+var curWeek=wk();
+var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek,MKEY="dual_week_marker_"+GAME+"_"+roomKey;
+var ledger={};
+function loadLedger(week){
+ var out={},seen={};
+ [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
+  var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
+  var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
+  Object.keys(old).forEach(function(u){var o=old[u];if(!o)return;var L=out[u];
+   if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0};
+   else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;L.last=Number(o.last)||0;
+    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||L.reachedAt||0;}});
+ });
+ return out;
+}
+ledger=loadLedger(curWeek);
 function entries(){try{return rwEntries(src());}catch(_){return[];}}
-function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));}catch(_){}}
-/* MIGRACAO UNICA (Cleiton 2026-12-14): quem ja estava no ranking da
-   semana entra com os pontos que ja tinha -- NUNCA zera nem sai.
-   Recupera tambem abertura anterior que marcou a semana mas nao
-   salvou a semente. O ledger e salvo ANTES do marcador, e a semente
-   so roda uma vez; depois disso, semana nova comeca do zero. */
-if(SEED&&!migrated){entries().forEach(function(en){var p=en[1];if(!p)return;
- var cur=Number(p.pts)||0,seedPts=Math.max(0,cur-ABSENT),L=ledger[en[0]];
- if(!L){ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:seedPts,last:cur};}
- else{if((Number(L.pts)||0)<seedPts)L.pts=seedPts;
-  if(cur>(Number(L.last)||0))L.last=cur;
-  if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;}});}
-else{entries().forEach(function(en){var p=en[1];if(!p||ledger[en[0]])return;
- ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:0,last:Number(p.pts)||0};});}
-save();
-try{localStorage.setItem(MKEY,wk()+"|seeded1");}catch(_){}
-if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
-function sync(){
- var changed=false,present={};
- entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;present[u]=1;
+function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
+ localStorage.setItem(MKEY,curWeek+"|seeded1");}catch(_){}}
+/* RECONCILIACAO (correcao 2026-12-15, rank da semana desatualizado):
+   Causa exata do bug: o delta era cur-L.last. Quem estava no ledger
+   mas nao em players (RK nao salvo / entrada por outro caminho) e
+   acertava sem join antes perdia o 1o ganho (193+10 ficava 193); e
+   marcador seeded1 com ledger ausente zerava a semana (193->0).
+   Agora: base[u]=pts em players na abertura (0 se ausente),
+   start[u]=max(ledger, pts na abertura). Semana = start + ganho da
+   sessao. Ninguem some: ledger guarda quem nao esta na tela. */
+var base={},start={};
+function reconcile(){
+ entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
-  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:ABSENT};changed=true;}
+  if(!L)L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
+  if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;
+  if(cur>(Number(L.pts)||0))L.pts=cur; /* ledger ausente/atrasado: RK manda */
+  base[u]=cur;start[u]=Number(L.pts)||0;L.last=cur;
+ });
+ Object.keys(ledger).forEach(function(u){
+  if(!(u in base)){base[u]=0;start[u]=Number(ledger[u].pts)||0;}
+ });
+}
+reconcile();save();
+if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
+function rolloverIfNeeded(){
+ var w=wk();if(w===curWeek)return false;
+ /* Segunda-feira com a pagina aberta: semana nova do zero, sem
+    carregar os pontos da semana passada nem perder ganho novo. */
+ curWeek=w;WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;
+ ledger=loadLedger(curWeek);base={};start={};
+ entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
+  var cur=Number(p.pts)||0,L=ledger[u];
+  if(!L)L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
+  base[u]=cur;start[u]=Number(L.pts)||0;L.last=cur;});
+ Object.keys(ledger).forEach(function(u){if(!(u in base)){base[u]=0;start[u]=Number(ledger[u].pts)||0;}});
+ save();return true;
+}
+function weekPts(u,cur){
+ if(!(u in base)){base[u]=0;start[u]=ledger[u]?(Number(ledger[u].pts)||0):0;}
+ var gain=(Number(cur)||0)-base[u];
+ if(gain<0)gain=0;
+ return start[u]+gain;
+}
+window.__dualWeekPts=function(u,cur){rolloverIfNeeded();return weekPts(u,cur);};
+function sync(){
+ rolloverIfNeeded();
+ var changed=false;
+ entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
+  var cur=Number(p.pts)||0,L=ledger[u];
+  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
+   if(!(u in base)){base[u]=0;start[u]=0;}changed=true;}
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
-  var d=cur-(Number(L.last)||0);
-  if(d>0){L.pts=(Number(L.pts)||0)+d;changed=true;}
+  var wp=weekPts(u,cur);
+  if(wp!==(Number(L.pts)||0)){if(wp>(Number(L.pts)||0))L.reachedAt=Date.now();L.pts=wp;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
- if(ABSENT>0)Object.keys(ledger).forEach(function(u){if(!present[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
  if(changed)save();
 }
 function fmt(n){n=Math.round(n*10)/10;return String(n).replace(".",",");}
@@ -1451,14 +1499,14 @@ function render(){
    var base=(typeof roundBase!=="undefined"&&roundBase&&Object.prototype.hasOwnProperty.call(roundBase,en[0]))?roundBase[en[0]]:ABSENT;
    return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base};
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
- var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0};})
-  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||String(a.nick).localeCompare(String(b.nick));});
+ var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0};})
+  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||String(a.nick).localeCompare(String(b.nick));});
  var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
  if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
- window.__dualRank={round:roundArr,week:weekArr,render:render};
+ window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek,ledger:ledger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();

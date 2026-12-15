@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratório de Vozes — Live Interativa TTK</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f1220;color:#eef;margin:0;padding:16px}
+h1{font-size:22px} .sub{color:#aab} .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{background:#1a1f38;border:2px solid #2c3464;border-radius:14px;padding:14px}
+.card.sel{border-color:#ffd600} .tag{display:inline-block;background:#2c3464;border-radius:20px;padding:2px 10px;font-size:12px;margin:2px}
+button{background:#ffd600;color:#111;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;margin:4px 4px 0 0}
+button.alt{background:#2c3464;color:#eef} section{background:#161b31;border-radius:14px;padding:14px;margin:16px 0}
+input[type=range]{width:220px} li{margin:4px 0} .ok{color:#7CFC9a}.warn{color:#ffd600}
+</style></head><body>
+<h1>🎙️ Laboratório de Vozes</h1>
+<p class="sub">Vozes gratuitas em português brasileiro para <b>todos os jogos</b>. A voz escolhida fica salva neste aparelho e vale para os narradores; Boquenilce, Mainha, Cris e Greg mantêm a identidade, salvo se você ligar a opção abaixo. Sem créditos pagos, sem custo por caractere.</p>
+<p>Frase de teste: <b id="frase"></b></p>
+<p id="status">Status: verificando motores…</p>
+<div class="grid" id="vozes"></div>
+<section><h2>⚙️ Ajustes</h2>
+<label>Velocidade <input type="range" id="vel" min="0.6" max="1.6" step="0.05"></label> <span id="velV"></span><br>
+<label>Volume <input type="range" id="vol" min="0" max="1" step="0.05"></label> <span id="volV"></span><br>
+<label><input type="checkbox" id="personagens"> Aplicar também nas personagens (Boquenilce/Mainha/Cris/Greg)</label>
+<p class="sub">Velocidade/volume valem para a fila de anúncios abaixo e ficam salvos.</p></section>
+<section><h2>📣 Fila de anúncios</h2>
+<p>Agora: <b id="atual">—</b></p><p>Na fila: <span id="fila">0</span></p>
+<button id="simular">Simular acertos (Maria, João, Ana)</button>
+<button class="alt" id="pausar">⏸️ Pausar</button>
+<button class="alt" id="retomar">▶️ Retomar</button>
+<button class="alt" id="limpar">🧹 Limpar fila</button>
+<h3>Histórico</h3><ul id="hist"></ul></section>
+<section><h2>🧪 Amostras dos motores testados</h2>
+<p class="sub">Mesma frase, geradas de verdade. Kokoro e Supertonic têm vozes pt-BR boas, mas medidos inviáveis no Render Free (CPU/RAM); ficam só como amostra.</p>
+<div id="amostras"></div></section>
+<script src="/vozes.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+$("frase").textContent=Vozes.FRASE;
+function render(){
+ const c=Vozes.config();
+ $("vozes").innerHTML=Vozes.PERFIS.map(p=>
+  `<div class="card ${c.perfil===p.id?"sel":""}"><h3>${p.nome}</h3>
+   <span class="tag">${p.motor}</span><span class="tag">${p.genero}</span><span class="tag">${p.estilo}</span><span class="tag">pt-BR</span>
+   <p class="sub">${p.desc}</p>
+   <button onclick="testar('${p.id}')">▶️ Testar voz</button>
+   <button class="alt" onclick="usar('${p.id}')">${c.perfil===p.id?"✅ Em uso":"Usar esta voz"}</button></div>`).join("");
+ $("vel").value=c.velocidade;$("vol").value=c.volume;$("personagens").checked=!!c.aplicarPersonagens;
+ $("velV").textContent=c.velocidade.toFixed(2)+"x";$("volV").textContent=Math.round(c.volume*100)+"%";
+}
+let audioAtual=null;
+async function testar(id){
+ try{const blob=await Vozes.fetchBlob(Vozes.FRASE,{speaker:"narrador",perfil:id,timeoutMs:30000});
+  if(audioAtual)audioAtual.pause();
+  audioAtual=new Audio(URL.createObjectURL(blob));audioAtual.volume=Vozes.config().volume;
+  audioAtual.playbackRate=Vozes.config().velocidade;await audioAtual.play();
+ }catch(e){alert("Essa voz não respondeu agora (motor local pode não estar instalado/modelo ausente). A reserva Edge continua valendo nos jogos.");}
+}
+function usar(id){Vozes.salvar({perfil:id});render();}
+$("vel").oninput=e=>{Vozes.salvar({velocidade:+e.target.value});render();};
+$("vol").oninput=e=>{Vozes.salvar({volume:+e.target.value});render();};
+$("personagens").onchange=e=>Vozes.salvar({aplicarPersonagens:e.target.checked});
+const fila=new Vozes.Fila(f=>{
+ $("atual").textContent=f.atual?f.atual.texto:"—";
+ $("fila").textContent=f.itens.length+(f.pausada?" (pausada)":"");
+ $("hist").innerHTML=f.historico.map(h=>`<li>${h.texto}</li>`).join("");
+});
+$("simular").onclick=()=>{
+ fila.anunciar("Maria encontrou a palavra cachorro! Dez pontos para ela! Parabéns, minha gente!","sim-maria-"+Date.now());
+ fila.anunciar("João encontrou a palavra coração! Dez pontos para ele! Parabéns!","sim-joao-"+Date.now());
+ fila.anunciar("Ana encontrou a palavra avião! Dez pontos para ela! Parabéns!","sim-ana-"+Date.now());
+};
+$("pausar").onclick=()=>fila.pausar();$("retomar").onclick=()=>fila.retomar();$("limpar").onclick=()=>fila.limpar();
+const AMOSTRAS=[["Piper Faber","piper-pt_BR-faber-medium.wav"],["Piper Cadu","piper-pt_BR-cadu-medium.wav"],
+["Piper Jeff","piper-pt_BR-jeff-medium.wav"],["Piper Edresson","piper-pt_BR-edresson-low.wav"],
+["Coqui pt-cv","coqui-vits-pt-cv-sherpa-node.wav"],["Kokoro Dora (F)","kokoro-onnx-int8-pf_dora.wav"],
+["Kokoro Alex","kokoro-onnx-int8-pm_alex.wav"],["Kokoro Santa","kokoro-onnx-int8-pm_santa.wav"],
+["Supertonic F1","supertonic-2-pt-F1.wav"],["Supertonic M1","supertonic-2-pt-M1.wav"],
+["eSpeak pt-br","espeak-ng-pt-br.wav"],["eSpeak pt-br f3","espeak-ng-pt-br-f3.wav"]];
+$("amostras").innerHTML=AMOSTRAS.map(a=>`<p>${a[0]}<br><audio controls preload="none" src="/voz-amostras/${a[1]}"></audio></p>`).join("");
+fetch("/api/voz").then(r=>r.json()).then(d=>{
+ const loc=d.local||{};
+ $("status").innerHTML=`Status: <span class="ok">● funcionando</span> — Edge grátis ativo; `+
+  `eSpeak local ${loc.espeakInstalado?"instalado":"não instalado"}; sherpa (Piper/Coqui) ${loc.sherpaInstalado?"instalado":"não instalado"}; `+
+  `modelos locais: ${Object.entries(loc.modelos||{}).map(([k,v])=>k+"="+(v?"sim":"não")).join(", ")||"—"}.`;
+}).catch(()=>{$("status").innerHTML='Status: <span class="warn">● servidor não respondeu</span>';});
+render();
+</script></body></html>

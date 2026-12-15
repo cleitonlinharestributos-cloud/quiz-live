@@ -453,8 +453,10 @@ function sendJson(res, code, obj) {
 // 2) Microsoft Edge TTS GRATIS (neural pt-BR, sem chave nem credito)
 //    quando a ElevenLabs falha/acaba o credito ou nao esta
 //    configurada — a personagem continua falando sem custo;
-// 3) Google Translate TTS gratis (pt-BR) se o Edge recusar;
-// 4) 503 e a pagina cai no fallback (voz do aparelho/balao).
+// 3) Microsoft Azure Speech (camada gratuita) se AZURE_SPEECH_KEY e
+//    AZURE_SPEECH_REGION estiverem no Render e o Edge recusar;
+// 4) 503: a pagina tenta uma vez curta e depois fica em silencio
+//    (sem Google TTS e sem voz robotica do aparelho).
 // Chaves so nas variaveis de ambiente do Render, nunca logadas.
 // GET /api/voz diz o que esta configurado. Cache em memoria por
 // personagem+provedor+texto e limite por IP compartilhado.
@@ -508,7 +510,7 @@ function vozConfigurada(speaker) {
   const c = vozCredenciais(speaker);
   return !!(c.apiKey && c.voiceId);
 }
-// Vozes gratis do Edge TTS por personagem (prosodia no SSML).
+// Vozes neurais Microsoft (Edge e Azure) por personagem (prosodia SSML).
 const VOZ_EDGE = {
   boquenilce: { voice: "pt-BR-FranciscaNeural", rate: "+12%", pitch: "-8Hz" },
   mainha: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-5%", pitch: "-18Hz" },
@@ -520,6 +522,20 @@ const VOZ_EDGE = {
   cris: { voice: "pt-BR-AntonioNeural", rate: "+10%", pitch: "+24Hz" },
   greg: { voice: "pt-BR-AntonioNeural", rate: "+2%", pitch: "+4Hz" },
 };
+// Laboratório de Vozes: perfis gratuitos selecionáveis (allowlist fechada;
+// cliente nunca manda voiceId/chave/URL). Perfil vale p/ narradores de
+// todos os jogos; sem perfil, comportamento atual por personagem.
+const VOZ_PERFIS = {
+  "edge-francisca": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+10%", pitch: "+0Hz" } },
+  "edge-antonio": { edge: { voice: "pt-BR-AntonioNeural", rate: "+6%", pitch: "+0Hz" } },
+  "edge-animada": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+22%", pitch: "+14Hz" } },
+  "edge-locutor": { edge: { voice: "pt-BR-AntonioNeural", rate: "+18%", pitch: "-4Hz" } },
+  "edge-thalita": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "+4%", pitch: "+6Hz" } },
+  "piper-faber": { local: true }, "piper-edresson": { local: true },
+  "coqui-ptcv": { local: true }, "espeak-ptbr": { local: true }, "espeak-f3": { local: true },
+};
+let vozesLocal = null;
+try { vozesLocal = require("./vozes-local"); } catch (e) { console.error("[voz] vozes-local indisponivel:", e && e.message); }
 function vozCacheGet(key) {
   const c = vozCache.get(key);
   return c && Date.now() - c.at < VOZ_CACHE_TTL_MS ? c.buf : null;
@@ -529,7 +545,8 @@ function vozCacheSet(key, buf) {
   vozCache.set(key, { buf, at: Date.now() });
 }
 function vozEnviar(res, buf, provedor) {
-  res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600", "X-Voz-Provedor": provedor });
+  const wav = buf.length > 4 && buf.toString("ascii", 0, 4) === "RIFF";
+  res.writeHead(200, { "Content-Type": wav ? "audio/wav" : "audio/mpeg", "Content-Length": buf.length, "Cache-Control": "private, max-age=3600", "X-Voz-Provedor": provedor });
   res.end(buf);
 }
 // ElevenLabs: resolve Buffer mp3 ou rejeita (status/erro/timeout 12s).
@@ -700,8 +717,8 @@ function edgeSecMsGec() {
   cs.writeUInt32LE(b, 4);
   return cs.toString("hex").toUpperCase() + "-" + digest.toString("hex").toUpperCase();
 }
-function vozEdgeTentativa(speaker, texto) {
-  const cfg = VOZ_EDGE[speaker] || VOZ_EDGE.boquenilce;
+function vozEdgeTentativa(speaker, texto, cfgOverride) {
+  const cfg = cfgOverride || VOZ_EDGE[speaker] || VOZ_EDGE.boquenilce;
   return new Promise((resolve, reject) => {
     let WebSocketClient;
     try { WebSocketClient = require("ws"); } catch (e) { return reject(e); }
@@ -784,9 +801,9 @@ function vozEdgeTentativa(speaker, texto) {
     });
   });
 }
-async function vozEdge(speaker, texto) {
+async function vozEdge(speaker, texto, cfgOverride) {
   try {
-    return await vozEdgeTentativa(speaker, texto);
+    return await vozEdgeTentativa(speaker, texto, cfgOverride);
   } catch (e) {
     // 403 com Date do servidor: relogio do servidor torto quebra o
     // token (janela de 5 min). Corrige o skew e tenta UMA vez.
@@ -796,73 +813,78 @@ async function vozEdge(speaker, texto) {
       if (Math.abs(skew - edgeClockSkewMs) > 1000) {
         edgeClockSkewMs = skew;
         console.error("[voz:" + speaker + "] Edge 403; relogio corrigido em " + Math.round(skew / 1000) + "s pelo Date do servidor, tentando de novo");
-        return vozEdgeTentativa(speaker, texto);
+        return vozEdgeTentativa(speaker, texto, cfgOverride);
       }
     }
     // Falha passageira de rede/websocket: tenta mais uma vez antes de
     // desistir (importante p/ o pintor, que nao usa o fallback feminino).
     await new Promise((r) => setTimeout(r, 400));
-    return vozEdgeTentativa(speaker, texto);
+    return vozEdgeTentativa(speaker, texto, cfgOverride);
   }
 }
-// Ultimo fallback gratis: Google Translate TTS (pt-BR, voz feminina
-// unica, sem prosodia por personagem). Melhor que silencio quando a
-// ElevenLabs acaba o credito e o Edge recusa. Limite ~200 caracteres
-// por chamada: quebra em trechos e junta os mp3.
-function vozGoogleTrecho(trecho) {
+// Reserva gratuita oficial: Azure Speech REST. So entra se a chave e
+// a regiao estiverem nas variaveis do Render; sem elas, falha de forma
+// graciosa e a cadeia termina em 503 (silencio curto no cliente).
+function azureConfig() {
+  const key = String(process.env.AZURE_SPEECH_KEY || "").trim();
+  const region = String(process.env.AZURE_SPEECH_REGION || "").trim().toLowerCase();
+  return { key, region, ok: !!key && /^[a-z0-9-]+$/.test(region) };
+}
+function vozAzure(speaker, texto, cfgOverride) {
+  const cfg = azureConfig();
+  const voz = cfgOverride || VOZ_EDGE[speaker] || VOZ_EDGE.boquenilce;
   return new Promise((resolve, reject) => {
-    const path = "/translate_tts?ie=UTF-8&client=tw-ob&tl=pt-BR&q=" + encodeURIComponent(trecho);
+    if (!cfg.ok) return reject(new Error("azure sem configuracao"));
+    const esc = texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='pt-BR'>"
+      + "<voice name='" + voz.voice + "'><prosody pitch='" + voz.pitch + "' rate='" + voz.rate + "' volume='+0%'>"
+      + esc + "</prosody></voice></speak>";
     const req = https.request({
-      hostname: "translate.google.com",
-      path,
-      method: "GET",
-      timeout: 8000,
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36" },
+      hostname: cfg.region + ".tts.speech.microsoft.com",
+      path: "/cognitiveservices/v1",
+      method: "POST",
+      timeout: 6000,
+      headers: {
+        "Ocp-Apim-Subscription-Key": cfg.key,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+        "User-Agent": "live-interativa-ttk",
+        "Content-Length": Buffer.byteLength(ssml),
+      },
     }, (up) => {
       const chunks = [];
       up.on("data", (c) => chunks.push(c));
       up.on("end", () => {
         const buf = Buffer.concat(chunks);
-        if (up.statusCode !== 200 || !buf.length) return reject(new Error("google tts HTTP " + up.statusCode + " (" + buf.length + " bytes)"));
+        if (up.statusCode !== 200 || !buf.length) return reject(new Error("azure HTTP " + up.statusCode + " (" + buf.length + " bytes)"));
         resolve(buf);
       });
     });
-    req.on("timeout", () => req.destroy(new Error("google tts timeout")));
-    req.on("error", reject);
-    req.end();
+    const deadline = setTimeout(() => req.destroy(new Error("azure timeout")), 6000);
+    req.on("timeout", () => req.destroy(new Error("azure timeout")));
+    req.on("error", (e) => { clearTimeout(deadline); reject(e); });
+    req.on("close", () => clearTimeout(deadline));
+    req.end(ssml);
   });
 }
-async function vozGoogle(texto) {
-  const trechos = [];
-  let resto = texto;
-  while (resto.length > 180) {
-    let corte = resto.lastIndexOf(". ", 180);
-    if (corte < 60) corte = resto.lastIndexOf(", ", 180);
-    if (corte < 60) corte = resto.lastIndexOf(" ", 180);
-    if (corte < 60) corte = 180;
-    trechos.push(resto.slice(0, corte + 1).trim());
-    resto = resto.slice(corte + 1).trim();
-  }
-  if (resto) trechos.push(resto);
-  const partes = [];
-  for (const trecho of trechos) partes.push(await vozGoogleTrecho(trecho));
-  return Buffer.concat(partes);
-}
 async function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true });
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true, edgeGratis: true, azureConfigurada: azureConfig().ok, perfis: Object.keys(VOZ_PERFIS), local: vozesLocal ? vozesLocal.statusLocal() : null });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
   const texto = String((body && body.texto) || "").trim();
   const spk = String((body && body.speaker) || "").trim().toLowerCase();
   const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" || spk === "cris" || spk === "greg" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
+  const perfilId = String((body && body.perfil) || "").trim().toLowerCase();
+  const perfil = VOZ_PERFIS[perfilId] ? perfilId : ""; // allowlist; invalido = padrao do personagem
+  const cfgPerfil = perfil && VOZ_PERFIS[perfil].edge ? VOZ_PERFIS[perfil].edge : null;
 
   // Cache e pedido igual ja em andamento NAO contam no limite: em live
   // cheia, cair no 429 jogava toda fala pra voz do aparelho (bugando).
-  for (const provedor of ["elevenlabs", "edge", "google"]) {
-    const cached = vozCacheGet(speaker + ":" + provedor + ":" + texto);
+  for (const provedor of ["elevenlabs", "local", "edge", "azure"]) {
+    const cached = vozCacheGet(speaker + ":" + perfil + ":" + provedor + ":" + texto);
     if (cached) return vozEnviar(res, cached, provedor);
   }
-  const flightKey = speaker + ":" + texto;
+  const flightKey = speaker + ":" + perfil + ":" + texto;
   if (vozInFlight.has(flightKey)) {
     const r = await vozInFlight.get(flightKey).catch(() => null);
     if (r) return vozEnviar(res, r.buf, r.provedor);
@@ -877,36 +899,45 @@ async function handleVoz(req, res, method, body) {
   if (vozRate.size > 500) { for (const [k, v] of vozRate) if (!v.length || now - v[v.length - 1] > 60000) vozRate.delete(k); }
 
   const gerar = (async () => {
-    try {
-      const buf = await vozElevenLabs(speaker, texto);
-      vozCacheSet(speaker + ":elevenlabs:" + texto, buf);
-      return { buf, provedor: "elevenlabs" };
-    } catch (e) {
-      console.error("[voz:" + speaker + "] ElevenLabs indisponivel (" + (e && e.message) + "); usando voz gratis Edge");
+    if (perfil && VOZ_PERFIS[perfil].local) {
+      try {
+        if (!vozesLocal) throw new Error("modulo local ausente");
+        const buf = await vozesLocal.vozLocal(perfil, texto);
+        vozCacheSet(speaker + ":" + perfil + ":local:" + texto, buf);
+        return { buf, provedor: "local:" + perfil };
+      } catch (e) {
+        console.error("[voz:" + speaker + "] motor local " + perfil + " falhou (" + (e && e.message) + "); caindo no Edge gratis");
+      }
+    }
+    if (!perfil) {
+      try {
+        const buf = await vozElevenLabs(speaker, texto);
+        vozCacheSet(speaker + ":" + perfil + ":elevenlabs:" + texto, buf);
+        return { buf, provedor: "elevenlabs" };
+      } catch (e) {
+        console.error("[voz:" + speaker + "] ElevenLabs indisponivel (" + (e && e.message) + "); usando voz gratis Edge");
+      }
     }
     try {
-      const buf = await vozEdge(speaker, texto);
-      vozCacheSet(speaker + ":edge:" + texto, buf);
+      const buf = await vozEdge(speaker, texto, cfgPerfil);
+      vozCacheSet(speaker + ":" + perfil + ":edge:" + texto, buf);
       return { buf, provedor: "edge" };
     } catch (e) {
-      console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + (speaker === "pintor" ? "" : "; tentando Google Translate TTS"));
+      console.error("[voz:" + speaker + "] voz gratis Edge falhou: " + (e && e.message) + "; tentando Azure Speech");
     }
-    // Pintor e homem: o Google TTS e voz feminina, entao ele NAO usa esse
-    // fallback — 503 e a pagina usa a voz masculina do aparelho.
-    if (speaker === "pintor" || speaker === "cris" || speaker === "greg") return null; // voz masculina: sem Google (feminina)
     try {
-      const buf = await vozGoogle(texto);
-      vozCacheSet(speaker + ":google:" + texto, buf);
-      return { buf, provedor: "google" };
+      const buf = await vozAzure(speaker, texto, cfgPerfil);
+      vozCacheSet(speaker + ":" + perfil + ":azure:" + texto, buf);
+      return { buf, provedor: "azure" };
     } catch (e) {
-      console.error("[voz:" + speaker + "] Google Translate TTS falhou: " + (e && e.message));
+      console.error("[voz:" + speaker + "] Azure Speech indisponivel: " + (e && e.message));
       return null;
     }
   })();
   vozInFlight.set(flightKey, gerar);
   try {
     const r = await gerar;
-    if (!r) return sendJson(res, 503, { ok: false, error: (speaker === "pintor" || speaker === "cris" || speaker === "greg") ? "A voz masculina nao respondeu agora." : "A voz nao respondeu agora." });
+    if (!r) return sendJson(res, 503, { ok: false, error: "A voz nao respondeu agora." });
     return vozEnviar(res, r.buf, r.provedor);
   } finally {
     if (vozInFlight.get(flightKey) === gerar) vozInFlight.delete(flightKey);
@@ -1019,7 +1050,7 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 const rooms = new Map();
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/cris-greg": "cris-greg.html", "/live-prototipo": "live-prototipo.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/zumbi": "zumbi.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/cris-greg": "cris-greg.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
@@ -1031,7 +1062,7 @@ const server = http.createServer((req, res) => {
   if (p === "/sitemap.xml") {
     const base = "https://live-interativa-ttk.onrender.com";
     const hoje = new Date().toISOString().slice(0, 10);
-    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
+    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/zumbi", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
       "\n</urlset>\n";
@@ -1056,6 +1087,12 @@ const server = http.createServer((req, res) => {
   } else if (p === "/manifest.json") {
     res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);
+  } else if (p === "/vozes.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
+    fs.createReadStream(path.join(__dirname, "vozes.js")).pipe(res);
+  } else if (/^\/voz-amostras\/[a-z0-9._-]+\.wav$/i.test(p)) {
+    res.writeHead(200, { "Content-Type": "audio/wav", "Cache-Control": "public, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/sw.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
     fs.createReadStream(path.join(__dirname, "sw.js")).pipe(res);

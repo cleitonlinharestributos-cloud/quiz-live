@@ -187,6 +187,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 </head>
 <body>
 <!--LIKES-GOAL-START-->
+<script src="/vozes.js"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -3807,10 +3808,8 @@ const VozChat = {
        audio/voz do aparelho ainda toca ou o fetch da voz esta pendente
        (era isso que sobrepunha/engasgava a voz em live cheia). */
     const ocupado = (this._audio && !this._audio.paused && !this._audio.ended)
-      || (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending))
-      || (this._audioFetchAt && Date.now() - this._audioFetchAt < 5000);
+            || (this._audioFetchAt && Date.now() - this._audioFetchAt < 5000);
     if(ocupado){
-      try{ if(window.speechSynthesis) speechSynthesis.resume(); }catch(_){}
       clearTimeout(this._speakTimer);
       this._speakTimer = setTimeout(() => this._fimFala(token), 1500);
       return;
@@ -3868,14 +3867,11 @@ const VozChat = {
     this._falarTexto(texto, 'mainha_ambiente', null, false, 'mainha');
     return true;
   },
-  /* Voz em tempo real: primeiro tenta a voz dela no ElevenLabs
-     (servidor). Se nao der (sem chave, chave de outra conta,
-     creditos acabados), fala na hora com a voz pt-BR do proprio
-     aparelho — automatico, sem ficar muda. Quando a chave certa
-     entrar no Render, a voz dela assume sozinha. */
+  /* Voz em tempo real pelo servidor: ElevenLabs oficial da
+     personagem, senao Edge gratis, senao Azure gratis. Se tudo
+     falhar, retry curto e silencio — sem voz do aparelho. */
   async _tocarAudio(texto, token, speaker){
-    const cfg = speaker === 'mainha' ? this.configuradaMainha : this.configurada;
-    if(!cfg){ this._falarNavegador(texto, token, speaker); return; }
+    /* Sempre tenta o servidor: ElevenLabs oficial, senao Edge, senao Azure. */
     this._audioFetchAt = Date.now();
     try{
       let ctrl = null, timer = 0;
@@ -3886,11 +3882,7 @@ const VozChat = {
         body: JSON.stringify({ texto, speaker: speaker === 'mainha' ? 'mainha' : 'boquenilce' }),
         signal: ctrl ? ctrl.signal : undefined,
       }).finally(() => clearTimeout(timer));
-      if(r.status === 503){
-        if(speaker === 'mainha') this.configuradaMainha = false; else this.configurada = false;
-        this._falarNavegador(texto, token, speaker); return;
-      }
-      if(!r.ok){ this._falarNavegador(texto, token, speaker); return; }
+      if(!r.ok){ this._retryOuSilencio(texto, token, speaker); return; }
       const blob = await r.blob();
       if(token !== this._token) return; // presente interrompeu no meio
       if(!this._audio) this._audio = new Audio();
@@ -3901,47 +3893,21 @@ const VozChat = {
       if(this._gain) this._gain.gain.value = this.cfg.volume;
       try{ this._audio.playbackRate = this.cfg.rate; }catch(_){}
       const p = this._audio.play();
-      if(p && p.then) p.then(() => { this._audioFetchAt = 0; }).catch(() => { this._unlocked = false; this._falarNavegador(texto, token, speaker); });
+      if(p && p.then) p.then(() => { this._audioFetchAt = 0; }).catch(() => { this._unlocked = false; this._audioFetchAt = 0; });
       else this._audioFetchAt = 0;
-    }catch(_){ this._falarNavegador(texto, token, speaker); }
+    }catch(_){ this._retryOuSilencio(texto, token, speaker); }
   },
 
-  /* Escolhe a melhor voz feminina pt-BR do aparelho. */
-  _vozNavegador(){
-    try{
-      const vozes = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-      const pt = vozes.filter(v => /^pt/i.test(v.lang || ''));
-      if(!pt.length) return null;
-      const pref = ['maria','francisca','luciana','camila','fernanda','vitoria','leticia','raquel','female','feminina'];
-      const evita = ['daniel','felipe','ricardo','antonio','joao','male','masculina'];
-      let melhor = null, melhorNota = -1;
-      for(const v of pt){
-        const n = (v.name || '').toLowerCase();
-        let nota = /^pt[-_]br/i.test(v.lang) ? 2 : 0;
-        if(pref.some(p => n.includes(p))) nota += 3;
-        if(evita.some(p => n.includes(p))) nota -= 4;
-        if(nota > melhorNota){ melhorNota = nota; melhor = v; }
-      }
-      return melhor;
-    }catch(_){ return null; }
-  },
-
-  _falarNavegador(texto, token, speaker){
-    if(token !== this._token || !this.enabled) return;
+  /* Edge/Azure falharam: retry curto no servidor e depois silencio
+     (so o balaozinho) — sem voz robotica do aparelho. */
+  _retryOuSilencio(texto, token, speaker){
     this._audioFetchAt = 0;
-    try{
-      if(!window.speechSynthesis) return;
-      const u = new SpeechSynthesisUtterance(texto);
-      const v = this._vozNavegador();
-      if(v) u.voice = v;
-      u.lang = 'pt-BR';
-      if(speaker === 'mainha'){ u.rate = 0.92*this.cfg.rate; u.pitch = 0.62; } // madura e firme
-      else { u.rate = 1.06*this.cfg.rate; u.pitch = 0.85; } // rapidinha, do jeitinho dela
-      u.volume = this.cfg.volume;
-      try{ speechSynthesis.resume(); }catch(_){}
-      speechSynthesis.speak(u);
-    }catch(_){ /* sem voz do aparelho: fica no balao */ }
+    if(token !== this._token || !this.enabled) return;
+    if(this._retryToken === token) return; // ja tentou: silencio
+    this._retryToken = token;
+    setTimeout(() => { if(token === this._token && this.enabled) this._tocarAudio(texto, token, speaker); }, 600);
   },
+
   _pararAudio(){
     this._token++;
     clearTimeout(this._speakTimer);
@@ -3951,7 +3917,6 @@ const VozChat = {
     this.speakerAtual = null;
     setSpeaker(null);
     try{ if(this._audio){ this._audio.pause(); this._audio.removeAttribute('src'); } }catch(_){}
-    try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(_){}
   },
 
   /* Mensagem do chat (real ou simulada): classifica, entra na fila

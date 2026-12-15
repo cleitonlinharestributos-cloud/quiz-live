@@ -269,6 +269,7 @@ body.clean .rank{margin-right:0!important;flex:0 0 auto!important;width:100%} /*
 </head>
 <body>
 <!--LIKES-GOAL-START-->
+<script src="/vozes.js"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -573,31 +574,7 @@ function checkLines(){
 }
 
 /* ---------- voz ---------- */
-/* Voz pt-BR mais natural, só com speechSynthesis do navegador (grátis, sem API paga).
-   Ordem de preferência: 1) Google pt-BR, 2) Microsoft Maria / Francisca,
-   3) Luciana / Helena, 4) outras vozes femininas pt-BR, 5) primeira pt-BR genérica.
-   As vozes do navegador podem carregar depois da página, por isso a escolha
-   é refeita quando o evento voiceschanged dispara. */
-let cachedVoice=null;
-function pickVoice(){
-  if(!("speechSynthesis" in window))return null;
-  const all=speechSynthesis.getVoices().filter(x=>/pt[-_]BR/i.test(x.lang||""));
-  if(!all.length)return null;
-  const byName=re=>all.find(v=>re.test(v.name||""));
-  return byName(/google/i)
-    || byName(/maria|francisca/i)
-    || byName(/luciana|helena/i)
-    || byName(/camila|beatriz|alice|vit[oó]ria|isabel|larissa|fernanda|raquel|m[oô]nica|renata|patr[ií]cia|daniela|carolina|ana|clara|sofia|laura|helo[ií]sa/i)
-    || all[0];
-}
-function refreshVoice(){try{cachedVoice=pickVoice();}catch(_){}}
-try{
-  refreshVoice();
-  if("speechSynthesis" in window){
-    speechSynthesis.onvoiceschanged=refreshVoice;
-    if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",refreshVoice);
-  }
-}catch(_){}
+/* Voz neural Microsoft via /api/voz (Edge, reserva Azure). */
 /* ---------- voz: prioridade do jogo ----------
    A narracao do jogo tem prioridade total: nunca eh interrompida,
    atrasada ou cancelada por uma saudacao. O speechSynthesis tem
@@ -614,7 +591,7 @@ let voiceGen=0;
 function voiceNewRound(){voiceGen++;voicePending=voicePending.filter(q=>q.kind==="gift"||q.cb);if(voiceActive&&voiceActive.kind!=="gift"&&!voiceActive.cb)voiceCutCurrent(false);}
 /* Narrador normal e humanizado em pt-BR (sem sotaque cearense — esse
    e so da Boquenilce, no Mundo 3D): POST /api/voz speaker "narrador"
-   (Edge neural). Se o servidor nao responder, voz normal do aparelho. */
+   (Edge neural). Se Edge/Azure nao responderem, silencio curto (sem voz do aparelho). */
 const narratorAudio=new Audio();narratorAudio.preload="auto";
 /* Fila de voz anti-bug (live cheia): uma fala por vez, sem repetir a
    mesma linha, sem cancel() no fallback (cortava/engasgava a voz do
@@ -624,38 +601,21 @@ let speakingText="";const voiceRecent=new Map();
 function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
 function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
 function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
-function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended)||(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending));}catch(_){return false;}}
+function voiceBusy(){try{return (!narratorAudio.paused&&!narratorAudio.ended);}catch(_){return false;}}
 
-function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}try{speechSynthesis.cancel();}catch(_){}}
+function narratorStop(){try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}}
 /* Anti-atraso PROFUNDO (Cleiton 2026-12-14, live cheia: "a voz fica
    atrasada, nao acompanha o jogo"): a fala velha NAO termina a forca.
    Evento novo corta saudacao na hora, cancela fetch que ainda nao
    virou som, presente corta jogo ja falado um pouco e jogo novo corta
    jogo velho que ja falou 2,6s+. A proxima fala da fila e PRE-BUSCADA
    (prefetch) enquanto a atual toca, frase repetida sai do cache do
-   aparelho e fetch de voz tem teto de 3,5s (passou, voz do aparelho
-   na hora em vez de esperar o servidor). */
+   aparelho e fetch de voz tem teto de 3,5s (passou, retry curto e silencio, sem voz do aparelho). */
 let speakStartedAt=0,speakAudibleAt=0,voiceLastAudibleAt=0;
 const ttsCache=new Map(),ttsFlight=new Map();
-function ttsFetch(text){
-  const key=String(text).slice(0,200);
-  if(ttsCache.has(key))return Promise.resolve(ttsCache.get(key));
-  if(ttsFlight.has(key))return ttsFlight.get(key);
-  const pr=(async()=>{
-    let ctrl=null,timer=0;
-    try{ctrl=new AbortController();timer=setTimeout(()=>{try{ctrl.abort();}catch(_){}},3500);}catch(_){}
-    try{
-      const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({texto:key,speaker:"narrador"}),signal:ctrl?ctrl.signal:undefined});
-      if(!r.ok)throw new Error("voz "+r.status);
-      const blob=await r.blob();
-      ttsCache.set(key,blob);
-      if(ttsCache.size>30)ttsCache.delete(ttsCache.keys().next().value);
-      return blob;
-    }finally{clearTimeout(timer);ttsFlight.delete(key);}
-  })();
-  ttsFlight.set(key,pr);
-  return pr;
+function ttsFetch(text){ /* Laboratório de Vozes: síntese compartilhada, fila deste jogo intacta */
+  if(window.Vozes)return Vozes.fetchBlob(text,{speaker:"narrador",timeoutMs:9000});
+  return fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})}).then(r=>{if(!r.ok)throw new Error("voz "+r.status);return r.blob();});
 }
 function ttsPrefetch(text){try{const p=ttsFetch(text);if(p&&p.catch)p.catch(()=>{});}catch(_){}}
 function voiceRank(k){return k==="gift"?3:k==="greet"?1:2;}
@@ -688,13 +648,8 @@ async function narratorPlay(text,isAlive,done,rate,pitch,pick){
     await narratorAudio.play();
   }catch(_){
     if(!isAlive())return;
-    try{
-      const u=new SpeechSynthesisUtterance(text);u.lang="pt-BR";u.rate=rate||1;u.pitch=pitch||1;
-      const v=pick?pick():speechSynthesis.getVoices().find(x=>/pt[-_]BR/i.test(x.lang));
-      if(v)u.voice=v;
-      u.onend=u.onerror=done;
-      speakAudibleAt=Date.now();voiceLastAudibleAt=speakAudibleAt;try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);
-    }catch(__){done();}
+    /* Edge/Azure falharam apos retry curto: silencio, sem voz do aparelho. */
+    done();
   }
 }
 function voiceKillActive(){
@@ -724,12 +679,12 @@ function voiceSpeakNow(text,kind,cb,silentMs){
   };
   a.fin=fin;
   const startedAt=Date.now();
-  const fbFn=function(){if(a.done)return;if(voiceBusy()||Date.now()-startedAt<7000){try{speechSynthesis.resume();}catch(_){}a.fb=setTimeout(fbFn,2000);return;}fin();};
+  const fbFn=function(){if(a.done)return;if(voiceBusy()||Date.now()-startedAt<7000){a.fb=setTimeout(fbFn,2000);return;}fin();};
   a.fb=setTimeout(fbFn,Math.max(6000,text.length*85+3500));
   if(!voiceOn){clearTimeout(a.fb);setTimeout(fin,silentMs||0);return;}
   voiceActive=a;voiceKind=kind;speakStartedAt=Date.now();speakAudibleAt=0;
     if(kind==="game")lastGameSayAt=Date.now();
-  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.08,1,()=>cachedVoice||pickVoice());
+  narratorPlay(text,()=>!a.done&&voiceActive===a,fin,1.08,1,null);
 }
 function sayGame(text,cb,silentMs){
   try{greetQ.length=0;greetVoice=null;}catch(_){}
@@ -988,7 +943,7 @@ $("rst").onclick=start;
    navegador exige para falar) e de novo para desligar. */
 function setVoice(on){voiceOn=on;if(!on)voiceStopAll();}
 setVoice(voiceOn);
-document.addEventListener("pointerdown",()=>{try{speechSynthesis.resume();}catch(_){}},{once:true});
+document.addEventListener("pointerdown",()=>{},{once:true});
 if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 $("rst").textContent="▶ Iniciar / Reiniciar";
@@ -1191,7 +1146,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)musStop();e
     var on=!voiceOn;
     try{localStorage.setItem("cfg_narrador",on?"1":"0");if(on)localStorage.setItem("cfg_voz","1");}catch(_){}
     if(typeof setVoice==="function")setVoice(on);
-    else{voiceOn=on;if(!on){try{speechSynthesis.cancel();}catch(_){}try{pintorAudio.pause();}catch(_){}}}
+    else{voiceOn=on;if(!on){try{pintorAudio.pause();}catch(_){}}}
     paint();
     if(on&&typeof speak==="function"){try{speak("Narrador ligado! Bora brincar, galera!","greet");}catch(_){}}
   };
