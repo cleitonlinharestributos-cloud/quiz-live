@@ -758,7 +758,7 @@ $("musicBtn").addEventListener("click",e=>{
 musPaintBtn();
 /* Destrave geral: qualquer gesto, em qualquer lugar da tela (capture,
    antes dos botões), retoma AudioContext da valsa, primeia o <audio> do
-   pintor com um silêncio curtinho, retoma a voz do aparelho, religa a
+   pintor com um silêncio curtinho, religa a
    música do café e repete a fala que o autoplay barrou. Vale em todo
    gesto (não só o primeiro): se o navegador suspender de novo, o
    próximo toque religa. */
@@ -767,7 +767,6 @@ function unlockAudio(){
   try{sessionStorage.setItem("audio_unlocked","1");}catch(_){}
   musStart(); // cria/retoma o AudioContext e religa a valsa (se ligada)
   if(musCtx&&musCtx.state==="suspended")try{const rp=musCtx.resume();if(rp&&rp.catch)rp.catch(()=>{});}catch(_){}
-  try{speechSynthesis.getVoices();}catch(_){}
   if(!speaking&&pintorAudio.paused&&!pendingSpeak){
     try{ // primeia o elemento do narrador dentro do gesto
       pintorAudio.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";

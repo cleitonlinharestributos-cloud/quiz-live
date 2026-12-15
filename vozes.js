@@ -9,9 +9,9 @@
 "use strict";
 var FRASE="Maria encontrou a palavra cachorro! Dez pontos para ela! Parabéns, minha gente!";
 var PERFIS=[
- {id:"edge-francisca",nome:"Francisca Neural",motor:"Edge grátis",genero:"Feminina",estilo:"Natural",desc:"Narradora padrão, português brasileiro natural."},
+ {id:"edge-francisca",nome:"Francisca Neural",motor:"Edge grátis",genero:"Feminina",estilo:"Natural",desc:"Português brasileiro natural."},
  {id:"edge-antonio",nome:"Antônio Neural",motor:"Edge grátis",genero:"Masculina",estilo:"Natural",desc:"Narrador masculino natural."},
- {id:"edge-animada",nome:"Francisca Animada",motor:"Edge grátis",genero:"Feminina",estilo:"Animada de locutor",desc:"Mais rápida e aguda, clima de programa de auditório."},
+ {id:"edge-animada",nome:"Francisca Animada",motor:"Edge grátis",genero:"Feminina",estilo:"Animada de locutor",desc:"Voz nova padrão dos jogos 2D: rápida, aguda, clima de programa de auditório."},
  {id:"edge-locutor",nome:"Antônio Locutor",motor:"Edge grátis",genero:"Masculina",estilo:"Animada de locutor",desc:"Locutor de jogo, ritmo forte."},
  {id:"edge-thalita",nome:"Thalita Descontraída",motor:"Edge grátis",genero:"Feminina",estilo:"Descontraída",desc:"Tom leve e conversado."},
  {id:"piper-faber",nome:"Piper Faber",motor:"Piper local",genero:"Masculina",estilo:"Natural",desc:"Open source no servidor (sherpa-onnx), sem custo por caractere.",local:true},
@@ -21,7 +21,7 @@ var PERFIS=[
  {id:"espeak-f3",nome:"eSpeak NG pt-br f3",motor:"eSpeak NG local",genero:"Feminina",estilo:"Emergência",desc:"Variante feminina do eSpeak, reserva leve.",local:true}
 ];
 var cache=new Map(),flight=new Map();
-function config(){try{return Object.assign({perfil:"edge-francisca",velocidade:1,volume:1,aplicarPersonagens:false},JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}"));}catch(_){return{perfil:"edge-francisca",velocidade:1,volume:1,aplicarPersonagens:false};}}
+function config(){try{return Object.assign({perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false},JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}"));}catch(_){return{perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false};}}
 function salvar(patch){var c=Object.assign(config(),patch||{});try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}return c;}
 function perfilPara(speaker){
  var c=config();
