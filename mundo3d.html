@@ -183,6 +183,48 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 #topList .dr-title{font-size:12px!important}
 #likesGoal{top:22.5dvh!important}
 #giftPanel{top:28.5dvh!important}
+
+/* ORGANIZADO PREMIUM (Cleiton 2026-12-15): mesmo visual dos jogos 2D.
+   Lista de presentes FORA da tela (nao cobre mais a Mainha); rankings
+   alinhados no topo, meta discreta abaixo, endereco em pilula no rodape
+   acima dos comentarios do TikTok. Voz e movimento intactos. */
+#giftPanel{display:none !important}
+#topSupporters{left:10px!important;right:10px!important;top:10dvh!important;max-width:none!important;
+ background:rgba(8,12,20,.82)!important;border:1.5px solid rgba(230,207,154,.9)!important;border-radius:14px!important;
+ padding:7px 12px 8px!important;box-shadow:0 0 22px rgba(201,164,92,.45),0 10px 28px rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#topList{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0 14px!important}
+#topList .dr-col+.dr-col{border-left:1px solid rgba(201,164,92,.35)!important;padding-left:12px!important}
+#topList .dr-title{font-size:12.5px!important;text-shadow:0 0 12px rgba(230,207,154,.65);font-weight:900;letter-spacing:.14em;color:#e6cf9a!important;text-align:center;white-space:nowrap;margin-bottom:3px}
+#topList li{display:grid!important;grid-template-columns:16px 1fr auto;align-items:center;gap:6px;
+ font-size:12.5px!important;line-height:1.34!important;font-weight:700;color:#f4efe4!important;padding:0 4px!important;border-radius:7px}
+#topList .dr-pos{color:#c9a45c;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+#topList .dr-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#topList .dr-pts{color:#e6cf9a;font-weight:900;font-variant-numeric:tabular-nums;text-align:right}
+#topList li.dr-top{background:linear-gradient(90deg,rgba(201,164,92,.55),rgba(201,164,92,.14))!important;outline:1.5px solid #e6cf9a!important;box-shadow:0 0 14px rgba(201,164,92,.5)}
+#topList li.dr-week-top{background:linear-gradient(90deg,rgba(157,184,210,.30),rgba(157,184,210,.08))!important;outline:1px solid rgba(157,184,210,.75)!important}
+#topList li.dr-week-top .dr-pts{color:#cfe0f2}
+#topList li.empty{display:block!important;text-align:center;color:rgba(244,239,228,.55)!important;font-weight:600;font-size:12px!important}
+#likesGoal{top:24.4dvh!important;width:min(92vw,430px)!important;background:rgba(8,12,20,.72)!important;
+ border:1px solid rgba(201,164,92,.55)!important;border-radius:99px!important;padding:6px 16px 8px!important;
+ color:#f4efe4!important;font-size:14.5px!important;font-weight:900;letter-spacing:.08em;
+ box-shadow:0 8px 24px rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#likesGoal b{color:#e6cf9a!important}
+#likesGoal .lg-track{height:5px!important;margin-top:5px!important;background:rgba(244,239,228,.16)!important}
+#likesGoal .lg-fill{background:linear-gradient(90deg,#8a6d35,#e6cf9a,#c9a45c)!important}
+#giftAlert{top:30.5dvh!important;background:rgba(8,12,20,.85)!important;border:1px solid rgba(201,164,92,.65)!important;
+ border-radius:14px!important;color:#f4efe4!important;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#giftAlert small{color:#e6cf9a!important}
+#siteFooter{bottom:19dvh!important;background:rgba(8,12,20,.55);border:1px solid rgba(201,164,92,.4);
+ border-radius:99px;padding:4px 14px;color:#f4efe4!important;font-size:12.5px!important;font-weight:800;letter-spacing:.04em;
+ text-shadow:none!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#speechBubble{background:rgba(244,239,228,.96)!important;color:#10131c!important;border:1px solid rgba(201,164,92,.8)!important;
+ border-radius:16px!important;box-shadow:0 10px 28px rgba(0,0,0,.5)!important}
+#speechBubble:after{border-top-color:#c9a45c!important}
+#speechBubble .quem{color:#8a6d35!important}
+#speechBubble.mainha{border-color:rgba(201,164,92,.8)!important}
+#speechBubble.mainha:after{border-top-color:#c9a45c!important}
+#speechBubble.mainha .quem{color:#8a6d35!important}
+body.obs #likesGoal,body.obs #giftPanel{display:none!important}
 </style>
 </head>
 <body>
@@ -222,7 +264,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
  }
  function paint(){
    if(!txt)return;var g=goal();
-   txt.innerHTML="❤️ META DE CURTIDAS: <b>"+fmt(total)+"</b> / <b>"+fmt(g)+"</b>";
+   txt.innerHTML="META DE CURTIDAS: <b>"+fmt(total)+"</b> / <b>"+fmt(g)+"</b>";
    fill.style.width=Math.min(100,total/g*100)+"%";
  }
  function narrate(text,kind){
@@ -249,7 +291,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
  },45000);
  function celebrate(hit,next){
    if(!celeb)return;
-   celeb.innerHTML='<div class="lg-hearts">❤️🎉❤️</div>META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas ❤️</small>';
+   celeb.innerHTML='<div class="lg-hearts">★</div>META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas</small>';
    celeb.classList.add("show");bar.classList.add("lg-hit");
    setTimeout(function(){celeb.classList.remove("show");bar.classList.remove("lg-hit");celebrating=false;paint();},4200);
    var extra="";
@@ -2925,15 +2967,14 @@ function addSupporterTo(st, name){
 }
 function renderTop3(){
   const el = document.getElementById('topList');
-  const medal = ['🥇','🥈','🥉'];
   const col=(title,entries,roundCol)=>{
-    const top=entries.sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const top=entries.sort((a,b)=>b[1]-a[1]).slice(0,5);
     return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(top.length
-      ? top.map(([name,n],i)=>'<li'+(i===0?(roundCol?' class="dr-top"':' class="dr-week-top"'):'')+'>'+medal[i]+' '+esc(name)+' · '+n+'</li>').join('')
+      ? top.map(([name,n],i)=>'<li'+(i===0?(roundCol?' class="dr-top"':' class="dr-week-top"'):'')+'><span class="dr-pos">'+(i+1)+'</span><span class="dr-name">'+esc(name)+'</span><span class="dr-pts">'+n+'</span></li>').join('')
       : '<li class="empty">Aguardando</li>')+'</div>';
   };
-  el.innerHTML = col('🏆 DESTAQUE DA RODADA',[...activeStats().supporters.entries()],true)
-               + col('📅 DESTAQUE DA SEMANA',Object.entries(weekSupporters),false);
+  el.innerHTML = col('PRESENTES · RODADA',[...activeStats().supporters.entries()],true)
+               + col('PRESENTES · SEMANA',Object.entries(weekSupporters),false);
   window.__dualRank={round:[...activeStats().supporters.entries()],week:Object.entries(weekSupporters)};
 }
 function renderCounters(){
@@ -5473,7 +5514,7 @@ function animate(){
      A câmera mira o meio do corpo dela (y=1,15) a partir de y=1,95, para
      ela ficar centrada com o céu acima e um pedaço de rua abaixo dos pés.
      A lógica frontal não muda: ela continua sempre de frente para a câmera. */
-  const CAM_FRONT_DIST = mainhaActive ? 4.35 : 3.2; // as duas cabem, um pouco mais longe
+  const CAM_FRONT_DIST = mainhaActive ? 4.6 : 3.2; // as duas mais longe, centradas, sem HUD cobrindo
   const headY = 1.9;
   if(preview){
     camPos.set(BOQ_X, 1.35, boqZ + CAM_FRONT_DIST);
@@ -5506,7 +5547,7 @@ function animate(){
     document.getElementById('loading').style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
     document.getElementById('startScreen').style.display = 'flex'; // configurar antes de abrir ela
-    document.getElementById('giftPanel').style.display = 'block'; // painel "Mande um presente"
+    document.getElementById('giftPanel').style.display = 'none'; // lista de presentes fora da tela (Cleiton 2026-12-15)
     document.getElementById('topSupporters').style.display = 'block'; // ETAPA 7: TOP 3 apoiadores
     document.getElementById('liveCounters').style.display = 'block'; // ETAPA 7: contadores
     document.getElementById('commentFeed').style.display = 'flex'; // ALINHAMENTO: feed de comentários demonstrativos
