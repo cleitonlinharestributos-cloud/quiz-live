@@ -357,16 +357,18 @@ body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.3)!impo
 .status{color:rgba(238,240,244,.75)}
 .status b{color:var(--ok)}
 /* grade: papel marfim em moldura de galeria, maior e legível */
-body.clean .gridwrap{height:min(94vw,33dvh)!important;width:min(100%,94vw)}
+body.clean .gridwrap{height:min(94vw,38.5dvh)!important;width:min(100%,94vw)}
 .grid{background:linear-gradient(155deg,#f8f3e7,#efe6d2 58%,#e3d5b8);border:1px solid rgba(201,164,92,.85);border-radius:1.1cqh;padding:7px;gap:3px;
  box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 6px rgba(16,20,32,.9),0 0 0 7px rgba(201,164,92,.5),0 0 54px rgba(230,207,154,.16)}
 .cell{background:rgba(255,253,246,.72);border:1px solid rgba(90,74,44,.22);border-radius:5px;color:#232838;font-weight:850;box-shadow:none}
-body.clean .cell{font-size:clamp(13px,2.4cqh,32px)!important}
+body.clean .cell{font-size:clamp(13px,2.75cqh,36px)!important}
 .cell.hit{background:linear-gradient(180deg,#3f9d74,#2c7a57);color:#fff;border-color:#256b4b;box-shadow:0 0 10px rgba(63,157,116,.55)}
 .cell.hint{background:linear-gradient(180deg,#e6cf9a,#c9a45c);color:#2a2113;border-color:#8a6d35;box-shadow:0 0 10px rgba(201,164,92,.6)}
 .cell.miss{background:linear-gradient(180deg,#b3402f,#8f2f22);color:#fff;border-color:#73261b;box-shadow:0 0 10px rgba(179,64,47,.5)}
 /* palavras: placa de programa */
 .words{background:linear-gradient(180deg,rgba(20,26,40,.88),rgba(10,13,22,.94));border:1px solid rgba(201,164,92,.45);border-radius:1.2cqh;box-shadow:0 10px 26px rgba(0,0,0,.48)}
+body.clean .words{padding:.65cqh 3cqw!important;gap:.38cqh 1cqw!important}
+body.clean .words .w{font-size:2cqh!important}
 .w{color:#eef0f4;font-weight:800}
 .w .n{color:rgba(230,207,154,.75)}
 .w.found{color:#6fce9f}
@@ -374,18 +376,7 @@ body.clean .cell{font-size:clamp(13px,2.4cqh,32px)!important}
 .w.hint{color:var(--champ)}
 /* aviso: lower-third elegante */
 .msg{background:linear-gradient(90deg,rgba(16,20,32,.96),rgba(42,33,19,.96));border:1px solid rgba(201,164,92,.7);color:#fff;border-radius:1cqh;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 14px 34px rgba(0,0,0,.55)}
-/* acertos recentes + faixa do programa */
-#recent{flex:0 0 auto;display:flex;flex-direction:column;gap:.4cqh;background:linear-gradient(180deg,rgba(18,23,37,.78),rgba(9,12,20,.9));border:1px solid rgba(255,255,255,.09);border-radius:1.2cqh;padding:.6cqh 3cqw;overflow:hidden}
-#recent h4{margin:0;color:rgba(230,207,154,.92);font-size:1.25cqh;letter-spacing:.32em;font-weight:850;display:flex;justify-content:space-between}
-#recent h4 span{color:rgba(238,240,244,.55);letter-spacing:.12em}
-#recentList{display:flex;flex-direction:column;gap:.35cqh}
-.rc{display:flex;align-items:center;gap:2.4cqw;background:rgba(255,255,255,.045);border-left:3px solid var(--gold);border-radius:.7cqh;padding:.38cqh 2.4cqw;font-size:1.75cqh;font-weight:750;color:#eef0f4;animation:rcIn .45s cubic-bezier(.2,1.2,.3,1);white-space:nowrap;overflow:hidden}
-.rc .wd{color:var(--champ);letter-spacing:.08em}
-.rc b{margin-left:auto;color:var(--champ);font-variant-numeric:tabular-nums}
-.rc .av{width:3cqh;height:3cqh;font-size:1.4cqh}
-@keyframes rcIn{from{opacity:0;transform:translateX(-4cqw)}to{opacity:1;transform:none}}
-#recentEmpty{color:rgba(238,240,244,.48);font-size:1.6cqh;padding:.4cqh 0}
-body.clean #recent{padding-right:60px}
+/* faixa do programa */
 #brand{display:flex;align-items:center;gap:3cqw;color:rgba(238,240,244,.78);font-size:1.3cqh;font-weight:850;letter-spacing:.34em;text-transform:uppercase;padding:.15cqh 1cqw 0}
 #brand::before,#brand::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,164,92,.65))}
 #brand::after{background:linear-gradient(90deg,rgba(201,164,92,.65),transparent)}
@@ -408,6 +399,24 @@ body.clean #recent{padding-right:60px}
 #roundWinner .rw-title{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--champ);letter-spacing:.3em;animation:none}
 #roundWinner .rw-pts{background:linear-gradient(90deg,#a8843f,#e6cf9a);color:#171207;border-radius:99px}
 #roundWinner .rw-fw i{box-shadow:0 -52px #e6cf9a,37px -37px #c9a45c,52px 0 #f4efe4,37px 37px #8a6d35,0 52px #9db8d2,-37px 37px #e6cf9a,-52px 0 #c9a45c,-37px -37px #fff7cc}
+
+/* rankings organizados: colunas iguais, linhas alinhadas */
+.rank{padding:.55cqh 1.6cqw .65cqh!important}
+.rank h3{display:none!important}
+.dual-rank{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0!important;align-items:start}
+.dual-rank .dr-col{min-width:0;padding:0 1.8cqw!important}
+.dual-rank .dr-col+.dr-col{border-top:0!important;border-left:1px solid rgba(201,164,92,.35)!important;padding-top:0!important}
+.dual-rank .dr-title{height:2.2cqh;display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;font-size:1.42cqh!important;letter-spacing:.1em!important;margin:0 0 .25cqh!important}
+.dual-rank .dr-col:first-child .dr-title{color:var(--champ)}
+.dual-rank .dr-col:last-child .dr-title{color:#b9cfe4}
+.dual-rank .row{display:grid!important;grid-template-columns:2.4cqw 3.1cqh minmax(0,1fr) minmax(6.5cqw,auto);align-items:center;column-gap:1.3cqw;min-height:3.55cqh;padding:.16cqh 1cqw!important;border-top:1px solid rgba(255,255,255,.055);border-radius:.8cqh}
+.dual-rank .pos{width:auto!important;text-align:center;font-size:1.75cqh!important;line-height:1}
+.dual-rank .av{width:3.1cqh!important;height:3.1cqh!important;justify-self:center;font-size:1.35cqh!important}
+.dual-rank .nm{min-width:0;text-align:left;font-size:1.82cqh!important;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dual-rank .pt{min-width:6.5cqw;text-align:right;font-size:1.82cqh!important;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dual-rank .dr-top{background:linear-gradient(90deg,rgba(201,164,92,.38),rgba(201,164,92,.08))!important;outline:1px solid rgba(230,207,154,.85);outline-offset:-1px}
+.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(96,130,170,.36),rgba(96,130,170,.07))!important;outline:1px solid rgba(150,180,215,.75);outline-offset:-1px}
+.dual-rank .empty{min-height:10.65cqh;display:flex;align-items:center;justify-content:center;text-align:center}
 </style>
 </head>
 <body>
@@ -559,7 +568,6 @@ body.clean #recent{padding-right:60px}
  <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
  <div class="msg" id="msg">ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
- <div id="recent"><h4>ACERTOS RECENTES <span id="recentStage"></span></h4><div id="recentList"><div id="recentEmpty">Quem achar uma palavra aparece aqui, em destaque.</div></div></div>
  <div id="brand"><i></i>CAÇA-PALAVRAS · AO VIVO</div>
  <div class="bottom">
   <div class="rank"><h3>RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Quem achar palavras ganha pontos aqui!</div></div></div>
@@ -1633,36 +1641,7 @@ render();setInterval(render,700);
 })();
 </script>
 
-<script>
-/* Camada visual premium: acertos recentes a partir do aviso do jogo.
-   Só observa o #msg — não mexe em mecânica, voz, fila ou rankings. */
-(function(){
- var msg=document.getElementById("msg"),list=document.getElementById("recentList"),stage=document.getElementById("recentStage");
- if(!msg||!list)return;
- var seen="",items=[];
- function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
- function paint(){
-   if(!items.length)return;
-   list.innerHTML=items.slice(0,2).map(function(it){
-     return '<div class="rc"><span class="av">'+esc((it.nick||"?").charAt(0).toUpperCase())+'</span><span>'+esc(it.nick)+' achou <span class="wd">'+esc(it.word)+'</span></span><b>+'+it.pts+' pts</b></div>';
-   }).join("");
- }
- function check(){
-   var t=(msg.textContent||"").trim();
-   if(!t||t===seen)return;seen=t;
-   var m=t.match(/^(.+?) ACHOU ([A-ZÀ-Ú]+)! \+(\d+) pts$/);
-   if(m){items.unshift({nick:m[1],word:m[2],pts:m[3]});items=items.slice(0,2);paint();return;}
-   var g=t.match(/^(.+?) GANHOU A PALAVRA ([A-ZÀ-Ú]+) DE PRESENTE! \+(\d+) pts$/);
-   if(g){items.unshift({nick:g[1],word:g[2],pts:g[3]});items=items.slice(0,2);paint();}
- }
- if(window.MutationObserver)new MutationObserver(check).observe(msg,{childList:true,characterData:true,subtree:true});
- setInterval(function(){
-   var fc=document.getElementById("foundCount");
-   if(stage&&fc)stage.textContent=fc.textContent+" PALAVRAS";
- },800);
- check();
-})();
-</script>
+
 </body>
 </html>
 <!--
