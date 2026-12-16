@@ -755,7 +755,7 @@ function addKite(e){
   k.turboUntil=0;k.lastAct=Date.now();k.cutBy=0;
   /* Fisica visual: posicao/velocidade reais em px, inclinacao suave,
      tensao da corda e puxao (comentario/presente/corte estica a linha). */
-  k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;
+  k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;k.fallSpin=0;
   k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;
   const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
   const el=document.createElement("div");el.className="kite";
@@ -786,6 +786,7 @@ function onComment(e){
   const k=addKite(e);
   if(!k)return;
   const turbo=Date.now()<k.turboUntil;
+  k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut"); /* comentou: segura a pipa e volta a subir */
   const rise=RISE_PER_COMMENT*(turbo?2:1);
   k.alt=Math.min(100,k.alt+rise);
   k.pts+=PTS_PER_COMMENT;markReached(k);
@@ -799,6 +800,7 @@ function onComment(e){
 function onGift(e){
   const k=addKite(e);
   if(!k)return;
+  k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut");
   k.alt=Math.min(100,k.alt+GIFT_RISE);
   k.pts+=GIFT_PTS;markReached(k);
   weekPts[e.user]=(weekPts[e.user]||0)+GIFT_PTS;
@@ -815,7 +817,7 @@ function onGift(e){
 }
 /* ---------- corte: encostou/cruzou, a que corta ganha pontos ---------- */
 function checkCuts(){
-  const list=[...kites.values()].filter(k=>k.el);
+  const list=[...kites.values()].filter(k=>k.el&&!k.falling&&k.alt>2);
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
     const a=list[i],b=list[j];
     const dx=Math.abs(a.x-b.x),dy=Math.abs(a.alt-b.alt);
@@ -829,13 +831,13 @@ function checkCuts(){
     const victim=cutter===a?b:a;
     cutter.pts+=CUT_PTS;markReached(cutter);
     weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
-    victim.alt=Math.max(0,victim.alt-CUT_FALL);
-    victim.cutBy=Date.now();victim.severedUntil=Date.now()+2200;victim.tug=0;cutter.tug=Math.min(1.2,(cutter.tug||0)+.8);
+    victim.falling=true;victim.fallV=8;victim.fallSpin=(Math.random()<.5?-1:1)*(120+Math.random()*80); /* cortada: sai caindo pra baixo, girando, ate o chao */
+    victim.cutBy=Date.now();victim.severedUntil=Date.now()+60000;victim.tug=0;cutter.tug=Math.min(1.2,(cutter.tug||0)+.8);
     cuts++;
-    if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");setTimeout(()=>victim.el&&victim.el.classList.remove("cut"),650);}
+    if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");/* classe cut fica ate ela comentar e voltar */}
     floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
     floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
-    $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts"+(victim.alt<=0?" · @"+clean(victim.nick)+" caiu":"");
+    $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts"+" · @"+clean(victim.nick)+" tá caindo";
     queueCutSpeak(clean(cutter.nick));
     updateHud();
   }
@@ -1001,7 +1003,12 @@ function tick(ts){
   windPush+=(windGust*13-windPush)*Math.min(1,dt*1.6);
   for(const k of kites.values()){
     if(!k.el)continue;
-    if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
+    if(k.falling){
+      k.fallV=Math.min(46,(k.fallV||8)+dt*34); /* gravidade: acelera caindo */
+      k.alt-=k.fallV*dt;
+      k.x=Math.max(4,Math.min(96,k.x+(windGust*2.2+Math.sin(now*.006+(k.windPhase||0))*3.2)*dt));
+      if(k.alt<=0){k.alt=0;k.falling=false;k.fallV=0;}
+    }else if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
     k.phaseX+=k.speed*dt*(1+Math.max(0,windGust)*.35);
     k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt*(1+Math.max(0,windGust)*.3);
     const drift=Math.sin(k.phaseX)*(k.wanderAmp||14); // vai para os lados, como pipa no vento
@@ -1020,7 +1027,7 @@ function tick(ts){
       .34+recent*.3+(k.alt/100)*.18+(k.tug||0)*.42+(now<k.turboUntil?.2:0)+Math.max(0,windGust)*.08));
     k.tension+=((targetTension)-(k.tension||.5))*Math.min(1,dt*4.5);
     /* inclinacao pela velocidade + vento; subida empina, queda balanca */
-    const targetTilt=Math.max(-30,Math.min(30,
+    const targetTilt=k.falling?Math.sin(now*.009+(k.windPhase||0))*58:Math.max(-30,Math.min(30,
       k.vx*.16+windGust*7+Math.sin(windT*2.6+(k.windPhase||0))*3.4+(severed?Math.sin(now*.012+(k.windPhase||0))*13:0)));
     k.tilt+=((targetTilt)-(k.tilt||0))*Math.min(1,dt*5);
     const pitch=Math.max(.9,Math.min(1.05,1-k.vy*.00045+(k.tension-.55)*.035));
