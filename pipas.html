@@ -628,7 +628,7 @@ function promoteQueue(){
     if(k.reenterAt&&Date.now()<k.reenterAt)break; /* cortado espera a vez */
     entryQueue.shift();k.queued=false;k.reenterAt=0;
     k.alt=15+Math.random()*35;k.floor=5+Math.random()*15;k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
-    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=10+Math.random()*12;
+    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=5+Math.random()*7;
     k.turboUntil=k.turboUntil||0;k.lastAct=Date.now();k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;
     k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
     spawnKiteEl(k);changed=true;
@@ -660,7 +660,8 @@ function pickX(alt){
   for(let x=6;x<=94;x+=4){
     let d=1e9;
     for(const k of kites.values()){
-      if(Math.abs(k.alt-alt)<25)d=Math.min(d,Math.abs(k.x-x));
+      if(k.queued||k.x==null||k.alt==null)continue;
+      if(Math.abs(k.alt-alt)<28)d=Math.min(d,Math.abs(k.x-x));
     }
     if(d>bestD){bestD=d;best=x;}
   }
@@ -810,7 +811,7 @@ function addKite(e){
      e descidinha (bobAmp/bobSpeed), cada pipa com ritmo diferente —
      é o movimento que separa as pipas e deixa os nomes visíveis. */
   k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;
-  k.wanderAmp=10+Math.random()*12;
+  k.wanderAmp=5+Math.random()*7;
   k.turboUntil=0;k.lastAct=Date.now();k.cutBy=0;
   /* Fisica visual: posicao/velocidade reais em px, inclinacao suave,
      tensao da corda e puxao (comentario/presente/corte estica a linha). */
@@ -867,7 +868,7 @@ function onGift(e){
     const qi=entryQueue.findIndex(q=>q.user===k.user);if(qi>=0)entryQueue.splice(qi,1);
     k.queued=false;k.reenterAt=0;
     k.alt=15+Math.random()*35;k.floor=5+Math.random()*15;k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
-    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=10+Math.random()*12;
+    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=5+Math.random()*7;
     k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=1.25;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;
     k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
     spawnKiteEl(k);
@@ -1072,6 +1073,16 @@ function tick(ts){
   windGust=Math.max(-.35,Math.min(1.25,
     Math.sin(windT*.53)*.42+Math.sin(windT*1.31+1.7)*.3+Math.sin(windT*2.73+.4)*.16+.28));
   windPush+=(windGust*13-windPush)*Math.min(1,dt*1.6);
+  /* separacao continua: pipa grande nao fica uma em cima da outra */
+  {const flying=[...kites.values()].filter(k=>k.el&&!k.queued);
+   for(let i=0;i<flying.length;i++)for(let j=i+1;j<flying.length;j++){
+     const a=flying[i],b=flying[j],dx=b.x-a.x,dy=b.alt-a.alt;
+     if(Math.abs(dx)<15&&Math.abs(dy)<20){
+       const push=(15-Math.abs(dx))*dt*1.4*(dx>=0?1:-1);
+       a.x=Math.max(6,Math.min(94,a.x-push));b.x=Math.max(6,Math.min(94,b.x+push));
+       if(Math.abs(dy)<10){a.alt=Math.max(2,Math.min(100,a.alt-dt*2));b.alt=Math.max(2,Math.min(100,b.alt+dt*2));}
+     }
+   }}
   for(const k of kites.values()){
     if(!k.el)continue;
     if(k.falling){
