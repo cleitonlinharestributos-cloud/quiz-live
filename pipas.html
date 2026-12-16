@@ -556,7 +556,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
   <div class="city"><span class="bldg" style="height:55%"></span><span class="bldg" style="height:72%"></span><span class="bldg" style="height:48%"></span><span class="bldg" style="height:92%"></span><span class="bldg" style="height:64%"></span><span class="bldg" style="height:80%"></span><span class="bldg" style="height:58%"></span></div>
   <canvas id="ropeCanvas" aria-hidden="true"></canvas>
-  <div id="toasts"></div>
+  <div id="toasts"></div><div id="queueBar" style="position:absolute;left:8px;right:8px;bottom:6px;z-index:5;display:none;background:rgba(10,14,28,.72);border:1px solid rgba(212,175,55,.55);border-radius:10px;color:#f4efe4;font-size:12px;font-weight:700;padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
   <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
  </div>
  <div class="panels">
@@ -589,6 +589,26 @@ const DEMO_NAMES=["ana_b","pdr0.xd","duda.silva","leo.mtt","marina.lu","rafael_0
 let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),phase="countdown",countLeft=COUNTDOWN_S,cuts=0,lastGreetVoice=0;
 const kites=new Map();     // user -> {user,nick,pic,pts,alt,x,phaseX,speed,color,el,turboUntil,lastAct,cutBy}
 const pairCut=new Map();   // "a|b" -> último instante do corte entre o par
+const entryQueue=[];       // fila de entrada: quem espera vaga (ceu cheio ou foi cortado)
+function activeCount(){let n=0;for(const k of kites.values())if(!k.queued)n++;return n;}
+function queuePos(user){return entryQueue.findIndex(q=>q.user===user)+1;}
+function enqueue(k){if(!entryQueue.some(q=>q.user===k.user))entryQueue.push({user:k.user,nick:k.nick,pic:k.pic});k.queued=true;}
+function promoteQueue(){
+  let changed=false;
+  while(activeCount()<MAX_KITES&&entryQueue.length){
+    const q=entryQueue[0],k=kites.get(q.user);
+    if(!k){entryQueue.shift();continue;}
+    if(k.reenterAt&&Date.now()<k.reenterAt)break; /* cortado espera a vez */
+    entryQueue.shift();k.queued=false;k.reenterAt=0;
+    k.alt=15+Math.random()*35;k.floor=5+Math.random()*15;k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
+    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=10+Math.random()*12;
+    k.turboUntil=k.turboUntil||0;k.lastAct=Date.now();k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;
+    k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
+    spawnKiteEl(k);changed=true;
+    $("msg").textContent="🪁 @"+clean(k.nick)+" entrou no céu!";
+  }
+  if(changed){updateHud();updateTopbar();}
+}
 let weekPts={};            // ranking da semana, persistido por sala
 try{weekPts=JSON.parse(localStorage.getItem("pipas_week_"+(room||"demo"))||"{}");}catch(_){weekPts={};}
 let weekReached={};try{weekReached=JSON.parse(localStorage.getItem("pipas_week_at_"+(room||"demo"))||"{}")||{};}catch(_){weekReached={};}
@@ -732,11 +752,23 @@ function speak(t,kind){
   }catch(_){speaking=false;speakingKind="";}
 }
 /* ---------- pipa: entra comentando, sobe comentando ---------- */
+function spawnKiteEl(k){
+  const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
+  const el=document.createElement("div");el.className="kite";
+  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kflight"><div class="kbody" style="--c:'+k.color+'"><span class="kfacet f1"></span><span class="kfacet f2"></span><span class="kfacet f3"></span><span class="kfacet f4"></span><span class="kspar v"></span><span class="kspar h"></span><span class="kgloss"></span><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i><i></i><i></i></div></div>';
+  $("sky").appendChild(el);
+  k.el=el;k.flight=el.querySelector(".kflight");k.elW=el.offsetWidth||52;
+  const empty=$("skyEmpty");if(empty)empty.remove();
+  toastEnter(k);
+  /* saudacao de quem entra: queueJoin/flushJoin */
+  updateHud();updateTopbar();
+}
 function addKite(e){
   let k=kites.get(e.user);
-  if(k&&k.el)return k;
-  if(kites.size>=MAX_KITES)return null; // céu lotado: 30 pipas no máximo
+  if(k&&(k.el||k.queued)){k.nick=e.nick||k.nick;k.pic=e.pic||k.pic;return k;}
   k=k||{user:e.user,nick:e.nick||e.user,pic:"",pts:0,alt:0};
+  kites.set(k.user,k);
+  if(activeCount()>=MAX_KITES){k.nick=e.nick||k.nick;k.pic=e.pic||k.pic;enqueue(k);updateHud();updateTopbar();return k;} // ceu cheio (30): fila de entrada
   k.nick=e.nick||k.nick;k.pic=e.pic||k.pic;
   k.color=COLORS[kites.size%COLORS.length];
   /* Entra já espalhada: altitude de entrada varia (15-50) e a posição
@@ -757,16 +789,7 @@ function addKite(e){
      tensao da corda e puxao (comentario/presente/corte estica a linha). */
   k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;k.fallSpin=0;
   k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;
-  const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
-  const el=document.createElement("div");el.className="kite";
-  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kflight"><div class="kbody" style="--c:'+k.color+'"><span class="kfacet f1"></span><span class="kfacet f2"></span><span class="kfacet f3"></span><span class="kfacet f4"></span><span class="kspar v"></span><span class="kspar h"></span><span class="kgloss"></span><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i><i></i><i></i></div></div>';
-  $("sky").appendChild(el);
-  k.el=el;k.flight=el.querySelector(".kflight");k.elW=el.offsetWidth||52;
-  kites.set(k.user,k);
-  const empty=$("skyEmpty");if(empty)empty.remove();
-  toastEnter(k);
-  /* saudacao de quem entra: queueJoin/flushJoin */
-  updateHud();updateTopbar();
+  spawnKiteEl(k);
   return k;
 }
 function toastEnter(k){
@@ -785,8 +808,9 @@ function floater(x,y,txt,cls){
 function onComment(e){
   const k=addKite(e);
   if(!k)return;
+  if(k.queued){k.pts+=PTS_PER_COMMENT;markReached(k);weekPts[e.user]=(weekPts[e.user]||0)+PTS_PER_COMMENT;saveWeek();$("msg").textContent="⏳ @"+clean(k.nick)+" tá na fila de entrada: posição "+queuePos(k.user);updateHud();return;}
   const turbo=Date.now()<k.turboUntil;
-  k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut"); /* comentou: segura a pipa e volta a subir */
+  /* cortada caindo nao para comentando: cai, vai pra fila e espera a vez */ if(k.falling){k.pts+=PTS_PER_COMMENT;markReached(k);weekPts[e.user]=(weekPts[e.user]||0)+PTS_PER_COMMENT;saveWeek();updateHud();return;}
   const rise=RISE_PER_COMMENT*(turbo?2:1);
   k.alt=Math.min(100,k.alt+rise);
   k.pts+=PTS_PER_COMMENT;markReached(k);
@@ -807,15 +831,44 @@ function onGift(e){
   k.turboUntil=Date.now()+TURBO_MS;   // turbo de subida por 10s
   k.lastAct=Date.now();k.tug=1.25;
   saveWeek();
+  /* Presente (ex.: uma rosa): corta UMA pipa e da turbo pra quem mandou.
+     Se quem mandou tava na fila, o corte abre a vaga e ele entra. */
+  let giftVictim=null;
+  {const others=[...kites.values()].filter(o=>o!==k&&o.el&&!o.queued&&!o.falling&&o.alt>2);
+   others.sort((a,b)=>(Math.abs(a.x-(k.x||50))+Math.abs(a.alt-k.alt))-(Math.abs(b.x-(k.x||50))+Math.abs(b.alt-k.alt)));
+   giftVictim=others[0]||null;}
+  if(k.queued&&giftVictim){ /* entra no lugar da cortada */
+    const qi=entryQueue.findIndex(q=>q.user===k.user);if(qi>=0)entryQueue.splice(qi,1);
+    k.queued=false;k.reenterAt=0;
+    k.alt=15+Math.random()*35;k.floor=5+Math.random()*15;k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
+    k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;k.wanderAmp=10+Math.random()*12;
+    k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=1.25;k.severedUntil=0;k.rope=null;k.ropeSevered=false;k.falling=false;k.fallV=0;
+    k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
+    spawnKiteEl(k);
+  }
+  if(giftVictim&&k.el)doCut(k,giftVictim);
   floater(k.x/100*skyW(),kiteY(k.alt),"+50 🎁 TURBO!","gain");
-  $("msg").textContent="🎁 @"+clean(k.nick)+" mandou presente: TURBO de subida por 10s!";
+  $("msg").textContent="🎁 @"+clean(k.nick)+" mandou presente: cortou uma pipa e ganhou TURBO por 10s!";
   /* Presente: voz agradece na hora, em qualquer situação, mesmo com o
      jogo rolando — fura a fila, interrompe o que estiver tocando, sem
      esperar, sem regra de 30 segundos, sem fila. */
-  speak("Obrigado pelo presente, "+clean(k.nick)+"! Sua pipa ganhou um turbo de subida!","gift");
+  speak("Obrigado pelo presente, "+clean(k.nick)+"! Sua pipa cortou uma pipa e ganhou turbo de subida!","gift");
   updateHud();
 }
 /* ---------- corte: encostou/cruzou, a que corta ganha pontos ---------- */
+function doCut(cutter,victim){
+  cutter.pts+=CUT_PTS;markReached(cutter);
+  weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
+  victim.falling=true;victim.fallV=8;victim.fallSpin=(Math.random()<.5?-1:1)*(120+Math.random()*80); /* cortada: sai caindo pra baixo, girando, ate o chao */
+  victim.cutBy=Date.now();victim.severedUntil=Date.now()+60000;victim.tug=0;cutter.tug=Math.min(1.2,(cutter.tug||0)+.8);
+  cuts++;
+  if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");}
+  floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
+  floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
+  $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts · @"+clean(victim.nick)+" tá caindo e vai pra fila";
+  queueCutSpeak(clean(cutter.nick));
+  updateHud();
+}
 function checkCuts(){
   const list=[...kites.values()].filter(k=>k.el&&!k.falling&&k.alt>2);
   for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
@@ -829,17 +882,7 @@ function checkCuts(){
        da outra); empate: a mais alta corta a mais baixa. */
     const cutter=(a.lastAct===b.lastAct)?(a.alt>=b.alt?a:b):(a.lastAct>b.lastAct?a:b);
     const victim=cutter===a?b:a;
-    cutter.pts+=CUT_PTS;markReached(cutter);
-    weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
-    victim.falling=true;victim.fallV=8;victim.fallSpin=(Math.random()<.5?-1:1)*(120+Math.random()*80); /* cortada: sai caindo pra baixo, girando, ate o chao */
-    victim.cutBy=Date.now();victim.severedUntil=Date.now()+60000;victim.tug=0;cutter.tug=Math.min(1.2,(cutter.tug||0)+.8);
-    cuts++;
-    if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");/* classe cut fica ate ela comentar e voltar */}
-    floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
-    floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
-    $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts"+" · @"+clean(victim.nick)+" tá caindo";
-    queueCutSpeak(clean(cutter.nick));
-    updateHud();
+    doCut(cutter,victim);
   }
 }
 /* Cortes falados em LOTE resumido: live cheia nao vira lista de nomes.
@@ -871,16 +914,18 @@ function rowHtml(q,k){
 }
 function updateHud(){
   const live=sortedLive(),week=sortedWeek();
-  $("skyCount").textContent=kites.size;
+  $("skyCount").textContent=activeCount();
   $("cuts").textContent="✂️ "+cuts;
   $("weekCount").textContent=week.length?week.length+" jogadores":"";
   $("skyList").innerHTML=live.length?live.slice(0,5).map(rowHtml).join(""):'<div class="empty">Ninguém no céu ainda — comente para entrar!</div>';
   $("rankWeek").innerHTML=week.length?week.slice(0,5).map(rowHtml).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
-  document.title="Duelo de Pipas · NO CÉU ("+kites.size+")";
+  document.title="Duelo de Pipas · NO CÉU ("+activeCount()+")";
+  const qb=$("queueBar");if(qb){if(entryQueue.length){qb.style.display="block";qb.textContent="⏳ FILA DE ENTRADA ("+entryQueue.length+"): "+entryQueue.slice(0,6).map((q,i)=>(i+1)+"º @"+clean(q.nick)).join(" · ")+(entryQueue.length>6?" · …":"");}else qb.style.display="none";}
 }
 function updateTopbar(){
-  if(phase==="countdown")$("topbar").textContent="🪁 COMEÇA EM "+countLeft+"s · "+kites.size+"/"+MAX_KITES+" PIPAS";
-  else $("topbar").textContent="🪁 NO CÉU ("+kites.size+") · "+kites.size+"/"+MAX_KITES+" PIPAS";
+  const fila=entryQueue.length?" · FILA "+entryQueue.length:"";
+  if(phase==="countdown")$("topbar").textContent="🪁 COMEÇA EM "+countLeft+"s · "+activeCount()+"/"+MAX_KITES+" PIPAS"+fila;
+  else $("topbar").textContent="🪁 NO CÉU ("+activeCount()+") · "+activeCount()+"/"+MAX_KITES+" PIPAS"+fila;
 }
 /* ---------- contagem 22s, depois o céu abre ---------- */
 let cdTimer=null;
@@ -1007,7 +1052,7 @@ function tick(ts){
       k.fallV=Math.min(46,(k.fallV||8)+dt*34); /* gravidade: acelera caindo */
       k.alt-=k.fallV*dt;
       k.x=Math.max(4,Math.min(96,k.x+(windGust*2.2+Math.sin(now*.006+(k.windPhase||0))*3.2)*dt));
-      if(k.alt<=0){k.alt=0;k.falling=false;k.fallV=0;}
+      if(k.alt<=0){k.alt=0;k.falling=false;k.fallV=0;k.reenterAt=Date.now()+4000;enqueue(k);if(k.el){k.el.remove();k.el=null;k.flight=null;}k.rope=null;$("msg").textContent="⏳ @"+clean(k.nick)+" caiu e foi pra fila de entrada: posição "+queuePos(k.user);promoteQueue();updateHud();updateTopbar();}
     }else if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
     k.phaseX+=k.speed*dt*(1+Math.max(0,windGust)*.35);
     k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt*(1+Math.max(0,windGust)*.3);
@@ -1050,7 +1095,7 @@ function tick(ts){
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
-setInterval(updateHud,1000);
+setInterval(()=>{promoteQueue();updateHud();updateTopbar();},1000);
 /* Rodada das Pipas: a cada 5 min encerra, celebra quem mais pontuou na rodada e zera os pontos da rodada (ranking da semana continua). */
 setInterval(()=>{const best=roundBest(kites,0);if(best&&kites.size>1){voiceNewRound();$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner(best,t=>speak(t,"gift"));for(const k of kites.values())k.pts=0;roundSnapshot(kites);updateHud();}},5*60*1000);
 /* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
@@ -1104,7 +1149,7 @@ setVoice(voiceOn);
 document.addEventListener("pointerdown",()=>{},{once:true});
 $("rst").onclick=()=>{
   for(const k of [...kites.values()]){if(k.el)k.el.remove();}
-  kites.clear();pairCut.clear();cuts=0;try{ropeCtx.clearRect(0,0,ropeW,ropeH);}catch(_){}phase="countdown";countLeft=COUNTDOWN_S;startCountdown();
+  kites.clear();pairCut.clear();entryQueue.length=0;cuts=0;try{ropeCtx.clearRect(0,0,ropeW,ropeH);}catch(_){}phase="countdown";countLeft=COUNTDOWN_S;startCountdown();
   $("msg").textContent="🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁";
   updateHud();updateTopbar();
 };
