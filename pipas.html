@@ -584,7 +584,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
   <div class="city"><span class="bldg" style="height:55%"></span><span class="bldg" style="height:72%"></span><span class="bldg" style="height:48%"></span><span class="bldg" style="height:92%"></span><span class="bldg" style="height:64%"></span><span class="bldg" style="height:80%"></span><span class="bldg" style="height:58%"></span></div>
   <canvas id="ropeCanvas" aria-hidden="true"></canvas>
   <div id="toasts"></div><div id="queueBar" style="position:absolute;left:8px;right:8px;bottom:6px;z-index:5;display:none;background:rgba(10,14,28,.72);border:1px solid rgba(212,175,55,.55);border-radius:10px;color:#f4efe4;font-size:12px;font-weight:700;padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-  <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
+  <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Presente corta uma pipa e dá turbo! ✂️</div>
  </div>
  <div class="panels">
   <div class="panel"><h3><span>🏆 DESTAQUE DA RODADA (<span id="skyCount">0</span>)</span><span class="sub" id="cuts">✂️ 0</span></h3><div id="skyList"><div class="empty">Ninguém no céu ainda — comente para entrar!</div></div></div>
@@ -845,7 +845,6 @@ function onComment(e){
   k.lastAct=Date.now();k.tug=Math.min(1.2,(k.tug||0)+.75);
   saveWeek();
   if(k.alt>=100){k.pts+=10;markReached(k);weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),kiteY(k.alt),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
-  checkCuts();
   updateHud();
 }
 function onGift(e){
@@ -963,8 +962,8 @@ function startCountdown(){
     countLeft--;
     if(countLeft<=0){
       phase="flying";clearInterval(cdTimer);cdTimer=null;
-      $("msg").textContent="🪁 O CÉU ABRIU! COMENTEM PARA SUBIR E CORTAR!";
-      speak("O céu abriu! Comentem para subir a pipa de vocês e cortar as outras!","game");
+      $("msg").textContent="🪁 O CÉU ABRIU! COMENTEM PARA SUBIR! PRESENTE CORTA UMA PIPA!";
+      speak("O céu abriu! Comentem para subir a pipa de vocês! Presente corta uma pipa e dá turbo!","game");
     }
     updateTopbar();
   },1000);
@@ -1118,7 +1117,7 @@ function tick(ts){
     k.el.classList.toggle("turbo",now<k.turboUntil);
   }
   drawWindAndRopes(W,H,now);
-  if(phase==="flying")checkCuts();
+  /* corte so com presente (Cleiton 2026-12-16): encostar nao corta */
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
@@ -1190,7 +1189,7 @@ window.__pipasTest={kites,addKite,handle,onComment,onGift,checkCuts,updateHud,MA
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
 const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
-const CHATTER=["E aí, galera! Comenta qualquer coisa e ganha a sua pipa aqui no céu!", "Bora empinar pipa, pessoal! Quanto mais comentar, mais a sua pipa sobe!", "Quem tá só assistindo, comenta aí e entra no duelo! Encosta nas outras pipas pra cortar!", "Chama os amigos pro duelo! O céu tá cheio de pipa esperando vocês!"];
+const CHATTER=["E aí, galera! Comenta qualquer coisa e ganha a sua pipa aqui no céu!", "Bora empinar pipa, pessoal! Quanto mais comentar, mais a sua pipa sobe!", "Quem tá só assistindo, comenta aí e entra no duelo! Presente corta uma pipa e dá turbo!", "Chama os amigos pro duelo! O céu tá cheio de pipa esperando vocês!"];
 function queueJoin(e){
   try{
     const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
