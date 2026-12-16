@@ -446,6 +446,18 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
 #queueBar .qface{position:relative;width:22px;height:22px;border-radius:50%;flex:none;display:inline-grid;place-items:center;overflow:hidden;background:#e8dfc8;color:#171207;font-size:10px;font-weight:900;box-shadow:0 0 0 2px rgba(230,207,154,.8);vertical-align:middle}
 #queueBar .qface img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 </style>
+
+<style id="pipas-ceu-12x24">
+/* Cleiton 2026-12-16: quadrado do jogo bem alto igual 12x24 do Caca */
+body.clean .game{padding:8.6dvh 6px 11dvh!important;gap:4px!important}
+.title{font-size:3cqh!important;margin:0!important;line-height:1!important}
+#brand,.footer{display:none!important}
+.sky{flex:1 1 0!important;min-height:52dvh}
+.msg{font-size:1.45cqh!important;padding:3px 10px!important}
+.topbar{padding:3px 10px!important}
+.panel{padding:5px 8px!important}
+.row{padding:.15cqh 0!important}
+</style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
@@ -577,6 +589,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
+ <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(10,13,22,.9);border:1.5px solid rgba(212,175,55,.8);border-radius:99px;padding:3px 12px;color:#f4efe4;font-weight:900;font-size:14px;letter-spacing:.02em;box-shadow:0 0 14px rgba(212,175,55,.35)"><img src="/presente-rosa.png" alt="Rosa" style="height:30px;width:auto"><img src="/presente-gg.png" alt="GG" style="height:26px;width:auto"><span>PRESENTE CORTA 1 PIPA + TURBO</span></div>
  <div class="sky" id="sky">
   <div class="sunrays"></div>
   <div class="sun"></div>
@@ -851,20 +864,25 @@ function onComment(e){
 function onGift(e){
   const k=addKite(e);
   if(!k)return;
+  /* Combo conta por unidade (igual ao Caca): 5 rosas = 5 cortes.
+     O servidor manda a quantidade em count/repeatCount no fim da
+     sequencia; sem quantidade, vale 1 presente. */
+  const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
+  const totalPts=qty*GIFT_PTS;
   k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut");
-  k.alt=Math.min(100,k.alt+GIFT_RISE);
-  k.pts+=GIFT_PTS;markReached(k);
-  weekPts[e.user]=(weekPts[e.user]||0)+GIFT_PTS;
+  k.alt=Math.min(100,k.alt+GIFT_RISE*qty);
+  k.pts+=totalPts;markReached(k);
+  weekPts[e.user]=(weekPts[e.user]||0)+totalPts;
   k.turboUntil=Date.now()+TURBO_MS;   // turbo de subida por 10s
   k.lastAct=Date.now();k.tug=1.25;
   saveWeek();
-  /* Presente (ex.: uma rosa): corta UMA pipa e da turbo pra quem mandou.
-     Se quem mandou tava na fila, o corte abre a vaga e ele entra. */
-  let giftVictim=null;
-  {const others=[...kites.values()].filter(o=>o!==k&&o.el&&!o.queued&&!o.falling&&o.alt>2);
-   others.sort((a,b)=>(Math.abs(a.x-(k.x||50))+Math.abs(a.alt-k.alt))-(Math.abs(b.x-(k.x||50))+Math.abs(b.alt-k.alt)));
-   giftVictim=others[0]||null;}
-  if(k.queued&&giftVictim){ /* entra no lugar da cortada */
+  /* Presente (ex.: uma rosa): corta UMA pipa por presente e da turbo
+     pra quem mandou. Se quem mandou tava na fila, o primeiro corte
+     abre a vaga e ele entra. */
+  const giftVictims=[...kites.values()].filter(o=>o!==k&&o.el&&!o.queued&&!o.falling&&o.alt>2)
+    .sort((a,b)=>(Math.abs(a.x-(k.x||50))+Math.abs(a.alt-k.alt))-(Math.abs(b.x-(k.x||50))+Math.abs(b.alt-k.alt)))
+    .slice(0,qty);
+  if(k.queued&&giftVictims.length){ /* entra no lugar da primeira cortada */
     const qi=entryQueue.findIndex(q=>q.user===k.user);if(qi>=0)entryQueue.splice(qi,1);
     k.queued=false;k.reenterAt=0;
     k.alt=15+Math.random()*35;k.floor=5+Math.random()*15;k.x=pickX(k.alt);k.phaseX=Math.random()*Math.PI*2;k.speed=0.25+Math.random()*0.35;
@@ -873,17 +891,24 @@ function onGift(e){
     k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
     spawnKiteEl(k);
   }
-  if(giftVictim&&k.el)doCut(k,giftVictim);
-  floater(k.x/100*skyW(),kiteY(k.alt),"+50 🎁 TURBO!","gain");
-  $("msg").textContent="🎁 @"+clean(k.nick)+" mandou presente: cortou uma pipa e ganhou TURBO por 10s!";
+  let cutsDone=0;
+  if(k.el)for(const victim of giftVictims){doCut(k,victim,true);cutsDone++;}
+  floater((k.x||50)/100*skyW(),kiteY(k.alt),"+"+totalPts+" 🎁 TURBO!","gain");
+  $("msg").textContent="🎁 @"+clean(k.nick)+" mandou "+qty+(qty===1?" presente":" presentes")+": "
+    +(cutsDone?("cortou "+cutsDone+(cutsDone===1?" pipa":" pipas")+" e "):"")
+    +"ganhou TURBO por 10s!";
   /* Presente: voz agradece na hora, em qualquer situação, mesmo com o
      jogo rolando — fura a fila, interrompe o que estiver tocando, sem
-     esperar, sem regra de 30 segundos, sem fila. */
-  speak("Obrigado pelo presente, "+clean(k.nick)+"! Sua pipa cortou uma pipa e ganhou turbo de subida!","gift");
+     esperar, sem regra de 30 segundos, sem fila. Fala so o que
+     aconteceu de verdade: sem outra pipa no ceu, nao inventa corte. */
+  speak("Obrigado pelo presente, "+clean(k.nick)+"! "
+    +(cutsDone===1?"Sua pipa cortou uma pipa e ganhou turbo de subida!"
+      :cutsDone>1?("Sua pipa cortou "+cutsDone+" pipas e ganhou turbo de subida!")
+      :"Sua pipa ganhou turbo de subida!"),"gift");
   updateHud();
 }
 /* ---------- corte: encostou/cruzou, a que corta ganha pontos ---------- */
-function doCut(cutter,victim){
+function doCut(cutter,victim,silent){
   cutter.pts+=CUT_PTS;markReached(cutter);
   weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
   victim.falling=true;victim.fallV=8;victim.fallSpin=(Math.random()<.5?-1:1)*(120+Math.random()*80); /* cortada: sai caindo pra baixo, girando, ate o chao */
@@ -893,7 +918,7 @@ function doCut(cutter,victim){
   floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
   floater(victim.x/100*skyW(),kiteY(victim.alt),"✂️ CORTADA!","bad");
   $("msg").textContent="✂️ @"+clean(cutter.nick)+" cortou @"+clean(victim.nick)+"! +"+CUT_PTS+" pts · @"+clean(victim.nick)+" tá caindo e vai pra fila";
-  queueCutSpeak(clean(cutter.nick));
+  if(!silent)queueCutSpeak(clean(cutter.nick)); /* presente: o agradecimento ja fala o corte */
   updateHud();
 }
 function checkCuts(){
