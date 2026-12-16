@@ -1138,28 +1138,98 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
    (ISO); nome/foto guardados pra nao sumir quando a pipa sai do ceu. */
 (function(){
 function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-var MKEY="dual_week_marker_pipas_"+(room||"demo"),marker=null;
-try{marker=localStorage.getItem(MKEY);}catch(_){}
-if(marker&&marker!==wk()){weekPts={};weekReached={};saveWeek();}
-try{localStorage.setItem(MKEY,wk());}catch(_){}
-var meta={};try{meta=JSON.parse(localStorage.getItem("pipas_meta_"+(room||"demo"))||"{}")||{};}catch(_){}
+/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
+   do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
+   e de usuario sao mescladas (SOMA, pois cada variante acumulou os
+   ganhos da sua sessao) e o resultado e salvo so na chave canonica,
+   com as variantes zeradas pra nao somar duas vezes na proxima
+   abertura. Ausente fica guardado (weekPts+meta), ganho entra
+   inteiro no ato (weekPts+= no site do ganho), semana nunca diminui
+   e a virada de segunda com a pagina aberta zera ANTES do 1o ganho
+   da semana nova (gancho no markReached, chamado antes do +=). */
+var roomRaw=String(room||"demo");
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+var roomKey=canon(roomRaw)||"demo",curWeek=wk();
+var MKEY="dual_week_marker_pipas_"+roomKey;
+function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});
+ /* Varre as chaves guardadas: variante com caixa/@ diferente entra. */
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;
+  var m=k.match(/^(?:pipas_week_at_|pipas_week_|pipas_meta_|dual_week_marker_pipas_)(.+)$/);
+  if(m&&canon(m[1])===roomKey&&!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);}}}catch(_){}
+ return out;}
+function readObj(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return{};}}
+function mergeInto(dstPts,dstAt,ptsObj,atObj){
+ Object.keys(ptsObj||{}).forEach(function(rawU){var u=canon(rawU);if(!u)return;
+  dstPts[u]=(Number(dstPts[u])||0)+(Number(ptsObj[rawU])||0);});
+ Object.keys(atObj||{}).forEach(function(rawU){var u=canon(rawU),a=atObj[rawU];if(!u||!a)return;
+  var cur=dstAt[u];if(!cur||(Number(a.at)||0)>(Number(cur.at)||0))dstAt[u]={at:Number(a.at)||0,seq:Number(a.seq)||0};});
+}
+function mergeWeekInPlace(){
+ var pts={},at={};mergeInto(pts,at,weekPts,weekReached);
+ var changed=JSON.stringify(pts)!==JSON.stringify(weekPts)||JSON.stringify(at)!==JSON.stringify(weekReached);
+ weekPts=pts;weekReached=at;return changed;
+}
+var meta={};
+(function loadWeekVariants(){
+ var variants=roomVariants(),markers={},anyCurrent=false,anyMarker=false;
+ variants.forEach(function(rv){var m=null;try{m=localStorage.getItem("dual_week_marker_pipas_"+rv);}catch(_){}
+  markers[rv]=m;if(m){anyMarker=true;if(m===curWeek)anyCurrent=true;}});
+ var pts={},at={};
+ if(anyCurrent||!anyMarker){
+  /* Semana corrente (ou 1a vez): soma as variantes desta semana.
+     Com marcador corrente em alguma variante, variante sem marcador
+     e resto de semana antiga e fica fora. */
+  variants.forEach(function(rv){
+   if(anyCurrent&&markers[rv]!==curWeek)return;
+   mergeInto(pts,at,readObj("pipas_week_"+rv),readObj("pipas_week_at_"+rv));});
+ } /* else: marcador so de semana passada = semana nova do zero */
+ weekPts=pts;weekReached=at;
+ variants.forEach(function(rv){var m=readObj("pipas_meta_"+rv);
+  Object.keys(m).forEach(function(rawU){var u=canon(rawU);if(!u||!m[rawU])return;
+   if(!meta[u])meta[u]={nick:m[rawU].nick||u,pic:m[rawU].pic||""};
+   else{if(m[rawU].nick)meta[u].nick=m[rawU].nick;if(m[rawU].pic)meta[u].pic=m[rawU].pic;}});});
+ /* Zera as variantes nao-canonicas: o total mesclado vive so na
+    chave canonica, senao a soma dobraria na proxima abertura. */
+ variants.forEach(function(rv){if(rv===roomKey)return;
+  try{localStorage.setItem("pipas_week_"+rv,"{}");localStorage.setItem("pipas_week_at_"+rv,"{}");}catch(_){}});
+})();
+/* saveWeek canonico: todo ganho salva na chave canonica + marcador
+   da semana corrente (o saveWeek original salvava na sala crua). */
+saveWeek=function(){try{
+ localStorage.setItem("pipas_week_"+roomKey,JSON.stringify(weekPts));
+ localStorage.setItem("pipas_week_at_"+roomKey,JSON.stringify(weekReached));
+ localStorage.setItem(MKEY,curWeek);}catch(_){}};
+function rolloverPipas(){
+ var w=wk();if(w===curWeek)return false;
+ curWeek=w;weekPts={};weekReached={};saveWeek();return true;
+}
+if(typeof markReached==="function"){var _mr=markReached;markReached=function(k){
+ rolloverPipas(); /* segunda com pagina aberta: zera antes do += */
+ var r=_mr(k);
+ if(k&&k.user){var u=canon(k.user);
+  if(u&&u!==k.user&&weekReached[k.user]){weekReached[u]=weekReached[k.user];delete weekReached[k.user];}}
+ return r;};}
+saveWeek();
+try{localStorage.setItem("pipas_meta_"+roomKey,JSON.stringify(meta));}catch(_){}
 if(!roundBase)roundSnapshot(kites);
 function row(q,k,top){var ini=(clean(q.nick)||"?")[0].toUpperCase();
  return '<div class="row'+(top===true?" dr-top":top==="week"?" dr-week-top":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+(top?"🏆 ":k===0?"👑 ":"")+esc(q.nick)+'</span><span class="pt">'+fmt(q.pts)+' pts</span></div>';}
 var last="";
 function render(){
+ rolloverPipas();
+ if(mergeWeekInPlace())saveWeek(); /* variante de usuario que pontuou entra mesclada na hora */
  var changed=false;
- kites.forEach(function(k,u){if(!meta[u]||meta[u].nick!==k.nick||meta[u].pic!==k.pic){meta[u]={nick:k.nick,pic:k.pic||""};changed=true;}});
- if(changed)try{localStorage.setItem("pipas_meta_"+(room||"demo"),JSON.stringify(meta));}catch(_){}
+ kites.forEach(function(k,u){var cu=canon(u);if(!meta[cu]||meta[cu].nick!==k.nick||meta[cu].pic!==k.pic){meta[cu]={nick:k.nick,pic:k.pic||""};changed=true;}});
+ if(changed)try{localStorage.setItem("pipas_meta_"+roomKey,JSON.stringify(meta));localStorage.setItem("pipas_meta_"+roomRaw,JSON.stringify(meta));}catch(_){}
  var roundArr=[...kites.values()].filter(function(k){return k.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||""));}); /* empate: quem chegou primeiro fica em 1o */
- var weekArr=Object.keys(weekPts).map(function(u){var m=meta[u]||{},wr=(typeof weekReached!=="undefined"&&weekReached[u])||{};return{user:u,nick:m.nick||u,pic:m.pic||"",pts:weekPts[u]||0,reachedAt:wr.at||0,reachedSeq:wr.seq||0};})
+ var weekArr=Object.keys(weekPts).map(function(u){var m=meta[canon(u)]||meta[u]||{},wr=(typeof weekReached!=="undefined"&&weekReached[u])||{};return{user:u,nick:m.nick||u,pic:m.pic||"",pts:weekPts[u]||0,reachedAt:wr.at||0,reachedSeq:wr.seq||0};})
   .filter(function(q){return q.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||""));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html=roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join("")+"|"+weekArr.slice(0,3).map(function(q,k){return row(q,k,k===0?"week":false);}).join("");
  if(html!==last||$("skyList").innerHTML.indexOf("dr-top")<0){last=html;
   $("skyList").innerHTML=roundArr.length?roundArr.slice(0,3).map(function(q,k){return row(q,k,k===0);}).join(""):'<div class="empty">Ninguém pontuou nesta rodada ainda!</div>';
   $("rankWeek").innerHTML=weekArr.length?weekArr.slice(0,3).map(function(q,k){return row(q,k,k===0?"week":false);}).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
  }
- window.__dualRank={round:roundArr,week:weekArr,render:render};
+ window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();

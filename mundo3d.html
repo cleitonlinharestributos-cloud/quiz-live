@@ -2957,20 +2957,60 @@ function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConn
    presente da live real, nao do teste). Destaque dourado = maior
    apoiador da rodada. */
 function dualWeekKey(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);const y=t.getUTCFullYear();const w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+'-W'+String(w).padStart(2,'0');}
-const DUAL_WKEY='dual_week_mundo3d_'+dualWeekKey();
-let weekSupporters={};try{weekSupporters=JSON.parse(localStorage.getItem(DUAL_WKEY)||'{}')||{};}catch(_){weekSupporters={};}
-/* EMPATE (Cleiton 2026-12-15): no ranking de presentes, quem chegou
-   PRIMEIRO ao total fica na frente; quem empata depois nao rouba o 1o. */
-let weekSupporterAt={};try{weekSupporterAt=JSON.parse(localStorage.getItem(DUAL_WKEY+'_at')||'{}')||{};}catch(_){weekSupporterAt={};}
+/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
+   do Caca-Palavras, adaptada): variantes do nome (com/sem @, caixa)
+   sao mescladas somando os presentes, ausente fica guardado na
+   semana, presente novo entra inteiro na hora, semana nunca diminui
+   e a virada de segunda com a pagina aberta troca pra semana nova
+   ANTES de contar o presente (antes a chave era fixa na abertura e
+   o presente de segunda se perdia no reload). */
+let dualCurWeek=dualWeekKey();
+let DUAL_WKEY='dual_week_mundo3d_'+dualCurWeek;
+const canonSupporter=(n)=>String(n||'').trim().toLowerCase().replace(/^@/,'');
+function mergeWeekSupporters(ptsObj,atObj){
+  const groups={};
+  Object.keys(ptsObj||{}).forEach((name)=>{const c=canonSupporter(name);if(!c)return;
+    const g=groups[c]||(groups[c]={pts:0,best:name,bestPts:-1,at:null});
+    const v=Number(ptsObj[name])||0;g.pts+=v;
+    const score=v+(String(name).trim().charAt(0)==='@'?0:0.5);
+    if(score>g.bestPts){g.bestPts=score;g.best=String(name).trim().replace(/^@/,'')||name;}
+    const a=atObj&&atObj[name];
+    if(a&&(!g.at||(Number(a.at)||0)>(Number(g.at.at)||0)))g.at={at:Number(a.at)||0,seq:Number(a.seq)||0};});
+  const out={},outAt={};
+  Object.keys(groups).forEach((c)=>{const g=groups[c];out[g.best]=g.pts;if(g.at)outAt[g.best]=g.at;});
+  return {pts:out,at:outAt};
+}
+let weekSupporters={},weekSupporterAt={};
+function loadWeekSupporters(){
+  let pts={},at={};
+  try{pts=JSON.parse(localStorage.getItem(DUAL_WKEY)||'{}')||{};}catch(_){pts={};}
+  /* EMPATE (Cleiton 2026-12-15): quem chegou PRIMEIRO ao total fica
+     na frente; quem empata depois nao rouba o 1o. */
+  try{at=JSON.parse(localStorage.getItem(DUAL_WKEY+'_at')||'{}')||{};}catch(_){at={};}
+  const m=mergeWeekSupporters(pts,at);weekSupporters=m.pts;weekSupporterAt=m.at;
+}
+function saveWeekSupporters(){try{localStorage.setItem(DUAL_WKEY,JSON.stringify(weekSupporters));
+  localStorage.setItem(DUAL_WKEY+'_at',JSON.stringify(weekSupporterAt));}catch(_){}}
+function rolloverWeekSupporters(){
+  const w=dualWeekKey();if(w===dualCurWeek)return false;
+  dualCurWeek=w;DUAL_WKEY='dual_week_mundo3d_'+dualCurWeek;
+  loadWeekSupporters();saveWeekSupporters();return true;
+}
+loadWeekSupporters();saveWeekSupporters();
 let supporterSeq=0;function stampSupporter(){const now=Date.now();supporterSeq=Math.max(supporterSeq+1,now);return {at:now,seq:supporterSeq};}
 function addSupporterTo(st, name){
+  if(st===liveStats)rolloverWeekSupporters();
   st.supporters.set(name, (st.supporters.get(name)||0) + 1);
   st.supporterAt.set(name, stampSupporter());
-  if(st===liveStats){weekSupporters[name]=(weekSupporters[name]||0)+1;weekSupporterAt[name]=st.supporterAt.get(name);
-    try{localStorage.setItem(DUAL_WKEY,JSON.stringify(weekSupporters));localStorage.setItem(DUAL_WKEY+'_at',JSON.stringify(weekSupporterAt));}catch(_){}}
+  if(st===liveStats){
+    const c=canonSupporter(name);
+    const key=Object.keys(weekSupporters).find((n)=>canonSupporter(n)===c)||String(name).trim().replace(/^@/,'')||name;
+    weekSupporters[key]=(weekSupporters[key]||0)+1;weekSupporterAt[key]=st.supporterAt.get(name);
+    saveWeekSupporters();}
   renderTop3();
 }
 function renderTop3(){
+  rolloverWeekSupporters();
   const el = document.getElementById('topList');
   const col=(title,entries,roundCol)=>{
     const atOf=(name)=>{const a=roundCol?activeStats().supporterAt.get(name):weekSupporterAt[name];return a||{at:0,seq:0};};
@@ -2981,7 +3021,7 @@ function renderTop3(){
   };
   el.innerHTML = col('PRESENTES · RODADA',[...activeStats().supporters.entries()],true)
                + col('PRESENTES · SEMANA',Object.entries(weekSupporters),false);
-  window.__dualRank={round:[...activeStats().supporters.entries()],week:Object.entries(weekSupporters)};
+  window.__dualRank={round:[...activeStats().supporters.entries()],week:Object.entries(weekSupporters),weekKey:dualCurWeek};
 }
 function renderCounters(){
   const st = activeStats();

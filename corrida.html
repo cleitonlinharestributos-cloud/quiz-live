@@ -1357,45 +1357,135 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 var GAME="corrida",ABSENT=0,SEED=true;
 function src(){try{return (players);}catch(_){return{};}}
 function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-var roomKey=(typeof room!=="undefined"&&room)?room:"demo";
-var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+wk(),MKEY="dual_week_marker_"+GAME+"_"+roomKey;
-var ledger={};try{ledger=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){ledger={};}
-var marker=null;try{marker=localStorage.getItem(MKEY);}catch(_){}
-var markerWeek=marker?String(marker).split("|")[0]:null;
-var migrated=!!(marker&&String(marker).indexOf("|seeded1")>=0);
-var firstEver=!marker,newWeek=markerWeek&&markerWeek!==wk();
+var roomRaw=String((typeof room!=="undefined"&&room)?room:"demo");
+var roomKey=roomRaw.trim().toLowerCase().replace(/^@/,"")||"demo";
+var curWeek=wk();
+var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek,MKEY="dual_week_marker_"+GAME+"_"+roomKey;
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});return out;}
+/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
+   do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
+   e de usuario sao mescladas pelo MAIOR ponto, ninguem some por
+   trocar o formato da sala. Ausente fica no ledger e, ao voltar e
+   pontuar, o ganho entra INTEIRO. A semana NUNCA diminui no sync.
+   Diferenca pro Caca: aqui o RK (players) e acumulado de todas as
+   semanas, entao start=max(ledger,pts) inflaria a semana e ela nunca
+   zeraria na segunda. Por isso a semente/restauracao pelo RK so roda
+   na 1a vez ou quando o marcador e desta semana e o ledger sumiu;
+   marcador de semana passada = semana nova comeca do zero, com os
+   ganhos novos contando por delta desde a abertura. */
+function storedRoomVariants(prefix,suffix){
+ /* Varre as chaves guardadas: variante de sala com caixa/@ diferente
+    da atual (ex.: @SalaX vs salax) tambem entra na mescla. */
+ var out=roomVariants(),seen={};out.forEach(function(rv){seen[rv]=1;});
+ try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;
+  if(k.indexOf(prefix)!==0)continue;
+  if(suffix&&k.slice(-suffix.length)!==suffix)continue;
+  var rv=k.slice(prefix.length,suffix?k.length-suffix.length:k.length);
+  if(rv&&canon(rv)===roomKey&&!seen[rv]){seen[rv]=1;out.push(rv);}}}catch(_){}
+ return out;
+}
+function loadLedger(week){
+ var out={},seen={};
+ storedRoomVariants("dual_week_"+GAME+"_","_"+week).forEach(function(rv){
+  var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
+  var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
+  Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
+   if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};
+   else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;L.last=Number(o.last)||0;
+    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}
+   else if((Number(o.pts)||0)===(Number(L.pts)||0)&&(Number(o.reachedAt)||0)>0&&(!(Number(L.reachedAt)||0)||(Number(o.reachedAt)||0)<(Number(L.reachedAt)||0))){L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}});
+ });
+ return out;
+}
+function markerInfo(){
+ var weeks=[],maxN=0,legacyCurrent=false;
+ storedRoomVariants("dual_week_marker_"+GAME+"_","").forEach(function(rv){
+  var m=null;try{m=localStorage.getItem("dual_week_marker_"+GAME+"_"+rv);}catch(_){}
+  if(!m)return;var parts=String(m).split("|");weeks.push(parts[0]);
+  if(parts[0]===curWeek){var nm=String(m).match(/\|n=(\d+)/);
+   if(nm)maxN=Math.max(maxN,Number(nm[1])||0);else legacyCurrent=true;}
+ });
+ return {weeks:weeks,maxN:maxN,legacyCurrent:legacyCurrent};
+}
+var ledger=loadLedger(curWeek);
+var markerMaxN=markerInfo().maxN;
 function entries(){try{return rwEntries(src());}catch(_){return[];}}
-function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));}catch(_){}}
-/* MIGRACAO UNICA (Cleiton 2026-12-14): quem ja estava no ranking da
-   semana entra com os pontos que ja tinha -- NUNCA zera nem sai.
-   Recupera tambem abertura anterior que marcou a semana mas nao
-   salvou a semente. O ledger e salvo ANTES do marcador, e a semente
-   so roda uma vez; depois disso, semana nova comeca do zero. */
-if(SEED&&!migrated){entries().forEach(function(en){var p=en[1];if(!p)return;
- var cur=Number(p.pts)||0,seedPts=Math.max(0,cur-ABSENT),L=ledger[en[0]];
- if(!L){ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:seedPts,last:cur};}
- else{if((Number(L.pts)||0)<seedPts)L.pts=seedPts;
-  if(cur>(Number(L.last)||0))L.last=cur;
-  if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;}});}
-else{entries().forEach(function(en){var p=en[1];if(!p||ledger[en[0]])return;
- ledger[en[0]]={nick:p.nick||en[0],pic:p.pic||"",pts:0,last:Number(p.pts)||0};});}
-save();
-try{localStorage.setItem(MKEY,wk()+"|seeded1");}catch(_){}
-if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
-function sync(){
- var changed=false,present={};
- entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;present[u]=1;
+function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
+ var n=Math.max(markerMaxN,Object.keys(ledger).length);markerMaxN=n;
+ localStorage.setItem(MKEY,curWeek+"|seeded1|n="+n);}catch(_){}}
+var lastSeen={};
+function reconcile(keepLastSeen){
+ var mi=markerInfo(),seededThisWeek=mi.weeks.indexOf(curWeek)>=0;
+ var seededBefore=mi.weeks.length>0&&!seededThisWeek;
+ var ledgerEmpty=Object.keys(ledger).length===0;
+ /* Semente pelo RK: 1a vez (sem marcador) ou ledger desta semana
+    sumiu com marcador desta semana (o bug 193->0 do Caca). Marcador
+    novo com n=0 = semana comecou vazia, nao restaura acumulado. */
+ var maySeed=SEED&&ledgerEmpty&&!seededBefore&&(!seededThisWeek||mi.legacyCurrent||mi.maxN>0);
+ entries().forEach(function(en){var raw=en[0],u=canon(raw),p=en[1];if(!p||!u)return;
   var cur=Number(p.pts)||0,L=ledger[u];
-  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:ABSENT};changed=true;}
+  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:maySeed?Math.max(0,cur-ABSENT):0,last:cur,reachedAt:Number(p.reachedAt)||0,reachedSeq:Number(p.reachedSeq)||0};}
+  else{if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;L.last=cur;}
+  if(!(keepLastSeen&&(raw in lastSeen)))lastSeen[raw]=cur;
+ });
+}
+reconcile(false);save();
+if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
+function rolloverIfNeeded(){
+ var w=wk();if(w===curWeek)return false;
+ /* Segunda-feira com a pagina aberta: semana nova do zero, sem
+    carregar a passada e sem perder o ganho que acabou de entrar
+    (lastSeen mantido: o delta desde o ultimo sync conta na nova). */
+ curWeek=w;WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;markerMaxN=0;
+ ledger=loadLedger(curWeek);reconcile(true);save();return true;
+}
+window.__dualWeekPts=function(u){rolloverIfNeeded();sync();var L=ledger[canon(u)];return L?(Number(L.pts)||0):0;};
+function sync(){
+ rolloverIfNeeded();
+ var changed=false,present={},presentCanon={};
+ entries().forEach(function(en){var raw=en[0],u=canon(raw),p=en[1];if(!p||!u)return;
+  present[raw]=1;presentCanon[u]=1;
+  var cur=Number(p.pts)||0,L=ledger[u];
+  if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:ABSENT,reachedAt:0,reachedSeq:0};changed=true;}
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
-  var d=cur-(Number(L.last)||0);
+  if(!(raw in lastSeen)){
+   if(ABSENT>0)lastSeen[raw]=ABSENT; /* Arena: entra com 100, ganho acima conta inteiro */
+   else{
+    var prevLast=Number(L.last);
+    /* Ausente que volta: entrada fresca (cur abaixo do acumulado
+       guardado) conta o ganho inteiro desde 0; entrada restaurada
+       do RK conta o delta desde o acumulado guardado. */
+    lastSeen[raw]=(isFinite(prevLast)&&prevLast>0&&cur>=prevLast)?prevLast:0;
+   }
+  }
+  var d=cur-lastSeen[raw];
   if(d>0){L.pts=(Number(L.pts)||0)+d;L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;changed=true;}
+  else if(d<0&&ABSENT===0&&cur>0){
+   /* Nestes jogos pts nunca cai: queda = entrada recriada entre
+      syncs, cur e o ganho fresco inteiro. Semana nao diminui. */
+   L.pts=(Number(L.pts)||0)+cur;L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;changed=true;
+  }
+  if(lastSeen[raw]!==cur){lastSeen[raw]=cur;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
- if(ABSENT>0)Object.keys(ledger).forEach(function(u){if(!present[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
+ if(ABSENT>0){
+  /* Arena: quem saiu/KO recomeca em ABSENT na proxima entrada;
+     o ledger guarda o ausente com os pontos da semana. */
+  Object.keys(lastSeen).forEach(function(raw){if(!present[raw]&&lastSeen[raw]!==ABSENT){lastSeen[raw]=ABSENT;changed=true;}});
+  Object.keys(ledger).forEach(function(u){if(!presentCanon[u]&&ledger[u].last!==ABSENT){ledger[u].last=ABSENT;changed=true;}});
+ }
  if(changed)save();
 }
+/* Arena: reentrada e fim de rodada resetam pts pra ABSENT; sem isto
+   o sync comeria o 1o ganho da reentrada ou contaria o reset como
+   ganho de quem estava abaixo de 100. */
+if(ABSENT>0&&typeof addFighter==="function"){var _af=addFighter;addFighter=function(e){
+ var wasAbsent=true;try{var old=fighters.get(e&&e.user);wasAbsent=!(old&&old.el);}catch(_){}
+ var p=_af(e);if(p&&wasAbsent)lastSeen[e.user]=ABSENT;return p;};}
+if(ABSENT>0&&typeof roundSnapshot==="function"){var _rs=roundSnapshot;roundSnapshot=function(s){
+ var r=_rs(s);entries().forEach(function(en){lastSeen[en[0]]=ABSENT;});return r;};}
 function fmt(n){n=Math.round(n*10)/10;return String(n).replace(".",",");}
 function row(p,k,top){
  var ini=(clean(p.nick)||"?")[0].toUpperCase();
@@ -1418,7 +1508,7 @@ function render(){
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
  if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
- window.__dualRank={round:roundArr,week:weekArr,render:render};
+ window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek,ledger:ledger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();

@@ -1675,12 +1675,57 @@ window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMa
    pra quem mais foi desenhado na rodada. */
 (function(){
 function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-var WKEY="dual_week_desenha_"+(room||"demo")+"_"+wk();
-var week={};try{week=JSON.parse(localStorage.getItem(WKEY)||"{}")||{};}catch(_){week={};}
+/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
+   do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
+   e de nick sao mescladas (SOMA de retratos) e salvas so na chave
+   canonica, variantes zeradas pra nao somar duas vezes. Ausente
+   fica guardado na semana, retrato novo entra inteiro na hora
+   (poll 700ms), semana nunca diminui e a virada de segunda com a
+   pagina aberta troca pra semana nova ANTES de contar o retrato. */
+var roomRaw=String(room||"demo");
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+var roomKey=canon(roomRaw)||"demo",curWeek=wk();
+var WKEY="dual_week_desenha_"+roomKey+"_"+curWeek;
+function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});return out;}
+function readObj(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return{};}}
+/* Mescla variantes de nick somando; o nome exibido e o da variante
+   com mais retratos (sem @ na frente, se houver). */
+function mergeNicks(obj,atObj){
+ var groups={};
+ Object.keys(obj||{}).forEach(function(n){var c=canon(n);if(!c)return;
+  var g=groups[c]||(groups[c]={pts:0,best:n,bestPts:-1,at:null});
+  var v=Number(obj[n])||0;g.pts+=v;
+  var score=v+(String(n).trim().charAt(0)==="@"?0:0.5);
+  if(score>g.bestPts){g.bestPts=score;g.best=String(n).trim().replace(/^@/,"")||n;}
+  var a=atObj&&atObj[n];
+  if(a&&(!g.at||(Number(a.at)||0)>(Number(g.at.at)||0)))g.at={at:Number(a.at)||0,seq:Number(a.seq)||0};});
+ var out={},outAt={};
+ Object.keys(groups).forEach(function(c){var g=groups[c];out[g.best]=g.pts;if(g.at)outAt[g.best]=g.at;});
+ return {obj:out,at:outAt};
+}
+var week={},weekAt={};
+function loadWeek(weekKey){
+ var pts={},at={},variants=roomVariants(),seenV={};
+ variants.forEach(function(rv){seenV[rv]=1;});
+ try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(!kk)continue;
+  var mm=kk.match(/^dual_week_desenha_(.+)_\d{4}-W\d{2}(?:_at)?$/);
+  if(mm&&canon(mm[1])===roomKey&&!seenV[mm[1]]){seenV[mm[1]]=1;variants.push(mm[1]);}}}catch(_){}
+ variants.forEach(function(rv){
+  var k="dual_week_desenha_"+rv+"_"+weekKey;
+  var o=readObj(k),oa=readObj(k+"_at");
+  Object.keys(o).forEach(function(n){pts[n]=(Number(pts[n])||0)+(Number(o[n])||0);});
+  Object.keys(oa).forEach(function(n){var a=oa[n];if(a&&(!at[n]||(Number(a.at)||0)>(Number(at[n].at)||0)))at[n]={at:Number(a.at)||0,seq:Number(a.seq)||0};});
+  if(rv!==roomKey){try{localStorage.setItem(k,"{}");localStorage.setItem(k+"_at","{}");}catch(_){}}
+ });
+ var m=mergeNicks(pts,at);week=m.obj;weekAt=m.at;
+}
+function saveWeek(){try{localStorage.setItem(WKEY,JSON.stringify(week));
+ localStorage.setItem(WKEY+"_at",JSON.stringify(weekAt));}catch(_){}}
+loadWeek(curWeek);saveWeek();
 var round={},lastDrawn=(typeof drawnCount!=="undefined")?drawnCount:0,last="";
 /* EMPATE (Cleiton 2026-12-15): destaque de quem chegou PRIMEIRO ao
    total de retratos; quem empata depois nao rouba o 1o lugar. */
-var roundAt={},weekAt={};try{weekAt=JSON.parse(localStorage.getItem(WKEY+"_at")||"{}")||{};}catch(_){weekAt={};}
+var roundAt={};
 var ptsSeq=0;function stampAt(map,nick){var now=Date.now();ptsSeq=Math.max(ptsSeq+1,now);map[nick]={at:now,seq:ptsSeq};}
 function col(title,obj,roundCol){
  var atMap=roundCol?roundAt:weekAt;
@@ -1691,17 +1736,24 @@ function col(title,obj,roundCol){
   :'<div class="dr-empty">Comente EU!</div>')+'</div>';
 }
 function render(){
+ if(wk()!==curWeek){ /* segunda com a pagina aberta: semana nova antes de contar */
+   curWeek=wk();WKEY="dual_week_desenha_"+roomKey+"_"+curWeek;
+   loadWeek(curWeek);saveWeek();last="";
+ }
+ if(typeof drawnCount!=="undefined"&&drawnCount<lastDrawn)lastDrawn=drawnCount; /* reset de teste nao come retrato novo nem diminui a semana */
  if(typeof drawnCount!=="undefined"&&drawnCount>lastDrawn){
    var nick=(typeof gallery!=="undefined"&&gallery[0]&&gallery[0].nick)||"";
    if(nick){round[nick]=(round[nick]||0)+(drawnCount-lastDrawn);week[nick]=(week[nick]||0)+(drawnCount-lastDrawn);
      stampAt(roundAt,nick);stampAt(weekAt,nick);
-     try{localStorage.setItem(WKEY,JSON.stringify(week));localStorage.setItem(WKEY+"_at",JSON.stringify(weekAt));}catch(_){}}
+     var mw=mergeNicks(week,weekAt);week=mw.obj;weekAt=mw.at;
+     var mr=mergeNicks(round,roundAt);round=mr.obj;roundAt=mr.at;
+     saveWeek();}
    lastDrawn=drawnCount;
  }
  var html=col("🏆 DESTAQUE DA RODADA",round,true)+col("📅 DESTAQUE DA SEMANA",week,false);
  var el=document.getElementById("dualRank");
  if(el&&html!==last){last=html;el.innerHTML=html;}
- window.__dualRank={round:round,week:week,render:render};
+ window.__dualRank={round:round,week:week,render:render,weekKey:curWeek};
 }
 render();setInterval(render,700);
 })();
