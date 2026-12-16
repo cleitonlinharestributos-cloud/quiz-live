@@ -457,6 +457,8 @@ body.clean .game{padding:8.6dvh 6px 11dvh!important;gap:4px!important}
 .topbar{padding:3px 10px!important}
 .panel{padding:5px 8px!important}
 .row{padding:.15cqh 0!important}
+.kite.shield .kflight{filter:drop-shadow(0 0 0 #7dd3fc) drop-shadow(0 0 18px rgba(125,211,252,.95))!important}
+.kite.shield .klabel{border-color:#7dd3fc!important;box-shadow:0 0 12px rgba(125,211,252,.8)}
 </style>
 </head>
 <body>
@@ -589,7 +591,7 @@ body.clean .game{padding:8.6dvh 6px 11dvh!important;gap:4px!important}
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
- <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(10,13,22,.9);border:1.5px solid rgba(212,175,55,.8);border-radius:99px;padding:3px 12px;color:#f4efe4;font-weight:900;font-size:14px;letter-spacing:.02em;box-shadow:0 0 14px rgba(212,175,55,.35)"><img src="/presente-rosa.png" alt="Rosa" style="height:30px;width:auto"><img src="/presente-gg.png" alt="GG" style="height:26px;width:auto"><span>PRESENTE CORTA 1 PIPA + TURBO</span></div>
+ <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:14px;padding:4px 10px;color:#f4efe4;font-weight:900;font-size:12.5px;line-height:1.25;text-align:center;box-shadow:0 0 14px rgba(212,175,55,.35)"><span><img src="/presente-rosa.png" alt="Rosa" style="height:26px;vertical-align:middle"> 1 MOEDA: CORTA 1 PIPA + TURBO</span><span>🛡️ 2 MOEDAS: SÓ ESCUDO 30s</span><span>🛡️✂️ 5 MOEDAS: CORTA 1 + ESCUDO 30s</span><span style="opacity:.85">Com escudo não corta e não é cortado</span></div>
  <div class="sky" id="sky">
   <div class="sunrays"></div>
   <div class="sun"></div>
@@ -868,6 +870,13 @@ function onGift(e){
      O servidor manda a quantidade em count/repeatCount no fim da
      sequencia; sem quantidade, vale 1 presente. */
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
+  const coins=Number(e.coins??e.diamondCount??NaN);
+  const shieldedNow=Date.now()<(k.shieldUntil||0);
+  /* Regras (Cleiton 2026-12-16): 1 moeda corta+turbo; 2 moedas SOMENTE
+     escudo 30s; 5 moedas corta 1 + escudo 30s. Com escudo ativo nao
+     corta ninguem e nao pode ser cortado. */
+  const givesShield=Number.isFinite(coins)&&coins>=2;
+  const canCut=!shieldedNow&&!(Number.isFinite(coins)&&coins>=2&&coins<5);
   const totalPts=qty*GIFT_PTS;
   k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut");
   k.alt=Math.min(100,k.alt+GIFT_RISE*qty);
@@ -879,7 +888,7 @@ function onGift(e){
   /* Presente (ex.: uma rosa): corta UMA pipa por presente e da turbo
      pra quem mandou. Se quem mandou tava na fila, o primeiro corte
      abre a vaga e ele entra. */
-  const giftVictims=[...kites.values()].filter(o=>o!==k&&o.el&&!o.queued&&!o.falling&&o.alt>2)
+  const giftVictims=!canCut?[]:[...kites.values()].filter(o=>o!==k&&o.el&&!o.queued&&!o.falling&&o.alt>2&&Date.now()>=(o.shieldUntil||0))
     .sort((a,b)=>(Math.abs(a.x-(k.x||50))+Math.abs(a.alt-k.alt))-(Math.abs(b.x-(k.x||50))+Math.abs(b.alt-k.alt)))
     .slice(0,qty);
   if(k.queued&&giftVictims.length){ /* entra no lugar da primeira cortada */
@@ -893,17 +902,20 @@ function onGift(e){
   }
   let cutsDone=0;
   if(k.el)for(const victim of giftVictims){doCut(k,victim,true);cutsDone++;}
+  if(givesShield){k.shieldUntil=Date.now()+30000;floater((k.x||50)/100*skyW(),kiteY(k.alt),"🛡️ ESCUDO 30s","gain");}
   floater((k.x||50)/100*skyW(),kiteY(k.alt),"+"+totalPts+" 🎁 TURBO!","gain");
   $("msg").textContent="🎁 @"+clean(k.nick)+" mandou "+qty+(qty===1?" presente":" presentes")+": "
     +(cutsDone?("cortou "+cutsDone+(cutsDone===1?" pipa":" pipas")+" e "):"")
-    +"ganhou TURBO por 10s!";
+    +(givesShield?"ganhou ESCUDO por 30s!":"ganhou TURBO por 10s!");
   /* Presente: voz agradece na hora, em qualquer situação, mesmo com o
      jogo rolando — fura a fila, interrompe o que estiver tocando, sem
      esperar, sem regra de 30 segundos, sem fila. Fala so o que
      aconteceu de verdade: sem outra pipa no ceu, nao inventa corte. */
   speak("Obrigado pelo presente, "+clean(k.nick)+"! "
-    +(cutsDone===1?"Sua pipa cortou uma pipa e ganhou turbo de subida!"
+    +(cutsDone===1?"Sua pipa cortou uma pipa"+(givesShield?" e ganhou escudo por trinta segundos!":" e ganhou turbo de subida!")
       :cutsDone>1?("Sua pipa cortou "+cutsDone+" pipas e ganhou turbo de subida!")
+      :givesShield?"Sua pipa ganhou escudo por trinta segundos! Com escudo ela nao corta e nao e cortada!"
+      :shieldedNow?"Com escudo ativo ela nao corta ninguem, mas ganhou turbo!"
       :"Sua pipa ganhou turbo de subida!"),"gift");
   updateHud();
 }
@@ -1150,7 +1162,7 @@ function tick(ts){
     if(!k.rope)initRope(k,xPx,yPx+9,k.anchorX,k.anchorY);
     stepRope(k,dt,W,H,now);
     k.el.style.transform="translate("+(xPx-(k.elW||52)/2)+"px,"+(yPx-54)+"px)";
-    k.el.classList.toggle("turbo",now<k.turboUntil);
+    k.el.classList.toggle("turbo",now<k.turboUntil);k.el.classList.toggle("shield",now<(k.shieldUntil||0));
   }
   drawWindAndRopes(W,H,now);
   /* corte so com presente (Cleiton 2026-12-16): encostar nao corta */
