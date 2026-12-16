@@ -1130,6 +1130,10 @@ function drawRank(){
     Object.keys(players).forEach(function(u){const p=players[u];if(!p)return;
       const wp=(typeof window.__dualWeekPts==="function")?window.__dualWeekPts(u,Number(p.pts)||0):(Number(p.pts)||0);
       saveObj[u]={nick:p.nick||u,pic:p.pic||"",pts:wp,gift:!!p.gift,reachedSeq:Number(p.reachedSeq)||0,reachedAt:Number(p.reachedAt)||0};});
+    try{const led=(window.__dualRank&&window.__dualRank.ledger)||{};
+      Object.keys(led).forEach(function(u){const L=led[u];if(!L)return;
+        if(!saveObj[u]||(Number(L.pts)||0)>(Number(saveObj[u].pts)||0))
+          saveObj[u]={nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,gift:false,reachedSeq:Number(L.reachedSeq)||0,reachedAt:Number(L.reachedAt)||0};});}catch(_){}
     localStorage.setItem(RK_KEY,JSON.stringify(saveObj));
   }catch(_){}
 }
@@ -1757,15 +1761,17 @@ var roomKey=String((typeof room!=="undefined"&&room)?room:"demo").trim().toLower
 var curWeek=wk();
 var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek,MKEY="dual_week_marker_"+GAME+"_"+roomKey;
 var ledger={};
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
 function loadLedger(week){
  var out={},seen={};
  [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
   var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
-  Object.keys(old).forEach(function(u){var o=old[u];if(!o)return;var L=out[u];
+  Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
    if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};
    else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;L.last=Number(o.last)||0;
-    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}});
+    if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}
+   else if((Number(o.pts)||0)===(Number(L.pts)||0)&&(Number(o.reachedAt)||0)>0&&((Number(L.reachedAt)||0)>0&&(Number(o.reachedAt)||0)<(Number(L.reachedAt)||0))){L.reachedAt=Number(o.reachedAt)||0;L.reachedSeq=Number(o.reachedSeq)||0;}});
  });
  return out;
 }
@@ -1783,7 +1789,7 @@ function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
    sessao. Ninguem some: ledger guarda quem nao esta na tela. */
 var base={},start={};
 function reconcile(){
- entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
+ entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
   if(!L)L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
   if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;
@@ -1802,14 +1808,14 @@ function rolloverIfNeeded(){
     carregar os pontos da semana passada nem perder ganho novo. */
  curWeek=w;WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;
  ledger=loadLedger(curWeek);base={};start={};
- entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
+ entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
   if(!L)L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
   base[u]=cur;start[u]=Number(L.pts)||0;L.last=cur;});
  Object.keys(ledger).forEach(function(u){if(!(u in base)){base[u]=0;start[u]=Number(ledger[u].pts)||0;}});
  save();return true;
 }
-function weekPts(u,cur){
+function weekPts(u,cur){u=canon(u);
  if(!(u in base)){base[u]=0;start[u]=ledger[u]?(Number(ledger[u].pts)||0):0;}
  var gain=(Number(cur)||0)-base[u];
  if(gain<0)gain=0;
@@ -1819,13 +1825,13 @@ window.__dualWeekPts=function(u,cur){rolloverIfNeeded();return weekPts(u,cur);};
 function sync(){
  rolloverIfNeeded();
  var changed=false;
- entries().forEach(function(en){var u=en[0],p=en[1];if(!p)return;
+ entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
   if(!L){L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
    if(!(u in base)){base[u]=0;start[u]=0;}changed=true;}
   if(p.nick&&L.nick!==p.nick){L.nick=p.nick;changed=true;}
   if(p.pic&&L.pic!==p.pic){L.pic=p.pic;changed=true;}
-  var wp=weekPts(u,cur);
+  var wp=Math.max(weekPts(u,cur),Number(L.pts)||0);
   if(wp!==(Number(L.pts)||0)){if(wp>(Number(L.pts)||0)){L.reachedAt=Number(p.reachedAt)||Date.now();L.reachedSeq=Number(p.reachedSeq)||0;}L.pts=wp;changed=true;}
   if(L.last!==cur){L.last=cur;changed=true;}
  });
