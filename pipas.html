@@ -419,6 +419,33 @@ body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!importa
 body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
 #agradecimentosBtn{left:10px!important;bottom:14px!important}
 </style>
+
+<style id="pipas-perto-realista">
+/* Cleiton 2026-12-16: rosto redondo do perfil na horizontal, pipas
+   perto da tela (nao longe), turbo vem pra frente, bem realista. */
+.klabel{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;font-size:13px}
+.kface{position:relative;width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 34% 28%,#fff,#e8dfc8);color:#171207;font-size:11px;font-weight:900;box-shadow:0 0 0 2px rgba(230,207,154,.85),0 2px 5px rgba(0,0,0,.5)}
+.kface img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.kflight{width:78px;transform-origin:50% 43px;filter:drop-shadow(0 14px 12px rgba(0,0,0,.5)) drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.kbody{width:78px;height:87px;background:
+  radial-gradient(ellipse 58% 40% at 32% 22%,rgba(255,255,255,.62),rgba(255,255,255,0) 60%),
+  linear-gradient(128deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,0) 32%,rgba(0,0,0,.2) 66%,rgba(0,0,0,.5) 100%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.07) 0 1px,transparent 1px 4px),
+  var(--c,#ff2d95)}
+.kspar.v{left:calc(50% - 2px);width:4px;height:84px}
+.kspar.h{top:calc(50% - 2px);width:75px;height:4px}
+.kini{width:30px;height:30px;font-size:13px}
+.ktail{width:52px;height:62px}
+.ktail i{width:15px;height:8px}
+.ktail i:nth-child(1){left:18px;top:7px}.ktail i:nth-child(2){left:20px;top:21px}
+.ktail i:nth-child(3){left:17px;top:35px}.ktail i:nth-child(4){left:20px;top:49px}
+.kite.turbo{z-index:9!important}
+.kite.turbo .kflight{filter:drop-shadow(0 18px 16px rgba(0,0,0,.55)) drop-shadow(0 0 20px rgba(230,207,154,.95))}
+#queueBar{display:none;align-items:center;gap:6px}
+#queueBar .qface{position:relative;width:22px;height:22px;border-radius:50%;flex:none;display:inline-grid;place-items:center;overflow:hidden;background:#e8dfc8;color:#171207;font-size:10px;font-weight:900;box-shadow:0 0 0 2px rgba(230,207,154,.8);vertical-align:middle}
+#queueBar .qface img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+</style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
@@ -755,7 +782,7 @@ function speak(t,kind){
 function spawnKiteEl(k){
   const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
   const el=document.createElement("div");el.className="kite";
-  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kflight"><div class="kbody" style="--c:'+k.color+'"><span class="kfacet f1"></span><span class="kfacet f2"></span><span class="kfacet f3"></span><span class="kfacet f4"></span><span class="kspar v"></span><span class="kspar h"></span><span class="kgloss"></span><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i><i></i><i></i></div></div>';
+  el.innerHTML='<div class="klabel"><span class="kface">'+esc(ini)+(k.pic?'<img src="'+esc(k.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span><span>@'+esc(k.nick)+'</span></div><div class="kflight"><div class="kbody" style="--c:'+k.color+'"><span class="kfacet f1"></span><span class="kfacet f2"></span><span class="kfacet f3"></span><span class="kfacet f4"></span><span class="kspar v"></span><span class="kspar h"></span><span class="kgloss"></span><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i><i></i><i></i></div></div>';
   $("sky").appendChild(el);
   k.el=el;k.flight=el.querySelector(".kflight");k.elW=el.offsetWidth||52;
   const empty=$("skyEmpty");if(empty)empty.remove();
@@ -920,7 +947,7 @@ function updateHud(){
   $("skyList").innerHTML=live.length?live.slice(0,5).map(rowHtml).join(""):'<div class="empty">Ninguém no céu ainda — comente para entrar!</div>';
   $("rankWeek").innerHTML=week.length?week.slice(0,5).map(rowHtml).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
   document.title="Duelo de Pipas · NO CÉU ("+activeCount()+")";
-  const qb=$("queueBar");if(qb){if(entryQueue.length){qb.style.display="block";qb.textContent="⏳ FILA DE ENTRADA ("+entryQueue.length+"): "+entryQueue.slice(0,6).map((q,i)=>(i+1)+"º @"+clean(q.nick)).join(" · ")+(entryQueue.length>6?" · …":"");}else qb.style.display="none";}
+  const qb=$("queueBar");if(qb){if(entryQueue.length){qb.style.display="flex";qb.innerHTML="⏳ FILA ("+entryQueue.length+"): "+entryQueue.slice(0,6).map((q,i)=>'<span class="qface">'+esc((clean(q.nick)||"?")[0].toUpperCase())+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span> '+(i+1)+"º @"+esc(clean(q.nick))).join(" · ")+(entryQueue.length>6?" · …":"");}else qb.style.display="none";}
 }
 function updateTopbar(){
   const fila=entryQueue.length?" · FILA "+entryQueue.length:"";
@@ -1078,7 +1105,7 @@ function tick(ts){
     const pitch=Math.max(.9,Math.min(1.05,1-k.vy*.00045+(k.tension-.55)*.035));
     const skew=Math.max(-7,Math.min(7,k.vx*.035+windGust*2.2));
     if(k.flight){
-      k.flight.style.transform="rotate("+k.tilt.toFixed(2)+"deg) skewX("+skew.toFixed(2)+"deg) scale(1,"+pitch.toFixed(3)+")";
+      const kScale=(now<k.turboUntil)?1.3:1;k.flight.style.transform="rotate("+k.tilt.toFixed(2)+"deg) skewX("+skew.toFixed(2)+"deg) scale("+kScale+","+(kScale*pitch).toFixed(3)+")";k.el.style.zIndex=(now<k.turboUntil)?9:(k.falling?7:3);
       k.flight.style.setProperty("--tailSway",(-k.tilt*.72+Math.sin(windT*3.4+(k.windPhase||0))*(5+Math.max(0,windGust)*7)).toFixed(2)+"deg");
       k.flight.style.setProperty("--tailSkew",(skew*-.8).toFixed(2)+"deg");
       k.flight.style.setProperty("--gloss",(k.tilt*1.15).toFixed(1));
