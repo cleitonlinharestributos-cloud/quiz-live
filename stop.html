@@ -340,6 +340,15 @@ body.clean #brand{padding-right:60px}
 .gift h3{color:var(--champ);letter-spacing:.22em}
 .gift .glet{color:rgba(230,207,154,.9);letter-spacing:.14em}
 </style>
+<style id="botoes-embaixo">
+/* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+#narratorBtn::before{content:none!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
+#agradecimentosBtn{left:10px!important;bottom:14px!important}
+</style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
@@ -543,7 +552,7 @@ const BETWEEN_ROUNDS_MS=6000;      // pausa entre categorias
 const BETWEEN_LETTERS_MS=8000;     // pausa antes de sortear a próxima letra
 const PTS=[5,3,1];                 // 1ª resposta válida +5, 2ª +3, demais +1
 let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})();
-let letter="",catIdx=0,roundNo=0,phase="idle",t=0,tmax=ROUND_SECONDS,timer=null;
+let letter="",catIdx=0,roundNo=0,phase="idle",t=0,tmax=ROUND_SECONDS,timer=null,startTimer=null,gotConn=false,autoStarted=false;
 let seenAnswers=new Set(),accepted=[],orderCount=0,validCount=0,participants=new Set();
 const players={};
 /* EMPATE (Cleiton 2026-12-15): destaque e parabens sao de quem chegou
@@ -865,17 +874,27 @@ function endRound(reason){
   },BETWEEN_ROUNDS_MS);
 }
 function start(){
-  clearInterval(timer);
-  catIdx=0;drawLetter();drawCategories();phase="idle";
+  clearInterval(timer);clearTimeout(startTimer);
+  catIdx=0;drawLetter();drawCategories();phase="starting";
+  $("letter").textContent=letter;
+  $("cat").textContent="LETRA "+letter+" · PREPAREM-SE!";
+  $("round").textContent="Rodada 1 de "+CATEGORIES.length+" · letra "+letter;
   $("msg").textContent="🛑 STOP DO CHAT — QUEM COMENTA, PONTUA! 🛑";
   drawAnswers();drawRank();drawTabs();setT();
   sayGame("Bem-vindos ao Stop do Chat! A letra sorteada é "+letter+"! Categorias: "+CATEGORIES.join(", ")+"!");
-  setTimeout(startRound,3000);
+  /* Cleiton (2026-12-16): clicou em Jogar, o jogo ja comeca. A
+     primeira rodada entra quase de imediato, sem ficar parado na
+     tela inicial esperando conexao/toque. */
+  startTimer=setTimeout(startRound,900);
 }
 /* ---------- eventos da live (mesmo WebSocket dos outros jogos) ---------- */
 function status(m){
   const s=$("status");
-  if(m.state==="connected"){s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente uma resposta com a letra!</b>";}
+  if(m.state==="connected"){
+    gotConn=true;
+    s.innerHTML="ao vivo ✅ conectado · <b>chat liberado — comente uma resposta com a letra!</b>";
+    tryAuto();
+  }
   else if(m.state==="error"){s.innerHTML="❌ "+esc(m.message||"Live não encontrada ou offline")+(m.retryIn?" · tentando de novo em "+m.retryIn+"s":"");}
   else{s.textContent="Conectando com a live...";}
 }
@@ -891,7 +910,7 @@ function connect(){
   let w;
   try{w=new WebSocket(proto+"://"+location.host+"/?room="+encodeURIComponent(room)+"&text=1");}catch(_){return;}
   w.onmessage=ev=>{try{handle(JSON.parse(ev.data));}catch(_){}};
-  w.onclose=()=>{setTimeout(connect,3000);};
+  w.onclose=()=>{gotConn=false;setTimeout(connect,3000);};
 }
 $("back").hidden=!P.get("clean");
 /* ---------- demo: espectadores simulados respondendo ---------- */
@@ -974,11 +993,19 @@ $("rst").onclick=start;
 $("rst").textContent="▶ Iniciar / Reiniciar";
 if(!room&&!DEMO){$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";$("cat").textContent="LETRA SORTEADA";}
 /* Sem bloqueio de toque: entra direto, sem "toque para ligar o
-   apresentador". A voz começa DESLIGADA e é ligada pelo botão embaixo. */
-let gotConn=false;
-function tryAuto(){if(!(P.get("auto")||P.get("demo"))||window.__s||!gotConn)return;window.__s=1;setTimeout(start,3000);}
-if(DEMO){gotConn=true;tryAuto();}
-drawRank();drawAnswers();drawTabs();setT();connect();
+   apresentador". O menu so libera o Jogar com a live conectada e
+   manda ?auto=1; portanto a abertura da pagina ja e o comando de
+   comecar. Nao esperar o WebSocket desta pagina confirmar de novo:
+   era isso que deixava o Stop parado (gotConn nunca virava true na
+   live). O chat entra assim que a conexao volta, sem reiniciar a
+   partida numa reconexao. Demo/teste segue a mesma regra. */
+function tryAuto(){
+  if(!(P.get("auto")||DEMO)||autoStarted)return;
+  autoStarted=true;window.__s=1;
+  start();
+}
+if(DEMO)gotConn=true;
+drawRank();drawAnswers();drawTabs();setT();connect();tryAuto();
 /* Gancho de teste local (não afeta o jogo): */
 window.__stopTest={handle,onChat,onGift,parseAnswer,start,startRound,endRound,drawLetter,drawCategories,bagDraw,demoAnswerFor,speak,unlockAudio,
   CATEGORY_POOL,LETTERS,DEMO_BANK,

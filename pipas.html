@@ -355,6 +355,69 @@ body.clean #brand{padding-right:60px}
 .floater.bad{color:#e08a6d}
 .floater.gain{color:#6fce9f}
 .panel h3 .sub{color:rgba(230,207,154,.85)}
+
+/* ===== PIPA REALISTA + CORDA COM FISICA (Cleiton 2026-12-16) =====
+   A corda reta tracejada saiu: agora e uma corda simulada em canvas
+   (curva, folga, balanco e tensao). A pipa ganha volume/material:
+   facetas de papel com luz/sombra, varetas de bambu, brilho e
+   rabiola com lacinhos tremulando no vento. So visual/fisica. */
+.kite::after{display:none!important}
+#ropeCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.kite{z-index:3}
+.kflight{width:52px;margin:2px auto 0;transform-origin:50% 29px;will-change:transform;
+ filter:drop-shadow(0 7px 7px rgba(0,0,0,.42)) drop-shadow(0 1px 1px rgba(0,0,0,.55))}
+.kbody{position:relative;width:52px;height:58px;margin:0 auto;overflow:hidden;isolation:isolate;
+ clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+ background:
+  radial-gradient(ellipse 62% 44% at 34% 24%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%),
+  linear-gradient(128deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 34%,rgba(0,0,0,.16) 68%,rgba(0,0,0,.42) 100%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.055) 0 1px,transparent 1px 4px),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 5px),
+  var(--c,#ff2d95);
+ box-shadow:none}
+.kfacet{position:absolute;inset:0;pointer-events:none}
+.kfacet.f1{clip-path:polygon(50% 0,50% 50%,0 50%);background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.05) 72%)}
+.kfacet.f2{clip-path:polygon(50% 0,100% 50%,50% 50%);background:linear-gradient(215deg,rgba(255,255,255,.16),rgba(0,0,0,.24) 78%)}
+.kfacet.f3{clip-path:polygon(0 50%,50% 50%,50% 100%);background:linear-gradient(35deg,rgba(255,255,255,.1),rgba(0,0,0,.2) 80%)}
+.kfacet.f4{clip-path:polygon(100% 50%,50% 100%,50% 50%);background:linear-gradient(325deg,rgba(0,0,0,.08),rgba(0,0,0,.48) 82%)}
+.kspar{position:absolute;z-index:2;pointer-events:none;border-radius:99px;
+ background:linear-gradient(90deg,#6d4a22,#d9b878 45%,#8a5f2c 72%,#543816);
+ box-shadow:0 1px 2px rgba(0,0,0,.55),inset 0 0 1px rgba(255,255,255,.7)}
+.kspar.v{left:calc(50% - 1.5px);top:1px;width:3px;height:56px}
+.kspar.h{left:1px;top:calc(50% - 1.5px);width:50px;height:3px;
+ background:linear-gradient(180deg,#6d4a22,#d9b878 45%,#8a5f2c 72%,#543816)}
+.kgloss{position:absolute;inset:-18% -42%;z-index:2;pointer-events:none;
+ background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.34) 49%,rgba(255,255,255,.05) 56%,transparent 66%);
+ transform:translateX(calc(var(--gloss,0) * 1px))}
+.kini{position:absolute;left:50%;top:50%;z-index:3;width:23px;height:23px;transform:translate(-50%,-50%);
+ border:1px solid rgba(255,255,255,.85);
+ background:radial-gradient(circle at 34% 28%,#fff,#f4efe4 58%,#cfc4ab);
+ box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 1px 2px rgba(255,255,255,.95)}
+.ktail{position:relative;width:38px;height:46px;margin:-3px auto 0;background:none;
+ transform-origin:50% 0;transform:rotate(var(--tailSway,0deg)) skewX(var(--tailSkew,0deg));will-change:transform}
+.ktail::before{content:"";position:absolute;left:calc(50% - 1px);top:0;width:2px;height:100%;border-radius:99px;
+ background:linear-gradient(180deg,rgba(244,239,228,.95),rgba(230,207,154,.72));box-shadow:1px 1px 2px rgba(0,0,0,.45);
+ transform-origin:50% 0;transform:rotate(3deg)}
+.ktail i{position:absolute;width:11px;height:6px;opacity:.94;margin:0;border-radius:1px;
+ clip-path:polygon(0 0,50% 38%,100% 0,100% 100%,50% 62%,0 100%);
+ background:linear-gradient(90deg,var(--c,#ff2d95) 0 48%,#f4efe4 50%,var(--c,#ff2d95) 54% 100%);
+ box-shadow:0 1px 2px rgba(0,0,0,.4);animation:tailFlutter .72s ease-in-out infinite alternate}
+.ktail i:nth-child(1){left:13px;top:5px;transform:rotate(-13deg)}
+.ktail i:nth-child(2){left:14px;top:15px;background:linear-gradient(90deg,#f4efe4 0 48%,var(--c,#ff2d95) 50%,#f4efe4 54% 100%);transform:rotate(11deg);animation-delay:-.18s}
+.ktail i:nth-child(3){left:12px;top:25px;transform:rotate(-9deg);animation-delay:-.36s}
+.ktail i:nth-child(4){left:14px;top:35px;background:linear-gradient(90deg,#f4efe4 0 48%,var(--c,#ff2d95) 50%,#f4efe4 54% 100%);transform:rotate(14deg);animation-delay:-.52s}
+@keyframes tailFlutter{from{scale:.92 1;rotate:-5deg}to{scale:1.06 .94;rotate:6deg}}
+.kite.turbo .kflight{filter:drop-shadow(0 7px 7px rgba(0,0,0,.42)) drop-shadow(0 0 13px rgba(230,207,154,.9))}
+.kite.cut .kflight{filter:drop-shadow(0 7px 7px rgba(0,0,0,.42)) saturate(.55)}
+</style>
+<style id="botoes-embaixo">
+/* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+#narratorBtn::before{content:none!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
+#agradecimentosBtn{left:10px!important;bottom:14px!important}
 </style>
 </head>
 <body>
@@ -492,6 +555,7 @@ body.clean #brand{padding-right:60px}
   <div class="sun"></div>
   <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
   <div class="city"><span class="bldg" style="height:55%"></span><span class="bldg" style="height:72%"></span><span class="bldg" style="height:48%"></span><span class="bldg" style="height:92%"></span><span class="bldg" style="height:64%"></span><span class="bldg" style="height:80%"></span><span class="bldg" style="height:58%"></span></div>
+  <canvas id="ropeCanvas" aria-hidden="true"></canvas>
   <div id="toasts"></div>
   <div class="empty" id="skyEmpty">💬 Comente na live e ganhe uma pipa!<br>Quanto mais comentar, mais ela sobe.<br>Encoste numa pipa e corte ela! ✂️</div>
  </div>
@@ -689,11 +753,15 @@ function addKite(e){
   k.bobPhase=Math.random()*Math.PI*2;k.bobAmp=6+Math.random()*8;k.bobSpeed=0.5+Math.random()*0.7;
   k.wanderAmp=10+Math.random()*12;
   k.turboUntil=0;k.lastAct=Date.now();k.cutBy=0;
+  /* Fisica visual: posicao/velocidade reais em px, inclinacao suave,
+     tensao da corda e puxao (comentario/presente/corte estica a linha). */
+  k.px=null;k.py=null;k.vx=0;k.vy=0;k.tilt=0;k.tension=.55;k.tug=0;k.severedUntil=0;k.rope=null;k.ropeSevered=false;
+  k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;
   const ini=(clean(k.nick).replace(/[^A-Za-z0-9]/g,"").slice(0,2).toUpperCase())||"?";
   const el=document.createElement("div");el.className="kite";
-  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kbody" style="--c:'+k.color+'"><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i></div>';
+  el.innerHTML='<div class="klabel">@'+esc(k.nick)+'</div><div class="kflight"><div class="kbody" style="--c:'+k.color+'"><span class="kfacet f1"></span><span class="kfacet f2"></span><span class="kfacet f3"></span><span class="kfacet f4"></span><span class="kspar v"></span><span class="kspar h"></span><span class="kgloss"></span><span class="kini">'+esc(ini)+'</span></div><div class="ktail" style="--c:'+k.color+'"><i></i><i></i><i></i><i></i></div></div>';
   $("sky").appendChild(el);
-  k.el=el;
+  k.el=el;k.flight=el.querySelector(".kflight");k.elW=el.offsetWidth||52;
   kites.set(k.user,k);
   const empty=$("skyEmpty");if(empty)empty.remove();
   toastEnter(k);
@@ -722,7 +790,7 @@ function onComment(e){
   k.alt=Math.min(100,k.alt+rise);
   k.pts+=PTS_PER_COMMENT;markReached(k);
   weekPts[e.user]=(weekPts[e.user]||0)+PTS_PER_COMMENT;
-  k.lastAct=Date.now();
+  k.lastAct=Date.now();k.tug=Math.min(1.2,(k.tug||0)+.75);
   saveWeek();
   if(k.alt>=100){k.pts+=10;markReached(k);weekPts[e.user]+=10;saveWeek();floater(k.x/100*skyW(),kiteY(k.alt),"🏆 TOPO +10","gain");$("msg").textContent="🏆 @"+clean(k.nick)+" chegou no TOPO do céu! +10 pts";}
   checkCuts();
@@ -735,7 +803,7 @@ function onGift(e){
   k.pts+=GIFT_PTS;markReached(k);
   weekPts[e.user]=(weekPts[e.user]||0)+GIFT_PTS;
   k.turboUntil=Date.now()+TURBO_MS;   // turbo de subida por 10s
-  k.lastAct=Date.now();
+  k.lastAct=Date.now();k.tug=1.25;
   saveWeek();
   floater(k.x/100*skyW(),kiteY(k.alt),"+50 🎁 TURBO!","gain");
   $("msg").textContent="🎁 @"+clean(k.nick)+" mandou presente: TURBO de subida por 10s!";
@@ -762,7 +830,7 @@ function checkCuts(){
     cutter.pts+=CUT_PTS;markReached(cutter);
     weekPts[cutter.user]=(weekPts[cutter.user]||0)+CUT_PTS;saveWeek();
     victim.alt=Math.max(0,victim.alt-CUT_FALL);
-    victim.cutBy=Date.now();
+    victim.cutBy=Date.now();victim.severedUntil=Date.now()+2200;victim.tug=0;cutter.tug=Math.min(1.2,(cutter.tug||0)+.8);
     cuts++;
     if(victim.el){victim.el.classList.remove("cut");void victim.el.offsetWidth;victim.el.classList.add("cut");setTimeout(()=>victim.el&&victim.el.classList.remove("cut"),650);}
     floater(cutter.x/100*skyW(),kiteY(cutter.alt),"✂️ +"+CUT_PTS,"");
@@ -828,23 +896,149 @@ function startCountdown(){
   },1000);
 }
 startCountdown();
-/* ---------- física: pipas balançam com o vento, altitude cai devagar ---------- */
+/* ---------- fisica: vento, pipa 3D e corda com curva/tensao ----------
+   Vento global com rajadas (soma de senos, sem aleatorio brusco) empurra
+   pipa, rabiola e corda. A corda e uma simulacao verlet: gravidade faz
+   a barriga, o vento curva pro lado, comentario/presente da o puxao e
+   estica, pipa cortada fica com a linha solta por ~2s. So desenho:
+   altitude, corte, pontos e ranking continuam nas regras de sempre. */
+const ropeCanvas=$("ropeCanvas"),ropeCtx=ropeCanvas.getContext("2d");
+let ropeW=0,ropeH=0,windT=Math.random()*100,windGust=0,windPush=0;
+const windStreaks=Array.from({length:26},()=>({x:Math.random(),y:Math.random()*.82,l:.05+Math.random()*.1,s:.25+Math.random()*.55,a:.05+Math.random()*.13,o:Math.random()*Math.PI*2}));
+function sizeRopeCanvas(W,H){
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(ropeW===W&&ropeH===H&&ropeCanvas.width===Math.round(W*dpr))return;
+  ropeW=W;ropeH=H;ropeCanvas.width=Math.round(W*dpr);ropeCanvas.height=Math.round(H*dpr);
+  ropeCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function initRope(k,ax,ay,bx,by){
+  const N=16;k.rope=[];
+  for(let i=0;i<N;i++){const t=i/(N-1);
+    const sag=Math.sin(t*Math.PI)*26;
+    const x=ax+(bx-ax)*t+Math.sin(t*Math.PI)*(k.anchorOff||0)*.35;
+    const y=ay+(by-ay)*t+sag;
+    k.rope.push({x:x,y:y,px:x,py:y});
+  }
+}
+function stepRope(k,dt,W,H,now){
+  const pts=k.rope;if(!pts||pts.length<2)return;
+  const severed=now<(k.severedUntil||0);
+  if(severed!==k.ropeSevered){k.ropeSevered=severed;if(!severed){initRope(k,k.px,k.py+9,k.anchorX,k.anchorY);return;}}
+  const ax=k.px,ay=k.py+9,bx=k.anchorX,by=k.anchorY;
+  const dist=Math.hypot(bx-ax,by-ay)||1;
+  const slack=1.3-(k.tension||.5)*.27;              /* tensa: quase reta; frouxa: barriga */
+  const rest=dist/(pts.length-1)*slack;
+  const sub=2,sdt=Math.min(dt,.033)/sub;
+  for(let step=0;step<sub;step++){
+    for(let i=1;i<pts.length;i++){
+      const p=pts[i],vx=(p.x-p.px)*.985,vy=(p.y-p.py)*.985;
+      p.px=p.x;p.py=p.y;
+      const hgt=1-i/pts.length;                       /* vento pega mais perto da pipa */
+      const windA=(26+windGust*115)*hgt+Math.sin(windT*2.1+i*.55+(k.windPhase||0))*14*hgt;
+      const grav=severed?640:430-(k.tension||.5)*190; /* tensao levanta a corda */
+      p.x+=vx+windA*sdt*sdt*8;
+      p.y+=vy+grav*sdt*sdt*8;
+    }
+    for(let iter=0;iter<4;iter++){
+      pts[0].x=ax;pts[0].y=ay;
+      if(!severed){const last=pts[pts.length-1];last.x=bx;last.y=by;}
+      for(let i=0;i<pts.length-1;i++){
+        const a=pts[i],b=pts[i+1];
+        let dx=b.x-a.x,dy=b.y-a.y;const d=Math.hypot(dx,dy)||.001;
+        const diff=(d-rest)/d;
+        const aPin=i===0,bPin=!severed&&i===pts.length-2;
+        if(aPin&&!bPin){b.x-=dx*diff;b.y-=dy*diff;}
+        else if(bPin&&!aPin){a.x+=dx*diff;a.y+=dy*diff;}
+        else if(!aPin&&!bPin){a.x+=dx*diff*.5;a.y+=dy*diff*.5;b.x-=dx*diff*.5;b.y-=dy*diff*.5;}
+      }
+    }
+  }
+}
+function drawWindAndRopes(W,H,now){
+  const c=ropeCtx;c.clearRect(0,0,W,H);
+  /* fios de vento: curvas finas atravessando o ceu com a rajada */
+  c.lineCap="round";
+  for(const s of windStreaks){
+    s.x+=(s.s*(.35+Math.max(0,windGust)*1.15))*.008;
+    if(s.x>1.18){s.x=-.18;s.y=Math.random()*.82;}
+    const x=s.x*W,y=s.y*H+Math.sin(windT*1.7+s.o)*7,len=s.l*W*(0.7+Math.max(0,windGust)*.8);
+    c.beginPath();c.moveTo(x,y);
+    c.quadraticCurveTo(x+len*.5,y-5-windGust*7,x+len,y+Math.sin(windT*2.3+s.o)*4);
+    c.strokeStyle="rgba(244,239,228,"+(s.a*(0.55+Math.max(0,windGust)*.8)).toFixed(3)+")";
+    c.lineWidth=1.1;c.stroke();
+  }
+  for(const k of kites.values()){
+    if(!k.el||!k.rope||k.px==null)continue;
+    const pts=k.rope,ten=k.tension||.5,severed=now<(k.severedUntil||0);
+    /* cabresto: dois fiozinhos do ponto da corda ate a pipa */
+    const tiltRad=(k.tilt||0)*Math.PI/180;
+    const topX=k.px-Math.sin(tiltRad)*25,topY=k.py-Math.cos(tiltRad)*25;
+    const botX=k.px+Math.sin(tiltRad)*25,botY=k.py+Math.cos(tiltRad)*25;
+    c.beginPath();c.moveTo(pts[0].x,pts[0].y);c.lineTo(topX,topY);
+    c.moveTo(pts[0].x,pts[0].y);c.lineTo(botX,botY);
+    c.strokeStyle="rgba(244,239,228,.5)";c.lineWidth=.8;c.stroke();
+    /* corda: sombra + fio claro, curva suave pelos pontos da fisica */
+    for(const pass of [0,1]){
+      c.beginPath();c.moveTo(pts[0].x+(pass?0:1.2),pts[0].y+(pass?0:1.4));
+      for(let i=1;i<pts.length-1;i++){
+        const mx=(pts[i].x+pts[i+1].x)/2+(pass?0:1.2),my=(pts[i].y+pts[i+1].y)/2+(pass?0:1.4);
+        c.quadraticCurveTo(pts[i].x+(pass?0:1.2),pts[i].y+(pass?0:1.4),mx,my);
+      }
+      const last=pts[pts.length-1];c.lineTo(last.x+(pass?0:1.2),last.y+(pass?0:1.4));
+      c.strokeStyle=pass?("rgba(246,238,218,"+(severed?.42:.34+ten*.42).toFixed(3)+")"):"rgba(0,0,0,.34)";
+      c.lineWidth=pass?(1+ten*.55):2.1;c.stroke();
+    }
+  }
+}
 let lastTs=0;
 function tick(ts){
   const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
-  const W=skyW(),H=skyH();
+  const W=skyW(),H=skyH(),now=Date.now();
+  sizeRopeCanvas(W,H);
+  windT+=dt;
+  windGust=Math.max(-.35,Math.min(1.25,
+    Math.sin(windT*.53)*.42+Math.sin(windT*1.31+1.7)*.3+Math.sin(windT*2.73+.4)*.16+.28));
+  windPush+=(windGust*13-windPush)*Math.min(1,dt*1.6);
   for(const k of kites.values()){
     if(!k.el)continue;
     if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
-    k.phaseX+=k.speed*dt;
-    k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt;
+    k.phaseX+=k.speed*dt*(1+Math.max(0,windGust)*.35);
+    k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt*(1+Math.max(0,windGust)*.3);
     const drift=Math.sin(k.phaseX)*(k.wanderAmp||14); // vai para os lados, como pipa no vento
-    const bob=Math.sin(k.bobPhase)*(k.bobAmp||9);     // sobe e desce levemente
-    const xPx=(k.x/100)*W+drift;
-    const yPx=kiteY(k.alt)+bob;
-    k.el.style.transform="translate("+(xPx-20)+"px,"+(yPx-40)+"px)";
-    k.el.classList.toggle("turbo",Date.now()<k.turboUntil);
+    const turb=Math.sin(windT*3.1+(k.windPhase||0))*3.2*(0.5+Math.max(0,windGust));
+    const bob=Math.sin(k.bobPhase)*(k.bobAmp||9)+Math.sin(windT*2.2+(k.windPhase||0))*2.4; // sobe e desce levemente
+    const xPx=Math.max(32,Math.min(W-32,(k.x/100)*W+drift+windPush+turb));
+    const yPx=Math.max(38,Math.min(H-74,kiteY(k.alt)+bob));
+    if(k.px==null){k.px=xPx;k.py=yPx;k.vx=0;k.vy=0;}
+    const nvx=(xPx-k.px)/Math.max(dt,.001),nvy=(yPx-k.py)/Math.max(dt,.001);
+    k.vx+=(nvx-k.vx)*Math.min(1,dt*7);k.vy+=(nvy-k.vy)*Math.min(1,dt*7);
+    k.px=xPx;k.py=yPx;
+    k.tug=Math.max(0,(k.tug||0)-dt*.85);
+    const recent=Math.exp(-Math.max(0,now-(k.lastAct||now))/6500);
+    const severed=now<(k.severedUntil||0);
+    const targetTension=severed?.06:Math.max(.18,Math.min(1.15,
+      .34+recent*.3+(k.alt/100)*.18+(k.tug||0)*.42+(now<k.turboUntil?.2:0)+Math.max(0,windGust)*.08));
+    k.tension+=((targetTension)-(k.tension||.5))*Math.min(1,dt*4.5);
+    /* inclinacao pela velocidade + vento; subida empina, queda balanca */
+    const targetTilt=Math.max(-30,Math.min(30,
+      k.vx*.16+windGust*7+Math.sin(windT*2.6+(k.windPhase||0))*3.4+(severed?Math.sin(now*.012+(k.windPhase||0))*13:0)));
+    k.tilt+=((targetTilt)-(k.tilt||0))*Math.min(1,dt*5);
+    const pitch=Math.max(.9,Math.min(1.05,1-k.vy*.00045+(k.tension-.55)*.035));
+    const skew=Math.max(-7,Math.min(7,k.vx*.035+windGust*2.2));
+    if(k.flight){
+      k.flight.style.transform="rotate("+k.tilt.toFixed(2)+"deg) skewX("+skew.toFixed(2)+"deg) scale(1,"+pitch.toFixed(3)+")";
+      k.flight.style.setProperty("--tailSway",(-k.tilt*.72+Math.sin(windT*3.4+(k.windPhase||0))*(5+Math.max(0,windGust)*7)).toFixed(2)+"deg");
+      k.flight.style.setProperty("--tailSkew",(skew*-.8).toFixed(2)+"deg");
+      k.flight.style.setProperty("--gloss",(k.tilt*1.15).toFixed(1));
+    }
+    k.anchorX=Math.max(8,Math.min(W-8,((k.x+(k.anchorOff||0))/100)*W+Math.sin(windT*.8+(k.windPhase||0))*5));
+    k.anchorY=H+4+(k.tug||0)*7; /* mao embaixo puxa a linha */
+    if(!k.rope)initRope(k,xPx,yPx+9,k.anchorX,k.anchorY);
+    stepRope(k,dt,W,H,now);
+    k.el.style.transform="translate("+(xPx-(k.elW||52)/2)+"px,"+(yPx-54)+"px)";
+    k.el.classList.toggle("turbo",now<k.turboUntil);
   }
+  drawWindAndRopes(W,H,now);
   if(phase==="flying")checkCuts();
   requestAnimationFrame(tick);
 }
@@ -903,11 +1097,11 @@ setVoice(voiceOn);
 document.addEventListener("pointerdown",()=>{},{once:true});
 $("rst").onclick=()=>{
   for(const k of [...kites.values()]){if(k.el)k.el.remove();}
-  kites.clear();pairCut.clear();cuts=0;phase="countdown";countLeft=COUNTDOWN_S;startCountdown();
+  kites.clear();pairCut.clear();cuts=0;try{ropeCtx.clearRect(0,0,ropeW,ropeH);}catch(_){}phase="countdown";countLeft=COUNTDOWN_S;startCountdown();
   $("msg").textContent="🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁";
   updateHud();updateTopbar();
 };
-window.__pipasTest={kites,addKite,handle,onComment,onGift,checkCuts,updateHud,MAX_KITES,COUNTDOWN_S,phase:()=>phase};
+window.__pipasTest={kites,addKite,handle,onComment,onGift,checkCuts,updateHud,MAX_KITES,COUNTDOWN_S,phase:()=>phase,wind:()=>({gust:windGust,push:windPush})};
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------

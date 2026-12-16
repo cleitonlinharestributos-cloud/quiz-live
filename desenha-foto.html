@@ -236,6 +236,15 @@ body.clean .nrow .av{width:2.7cqh!important;height:2.7cqh!important}
 body.clean #musicBtn{top:26.8cqh!important}
 body.clean #narratorBtn{top:32.8cqh!important}
 </style>
+<style id="botoes-embaixo">
+/* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+#narratorBtn::before{content:none!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
+#agradecimentosBtn{left:10px!important;bottom:14px!important}
+</style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
@@ -1758,6 +1767,7 @@ function render(){
 render();setInterval(render,700);
 })();
 </script>
+<script>/* musica embaixo igual Caca: sai do container com transform */(function(){var b=document.getElementById("musicBtn");if(b&&b.parentNode!==document.body)document.body.appendChild(b);})();</script>
 </body>
 </html>
 <!--

@@ -435,6 +435,15 @@ body.clean .dual-rank .dr-col+.dr-col{border-left:1px solid rgba(201,164,92,.32)
 #roundWinner .rw-sub{font-size:clamp(13px,3.6vw,16px);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(238,240,244,.72)}
 #roundWinner .rw-pts{margin-top:18px;font-size:clamp(17px,4.6vw,22px);font-weight:800;letter-spacing:.04em;padding:9px 26px}
 </style>
+<style id="botoes-embaixo">
+/* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+#narratorBtn::before{content:none!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
+#agradecimentosBtn{left:10px!important;bottom:14px!important}
+</style>
 </head>
 <body>
 <!--LIKES-GOAL-START-->
@@ -608,11 +617,12 @@ body.clean .dual-rank .dr-col+.dr-col{border-left:1px solid rgba(201,164,92,.32)
  <div class="alpha" id="alpha"></div>
  <div class="msg" id="msg">💬 COMENTE UMA LETRA OU A PALAVRA INTEIRA!</div>
  <div class="bottomrow">
-  <div class="panel rank-panel"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">Letra certa = +10 · palavra inteira = +50!</div></div></div>
+  <div class="panel rank-panel"><h3>🏆 RANKING SEMANAL <span id="rcount"></span></h3><div id="rank"><div class="empty">1ª pessoa da letra certa = +1 · demais = +0,5 · palavra inteira = 1 ponto por letra!</div></div></div>
   <div class="sidecol">
    <div class="giftbox">
     <div>💬 Letra ou palavra inteira</div>
-    <div>✅ Letra +10 · 🎯 Palavra +50</div>
+    <div>✅ Letra certa: 1ª pessoa +1 · demais +0,5</div>
+    <div>🎯 Palavra inteira: 1 ponto por letra</div>
     <div id="shieldTag">🛡️ Escudo protege o boneco</div>
    </div>
    <div class="panel round-panel">
@@ -982,18 +992,19 @@ function av(p){
   const ini=(clean(p.nick)||"?")[0].toUpperCase();
   return '<span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span>';
 }
+function fmtPts(n){var v=Math.round((Number(n)||0)*10)/10;return String(v).replace(".",",");}
 function sorted(){return Object.values(players).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick||"").localeCompare(String(b.nick||"")));} /* empate: 1o e quem chegou primeiro */
 function drawRank(){
   const arr=sorted();
   const gifted0=Object.values(players).filter(p=>p.gift&&p.pts<=0&&!arr.includes(p));
   arr.push(...gifted0);
   $("rcount").textContent=arr.length?arr.length+" jogadores":"";
-  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+p.pts+' pts</span></div>').join(""):'<div class="empty">Letra certa = +10 · palavra inteira = +50!</div>';
+  $("rank").innerHTML=arr.length?arr.slice(0,5).map((p,k)=>'<div class="row"><span class="pos">'+(k+1)+'</span>'+av(p)+'<span class="nm">'+(p.gift?"🎁 ":"")+esc(p.nick)+'</span><span class="pt">'+fmtPts(p.pts)+' pts</span></div>').join(""):'<div class="empty">1ª pessoa da letra certa = +1 · demais = +0,5 · palavra inteira = 1 ponto por letra!</div>';
   try{localStorage.setItem("forca_rk_"+(room||"geral"),JSON.stringify(players));}catch(_){}
 }
 function leader(){
   const top=sorted()[0];
-  return top?" O líder do ranking semanal é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+  return top?" O líder do ranking semanal é "+(clean(top.nick)||"um jogador")+", com "+fmtPts(top.pts)+" pontos.":"";
 }
 
 /* ---------- tela ---------- */
@@ -1069,7 +1080,7 @@ function startRound(){voiceNewRound();
   drawAll();
   clearInterval(timer);
   timer=setInterval(tick,1000);
-  sayGame("Nova rodada! O tema é "+pick.theme.toLowerCase()+". A palavra tem "+word.replace(/ /g,"").length+" letras. Comentem uma letra para votar, ou chutem a palavra inteira para ganhar cinquenta pontos! Vocês têm dois minutos e cinquenta segundos e seis vidas.");
+  sayGame("Nova rodada! Tema: "+pick.theme.toLowerCase()+", "+word.replace(/ /g,"").length+" letras. Primeira pessoa da letra certa ganha um ponto, as demais meio ponto. Palavra inteira: um ponto por letra! Dois minutos e cinquenta, seis vidas.");
 }
 function tick(){
   if(phase!=="play")return;
@@ -1102,11 +1113,15 @@ function tryLetter(L){
   if(word.includes(L)){
     let n=0;
     word.split("").forEach((ch,k)=>{if(ch===L){revealed[k]=true;n++;}});
-    voters.forEach(u=>{const p=info({user:u,nick:players[u]?players[u].nick:u});p.pts+=10;markReached(p);markCorrect(u);});
+    /* Pontuacao (Cleiton 2026-12-16): primeira pessoa que acertou a
+       letra (1o voto nela, na ordem de chegada) ganha 1 ponto; as
+       demais que votaram nela ganham meio ponto. markReached na
+       ordem dos votos preserva o empate pra quem chegou primeiro. */
+    voters.forEach((u,ix)=>{const p=info({user:u,nick:players[u]?players[u].nick:u});p.pts+=ix===0?1:0.5;markReached(p);markCorrect(u);});
     drawRank();drawAll();
     if(wordSolved()){endRound(true,"win");return;}
     $("msg").textContent="✅ A LETRA "+L+" EXISTE! "+n+(n===1?" VEZ":" VEZES")+" NA PALAVRA!";
-    sayGame("Acertaram! A letra "+L+" existe na palavra! "+(voters.length?voters.length+(voters.length===1?" pessoa ganhou":" pessoas ganharam")+" dez pontos!":"")+" Continuem votando!");
+    sayGame("Acertaram! A letra "+L+" existe na palavra! "+(voters.length?("A primeira pessoa ganhou um ponto"+(voters.length>1?" e as demais ganharam meio ponto":"")+"!"):"")+" Continuem votando!");
   }else{
     if(shield){
       shield=false;drawAll();
@@ -1129,18 +1144,17 @@ function endRound(won,why,opts){
   drawAll();
   const after=()=>scheduleNext();
   if(won){
-    /* Bônus de palavra completa: quem votou em pelo menos uma letra certa ganha +50 */
-    const bonus=new Set();
-    for(const u in players){if(players[u].correctVotes)bonus.add(u);}
-    bonus.forEach(u=>{players[u].pts+=50;markReached(players[u]);});
+    /* Sem bonus extra: as letras ja pagaram 1 / 0,5 e o chute da
+       palavra inteira ja pagou 1 ponto por letra em onChatLetter. */
     drawRank();
     if(why==="guess"&&opts.guesser){
       const gn=clean(opts.guesser.nick)||"Alguém";
-      $("msg").textContent="🎯 "+gn.toUpperCase()+" ACERTOU A PALAVRA INTEIRA: "+word+"! +50 PTS!";
-      sayGame("Acertou a palavra inteira! "+gn+" chutou "+sayWord(word)+" e ganhou cinquenta pontos! Parabéns!"+leader(),voiceOn?after:null,4000);
+      const wpts=word.replace(/ /g,"").length;
+      $("msg").textContent="🎯 "+gn.toUpperCase()+" ACERTOU A PALAVRA INTEIRA: "+word+"! +"+wpts+" PTS!";
+      sayGame("Acertou a palavra inteira! "+gn+" chutou "+sayWord(word)+" e ganhou "+wpts+(wpts===1?" ponto":" pontos")+", um ponto por letra! Parabéns!"+leader(),voiceOn?after:null,4000);
     }else{
       $("msg").textContent="🎉 O CHAT ACERTOU A PALAVRA: "+word+"!";
-      sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+sayWord(word)+"! Quem votou nas letras certas ganhou cinquenta pontos de bônus!"+leader(),voiceOn?after:null,4000);
+      sayGame("Parabéns, chat! Vocês acertaram a palavra inteira: "+sayWord(word)+"! A primeira pessoa de cada letra ganhou um ponto e as demais meio ponto!"+leader(),voiceOn?after:null,4000);
     }
   }else if(why==="hang"){
     $("msg").textContent="💀 O BONECO FOI ENFORCADO! A PALAVRA ERA: "+word;
@@ -1157,7 +1171,7 @@ function scheduleNext(){
   clearTimeout(nextTimer);
   nextTimer=setTimeout(()=>{if(phase==="end")startRound();},6000);
 }
-/* Marca quem votou certo (para o bônus de +50 da palavra completa) */
+/* Marca quem votou certo nesta rodada */
 function markCorrect(u){const p=players[u];if(p)p.correctVotes=true;}
 
 /* ---------- presentes ----------
@@ -1217,7 +1231,8 @@ function onChatLetter(e){
     if(!g)return;
     const p=info(e);
     if(g.win){
-      p.pts+=50;markReached(p);drawRank();
+      /* Palavra completa de uma vez: 1 ponto por letra (5 letras = 5) */
+      p.pts+=word.replace(/ /g,"").length;markReached(p);drawRank();
       endRound(true,"guess",{guesser:p});
       return;
     }
@@ -1354,7 +1369,7 @@ window.__forcaTest={handle,parseLetter,parseGuess,normalizeGuess,THEMES,drawWord
    so fala com a voz livre; jogo e presente interrompem na hora.
    Respeita cfg_voz/cfg_narrador (voiceOn). */
 const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now(),chatterIdx=0;
-const CHATTER=["E aí, galera! Comenta uma letra pra ajudar a descobrir a palavra e salvar o boneco!", "Bora brincar, pessoal! Cada letra certa aproxima a gente da vitória!", "Pensa numa letra e digita no chat! Ou chuta a palavra inteira e ganha cinquenta pontos!", "Chama os amigos pra votar junto! Juntos a gente acerta a palavra inteira!"];
+const CHATTER=["E aí, galera! Comenta uma letra pra ajudar a descobrir a palavra e salvar o boneco!", "Bora brincar, pessoal! Cada letra certa aproxima a gente da vitória!", "Pensa numa letra e digita no chat! A primeira pessoa da letra certa ganha um ponto, as demais meio ponto. Ou chuta a palavra inteira e ganha um ponto por letra!", "Chama os amigos pra votar junto! Juntos a gente acerta a palavra inteira!"];
 function queueJoin(e){
   try{
     const nm=clean(e&&e.nick);if(!nm||nm.length<2)return;
@@ -1854,7 +1869,8 @@ REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
   salvo em localStorage (forca_bags_v2_<room>), então recarregar não repete.
 - CHUTE DA PALAVRA INTEIRA: comentar a palavra ("MEDICO", "é medico",
   "acho que é medico", com/sem acento) acerta a rodada na hora: quem
-  chutou ganha +50 pts e o narrador anuncia pelo nome. Palpite errado
+  chutou ganha 1 ponto por letra da palavra (5 letras = 5 pts, espaco
+  nao conta) e o narrador anuncia pelo nome. Palpite errado
   plausível só mostra um aviso na tela (sem tirar vida, sem narrador,
   1 a cada 10s por pessoa) e não atrapalha a votação de letras.
 - TEMPO: 02:50 por rodada (170s). Acabou o tempo sem acertar: revela a palavra
@@ -1867,10 +1883,13 @@ REGRAS DA FORCA DO CHAT (implementadas neste arquivo):
   é tentada (empate: a primeira votada). Trocar o voto move o voto. A letra
   aparece no alfabeto A-Z com o contador de votos; certa fica verde e
   revela todas as posições; errada fica vermelha e tira 1 vida.
-- PONTOS: cada voto numa letra certa vale +10 para quem votou nela.
-  Acertar a palavra inteira dá +50 de bônus a quem votou em pelo menos
-  uma letra certa (markCorrect() é chamada para cada votante da letra
-  certa em tryLetter()).
+- PONTOS (Cleiton 2026-12-16): na letra certa, a primeira pessoa que
+  votou nela (ordem de chegada do voto) ganha 1 ponto e as demais que
+  votaram nela ganham meio ponto. Chutar a palavra inteira de uma vez
+  vale 1 ponto por letra (5 letras = 5 pts). Sem bonus extra no fim.
+  Empate no ranking da rodada/semana fica pra quem chegou primeiro ao
+  total (markReached na ordem dos votos). Narradora anuncia a regra na
+  abertura da rodada, no acerto da letra e no chute da palavra.
 - PRESENTE: salva o boneco — devolve 1 vida (se não estiver cheia; se
   estiver cheia, +25 pts). A voz agradece NA HORA com prioridade máxima,
   em qualquer situação, mesmo com o jogo rolando, sem fila e sem 30s.

@@ -44,9 +44,10 @@
 ]}
 ]}
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="/logo.png">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#0a0018">
+<meta name="theme-color" content="#070a12">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -309,6 +310,178 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
 #gradeModal .gm-words{display:block;font-size:13px;opacity:.85;margin-top:4px}
 #gradeModal .gm-cancel{margin-top:16px;padding:8px 20px;border-radius:999px;background:transparent;
  color:#f4efe4;border:1px solid rgba(201,164,92,.55);font:600 13px system-ui,sans-serif;cursor:pointer;opacity:.9}
+
+/* ===== PREMIUM escuro/dourado — aplicativo inteiro (igual aos jogos) ===== */
+:root{--bg:#070a12;--card:rgba(16,21,34,.92);--line:rgba(201,164,92,.38);--txt:#f4efe4;--mut:#b8b0a0;--gold:#e6cf9a;--ora:#c9a45c;--cyan:#9fb3cc}
+body{background:radial-gradient(circle at 85% 0%,rgba(201,164,92,.20),transparent 45%),radial-gradient(circle at 0% 100%,rgba(30,45,75,.35),transparent 50%),linear-gradient(160deg,#101827,#070a12 55%,#0d111c)}
+.top{background:rgba(7,10,18,.96);border-bottom:1px solid rgba(201,164,92,.45)}
+.chipbtn,.search,.chip,.in,.linked,ol,.planwrap,.gate-card,.diagout{background:rgba(16,21,34,.92);border-color:rgba(201,164,92,.38);color:#f4efe4}
+.hero{background:radial-gradient(circle at 85% 20%,rgba(201,164,92,.35),transparent 45%),linear-gradient(135deg,#171e2e,#0d111c 60%,#241b0e);border:1px solid rgba(201,164,92,.55);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.hero{animation:none}.hero p{color:#d8d2c4}
+.hero.claro{background:linear-gradient(160deg,#f7f1e3,#eadfc6 70%,#dcc79a)!important;border-color:#c9a45c}
+.hero.claro h2{color:#171207}.hero.claro p{color:#4a3d24}
+.hero.claro .badge{background:#171207;color:#e6cf9a;border-color:#c9a45c}
+.hero.claro .ghost{background:rgba(23,18,7,.08);border-color:rgba(23,18,7,.4);color:#171207}
+.hero.claro .dots i{background:rgba(23,18,7,.25)}.hero.claro .dots i.on{background:#8a6d2f}
+.badge{border-color:rgba(201,164,92,.6);color:#e6cf9a}
+.play,.go,.btn-gold,.plan button{background:linear-gradient(135deg,#e6cf9a,#c9a45c 55%,#8a6d2f);color:#171207;box-shadow:0 8px 22px rgba(201,164,92,.30)}
+.play i{background:#171207;color:#e6cf9a}
+.ghost{background:rgba(244,239,228,.08);border-color:rgba(201,164,92,.5);color:#f4efe4}
+.chip.on{background:linear-gradient(135deg,#e6cf9a,#c9a45c);border-color:#e6cf9a;color:#171207}
+.thumb{border:1px solid rgba(201,164,92,.5);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.t1,.t2,.t3,.t4,.t5,.t6,.t7,.t8{background:radial-gradient(circle at 70% 25%,rgba(201,164,92,.35),transparent 50%),linear-gradient(135deg,#1b2438,#0d111c 58%,#241b0e)}
+.thumb em{color:#f4efe4}.tag{background:rgba(7,10,18,.72);color:#e6cf9a;border:1px solid rgba(201,164,92,.5)}
+.mini-card{border-color:#c9a45c}.mc-h .b,.mc-h .i,.mc-h .n,.mc-h .g,.mc-h .o{color:#8a6d2f}
+.mc-g i{border-color:#dcc79a}.mc-g i.hit{background:linear-gradient(#3f6212,#365314);border-color:#a3b86b}
+.mc-g i.free{background:linear-gradient(#e6cf9a,#c9a45c);color:#171207}
+.panel h2{color:#e6cf9a;letter-spacing:.02em}
+.btn-play{background:linear-gradient(135deg,#e6cf9a,#c9a45c);color:#171207}
+.btn-tiktok,.btn-dark{background:#101522;color:#f4efe4;border:1px solid rgba(201,164,92,.45)}
+.btn-google{background:#f4efe4;color:#171207}
+.chosen{background:rgba(201,164,92,.14);border-color:rgba(201,164,92,.65);color:#f0e3c2}
+nav{background:rgba(7,10,18,.97);border-top:1px solid rgba(201,164,92,.45)}
+nav button.on{color:#e6cf9a}
+#toast{background:#101522;border-color:rgba(201,164,92,.5);color:#f4efe4}
+#plansWrap{border-color:rgba(201,164,92,.6);background:radial-gradient(circle at 90% 0%,rgba(201,164,92,.24),transparent 42%),linear-gradient(165deg,#171e2e,#0d111c 60%)}
+#plansWrap .prem-badge,#plansWrap .tier-plus{background:linear-gradient(135deg,#e6cf9a,#c9a45c);color:#171207;box-shadow:0 6px 16px rgba(201,164,92,.35)}
+#plansWrap .tier-premium{background:linear-gradient(135deg,#f0e3c2,#c9a45c 55%,#8a6d2f);color:#171207;border-color:#e6cf9a;box-shadow:0 8px 22px rgba(201,164,92,.4)}
+#plansWrap .unlock-card,#plansWrap .premium-card,.plan{background:rgba(10,13,22,.82);border-color:rgba(201,164,92,.4)}
+#plansWrap .unlock-card.mundo{border-color:rgba(201,164,92,.7);background:linear-gradient(160deg,rgba(201,164,92,.18),rgba(10,13,22,.82) 60%)}
+#plansWrap .game-chips li{background:rgba(201,164,92,.14);border-color:rgba(201,164,92,.45);color:#f0e3c2}
+#plansWrap .mundo-feats li{color:#f0e3c2}#plansWrap .mundo-feats li::before{color:#e6cf9a}
+#plansWrap .free-strip{background:rgba(201,164,92,.12);border-color:rgba(201,164,92,.55);color:#f0e3c2}
+.plan .pr{color:#e6cf9a}.plan .dur{background:rgba(201,164,92,.16);border-color:rgba(201,164,92,.55);color:#f0e3c2}
+.plan.hot{border-color:#e6cf9a;background:linear-gradient(170deg,#241b0e,#0d111c 58%);box-shadow:0 0 0 2px rgba(201,164,92,.25),0 10px 24px rgba(0,0,0,.5)}
+.plan.hot .pr{color:#f0e3c2}.plan.hot button,#plansWrap .premium-card button{background:linear-gradient(135deg,#f0e3c2,#c9a45c);color:#171207}
+.plan .rec{background:linear-gradient(135deg,#f0e3c2,#c9a45c);color:#171207}
+#plansWrap .premium-card{border-color:#e6cf9a;background:linear-gradient(135deg,rgba(201,164,92,.22),rgba(10,13,22,.82) 60%)}
+#plansWrap .premium-card .pr{color:#f0e3c2}#plansWrap .premium-card p{color:#f0e3c2}
+.copybox{background:#0a0d16;border-color:rgba(201,164,92,.4)}
+.perfil{background:#0d111c;border-color:rgba(201,164,92,.45)}
+.pf-avatar{background:#171e2e;border:1px solid rgba(201,164,92,.55)}
+.pf-room,.pf-row.small{color:#b8b0a0}.pf-vip{background:rgba(201,164,92,.16);color:#e6cf9a}
+.pf-card{background:rgba(16,21,34,.92);border-color:rgba(201,164,92,.38)}
+.pf-bar{background:#232b3f}.pf-bar i.purple{background:#c9a45c}.purple-t{color:#e6cf9a}
+.pf-item{border-top-color:rgba(201,164,92,.3)}
+.gate-card{box-shadow:0 18px 44px rgba(0,0,0,.5)}
+
+/* ===== ULTRA PREMIUM — aplicativo acima dos jogos (2026-12-16) =====
+   Vidro escuro, dourado champanhe, moldura dupla, brilho acetinado,
+   dock flutuante com icones 3D. So visual: nenhum ID/logica muda. */
+:root{--gold1:#f6ead0;--gold2:#e6cf9a;--gold3:#c9a45c;--gold4:#8a6d2f;--ink:#171207;
+ --glass:linear-gradient(165deg,rgba(32,41,62,.92),rgba(13,17,28,.94) 58%,rgba(36,27,14,.92));
+ --frame:inset 0 0 0 1px rgba(230,207,154,.55),inset 0 0 0 4px rgba(7,10,18,.85),inset 0 0 0 5px rgba(201,164,92,.28)}
+body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ background:
+  radial-gradient(120% 60% at 50% -10%,rgba(230,207,154,.20),transparent 55%),
+  radial-gradient(circle at 88% 8%,rgba(201,164,92,.16),transparent 42%),
+  radial-gradient(circle at 4% 96%,rgba(38,58,96,.45),transparent 52%),
+  linear-gradient(165deg,#131c2e,#070a12 52%,#0c0f18);
+ padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:linear-gradient(rgba(201,164,92,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(201,164,92,.045) 1px,transparent 1px);
+ background-size:44px 44px;mask-image:radial-gradient(90% 70% at 50% 0%,#000 30%,transparent 100%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55))}
+.top,main,#loginGate{position:relative;z-index:1}
+.hero.claro p{max-width:52%}
+.hero .badge,.hero h2,.hero p,.hero .btns,.hero .dots{position:relative;z-index:2}.hero .big{z-index:1}
+.top{position:sticky;background:linear-gradient(180deg,rgba(16,22,38,.94),rgba(7,10,18,.90));
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ border-bottom:1px solid rgba(230,207,154,.5);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 -1px 0 rgba(201,164,92,.25)}
+.sess{font-weight:700;letter-spacing:.01em}
+.dot{box-shadow:0 0 0 3px rgba(201,164,92,.18),0 0 10px rgba(201,164,92,.5)}
+.chipbtn{background:var(--glass);border:1px solid rgba(230,207,154,.55);border-radius:99px;font-weight:800;
+ box-shadow:inset 0 1px 0 rgba(246,234,208,.35),0 8px 20px rgba(0,0,0,.4)}
+.chipbtn:active{transform:translateY(1px)}
+.brand img,.gate-logo img{filter:drop-shadow(0 14px 26px rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(201,164,92,.25))}
+/* Hero: palco de estudio com moldura dupla e feixe de luz */
+.hero{border:1px solid rgba(230,207,154,.7);border-radius:26px;
+ background:radial-gradient(90% 120% at 88% 0%,rgba(230,207,154,.38),transparent 50%),
+  radial-gradient(70% 90% at 8% 100%,rgba(38,58,96,.55),transparent 55%),
+  linear-gradient(150deg,#1d2740,#0d111c 58%,#2a1f0d);
+ box-shadow:var(--frame),0 30px 60px rgba(0,0,0,.6),0 0 44px rgba(201,164,92,.14)}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(105deg,transparent 32%,rgba(246,234,208,.13) 46%,transparent 60%)}
+.hero h2{font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.015em;
+ background:linear-gradient(180deg,#fff8e7,#e6cf9a 60%,#b98f45);-webkit-background-clip:text;background-clip:text;color:transparent;
+ text-shadow:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.55))}
+.hero .big{filter:drop-shadow(0 16px 22px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(201,164,92,.3))}
+.badge{background:rgba(7,10,18,.66);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(246,234,208,.3)}
+.dots i.on{background:linear-gradient(90deg,var(--gold2),var(--gold4));box-shadow:0 0 10px rgba(230,207,154,.7)}
+.play,.go,.btn-gold,.plan button,.btn-play{border:1px solid rgba(246,234,208,.75);
+ background:linear-gradient(180deg,#f6ead0,#e6cf9a 38%,#c9a45c 72%,#9a7a38);
+ box-shadow:inset 0 1px 0 #fffbeF,inset 0 -2px 0 rgba(90,66,20,.55),0 14px 28px rgba(0,0,0,.45),0 6px 18px rgba(201,164,92,.35)}
+.play:active,.go:active,.btn-gold:active{transform:translateY(1px);box-shadow:inset 0 1px 0 #fffbef,0 6px 14px rgba(0,0,0,.45)}
+.ghost,.btn-tiktok,.btn-dark{background:linear-gradient(165deg,rgba(32,41,62,.9),rgba(13,17,28,.92));
+ border:1px solid rgba(230,207,154,.55);box-shadow:inset 0 1px 0 rgba(246,234,208,.25),0 10px 22px rgba(0,0,0,.4)}
+.search{background:var(--glass);border:1px solid rgba(230,207,154,.5);
+ box-shadow:inset 0 1px 0 rgba(246,234,208,.22),inset 0 10px 24px rgba(0,0,0,.35),0 12px 26px rgba(0,0,0,.35)}
+.search:focus-within{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(230,207,154,.22),0 12px 26px rgba(0,0,0,.35)}
+.chip{background:var(--glass);border:1px solid rgba(201,164,92,.42);color:#d8d2c4;
+ box-shadow:inset 0 1px 0 rgba(246,234,208,.2),0 8px 18px rgba(0,0,0,.35)}
+.chip.on{background:linear-gradient(180deg,#f6ead0,#c9a45c);color:var(--ink);border-color:#f6ead0;
+ box-shadow:inset 0 1px 0 #fffbef,0 10px 22px rgba(201,164,92,.4)}
+h3.sec,.panel h2{font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.03em;color:var(--gold1)}
+h3.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(201,164,92,.75),transparent)}
+h3.sec small{order:3;font-family:Manrope,sans-serif;letter-spacing:0}
+/* Cards dos jogos: placa premium com profundidade */
+.card .thumb{border:1px solid rgba(230,207,154,.6);border-radius:20px;
+ box-shadow:var(--frame),0 22px 38px rgba(0,0,0,.55);transition:transform .25s,box-shadow .25s}
+.card .thumb::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;
+ background:linear-gradient(115deg,rgba(246,234,208,.16),transparent 38%),linear-gradient(0deg,rgba(0,0,0,.38),transparent 45%)}
+.card:active .thumb{transform:translateY(2px) scale(.99)}
+@media(hover:hover){.card:hover .thumb{transform:translateY(-4px) rotate(-.6deg);
+ box-shadow:var(--frame),0 30px 48px rgba(0,0,0,.6),0 0 30px rgba(201,164,92,.22)}}
+.tag{background:rgba(7,10,18,.7);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(246,234,208,.3)}
+.thumb em{font-family:Cinzel,Georgia,serif;letter-spacing:.05em;color:var(--gold1)}
+.name small{color:#e9e2d2;font-weight:800}
+.test{color:var(--gold2);letter-spacing:.02em}
+/* Paineis, configuracao, planos, perfil, login */
+.panel h2{font-size:27px}
+.planwrap,.gate-card,.perfil,ol,.diagout{background:var(--glass);border:1px solid rgba(230,207,154,.5);
+ border-radius:22px;box-shadow:var(--frame),0 24px 48px rgba(0,0,0,.5)}
+#configBox{background:var(--glass)!important;border:1px solid rgba(230,207,154,.75)!important;border-radius:22px!important;
+ box-shadow:var(--frame),0 24px 48px rgba(0,0,0,.5),0 0 34px rgba(201,164,92,.16)!important}
+#configBox h2{font-family:Cinzel,Georgia,serif;color:var(--gold1)}
+#configBox .planwrap{box-shadow:none}
+#cfgTestVoice,#cfgTestGame{background:linear-gradient(165deg,rgba(32,41,62,.95),rgba(13,17,28,.95))!important;
+ color:#f4efe4!important;border:1px solid rgba(230,207,154,.55)!important}
+.in,.linked,.copybox{background:rgba(7,10,18,.78);border:1px solid rgba(201,164,92,.5);border-radius:14px;
+ box-shadow:inset 0 8px 18px rgba(0,0,0,.4)}
+.in:focus{outline:0;border-color:var(--gold2);box-shadow:0 0 0 3px rgba(230,207,154,.22),inset 0 8px 18px rgba(0,0,0,.4)}
+#plansWrap{border:1px solid rgba(230,207,154,.7);border-radius:22px;box-shadow:var(--frame),0 24px 48px rgba(0,0,0,.5)}
+.plan,.unlock-card,.premium-card{box-shadow:inset 0 1px 0 rgba(246,234,208,.18),0 14px 28px rgba(0,0,0,.4)}
+.plan .pr,.premium-card .pr{font-family:Cinzel,Georgia,serif}
+.pf-avatar{background:radial-gradient(circle at 32% 26%,#3a4a6e,#141c2e 65%);border:1px solid rgba(230,207,154,.7);
+ box-shadow:inset 0 1px 0 rgba(246,234,208,.35),0 14px 28px rgba(0,0,0,.5)}
+.pf-name{font-family:Cinzel,Georgia,serif;color:var(--gold1)}
+.gate-card h1{font-family:Cinzel,Georgia,serif;color:var(--gold1)}
+#gradeModal .gm-card{box-shadow:var(--frame),0 34px 90px rgba(0,0,0,.75)}
+#toast{background:var(--glass);border:1px solid rgba(230,207,154,.6);box-shadow:0 18px 38px rgba(0,0,0,.55)}
+/* Dock flutuante com icones 3D: Jogos / Planos / Perfil */
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;
+ max-width:616px;margin:0 auto;border:1px solid rgba(230,207,154,.65);border-radius:28px;
+ background:linear-gradient(180deg,rgba(30,39,60,.92),rgba(9,12,20,.96));
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+ box-shadow:var(--frame),0 28px 56px rgba(0,0,0,.65),0 0 36px rgba(201,164,92,.15);
+ padding:9px 10px}
+nav button{position:relative;border-radius:20px;padding:7px 0 5px;gap:3px;color:#cfc7b4;
+ font-weight:800;letter-spacing:.02em;transition:color .2s,background .2s,transform .2s}
+nav button:active{transform:scale(.96)}
+nav .nav-ic{display:grid;place-items:center;width:52px;height:40px;border-radius:15px;
+ transition:transform .25s,box-shadow .25s,background .25s}
+nav .nav-ic svg{width:38px;height:38px;overflow:visible;
+ filter:drop-shadow(0 7px 8px rgba(0,0,0,.6)) saturate(.82) brightness(.88);transition:filter .25s,transform .25s}
+nav button.on{color:var(--gold1);background:linear-gradient(180deg,rgba(230,207,154,.16),rgba(201,164,92,.05))}
+nav button.on .nav-ic{transform:translateY(-7px);
+ background:linear-gradient(180deg,#f6ead0,#c9a45c 70%,#9a7a38);
+ box-shadow:inset 0 1px 0 #fffbef,inset 0 -3px 0 rgba(90,66,20,.5),0 16px 26px rgba(0,0,0,.55),0 6px 18px rgba(201,164,92,.45)}
+nav button.on .nav-ic svg{filter:drop-shadow(0 5px 6px rgba(0,0,0,.45)) saturate(1.08) brightness(1.05);transform:scale(1.06)}
+nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px;height:3px;border-radius:99px;
+ transform:translateX(-50%);background:linear-gradient(90deg,var(--gold2),var(--gold4));box-shadow:0 0 10px rgba(230,207,154,.8)}
+@media(max-width:400px){nav{left:8px;right:8px}nav .nav-ic{width:48px;height:38px}}
+@media(prefers-reduced-motion:reduce){.hero .big{animation:none}*{transition:none!important}}
 </style>
 </head>
 <body class="locked">
@@ -474,12 +647,10 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
    <button class="btn-play" id="playBtn" type="button">▶ Jogar</button>
    <button class="btn-tiktok" id="openTikTok" type="button">♪ Abrir TikTok</button>
   </div>
-  <button class="go" id="diagBtn" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔍 Testar conexão</button>
   <div class="st" id="st"></div>
-  <div class="diagout" id="diagOut" hidden></div>
 
-  <div id="configBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
-  <h2>⚙️ Configure aqui o seu jogo</h2>
+  <div id="configBox" style="margin-top:18px;border:2px solid rgba(232,197,116,.85);border-radius:18px;padding:16px 14px 18px;background:linear-gradient(180deg,rgba(232,197,116,.16),rgba(255,46,136,.08));box-shadow:0 0 0 1px rgba(232,197,116,.25),0 12px 34px rgba(0,0,0,.35)">
+  <h2 style="font-size:30px;line-height:1.15;margin:2px 0 6px">⚙️ Configure aqui o seu jogo</h2>
   <p>Deixe do seu jeito: com voz ou sem voz, com narrador ou sem narrador. Vale para todos os jogos e fica salvo neste aparelho.</p>
   <div class="planwrap">
    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0">
@@ -642,10 +813,34 @@ body.locked .top,body.locked main,body.locked nav{display:none!important}
  </section>
 </main>
 
-<nav>
- <button id="nav-games" class="on"><span>🎮</span>Jogos</button>
- <button id="nav-plans"><span>💳</span>Planos</button>
- <button id="nav-perfil"><span>👤</span>Perfil</button>
+<nav aria-label="Navegação principal">
+ <button id="nav-games" class="on" aria-label="Jogos"><span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 64 64" role="img">
+<defs><linearGradient id="icPad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46587e"/><stop offset=".45" stop-color="#1d2740"/><stop offset="1" stop-color="#0b0f1a"/></linearGradient>
+<linearGradient id="icGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ead0"/><stop offset=".55" stop-color="#e6cf9a"/><stop offset="1" stop-color="#9a7a38"/></linearGradient></defs>
+<path d="M14 20h36c7 0 12 6 13 15l1.6 12c.8 6-5.4 10-10.4 6.8L46 48H18l-8.2 5.8C4.8 57-1.4 53-.6 47L1 35C2 26 7 20 14 20Z" fill="url(#icPad)" stroke="url(#icGold)" stroke-width="2.4" transform="translate(0 2)"/>
+<path d="M10 27c6-4 38-4 44 0" fill="none" stroke="#f6ead0" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M19 31h6v-6h5v6h6v5h-6v6h-5v-6h-6Z" fill="url(#icGold)"/>
+<circle cx="45" cy="30" r="3.4" fill="#e6cf9a"/><circle cx="52" cy="37" r="3.4" fill="#c9a45c"/>
+<circle cx="45" cy="44" r="3.4" fill="#8a6d2f"/><circle cx="38" cy="37" r="3.4" fill="#f6ead0"/></svg></span>Jogos</button>
+ <button id="nav-plans" aria-label="Planos"><span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 64 64" role="img">
+<defs><linearGradient id="icCard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46587e"/><stop offset=".5" stop-color="#16203a"/><stop offset="1" stop-color="#2a1f0d"/></linearGradient>
+<linearGradient id="icGem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8e7"/><stop offset=".5" stop-color="#e6cf9a"/><stop offset="1" stop-color="#9a7a38"/></linearGradient></defs>
+<g transform="rotate(-8 32 34)"><rect x="6" y="16" width="52" height="36" rx="8" fill="url(#icCard)" stroke="url(#icGem)" stroke-width="2.4"/>
+<rect x="6" y="24" width="52" height="7" fill="#c9a45c" opacity=".9"/>
+<rect x="13" y="37" width="13" height="10" rx="2.5" fill="url(#icGem)"/>
+<path d="M13 42h13M19.5 37v10" stroke="#8a6d2f" stroke-width="1.4"/>
+<path d="M34 44h17M34 49h11" stroke="#f6ead0" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M11 20c10-2 30-2 42 1" fill="none" stroke="#fff8e7" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/></g>
+<path d="M50 4l2.2 5.4L58 11l-5.8 1.6L50 18l-2.2-5.4L42 11l5.8-1.6Z" fill="url(#icGem)"/></svg></span>Planos</button>
+ <button id="nav-perfil" aria-label="Perfil"><span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 64 64" role="img">
+<defs><radialGradient id="icRing" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="#3a4a6e"/><stop offset=".62" stop-color="#141c2e"/><stop offset="1" stop-color="#0b0f1a"/></radialGradient>
+<linearGradient id="icBust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ead0"/><stop offset=".55" stop-color="#e6cf9a"/><stop offset="1" stop-color="#9a7a38"/></linearGradient></defs>
+<circle cx="32" cy="32" r="27" fill="url(#icRing)" stroke="url(#icBust)" stroke-width="2.6"/>
+<circle cx="32" cy="32" r="22.5" fill="none" stroke="#c9a45c" stroke-opacity=".45" stroke-width="1.2"/>
+<path d="M13 20a24 24 0 0 1 18-13" fill="none" stroke="#fff8e7" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/>
+<circle cx="32" cy="26" r="8.6" fill="url(#icBust)"/>
+<path d="M15.5 51c2.4-8.6 8.6-12.6 16.5-12.6S46.1 42.4 48.5 51c-4.8 3-10.4 4.6-16.5 4.6S20.3 54 15.5 51Z" fill="url(#icBust)"/>
+<path d="M25 21a8.6 8.6 0 0 1 8-5.4" fill="none" stroke="#fff8e7" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg></span>Perfil</button>
 </nav>
 <div id="toast"></div>
 <div id="gradeModal" role="dialog" aria-label="Escolher tamanho da grade">
@@ -876,29 +1071,6 @@ $("swap").onclick=()=>{
   if(ws){ws.onclose=null;try{ws.close();}catch(_){}}
   name="";$("u").value="";setState("idle");showConnMode();$("u").focus();
 };
-/* ---------- Testar conexão (diagnóstico) ----------
-   Testa a ligação com a live de verdade e mostra a versão da biblioteca
-   do TikTok + o erro real, sem abrir jogo nenhum. É esse texto que o
-   Cleiton manda se a conexão ainda falhar na live. */
-$("diagBtn").onclick=async()=>{
-  const out=$("diagOut");
-  const u=(!$("connLinked").hidden&&savedUser())||cleanName();
-  if(!/^[a-z0-9_.]{2,24}$/.test(u)){out.hidden=false;out.textContent="Digite um @ válido, sem espaços, para testar a conexão.";return;}
-  out.hidden=false;out.textContent="Testando conexão com @"+u+"…";
-  try{
-    const r=await fetch("/test?room="+encodeURIComponent(u));
-    const d=await r.json();
-    const live=d.isLive===true?"no ar ✅":d.isLive===false?"offline (não está ao vivo agora)":"não deu para checar";
-    out.innerHTML=
-      "Biblioteca TikTok: <b>"+(d.connectorVersion||"?")+"</b> (package.json: "+(d.declaredVersion||"?")+")\n"+
-      "Chave Euler: <b>"+(d.signApiKeySet?"configurada":"NÃO configurada")+"</b>\n"+
-      "Live: <b>"+live+"</b>\n"+
-      "Motivo: <b>"+(d.message||d.error||"sem erro")+"</b>"+
-      (d.error&&d.error!==d.message?"\nErro real: "+d.error:"");
-  }catch(_){
-    out.textContent="Não consegui falar com o servidor. Confira se o site está no ar e tente de novo.";
-  }
-};
 $("playBtn").onclick=()=>{
   /* Abre o jogo que a pessoa clicou, guardado em selectedGame.
      playGame cuida dos avisos se ainda não conectou / não está ao vivo,
@@ -1037,17 +1209,17 @@ function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&au
 function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 11 jogos jogáveis ---------- */
 const HERO=[
- {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"linear-gradient(135deg,#ff2e88,#a855f7 55%,#0c1450)",play:playMundo3d,test:testMundo3d},
- {emoji:"❓",badge:"NOVO JOGO",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(255,200,61,.55),transparent 45%),linear-gradient(135deg,#1b2a9a,#0c1450 70%)",play:playQuiz,test:testQuiz},
- {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#f472b6,#7c3aed 50%,#0891b2)",play:playDraw,test:testDraw},
- {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#fb923c,#ec4899 50%,#7c3aed)",play:playBingo,test:testBingo},
- {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#ff2d95,#7c3aed 50%,#0891b2)",play:playArena,test:testArena},
- {emoji:"🪁",badge:"NOVO",title:"Duelo de Pipas",desc:"Comente e sua pipa sobe no céu do pôr do sol. Corte a pipa dos outros e ganhe pontos.",bg:"linear-gradient(135deg,#f59e0b,#f97316 50%,#7c3aed)",play:playPipas,test:testPipas},
- {emoji:"🔍",badge:"NOVO",title:"Caça-Palavras do Chat",desc:"Grade 12×12 ou 12×24 com palavras escondidas. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#a855f7,#ec4899 50%,#0891b2)",play:playCaca,test:testCaca},
- {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#78350f,#451a03 60%,#166534)",play:playForca,test:testForca},
- {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#dc2626,#7c3aed 60%,#1e3a8a)",play:playStop,test:testStop},
- {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#1f2937,#0f766e 50%,#b45309)",play:playCorrida,test:testCorrida},
- {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura, ao vivo!",bg:"linear-gradient(135deg,#0ea5e9,#f472b6 60%,#be123c)",play:playFoto,test:testFoto},
+ {emoji:"🍊",img:"/boquenilce-rosto.png",badge:"NOVO",title:"Boquenilce — Mundo 3D",desc:"Ela anda no beco, responde o chat falando e reage a cada presente da live.",bg:"radial-gradient(circle at 85% 20%,rgba(201,164,92,.45),transparent 45%),linear-gradient(135deg,#171e2e,#0d111c 60%,#241b0e)",play:playMundo3d,test:testMundo3d},
+ {emoji:"❓",badge:"NOVO JOGO",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(230,207,154,.4),transparent 45%),linear-gradient(135deg,#1b2438,#0d111c 70%)",play:playQuiz,test:testQuiz},
+ {emoji:"✏️",badge:"NOVO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#241b0e,#171e2e 55%,#0d111c)",play:playDraw,test:testDraw},
+ {emoji:"🎲",badge:"NOVO",title:"Bingo da Live",desc:"Bolas coloridas de 1 a 75 a cada 20 segundos. Complete a cartela e grite BINGO no chat!",bg:"linear-gradient(135deg,#1b2438,#241b0e 60%,#0d111c)",play:playBingo,test:testBingo},
+ {emoji:"⚔️",badge:"NOVO",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#171e2e,#241b0e 55%,#0d111c)",play:playArena,test:testArena},
+ {emoji:"🪁",badge:"NOVO",title:"Duelo de Pipas",desc:"Comente e sua pipa sobe no céu do pôr do sol. Corte a pipa dos outros e ganhe pontos.",bg:"linear-gradient(135deg,#2a2110,#171e2e 55%,#0d111c)",play:playPipas,test:testPipas},
+ {emoji:"🔍",badge:"NOVO",title:"Caça-Palavras do Chat",desc:"Grade 12×12 ou 12×24 com palavras escondidas. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#101827,#241b0e 60%,#0d111c)",play:playCaca,test:testCaca},
+ {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#241b0e,#171207 60%,#0d111c)",play:playForca,test:testForca},
+ {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#1b2438,#0d111c 60%,#241b0e)",play:playStop,test:testStop},
+ {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#171e2e,#0d111c 55%,#2a2110)",play:playCorrida,test:testCorrida},
+ {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura, ao vivo!",bg:"linear-gradient(135deg,#241b0e,#171e2e 60%,#0d111c)",play:playFoto,test:testFoto},
 ];
 let heroIdx=0,heroTimer=null;
 function showHero(i){

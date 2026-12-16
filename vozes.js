@@ -124,22 +124,31 @@ function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.ca
    cria/retoma AudioContext SINCRONO, toca via WebAudio
    decodeAudioData e, em paralelo como rede, Audio blob. Fallback de
    rede: perfil -> edge-animada -> edge-francisca -> espeak-ptbr
-   (WAV do servidor). Diagnostico pequeno visivel ao tocar, p/ print. */
+   (WAV do servidor). Diagnostico SOMENTE interno: nunca aparece na
+   tela/live (Cleiton 2026-12-16: a letrazinha vermelha "voz falhou"
+   estava em todos os jogos). Erro real continua registrado em
+   window.__vozUltimoErro/__vozDiag e no console p/ investigacao. */
 var FRASE_ATIVAR="Narrador ativado! Bora jogar, minha gente!";
-var audioCtx=null,diagEl=null,diagTimer=0,preAtivar=null;
+var audioCtx=null,preAtivar=null;
 function diag(msg,erro){
  try{
-  if(!diagEl){
-   diagEl=document.createElement("div");diagEl.id="vozDiag";
-   diagEl.style.cssText="position:fixed;left:10px;bottom:48px;z-index:2147483647;max-width:72vw;padding:6px 9px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.35 system-ui,sans-serif;pointer-events:none;white-space:pre-wrap";
-   (document.body||document.documentElement).appendChild(diagEl);
+  var texto=String(msg==null?"":msg),agora=Date.now();
+  window.__vozDiag=texto;
+  window.__vozDiagErro=!!erro;
+  window.__vozDiagAt=agora;
+  if(erro){
+   /* fetchBlob ja grava a causa exata antes de chamar diag("voz
+      falhou: ..."); nao sobrescrever essa causa pela frase prefixada. */
+   var anterior=window.__vozUltimoErro;
+   if(!anterior||agora-(anterior.at||0)>1000||texto.indexOf(anterior.msg)===-1)
+    window.__vozUltimoErro={msg:texto,at:agora};
+   if(window.console&&console.error)console.error("[voz] "+texto);
+  }else if(window.console&&console.debug){
+   console.debug("[voz] "+texto);
   }
-  diagEl.textContent="🎙️ "+msg;
-  diagEl.style.display="block";
-  diagEl.style.outline=erro?"2px solid #ff3355":"2px solid #22c55e";
-  window.__vozDiag=msg;
-  clearTimeout(diagTimer);
-  if(!erro)diagTimer=setTimeout(function(){if(diagEl)diagEl.style.display="none";},5000);
+  /* Limpa qualquer #vozDiag herdado de uma versao antiga ainda no DOM. */
+  var antigo=document.getElementById&&document.getElementById("vozDiag");
+  if(antigo&&antigo.remove)antigo.remove();
  }catch(_){}
 }
 function garantirCtx(){

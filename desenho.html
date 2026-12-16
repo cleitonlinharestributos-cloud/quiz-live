@@ -312,6 +312,9 @@ body.clean .game{gap:.5cqh!important}
 .board::before{background-image:radial-gradient(rgba(90,74,44,.10) 1px,transparent 1px);background-size:22px 22px}
 .board::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.34),transparent 42%);mix-blend-mode:soft-light}
 .stroke{stroke-width:4.4;filter:drop-shadow(0 1px 1px rgba(60,44,18,.28))}
+.paint{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:.92}
+.fillwash{stroke:none;opacity:0;mix-blend-mode:multiply}
+#pencil.painting::before{background:linear-gradient(180deg,#3a3f4a 0 7%,#c9a45c 7% 11%,var(--paint-color,#7a2e35) 11% 74%,#d9b98a 74% 92%,var(--paint-color,#7a2e35) 92% 100%)}
 .board.done{box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 6px rgba(16,20,32,.9),0 0 0 7px rgba(63,157,116,.85),0 0 54px rgba(63,157,116,.3)}
 .board.done .stroke{filter:drop-shadow(0 0 2px rgba(38,90,64,.55))}
 /* lápis realista e discreto (sem emoji): corpo grafite/dourado, ponta fina */
@@ -361,6 +364,15 @@ body.clean #recent{padding-right:60px}
  body.clean .game{padding:10.2dvh 10px 19.8dvh!important;gap:.5cqh!important}
  .board{width:min(92cqw,37cqh)}
 }
+</style>
+<style id="botoes-embaixo">
+/* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
+#musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
+#narratorBtn{position:fixed!important;right:10px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;font-size:19px!important;z-index:2147483645!important}
+#narratorBtn::before{content:none!important}
+body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!important}
+body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
+#agradecimentosBtn{left:10px!important;bottom:14px!important}
 </style>
 </head>
 <body>
@@ -616,6 +628,42 @@ const DR=[
 
 ];
 
+/* CATÁLOGO ADULTO CRIATIVO (Cleiton 2026-12-16): saem os desenhos
+   infantis; ficam temas sofisticados de público adulto, sem conteúdo
+   explícito e sem álcool/cigarro/jogo de azar (seguro pra live). */
+DR.push(
+{w:"perfume",g:"m",alt:["frasco de perfume"],s:["M72 86 L128 86 L138 176 L62 176 Z","M84 86 L84 62 L116 62 L116 86","M78 62 L78 38 L122 38 L122 62","M62 118 L138 118",C(100,143,17),"M72 98 L86 164"]},
+{w:"bolsa",g:"f",alt:["bolsa de couro"],s:["M42 92 L158 92 L148 176 L52 176 Z","M70 92 Q72 44 100 44 Q128 44 130 92","M42 118 L158 118","M88 118 L112 118 L112 138 L88 138 Z","M58 176 L66 118","M142 176 L134 118"]},
+{w:"salto alto",g:"m",alt:["sapato de salto","salto"],s:["M34 62 Q76 92 104 122 Q132 148 172 146 L172 162 L96 162 Q66 162 52 132 L40 176 L24 176 L30 96 Z","M52 132 Q86 146 118 146","M34 62 Q58 78 76 104"]},
+{w:"gravata",g:"f",alt:[],s:["M86 34 L114 34 L108 66 L92 66 Z","M92 66 L108 66 L118 150 L100 178 L82 150 Z","M88 96 L112 84","M86 124 L114 110"]},
+{w:"café",g:"m",alt:["cafe","xícara de café","xicara"],s:["M42 84 L146 84 Q142 146 94 146 Q46 146 42 84 Z","M146 96 Q178 96 174 120 Q168 142 140 136","M34 164 L160 164","M72 62 Q62 46 74 32","M104 62 Q94 46 106 32","M52 104 Q94 118 136 104"]},
+{w:"telescópio",g:"m",alt:["telescopio"],s:["M34 132 L138 48 L158 72 L56 154 Z","M138 48 L166 34 L178 52 L158 72","M34 132 L18 150 L34 162 L56 154","M92 112 L72 178","M104 104 L128 178","M98 108 L100 178","M70 156 L130 156"]},
+{w:"bússola",g:"f",alt:["bussola"],s:[C(100,104,68),C(100,104,52),"M100 62 L114 104 L100 146 L86 104 Z","M58 104 L100 90 L142 104 L100 118 Z",C(100,104,8),"M100 20 L100 36"]},
+{w:"globo",g:"m",alt:["globo terrestre","planeta terra"],s:[C(100,92,58),"M48 70 Q84 92 152 70","M46 116 Q92 136 154 112","M100 34 Q72 92 100 150","M100 34 Q128 92 100 150","M58 62 Q78 50 92 66 Q76 84 60 76 Z","M116 112 Q140 104 146 124 Q126 140 112 126 Z","M100 150 L100 166","M64 178 L136 178"]},
+{w:"xadrez",g:"m",alt:["peão de xadrez","peao"],s:[C(100,48,20),"M78 76 L122 76 L114 104 L86 104 Z","M86 104 Q72 132 64 150 L136 150 Q128 132 114 104","M54 164 L146 164 L146 178 L54 178 Z","M72 88 L128 88"]},
+{w:"batom",g:"m",alt:[],s:["M78 92 L122 92 L122 176 L78 176 Z","M78 126 L122 126","M86 92 L86 58 Q100 34 114 48 L114 92","M86 58 Q100 48 114 58"]},
+{w:"navalha",g:"f",alt:["navalha de barbear"],s:["M38 150 L138 52 L162 76 L76 164 Q52 176 38 150 Z","M52 146 L140 62","M76 164 L162 164 Q178 164 176 146 Q172 128 150 132 L92 150"]},
+{w:"máquina de tatuagem",g:"f",alt:["maquina de tatuagem","tatuagem"],s:["M62 44 L96 44 L96 118 L62 118 Z",C(79,62,12),"M96 66 L140 44 L150 62 L104 92","M72 118 L64 164 L76 168 L86 122","M64 164 L58 184","M44 150 Q30 118 52 96","M96 96 L126 126 L112 142 L86 116"]},
+{w:"taça",g:"f",alt:["taca"],s:["M54 34 L146 34 Q144 104 100 108 Q56 104 54 34 Z","M62 62 Q100 76 138 62","M100 108 L100 162","M66 176 L134 176","M72 48 Q68 82 86 96"]},
+{w:"fone de ouvido",g:"m",alt:["fone","headphone"],s:["M44 132 L44 96 Q44 38 100 38 Q156 38 156 96 L156 132","M30 104 L58 104 L58 156 L30 156 Z","M142 104 L170 104 L170 156 L142 156 Z","M58 118 Q100 134 142 118","M156 156 Q156 178 126 178"]},
+{w:"microfone",g:"m",alt:[],s:["M78 34 Q100 20 122 34 L122 96 Q122 118 100 118 Q78 118 78 96 Z","M78 58 L122 58","M78 80 L122 80","M58 92 Q58 140 100 140 Q142 140 142 92","M100 140 L100 168","M72 180 L128 180"]},
+{w:"guitarra",g:"f",alt:["guitarra elétrica","guitarra eletrica"],s:["M58 118 Q30 132 44 160 Q62 184 96 170 Q126 158 118 128 Q112 104 86 108 L140 44 L162 62 L104 124","M140 44 L168 30 L180 48 L162 62","M70 138 L104 124","M62 152 L96 138",C(76,148,9)]},
+{w:"saxofone",g:"m",alt:["sax"],s:["M82 30 L104 30 L104 118 Q104 152 132 152 Q158 152 158 122 L158 96 L184 82 L184 124 Q184 178 128 178 Q78 178 78 124 L78 58 L60 44 Z","M96 66 L96 70","M96 90 L96 94","M96 114 L96 118"]},
+{w:"vinil",g:"m",alt:["disco de vinil","disco"],s:[C(100,100,72),C(100,100,54),C(100,100,24),C(100,100,5),"M52 62 Q72 40 104 34"]},
+{w:"máquina de escrever",g:"f",alt:["maquina de escrever"],s:["M70 34 L130 34 L130 78 L70 78 Z","M42 92 L158 92 L170 164 L30 164 Z","M54 112 L146 112","M62 132 L138 132","M78 150 L122 150",C(58,122,6),C(82,122,6),C(106,122,6),C(130,122,6)]},
+{w:"telefone antigo",g:"m",alt:["telefone"],s:["M58 118 L142 118 L156 172 L44 172 Z",C(100,140,24),C(100,140,8),"M44 104 Q100 72 156 104","M36 88 Q28 116 48 122 L66 104 Q58 84 44 78 Z","M164 88 Q172 116 152 122 L134 104 Q142 84 156 78 Z"]},
+{w:"poltrona",g:"f",alt:[],s:["M58 52 Q58 34 78 34 L122 34 Q142 34 142 52 L142 118 L58 118 Z","M38 96 Q38 78 56 82 L62 118 L62 156 L38 156 Z","M162 96 Q162 78 144 82 L138 118 L138 156 L162 156 Z","M62 132 L138 132 L138 156 L62 156 Z","M54 156 L54 176","M146 156 L146 176"]},
+{w:"abajur",g:"m",alt:[],s:["M62 34 L138 34 L156 96 L44 96 Z","M100 96 L100 156","M66 172 L134 172","M84 156 L116 156 L124 172 L76 172 Z","M70 66 L130 66"]},
+{w:"espelho",g:"m",alt:[],s:["M100 24 Q142 24 142 78 Q142 132 100 132 Q58 132 58 78 Q58 24 100 24 Z","M100 38 Q128 38 128 78 Q128 118 100 118 Q72 118 72 78 Q72 38 100 38 Z","M78 96 L112 52","M92 108 L122 68","M100 132 L100 158","M70 176 L130 176"]},
+{w:"mala",g:"f",alt:["mala de viagem"],s:["M38 72 L162 72 L162 168 L38 168 Z","M78 72 Q78 42 100 42 Q122 42 122 72","M38 104 L162 104","M66 72 L66 168","M134 72 L134 168","M88 116 L112 116 L112 134 L88 134 Z"]},
+{w:"binóculo",g:"m",alt:["binoculo","binóculos"],s:["M48 62 L88 62 L92 150 Q70 164 48 150 Z","M112 62 L152 62 L152 150 Q130 164 108 150 Z","M88 84 L112 84","M88 108 L112 108",C(70,150,20),C(130,150,20)]},
+{w:"lupa",g:"f",alt:[],s:[C(84,84,52),C(84,84,40),"M122 122 L168 168","M132 112 L178 158 L162 176 L116 130 Z","M58 62 Q70 46 92 44"]},
+{w:"balança",g:"f",alt:["balanca","balança da justiça"],s:["M100 34 L100 160","M34 58 L166 58",C(100,34,10),"M52 58 L28 106 L76 106 Z","M24 106 Q52 126 80 106","M148 58 L124 106 L172 106 Z","M120 106 Q148 126 176 106","M70 176 L130 176","M84 160 L116 160 L124 176 L76 176 Z"]},
+{w:"estetoscópio",g:"m",alt:["estetoscopio"],s:["M56 36 L56 92 Q56 132 100 132 Q144 132 144 92 L144 36","M44 36 L68 36","M132 36 L156 36","M100 132 L100 152 Q100 172 126 170",C(142,164,17),C(142,164,7)]}
+);
+const ADULT_KEEP=new Set(["casa","árvore","carro","relógio","maçã","avião","celular","óculos","chave","tesoura","cadeira","mesa","cama","lâmpada","vela","livro","lápis","sapato","chapéu","camisa","vestido","coroa","anel","montanha","vulcão","cacto","barco","trem","moto","helicóptero","violão","piano","trompete","violino","castelo","ponte","farol","fogueira","caveira","câmera","escada","baú","espada","escudo","âncora","perfume","bolsa","salto alto","gravata","café","telescópio","bússola","globo","xadrez","batom","navalha","máquina de tatuagem","taça","fone de ouvido","microfone","guitarra","saxofone","vinil","máquina de escrever","telefone antigo","poltrona","abajur","espelho","mala","binóculo","lupa","balança","estetoscópio"]);
+DR.splice(0,DR.length,...DR.filter(d=>ADULT_KEEP.has(d.w)));
+
 const $=id=>document.getElementById(id);
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -713,7 +761,8 @@ function drawTick(now){
   const el=(nowMs-drawStart)/1000;let cur=null,allDone=true;
   for(const s of drawSegs){
     const fr=Math.max(0,Math.min(1,(el-s.delay)/s.dur));
-    s.el.style.strokeDashoffset=1-fr; /* sem transição CSS: a linha só anda quando este loop manda */
+    s.el.style.strokeDashoffset=s.dashLen?s.dashLen*(1-fr):1-fr; /* sem transição CSS: a linha só anda quando este loop manda */
+    if(s.wash)s.wash.style.opacity=(fr*0.5).toFixed(3);
     if(fr<1)allDone=false;
     if(!cur&&fr<1)cur={s:s,fr:fr};
   }
@@ -723,26 +772,98 @@ function drawTick(now){
     const br=board.getBoundingClientRect(),sr=svg.getBoundingClientRect();
     p.style.left=(sr.left-br.left+pt.x/200*sr.width)+"px";
     p.style.top=(sr.top-br.top+pt.y/200*sr.height)+"px";
+    p.classList.toggle("painting",!!cur.s.paint);
+    if(cur.s.color)p.style.setProperty("--paint-color",cur.s.color);
     p.classList.add("on");
   }catch(_){}
   drawRAF=requestAnimationFrame(drawTick);
 }
+/* PINTURA REALISTA (Cleiton 2026-12-16): primeiro o lápis desenha o
+   contorno inteiro; depois volta pintando/preenchendo cada forma com
+   a cor real do objeto (maçã vermelha, folha verde...), em vaivém de
+   pincel recortado dentro da forma, com luz/sombra por cima. Tudo no
+   mesmo relógio do lápis: a cor só aparece onde a ponta já passou. */
+const PAINT={
+ "maçã":["#c0272d","#5a3a22","#3f7d3a"],"casa":["#e8dcc4","#8c3b2e","#5a3a22","#bcd6e8","#9a6b4f"],
+ "árvore":["#6b4a2f","#3f7d3a"],"carro":["#8c2434","#bcd6e8","#bcd6e8","#22262f","#22262f"],
+ "relógio":["#e8e2d2"],"avião":["#d8dee6"],"celular":["#22262f","#7fb2d9"],"óculos":["#2b2b2b","#2b2b2b"],
+ "chave":["#c9a45c","#c9a45c"],"tesoura":["#b9c2cc","#b9c2cc"],"cadeira":["#7a5230"],"mesa":["#7a5230"],
+ "cama":["#8a6d4f","#e8e2d2","#7a2e4a"],"lâmpada":["#f2c14e"],"vela":["#f0e6d2","#f28c28"],
+ "livro":["#7a2e35"],"lápis":["#e0a526","#e8dcc4","#2b2b2b","#d97b8f"],"sapato":["#5a3a22"],
+ "chapéu":["#3d3a63"],"camisa":["#31597f"],"vestido":["#7a2e4a"],"coroa":["#e0b84e"],"anel":["#c9a45c","#9fd8e8"],
+ "montanha":["#6b7a8a","#ffffff","#ffffff"],"vulcão":["#5a4a42","#e85d26"],"cacto":["#3f7d4a"],
+ "barco":["#e8e2d2","#f4efe4","#8c3b2e"],"trem":["#31597f","#22262f"],"moto":["#22262f","#22262f"],
+ "helicóptero":["#31597f","#bcd6e8"],"violão":["#b06a32"],"piano":["#1c1e24"],"trompete":["#d9a83c"],
+ "violino":["#8c4a26"],"castelo":["#9aa3ad","#8a939e","#8a939e","#7a2e35","#7a2e35"],"ponte":["#7a5230"],
+ "farol":["#e8e2d2","#c0272d","#c0272d","#f2c14e","#8c2434"],"fogueira":["#f28c28","#f2c14e"],
+ "caveira":["#ece5d4"],"câmera":["#22262f"],"escada":["#7a5230"],"baú":["#7a5230","#8c6239"],
+ "espada":["#c8d2dc"],"escudo":["#7a2e35","#c9a45c"],"âncora":["#3d4a57"],
+ "perfume":["#d9a7c7","#c9a45c","#22262f"],"bolsa":["#6b3a2a"],"salto alto":["#8c2434"],"gravata":["#7a2e35"],
+ "café":["#f4efe4","#f4efe4"],"telescópio":["#31597f","#c9a45c"],"bússola":["#c9a45c","#f4efe4","#c0272d","#31597f"],
+ "globo":["#4a90c2"],"xadrez":["#2b2118"],"batom":["#22262f","#22262f","#c0275a"],"navalha":["#c8d2dc"],
+ "máquina de tatuagem":["#3d3a63"],"taça":["#c9d8de"],"fone de ouvido":["#22262f"],"microfone":["#3a3f4a"],
+ "guitarra":["#8c2434"],"saxofone":["#d9a83c"],"vinil":["#17181c","#17181c","#c0272d"],
+ "máquina de escrever":["#f4efe4","#2e3a46"],"telefone antigo":["#22262f","#c9a45c"],"poltrona":["#5c4a63"],
+ "abajur":["#e8dcc4"],"espelho":["#c9a45c","#bcd6e8"],"mala":["#7a4a2e"],"binóculo":["#22262f"],
+ "lupa":["#bcd6e8"],"balança":["#c9a45c"],"estetoscópio":["#22262f"]};
+const PAINT_FALLBACK=["#8c5a3b","#31597f","#7a2e35","#3f7d4a","#c9a45c","#5c4a63"];
+function paintColor(d,k){const arr=PAINT[d.w];if(arr)return arr[Math.min(k,arr.length-1)];let h=0;for(const c of d.w)h=(h*31+c.charCodeAt(0))>>>0;return PAINT_FALLBACK[(h+k)%PAINT_FALLBACK.length];}
 function drawStrokes(d){
   const svg=$("svg");
-  svg.innerHTML=d.s.map((p,k)=>'<path class="stroke" pathLength="1" d="'+p+'" style="stroke:'+DRAW_COLORS[k%DRAW_COLORS.length]+'"></path>').join("");
+  const closed=d.s.map(p=>/Z\s*$/.test(p)||/A[\d.]+ [\d.]+ 0 1 0/.test(p));
+  let html='<defs><linearGradient id="paintLight" x1="0" y1="0" x2="1" y2="1">'
+    +'<stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>'
+    +'<stop offset="1" stop-color="#000000" stop-opacity=".55"/></linearGradient>';
+  d.s.forEach((p,k)=>{if(closed[k])html+='<clipPath id="pc'+k+'"><path d="'+p+'"/></clipPath>';});
+  html+='</defs><ellipse cx="100" cy="180" rx="64" ry="9" fill="#000" opacity=".13"/>';
+  /* camada de pintura (embaixo do contorno) */
+  d.s.forEach((p,k)=>{if(closed[k])html+='<g clip-path="url(#pc'+k+')"><path class="paint" data-k="'+k+'" d=""/></g>'
+    +'<path class="fillwash" data-k="'+k+'" d="'+p+'" fill="url(#paintLight)"/>';});
+  html+=d.s.map((p,k)=>'<path class="stroke" pathLength="1" d="'+p+'" style="stroke:#2b2118"></path>').join("");
+  svg.innerHTML=html;
   void svg.getBoundingClientRect();
   const paths=[...svg.querySelectorAll(".stroke")];
   const lens=paths.map(p=>{try{return Math.max(1,p.getTotalLength());}catch(_){return 1;}});
-  const tot=lens.reduce((a,b)=>a+b,0),D=TT*0.55;let acc=0;
+  const tot=lens.reduce((a,b)=>a+b,0),D=TT*0.34;let acc=0;
   drawSegs=paths.map((el,k)=>{const dur=D*lens[k]/tot,s={el:el,len:lens[k],delay:acc,dur:dur};acc+=dur;return s;});
   paths.forEach(p=>{p.style.strokeDashoffset=1;});
+  /* pinceladas: vaivém horizontal recortado dentro de cada forma */
+  const paintEls=[...svg.querySelectorAll(".paint")];
+  const paintInfo=[];
+  paintEls.forEach(el=>{
+    const k=+el.dataset.k;let bb=null;try{bb=paths[k].getBBox();}catch(_){}
+    if(!bb||bb.width<4||bb.height<4){el.remove();return;}
+    const step=9,x1=bb.x-4,x2=bb.x+bb.width+4;let dpath="",row=0;
+    /* UM traço contínuo em vaivém (sem levantar o pincel): com vários
+       subcaminhos o dash reinicia em cada fileira e pinta de uma vez */
+    for(let y=bb.y+3;y<bb.y+bb.height+step;y+=step,row++){
+      if(row===0)dpath+="M"+x1.toFixed(1)+" "+y.toFixed(1)+" ";
+      dpath+="L"+((row%2===0)?x2:x1).toFixed(1)+" "+y.toFixed(1)+" ";
+      dpath+="L"+((row%2===0)?x2:x1).toFixed(1)+" "+(y+step).toFixed(1)+" ";
+    }
+    el.setAttribute("d",dpath);
+    el.style.stroke=paintColor(d,k);el.style.strokeWidth=step+2.5;
+    let len=1;try{len=Math.max(1,el.getTotalLength());}catch(_){}
+    /* dash no comprimento real: com pathLength o padrão reinicia em
+       cada fileira do vaivém e a forma pintava de uma vez */
+    el.style.strokeDasharray=len;el.style.strokeDashoffset=len;
+    paintInfo.push({el:el,k:k,len:len,color:paintColor(d,k),
+      wash:svg.querySelector('.fillwash[data-k="'+k+'"]')});
+  });
+  const ptot=paintInfo.reduce((a,x)=>a+x.len,0)||1,PD=TT*0.48;
+  paintInfo.forEach(x=>{
+    const dur=PD*x.len/ptot;
+    drawSegs.push({el:x.el,len:x.len,dashLen:x.len,delay:acc,dur:dur,paint:true,color:x.color,wash:x.wash});
+    acc+=dur;
+  });
   drawStart=performance.now();
   if(drawRAF)cancelAnimationFrame(drawRAF);
   drawRAF=requestAnimationFrame(drawTick);
 }
 function showAll(){
   pencilStop();
-  $("svg").querySelectorAll(".stroke").forEach(p=>{p.style.transition="none";p.style.strokeDashoffset=0;});
+  $("svg").querySelectorAll(".stroke,.paint").forEach(p=>{p.style.transition="none";p.style.strokeDashoffset=0;});
+  $("svg").querySelectorAll(".fillwash").forEach(p=>{p.style.opacity=.5;});
   $("board").classList.add("done");
 }
 
@@ -1001,7 +1122,7 @@ function round(){
   drawStrokes(d);
   timer=setInterval(()=>tick(my),1000);
   const intro=r===0?R(["Olá, pessoal! Vamos jogar Adivinha o Desenho! Eu vou desenhando e vocês digitam no chat o que acham que é! ","Chegou a hora de Adivinha o Desenho! Quem digitar a resposta certa primeiro ganha mais pontos! "]):R(["Próximo desenho! ","Vamos lá! ","Olha só esse! "]);
-  sayGame(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar!",null,300);
+  sayGame(intro+"Rodada "+(r+1)+". A palavra tem "+nletters(d)+" letras. Já vou começar a desenhar e pintar!",null,300);
 }
 function revealHint(n){
   const d=seq[r],idx=[...d.w].map((c,k)=>/\p{L}/u.test(c)?k:-1).filter(k=>k>=0);
