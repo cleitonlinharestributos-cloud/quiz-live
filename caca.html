@@ -1764,9 +1764,7 @@ var ledger={};
 function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
 function loadLedger(week){
  var out={},seen={};
- var _rvs=[roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")];
- try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i)||"";var m=kk.match(new RegExp("^dual_week_"+GAME+"_(.+)_"+week+"$"));if(m)_rvs.push(m[1]);}}catch(_){}
- _rvs.forEach(function(rv){
+ [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
   var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
   Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
@@ -1855,7 +1853,7 @@ function render(){
    return {user:en[0],nick:p.nick||en[0],pic:p.pic||"",pts:(Number(p.pts)||0)-base,reachedSeq:Number(p.reachedSeq)||0};
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
  var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
-  .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
+  .filter(function(p){return p.pts>0&&!/^dm\d+$/.test(p.user);}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
  var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
