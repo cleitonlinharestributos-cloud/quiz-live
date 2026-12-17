@@ -490,12 +490,12 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
  setInterval(function(){
    if(!document.body.classList.contains("clean")&&!room)return;
    if(celebrating)return;
-   narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
- },100000);
+   narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+ },35000);
  setTimeout(function(){
    if(document.body.classList.contains("clean")||room)
-     narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
- },45000);
+     narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+ },20000);
  function celebrate(hit,next){
    if(!celeb)return;
    celeb.innerHTML='<div class="lg-hearts">❤️🎉❤️</div>META DE '+fmt(hit)+' CURTIDAS BATIDA!<small>Próxima meta: '+fmt(next)+' curtidas ❤️</small>';
