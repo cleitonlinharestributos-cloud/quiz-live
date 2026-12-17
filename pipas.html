@@ -591,7 +591,8 @@ body.clean .game{padding:1.2dvh 6px 7dvh!important;gap:4px!important}
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
- <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:12px;padding:3px 10px;color:#f4efe4;font-weight:900;font-size:14px;line-height:1.2;text-align:center"><span><img src="/presente-rosa.png" alt="Rosa" style="height:30px;vertical-align:middle"> Corta uma pipa</span><span><img src="/presente-amo-voce.png" alt="Dedos coracao" style="height:30px;vertical-align:middle"> 🛡️</span><span style="font-size:16px">❤️ Corta uma pipa + 🛡️</span></div>
+ <div id="giftStrip" style="order:-9;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:99px;padding:2px 12px;color:#f4efe4;font-weight:900;font-size:13px;line-height:1.2;text-align:center"><span><img src="/presente-rosa.png" alt="Rosa" style="height:26px;vertical-align:middle"> Corta uma pipa</span><span>|</span><span><img src="/presente-amo-voce.png" alt="Dedos coracao" style="height:26px;vertical-align:middle"> Escudo 🛡️</span><span>|</span><span>❤️ Corta uma pipa + 🛡️</span></div>
+ <div id="queueBox" style="order:-8;display:none;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.6);border-radius:14px;padding:3px 10px;color:#f4efe4;text-align:center"><div style="font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:.85">Fila para entrar · presente fura a fila</div><div id="queueFaces" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800"></div></div>
  <div class="sky" id="sky">
   <div class="sunrays"></div>
   <div class="sun"></div>
@@ -628,7 +629,7 @@ const GIFT_PTS=50;         // presente: +50 pts
 const TURBO_MS=10000;      // turbo dura 10s: comentário sobe o dobro
 const COLORS=["#ff2d95","#22d3ee","#ff2e88","#22c55e","#a855f7","#f97316","#ef4444","#ec4899","#3b82f6","#14b8a6","#e879f9","#84cc16","#fb7185","#38bdf8","#a855f7"];
 const DEMO_NAMES=["ana_b","pdr0.xd","duda.silva","leo.mtt","marina.lu","rafael_07","bia.costa","joao.pedro"];
-let voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),phase="countdown",countLeft=COUNTDOWN_S,cuts=0,lastGreetVoice=0;
+let voiceOn=true /* robo narrador sempre falando nas Pipas (Cleiton 2026-12-16) */,phase="countdown",countLeft=COUNTDOWN_S,cuts=0,lastGreetVoice=0;
 const kites=new Map();     // user -> {user,nick,pic,pts,alt,x,phaseX,speed,color,el,turboUntil,lastAct,cutBy}
 const pairCut=new Map();   // "a|b" -> último instante do corte entre o par
 const entryQueue=[];       // fila de entrada: quem espera vaga (ceu cheio ou foi cortado)
@@ -900,6 +901,7 @@ function onGift(e){
     k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
     spawnKiteEl(k);
   }
+  if(k.queued){const qi2=entryQueue.findIndex(q=>q.user===k.user);if(qi2>0){const it=entryQueue.splice(qi2,1)[0];entryQueue.unshift(it);}promoteQueue();}
   let cutsDone=0;
   if(k.el)for(const victim of giftVictims){doCut(k,victim,true);cutsDone++;}
   if(givesShield){k.shieldUntil=Date.now()+30000;floater((k.x||50)/100*skyW(),kiteY(k.alt),"🛡️ ESCUDO 30s","gain");}
@@ -984,7 +986,7 @@ function updateHud(){
   $("skyList").innerHTML=live.length?live.slice(0,5).map(rowHtml).join(""):'<div class="empty">Ninguém no céu ainda — comente para entrar!</div>';
   $("rankWeek").innerHTML=week.length?week.slice(0,5).map(rowHtml).join(""):'<div class="empty">Corte pipas e apareça aqui!</div>';
   document.title="Duelo de Pipas · NO CÉU ("+activeCount()+")";
-  const qb=$("queueBar");if(qb){if(entryQueue.length){qb.style.display="flex";qb.innerHTML="⏳ FILA ("+entryQueue.length+"): "+entryQueue.slice(0,6).map((q,i)=>'<span class="qface">'+esc((clean(q.nick)||"?")[0].toUpperCase())+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</span> '+(i+1)+"º @"+esc(clean(q.nick))).join(" · ")+(entryQueue.length>6?" · …":"");}else qb.style.display="none";}
+  const qb=$("queueBox"),qf=$("queueFaces");if(qb&&qf){if(entryQueue.length){qb.style.display="block";qf.innerHTML=entryQueue.slice(0,8).map((q,i)=>'<span style="display:inline-flex;align-items:center;gap:4px"><span class="qface" style="position:relative;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;background:#e8dfc8;color:#171207;font-size:10px;font-weight:900;box-shadow:0 0 0 2px rgba(230,207,154,.8)">'+esc((clean(q.nick)||"?")[0].toUpperCase())+(q.pic?'<img src="'+esc(q.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%">':'')+'</span>'+(i+1)+"º @"+esc(clean(q.nick))+"</span>").join("")+(entryQueue.length>8?"<span>…</span>":"");}else qb.style.display="none";}
 }
 function updateTopbar(){
   const fila=entryQueue.length?" · FILA "+entryQueue.length:"";
