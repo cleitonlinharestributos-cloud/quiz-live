@@ -454,7 +454,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
    sobe pra próxima meta. Narrador pede tap tap (curtida, nunca
    presente) em prioridade baixa, sem atropelar fala do jogo. */
 (function(){
- var GOALS=[500,1000,2000,3000,5000,7500,10000,15000,20000,30000,50000,75000,100000];
+ var GOALS=Array.from({length:400},function(_,i){return (i+1)*500;});
  var P=new URLSearchParams(location.search),room=P.get("room")||"demo";
  if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
  var key="likesGoal_"+room,total=0,gi=0,celebrating=false,synced=false;
