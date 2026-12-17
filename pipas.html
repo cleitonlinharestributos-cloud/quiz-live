@@ -1103,6 +1103,7 @@ function drawWindAndRopes(W,H,now){
 }
 let lastTs=0;
 function tick(ts){
+  requestAnimationFrame(tick);
   const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;
   const W=skyW(),H=skyH(),now=Date.now();
   sizeRopeCanvas(W,H);
@@ -1126,7 +1127,7 @@ function tick(ts){
       k.fallV=Math.min(70,(k.fallV||14)+dt*55); /* cai rapido sumindo */
       k.alt-=k.fallV*dt;
       k.x=Math.max(4,Math.min(96,k.x+(windGust*2.2+Math.sin(now*.006+(k.windPhase||0))*3.2)*dt));
-      if(k.alt<=0||now-(k.cutBy||now)>2400){k.alt=0;k.falling=false;k.fallV=0;k.reenterAt=Date.now()+4000;enqueue(k);if(k.el){k.el.remove();k.el=null;k.flight=null;}k.rope=null;$("msg").textContent="⏳ @"+clean(k.nick)+" caiu e foi pra fila de entrada: posição "+queuePos(k.user);promoteQueue();updateHud();updateTopbar();}
+      if(k.alt<=0||now-(k.cutBy||now)>2400){k.alt=0;k.falling=false;k.fallV=0;k.reenterAt=Date.now()+4000;enqueue(k);if(k.el){k.el.remove();k.el=null;k.flight=null;}k.rope=null;$("msg").textContent="⏳ @"+clean(k.nick)+" caiu e foi pra fila de entrada: posição "+queuePos(k.user);promoteQueue();updateHud();updateTopbar();continue;}
     }else if(phase==="flying")k.alt=Math.max(k.floor||2,k.alt-dt*0.6); // desce só até o chão dela, não junta todo mundo embaixo
     k.phaseX+=k.speed*dt*(1+Math.max(0,windGust)*.35);
     k.bobPhase=(k.bobPhase||0)+(k.bobSpeed||0.8)*dt*(1+Math.max(0,windGust)*.3);
@@ -1166,8 +1167,6 @@ function tick(ts){
     k.el.classList.toggle("turbo",now<k.turboUntil);k.el.classList.toggle("shield",now<(k.shieldUntil||0));
   }
   drawWindAndRopes(W,H,now);
-  /* corte so com presente (Cleiton 2026-12-16): encostar nao corta */
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
 setInterval(()=>{promoteQueue();updateHud();updateTopbar();},1000);
