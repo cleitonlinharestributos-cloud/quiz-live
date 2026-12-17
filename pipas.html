@@ -1559,6 +1559,8 @@ function render(){
 }
 var _uh=updateHud;updateHud=function(){_uh();render();};
 render();setInterval(render,700);
+ window.__semanaSync=function(){try{fetch("/api/semana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:GAME+"_"+roomKey+"_"+curWeek,ledger:ledger})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ledger){Object.keys(j.ledger).forEach(function(u){var o=j.ledger[u],L=ledger[u];if(!L)ledger[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||L.reachedAt||0;if(!(u in base)){base[u]=0;}start[u]=Math.max(start[u]||0,L.pts);}if(!(u in start))start[u]=Number(ledger[u].pts)||0;if(!(u in base))base[u]=0;});save();render();}}).catch(function(){});}catch(_){}};
+ window.__semanaSync();setInterval(window.__semanaSync,5000);
  try{if(window.MutationObserver){var _o=new MutationObserver(function(){if($("skyList").innerHTML.indexOf("dr-top")<0&&window.__dualRank&&window.__dualRank.round.length)render();});_o.observe($("skyList"),{childList:true});_o.observe($("rankWeek"),{childList:true});}}catch(_){}
 })();
 </script>

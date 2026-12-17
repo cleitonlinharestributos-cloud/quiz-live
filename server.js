@@ -1303,6 +1303,23 @@ async function handleApi(req, res, p) {
   if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
   if (p === "/api/avatar-ia") return handleAvatarIa(req, res, method, body); // cérebro IA do avatar (sem login; limite por IP)
   if (p === "/api/foto") return handleFoto(req, res); // proxy da foto de perfil (Desenha sua foto; sem login)
+  if (p === "/api/semana") { // ranking da semana compartilhado (todos aparelhos)
+    const q = new URL(req.url, "http://x").searchParams;
+    const key = String(body.key || q.get("key") || "").slice(0, 120);
+    if (!key) return sendJson(res, 200, { ok: false });
+    global.__semana = global.__semana || {};
+    try { if (!global.__semanaLoaded) { global.__semanaLoaded = 1; global.__semana = JSON.parse(fs.readFileSync(path.join(__dirname, "semana.json"), "utf8")) || {}; } } catch (_) {}
+    const cur = global.__semana[key] = global.__semana[key] || {};
+    if (method === "POST" && body.ledger && typeof body.ledger === "object") {
+      for (const [u, o] of Object.entries(body.ledger).slice(0, 300)) {
+        if (!o || /^dm\d+$/.test(u)) continue;
+        const pts = Number(o.pts) || 0;
+        if (!cur[u] || pts > (Number(cur[u].pts) || 0)) cur[u] = { nick: String(o.nick || u).slice(0, 60), pic: String(o.pic || "").slice(0, 300), pts, reachedAt: Number(o.reachedAt) || 0, reachedSeq: Number(o.reachedSeq) || 0 };
+      }
+      try { fs.writeFileSync(path.join(__dirname, "semana.json"), JSON.stringify(global.__semana)); } catch (_) {}
+    }
+    return sendJson(res, 200, { ok: true, ledger: cur });
+  }
   const token = authToken(req, body);
   const me = () => findUserByToken(token);
 
