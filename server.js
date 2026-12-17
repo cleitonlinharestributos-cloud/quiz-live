@@ -1113,7 +1113,7 @@ const server = http.createServer((req, res) => {
   } else if (/^\/(desenha-teste-(mulher|homem|cachorro|gato)|obra-(paris|praia|montanhas|noite))\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (p === "/presente-rosa.png" || p === "/presente-gg.png") {
+  } else if (p === "/presente-rosa.png" || p === "/presente-gg.png" || p === "/presente-amo-voce.png") {
     // Presentes reais do TikTok recortados das fotos do Cleiton (PNG sem
     // fundo): faixa de presentes do Caça-Palavras (rosa + GG, 10 pontos).
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
