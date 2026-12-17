@@ -592,7 +592,7 @@ body.clean .game{padding:1.2dvh 6px 7dvh!important;gap:4px!important}
  <div class="status" id="status">Conectando com a live...</div>
  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
  <div id="giftStrip" style="order:-9;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:99px;padding:2px 12px;color:#f4efe4;font-weight:900;font-size:13px;line-height:1.2;text-align:center"><span><img src="/presente-rosa.png" alt="Rosa" style="height:26px;vertical-align:middle"> Corta uma pipa</span><span>|</span><span><img src="/presente-amo-voce.png" alt="Dedos coracao" style="height:26px;vertical-align:middle"> Escudo 🛡️</span><span>|</span><span>❤️ Corta uma pipa + 🛡️</span></div>
- <div id="queueBox" style="order:-8;display:none;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.6);border-radius:14px;padding:3px 10px;color:#f4efe4;text-align:center"><div style="font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:.85">Fila para entrar · presente fura a fila</div><div id="queueFaces" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800"></div></div>
+ <div id="queueBox" style="order:-8;display:none;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.6);border-radius:14px;padding:3px 10px;color:#f4efe4;text-align:center"><div style="font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;opacity:.85">Fila para entrar · 1 rosa fura a fila</div><div id="queueFaces" style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:800"></div></div>
  <div class="sky" id="sky">
   <div class="sunrays"></div>
   <div class="sun"></div>
@@ -901,7 +901,7 @@ function onGift(e){
     k.anchorOff=(Math.random()*36-18);k.windPhase=Math.random()*Math.PI*2;k.color=k.color||COLORS[kites.size%COLORS.length];
     spawnKiteEl(k);
   }
-  if(k.queued){const qi2=entryQueue.findIndex(q=>q.user===k.user);if(qi2>0){const it=entryQueue.splice(qi2,1)[0];entryQueue.unshift(it);}promoteQueue();}
+  if(k.queued){const qi2=entryQueue.findIndex(q=>q.user===k.user);if(qi2>0){const it=entryQueue.splice(qi2,1)[0];entryQueue.splice(Math.max(0,qi2-qty),0,it);}promoteQueue();}
   let cutsDone=0;
   if(k.el)for(const victim of giftVictims){doCut(k,victim,true);cutsDone++;}
   if(givesShield){k.shieldUntil=Date.now()+30000;floater((k.x||50)/100*skyW(),kiteY(k.alt),"🛡️ ESCUDO 30s","gain");}
