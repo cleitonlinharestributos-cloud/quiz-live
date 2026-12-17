@@ -591,7 +591,7 @@ body.clean .game{padding:8.6dvh 6px 11dvh!important;gap:4px!important}
  <div class="topbar" id="topbar">🪁 COMEÇA EM 22s · 0/30 PIPAS</div>
  <div class="status" id="status">Conectando com a live...</div>
  <div class="msg" id="msg">🪁 DUELO DE PIPAS — QUEM COMENTA, SOBE! 🪁</div>
- <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:14px;padding:4px 10px;color:#f4efe4;font-weight:900;font-size:12.5px;line-height:1.25;text-align:center;box-shadow:0 0 14px rgba(212,175,55,.35)"><span><img src="/presente-rosa.png" alt="Rosa" style="height:26px;vertical-align:middle"> 1 MOEDA: CORTA 1 PIPA + TURBO</span><span>🛡️ 2 MOEDAS: SÓ ESCUDO 30s</span><span>🛡️✂️ 5 MOEDAS: CORTA 1 + ESCUDO 30s</span><span style="opacity:.85">Com escudo não corta e não é cortado</span></div>
+ <div id="giftStrip" style="display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;background:rgba(10,13,22,.92);border:1.5px solid rgba(212,175,55,.85);border-radius:14px;padding:4px 10px;color:#f4efe4;font-weight:900;font-size:12.5px;line-height:1.25;text-align:center;box-shadow:0 0 14px rgba(212,175,55,.35)"><span><img src="/presente-rosa.png" alt="Rosa" style="height:26px;vertical-align:middle"> 1 MOEDA: CORTA 1 PIPA + TURBO</span><span>🛡️ 5 MOEDAS: SÓ ESCUDO 30s</span><span>🛡️✂️ 10 MOEDAS: CORTA 1 + ESCUDO 30s</span><span style="opacity:.85">Com escudo não corta e não é cortado</span></div>
  <div class="sky" id="sky">
   <div class="sunrays"></div>
   <div class="sun"></div>
@@ -872,11 +872,11 @@ function onGift(e){
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
   const coins=Number(e.coins??e.diamondCount??NaN);
   const shieldedNow=Date.now()<(k.shieldUntil||0);
-  /* Regras (Cleiton 2026-12-16): 1 moeda corta+turbo; 2 moedas SOMENTE
-     escudo 30s; 5 moedas corta 1 + escudo 30s. Com escudo ativo nao
+  /* Regras (Cleiton 2026-12-16): 1 moeda corta+turbo; 5 moedas SOMENTE
+     escudo 30s; 10 moedas corta 1 + escudo 30s. Com escudo ativo nao
      corta ninguem e nao pode ser cortado. */
-  const givesShield=Number.isFinite(coins)&&coins>=2;
-  const canCut=!shieldedNow&&!(Number.isFinite(coins)&&coins>=2&&coins<5);
+  const givesShield=Number.isFinite(coins)&&coins>=5;
+  const canCut=!shieldedNow&&!(Number.isFinite(coins)&&coins>=5&&coins<10);
   const totalPts=qty*GIFT_PTS;
   k.falling=false;k.fallV=0;k.severedUntil=0;if(k.el)k.el.classList.remove("cut");
   k.alt=Math.min(100,k.alt+GIFT_RISE*qty);
