@@ -1764,7 +1764,9 @@ var ledger={};
 function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
 function loadLedger(week){
  var out={},seen={};
- [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
+ var _rvs=[roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")];
+ try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i)||"";var m=kk.match(new RegExp("^dual_week_"+GAME+"_(.+)_"+week+"$"));if(m)_rvs.push(m[1]);}}catch(_){}
+ _rvs.forEach(function(rv){
   var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
   Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
