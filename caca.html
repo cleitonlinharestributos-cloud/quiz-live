@@ -498,6 +498,16 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important}
 #thanksBack{margin-top:22px;padding:8px 20px;border-radius:999px;background:rgba(10,13,22,.72);
  color:#f4efe4;border:1px solid rgba(201,164,92,.55);font:600 13px/1.2 system-ui,sans-serif;
  letter-spacing:.04em;opacity:.9;cursor:pointer}
+.podio{display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-top:2px}
+.podio .pp{display:flex;flex-direction:column;align-items:center;width:31%}
+.podio .ppts{font-size:1.35cqh;font-weight:900;color:#e8c974}
+.podio .pav{width:3.4cqh;height:3.4cqh;border-radius:50%;background:#1c2a4a;border:2px solid #c9a24b;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;overflow:hidden;position:relative}
+.podio .pav img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.podio .pnm{font-size:1.25cqh;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f2ead2}
+.podio .pblock{width:100%;text-align:center;font-weight:900;color:#161a26;border-radius:4px 4px 0 0;box-shadow:inset 0 6px 0 rgba(255,255,255,.45),inset -8px 0 0 rgba(0,0,0,.22)}
+.podio .p1 .pblock{height:4.6cqh;background:linear-gradient(180deg,#f0d078,#b98f35);font-size:2.2cqh}
+.podio .p2 .pblock{height:3.2cqh;background:linear-gradient(180deg,#d6dee9,#93a3b8);font-size:1.8cqh}
+.podio .p3 .pblock{height:2.2cqh;background:linear-gradient(180deg,#e0aa70,#a96f3d);font-size:1.6cqh}
 </style>
 </head>
 <body>
@@ -649,8 +659,8 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important}
  </div>
  <div class="theme" id="themeLabel">TEMA: <b>…</b></div>
  <div class="status" id="status">Pronto — comente uma palavra que achou!</div>
- <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="words" id="words"></div>
+ <div class="gridwrap"><div class="grid" id="grid"></div></div>
  <div class="msg" id="msg">ACHE UMA PALAVRA NA GRADE E COMENTE NO CHAT!</div>
  <div id="brand"><i></i>AO VIVO</div>
  <div class="bottom">
@@ -1839,7 +1849,10 @@ function row(p,k,top){
  return '<div class="row'+(top?" dr-top":k===-1?"":"")+'"><span class="pos">'+(k+1)+'</span><span class="av">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</span><span class="nm">'+esc(p.nick)+'</span><span class="pt">'+fmt(p.pts)+'</span></div>';
 }
 function col(title,arr,empty,roundCol){
- return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,3).map(function(p,k){var r=row(p,k,roundCol&&k===0);return roundCol?r:(k===0?r.replace('class="row"','class="row dr-week-top"'):r);}).join(""):'<div class="empty">'+empty+'</div>')+'</div>';
+ if(!roundCol&&arr.length){var ord=[1,0,2].filter(function(k){return arr[k];});
+  return '<div class="dr-col"><div class="dr-title">'+title+'</div><div class="podio">'+ord.map(function(k){var p=arr[k];var ini=(clean(p.nick)||"?")[0].toUpperCase();
+   return '<div class="pp p'+(k+1)+'"><div class="ppts">'+fmt(p.pts)+' pts</div><div class="pav">'+ini+(p.pic?'<img src="'+esc(p.pic)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':"")+'</div><div class="pnm">'+esc(p.nick)+'</div><div class="pblock">'+(k+1)+'</div></div>';}).join("")+'</div></div>';}
+ return '<div class="dr-col"><div class="dr-title">'+title+'</div>'+(arr.length?arr.slice(0,3).map(function(p,k){return row(p,k,roundCol&&k===0);}).join(""):'<div class="empty">'+empty+'</div>')+'</div>';
 }
 var lastHtml="";
 function render(){
