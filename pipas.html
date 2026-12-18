@@ -605,7 +605,7 @@ body.clean .game{padding:1.2dvh 6px 7dvh!important;gap:4px!important}
  </div>
  <div class="panels">
   <div class="panel"><h3><span>🏆 DESTAQUE DA RODADA (<span id="skyCount">0</span>)</span><span class="sub" id="cuts">✂️ 0</span></h3><div id="skyList"><div class="empty">Ninguém no céu ainda — comente para entrar!</div></div></div>
-  <div class="panel"><h3><span>📅 DESTAQUE DA SEMANA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
+  <div class="panel"><h3><span>📅 DESTAQUE DO DIA</span><span class="sub" id="weekCount"></span></h3><div id="rankWeek"><div class="empty">Corte pipas e apareça aqui!</div></div></div>
  </div>
  <div class="footer">🎮 Jogos interativos nesta live</div>
   <div id="brand"><i></i>DUELO DE PIPAS · AO VIVO</div>
@@ -653,7 +653,7 @@ function promoteQueue(){
   }
   if(changed){updateHud();updateTopbar();}
 }
-let weekPts={};            // ranking da semana, persistido por sala
+let weekPts={};            // ranking do dia, persistido por sala
 try{weekPts=JSON.parse(localStorage.getItem("pipas_week_"+(room||"demo"))||"{}");}catch(_){weekPts={};}
 let weekReached={};try{weekReached=JSON.parse(localStorage.getItem("pipas_week_at_"+(room||"demo"))||"{}")||{};}catch(_){weekReached={};}
 function saveWeek(){try{localStorage.setItem("pipas_week_"+(room||"demo"),JSON.stringify(weekPts));localStorage.setItem("pipas_week_at_"+(room||"demo"),JSON.stringify(weekReached));}catch(_){}}
@@ -1170,7 +1170,7 @@ function tick(ts){
 }
 requestAnimationFrame(ts=>{lastTs=ts;requestAnimationFrame(tick);});
 setInterval(()=>{promoteQueue();updateHud();updateTopbar();},1000);
-/* Rodada das Pipas: a cada 5 min encerra, celebra quem mais pontuou na rodada e zera os pontos da rodada (ranking da semana continua). */
+/* Rodada das Pipas: a cada 5 min encerra, celebra quem mais pontuou na rodada e zera os pontos da rodada (ranking do dia continua). */
 setInterval(()=>{const best=roundBest(kites,0);if(best&&kites.size>1){voiceNewRound();$("msg").textContent="🏆 FIM DA RODADA DAS PIPAS!";showRoundWinner(best,t=>speak(t,"gift"));for(const k of kites.values())k.pts=0;roundSnapshot(kites);updateHud();}},5*60*1000);
 /* ---------- mensagens do servidor (mesmo WebSocket dos outros jogos) ---------- */
 function status(m){
@@ -1457,18 +1457,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
    pro maior pontuador da rodada. SEMANA = weekPts, zera toda segunda
    (ISO); nome/foto guardados pra nao sumir quando a pipa sai do ceu. */
 (function(){
-function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
-   do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
-   e de usuario sao mescladas (SOMA, pois cada variante acumulou os
-   ganhos da sua sessao) e o resultado e salvo so na chave canonica,
-   com as variantes zeradas pra nao somar duas vezes na proxima
-   abertura. Ausente fica guardado (weekPts+meta), ganho entra
-   inteiro no ato (weekPts+= no site do ganho), semana nunca diminui
-   e a virada de segunda com a pagina aberta zera ANTES do 1o ganho
-   da semana nova (gancho no markReached, chamado antes do +=). */
-var roomRaw=String(room||"demo");
-function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var roomKey=canon(roomRaw)||"demo",curWeek=wk();
 var MKEY="dual_week_marker_pipas_"+roomKey;
 function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});

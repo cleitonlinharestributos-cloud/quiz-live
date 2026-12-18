@@ -151,7 +151,7 @@ body.obs #likesGoal,body.obs #likesCeleb{display:none!important}
 #giftAlert{top:17dvh!important}
 /*SAFE-LIVE-END*/
 
-  /* DOIS RANKINGS lado a lado: RODADA | SEMANA (apoiadores) */
+  /* DOIS RANKINGS lado a lado: RODADA | DIA (apoiadores) */
   #topSupporters{max-width:min(74vw,320px)}
   #topList{display:grid;grid-template-columns:1fr;gap:4px 0}
   #topList .dr-col{min-width:0}
@@ -370,7 +370,7 @@ body.obs #likesGoal,body.obs #giftPanel{display:none!important}
      ~16,5% da altura da tela (câmera a 3,2 m, FOV 58°) e o alerta tem ~60 px
      de altura — em telas baixas ele sobe para caber acima dela. -->
 <div id="giftAlert" style="display:none" role="status"></div>
-<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>🏆 APOIADORES · RODADA | SEMANA</b><ol id="topList"><li class="empty">Aguardando apoiadores</li></ol></div>
+<div id="topSupporters" style="display:none" aria-label="Top 3 apoiadores"><b>🏆 APOIADORES · RODADA | DIA</b><ol id="topList"><li class="empty">Aguardando apoiadores</li></ol></div>
 <div id="liveCounters" style="display:none">🎁 <span id="cntGifts">0</span> presentes · ❤️ <span id="cntLikes">0</span> curtidas · 👥 <span id="cntViewers">0</span> na live · ⭐ Apoio: <span id="cntSupport">0</span></div>
 <!-- ALINHAMENTO (protótipo) — FEED DE COMENTÁRIOS DEMONSTRATIVOS: começa
      com 2 comentários de exemplo; cada comentário simulado entra aqui
@@ -2956,19 +2956,7 @@ function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConn
    desta live/sessao) | SEMANA (persistido, zera segunda ISO; so conta
    presente da live real, nao do teste). Destaque dourado = maior
    apoiador da rodada. */
-function dualWeekKey(d){d=d||new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);const y=t.getUTCFullYear();const w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+'-W'+String(w).padStart(2,'0');}
-/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
-   do Caca-Palavras, adaptada): variantes do nome (com/sem @, caixa)
-   sao mescladas somando os presentes, ausente fica guardado na
-   semana, presente novo entra inteiro na hora, semana nunca diminui
-   e a virada de segunda com a pagina aberta troca pra semana nova
-   ANTES de contar o presente (antes a chave era fixa na abertura e
-   o presente de segunda se perdia no reload). */
-let dualCurWeek=dualWeekKey();
-let DUAL_WKEY='dual_week_mundo3d_'+dualCurWeek;
-const canonSupporter=(n)=>String(n||'').trim().toLowerCase().replace(/^@/,'');
-function mergeWeekSupporters(ptsObj,atObj){
-  const groups={};
+function dualWeekKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
   Object.keys(ptsObj||{}).forEach((name)=>{const c=canonSupporter(name);if(!c)return;
     const g=groups[c]||(groups[c]={pts:0,best:name,bestPts:-1,at:null});
     const v=Number(ptsObj[name])||0;g.pts+=v;
@@ -3020,9 +3008,44 @@ function renderTop3(){
       : '<li class="empty">Aguardando</li>')+'</div>';
   };
   el.innerHTML = col('PRESENTES · RODADA',[...activeStats().supporters.entries()],true)
-               + col('PRESENTES · SEMANA',Object.entries(weekSupporters),false);
+               + col('PRESENTES · DIA',Object.entries(weekSupporters),false);
   window.__dualRank={round:[...activeStats().supporters.entries()],week:Object.entries(weekSupporters),weekKey:dualCurWeek};
 }
+/* RANKING DA SEMANA NO SERVIDOR (2026-12-17, mesmo padrao dos jogos
+   2D): antes ficava so no aparelho, entao abrir em outro aparelho/
+   navegador mostrava semana desatualizada. Sincroniza com
+   /api/semana a cada 5s, chave por sala+semana, nunca diminui:
+   vale o maior total de cada pessoa, empate fica pra quem chegou
+   primeiro. So presentes da live real entram (addSupporterTo). */
+function syncWeekSupporters(){
+  try{
+    rolloverWeekSupporters();
+    const roomKey=String(new URLSearchParams(location.search).get('room')||'boquenilceoficial.com').trim().toLowerCase().replace(/^@/,'')||'demo';
+    const ledger={};
+    Object.keys(weekSupporters).forEach((name)=>{
+      const at=weekSupporterAt[name]||{};
+      ledger[String(name).toLowerCase()]={nick:name,pic:'',pts:Number(weekSupporters[name])||0,reachedAt:Number(at.at)||0,reachedSeq:Number(at.seq)||0};
+    });
+    fetch('/api/semana',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'mundo3d_'+roomKey+'_'+dualCurWeek,ledger})})
+      .then((r)=>r.json()).then((j)=>{
+        if(!j||!j.ledger)return;
+        let changed=false;
+        Object.keys(j.ledger).forEach((u)=>{
+          const o=j.ledger[u]||{},pts=Number(o.pts)||0;
+          const key=Object.keys(weekSupporters).find((n)=>canonSupporter(n)===canonSupporter(o.nick||u))||String(o.nick||u);
+          if(!(key in weekSupporters)||pts>(Number(weekSupporters[key])||0)){
+            weekSupporters[key]=pts;
+            if(Number(o.reachedAt)||Number(o.reachedSeq))weekSupporterAt[key]={at:Number(o.reachedAt)||0,seq:Number(o.reachedSeq)||0};
+            changed=true;
+          }
+        });
+        if(changed){saveWeekSupporters();renderTop3();}
+      }).catch(()=>{});
+  }catch(_){}
+}
+window.__semanaSyncMundo=syncWeekSupporters;
+setTimeout(syncWeekSupporters,1500);
+setInterval(syncWeekSupporters,5000);
 function renderCounters(){
   const st = activeStats();
   document.getElementById('cntGifts').textContent = st.gifts;

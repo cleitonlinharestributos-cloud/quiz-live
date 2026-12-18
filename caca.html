@@ -1139,7 +1139,7 @@ function drawRank(){
 }
 function leader(){
   const top=sorted()[0];
-  return top?" O líder da semana é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
+  return top?" O líder do dia é "+(clean(top.nick)||"um jogador")+", com "+top.pts+" pontos.":"";
 }
 /* ---------- acerto: palavra achada vale UMA vez ----------
    So o primeiro a comentar a palavra ganha 5 pontos. Depois que ela
@@ -1422,7 +1422,7 @@ newRound();drawRank();updDiag();connect();
    fala em andamento). Botao discreto "Voltar ao jogo" retoma de onde
    parou, caso aperte sem querer. O botao em si vem do vozes.js
    (compartilhado); aqui interceptamos o clique so neste jogo. */
-const THANKS_MSG="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking da semana!";
+const THANKS_MSG="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!";
 let pausedRemaining=0,pausedEndTimers=[];
 function freezeThanks(){
   if(paused)return;paused=true;
@@ -1728,7 +1728,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 <script>
 /* MIGRACAO CACA (Cleiton 2026-12-14): a chave antiga ja era por semana
    (rk_caca_<sala>_<ano>-W<semana>). Se a semana virar antes do deploy,
-   quem ja estava no ranking da semana NAO sai: na migracao unica, os
+   quem ja estava no ranking do dia NAO sai: na migracao unica, os
    pontos da chave antiga entram antes da semente do ranking duplo. */
 (function(){try{
  var rkRoom=(typeof RK_ROOM!=="undefined")?RK_ROOM:String(room||"demo").trim().toLowerCase().replace(/^@/,"");
@@ -1756,11 +1756,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 (function(){
 var GAME="caca",ABSENT=0,SEED=true;
 function src(){try{return (players);}catch(_){return{};}}
-function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-var roomKey=String((typeof room!=="undefined"&&room)?room:"demo").trim().toLowerCase().replace(/^@/,"")||"demo";
-var curWeek=wk();
-var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek,MKEY="dual_week_marker_"+GAME+"_"+roomKey;
-var ledger={};
+function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
 function loadLedger(week){
  var out={},seen={};
@@ -1854,7 +1850,7 @@ function render(){
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
  var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
   .filter(function(p){return p.pts>0&&!/^dm\d+$/.test(p.user);}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
- var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DA SEMANA",weekArr,"Pontue esta semana!",false)+'</div>';
+ var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DO DIA",weekArr,"Pontue hoje!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;

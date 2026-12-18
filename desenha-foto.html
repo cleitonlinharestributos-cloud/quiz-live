@@ -1683,16 +1683,7 @@ window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMa
    (sessao), SEMANA = persistido, zera segunda (ISO). Destaque dourado
    pra quem mais foi desenhado na rodada. */
 (function(){
-function wk(d){d=d||new Date();var t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()-day+4);var y=t.getUTCFullYear();var w=Math.ceil((((t-new Date(Date.UTC(y,0,1)))/864e5)+1)/7);return y+"-W"+String(w).padStart(2,"0");}
-/* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
-   do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
-   e de nick sao mescladas (SOMA de retratos) e salvas so na chave
-   canonica, variantes zeradas pra nao somar duas vezes. Ausente
-   fica guardado na semana, retrato novo entra inteiro na hora
-   (poll 700ms), semana nunca diminui e a virada de segunda com a
-   pagina aberta troca pra semana nova ANTES de contar o retrato. */
-var roomRaw=String(room||"demo");
-function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var roomKey=canon(roomRaw)||"demo",curWeek=wk();
 var WKEY="dual_week_desenha_"+roomKey+"_"+curWeek;
 function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});return out;}
@@ -1759,7 +1750,7 @@ function render(){
      saveWeek();}
    lastDrawn=drawnCount;
  }
- var html=col("🏆 DESTAQUE DA RODADA",round,true)+col("📅 DESTAQUE DA SEMANA",week,false);
+ var html=col("🏆 DESTAQUE DA RODADA",round,true)+col("📅 DESTAQUE DO DIA",week,false);
  var el=document.getElementById("dualRank");
  if(el&&html!==last){last=html;el.innerHTML=html;}
  window.__dualRank={round:round,week:week,render:render,weekKey:curWeek};
