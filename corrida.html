@@ -446,6 +446,11 @@ body.clean #brand{padding-right:60px}
 #vehChoice .vc{flex:1;text-align:center;background:rgba(28,38,66,.8);border:1px solid rgba(201,162,75,.5);border-radius:10px;padding:2px 0;color:#f2ead2;font-size:1.2cqh;font-weight:800}
 #vehChoice .vc .g{font-size:2cqh;display:block}
 #trackTitle{text-align:center;font-weight:900;letter-spacing:.08em;color:#e8c974;font-size:2cqh;padding:4px;background:rgba(10,13,22,.9)}
+#voteTrack{position:fixed;inset:0;z-index:55;display:none;background:rgba(8,10,20,.92);color:#fff;text-align:center;padding-top:12%}
+#voteTrack.on{display:block}
+#voteTrack .vt{font-size:3.2cqh;font-weight:900;color:#e8c974}
+#voteTrack .vo{display:flex;gap:10px;justify-content:center;margin-top:24px}
+#voteTrack .vo div{flex:1;max-width:28%;padding:22px 4px;border:2px solid #c9a24b;border-radius:16px;font-size:2.4cqh;font-weight:900}
 </style>
 <style id="botoes-embaixo">
 /* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
@@ -878,6 +883,7 @@ function parseVehicle(comment){
   return null;
 }
 function onComment(e){
+  if(voting){const m=String(e.comment||"").trim().match(/^[123]$/);if(m){const i=+m[0]-1;voteCounts[i]++;const c=document.getElementById("vc"+i);if(c)c.textContent=voteCounts[i];}return;}
   const type=parseVehicle(e.comment);
   let r=racers.get(e.user);
   if(!r){
@@ -984,6 +990,18 @@ function startCountdown(){
 }
 const TRACKS=[["ASFALTO","linear-gradient(180deg,#3a4150,#22262e)"],["TERRA","linear-gradient(180deg,#8a5a33,#5e3a1e)"],["NEON","linear-gradient(180deg,#12002e,#2b0057)"],["PRAIA","linear-gradient(180deg,#e8d29a,#c9a86a)"],["CIDADE","linear-gradient(180deg,#2e3a4a,#1a2230)"],["DESERTO","linear-gradient(180deg,#e0aa5e,#b97f36)"]];
 function applyTrack(){const t=TRACKS[(raceNum-1)%TRACKS.length];const el=document.querySelector(".track");if(el)el.style.background=t[1];const tt=document.getElementById("trackTitle");if(tt)tt.textContent="PISTA DE CORRIDA · "+t[0];}
+let voteOpts=[],voteCounts=[0,0,0],voting=false;
+function startVote(done){
+ voting=true;voteCounts=[0,0,0];
+ const idx=[...TRACKS.keys()].sort(()=>Math.random()-.5).slice(0,3);voteOpts=idx;
+ document.getElementById("voteOpts").innerHTML=idx.map((k,i)=>"<div>"+(i+1)+"<br>"+TRACKS[k][0]+"<br><span id='vc"+i+"'>0</span> votos</div>").join("");
+ const el=document.getElementById("voteTrack");el.classList.add("on");
+ speak("Vamos pessoal, votação no chat para escolher a próxima pista! Comente um, dois ou três!");
+ let left=60;const vt=document.getElementById("voteTime");vt.textContent=left+"s";
+ const iv=setInterval(()=>{left--;vt.textContent=left+"s";if(left<=0){clearInterval(iv);voting=false;el.classList.remove("on");
+  let win=0;voteCounts.forEach((c,i)=>{if(c>voteCounts[win])win=i;});
+  raceNum=voteOpts[win]+1;applyTrack();speak("Pista escolhida: "+TRACKS[voteOpts[win]][0]+"!");done();}},1000);
+}
 function startRace(){applyTrack();
   voiceNewRound();
   roundSnapshot(players);
@@ -1014,9 +1032,7 @@ function finishRace(winner){
   updateHud();
   setTimeout(()=>{
     for(const r of [...racers.values()])removeRacer(r,"nova corrida");
-    raceNum++;
-    $("racenum").textContent="#"+raceNum;
-    startCountdown();
+    startVote(()=>{$("racenum").textContent="#"+raceNum;startCountdown();});
   },9000);
 }
 function finishByTime(){
@@ -1596,7 +1612,7 @@ render();setInterval(render,700);
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<div id="topgear"><div class="road"></div><div class="lane"></div><div class="tgname" id="tgName"></div><div class="tgturbo">TURBO!</div><svg class="tgcar" viewBox="0 0 400 210"><defs><linearGradient id="tgBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4e"/><stop offset=".55" stop-color="#c81f1f"/><stop offset="1" stop-color="#7d0f14"/></linearGradient><linearGradient id="tgGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#16283e"/></linearGradient></defs><ellipse cx="200" cy="192" rx="165" ry="14" fill="rgba(0,0,0,.5)"/><rect x="38" y="128" width="52" height="58" rx="16" fill="#15181e"/><rect x="310" y="128" width="52" height="58" rx="16" fill="#15181e"/><path d="M55 150 Q60 92 120 78 L150 42 Q200 28 250 42 L280 78 Q340 92 345 150 L340 172 Q200 186 60 172 Z" fill="url(#tgBody)"/><path d="M145 78 L168 48 Q200 40 232 48 L255 78 Q200 88 145 78Z" fill="url(#tgGlass)"/><rect x="70" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="244" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="70" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="244" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="150" y="140" width="100" height="26" rx="6" fill="#f4f4f4"/><text x="200" y="159" text-anchor="middle" font-size="17" font-weight="900" fill="#222">TURBO</text><rect x="88" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><rect x="278" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><path d="M55 150 Q200 132 345 150" stroke="rgba(255,255,255,.35)" stroke-width="5" fill="none"/></svg></div></body>
+<div id="topgear"><div class="road"></div><div class="lane"></div><div class="tgname" id="tgName"></div><div class="tgturbo">TURBO!</div><svg class="tgcar" viewBox="0 0 400 210"><defs><linearGradient id="tgBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4e"/><stop offset=".55" stop-color="#c81f1f"/><stop offset="1" stop-color="#7d0f14"/></linearGradient><linearGradient id="tgGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#16283e"/></linearGradient></defs><ellipse cx="200" cy="192" rx="165" ry="14" fill="rgba(0,0,0,.5)"/><rect x="38" y="128" width="52" height="58" rx="16" fill="#15181e"/><rect x="310" y="128" width="52" height="58" rx="16" fill="#15181e"/><path d="M55 150 Q60 92 120 78 L150 42 Q200 28 250 42 L280 78 Q340 92 345 150 L340 172 Q200 186 60 172 Z" fill="url(#tgBody)"/><path d="M145 78 L168 48 Q200 40 232 48 L255 78 Q200 88 145 78Z" fill="url(#tgGlass)"/><rect x="70" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="244" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="70" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="244" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="150" y="140" width="100" height="26" rx="6" fill="#f4f4f4"/><text x="200" y="159" text-anchor="middle" font-size="17" font-weight="900" fill="#222">TURBO</text><rect x="88" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><rect x="278" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><path d="M55 150 Q200 132 345 150" stroke="rgba(255,255,255,.35)" stroke-width="5" fill="none"/></svg></div><div id="voteTrack"><div class="vt">ESCOLHA A PRÓXIMA PISTA</div><div>Comente 1, 2 ou 3</div><div class="vo" id="voteOpts"></div><div id="voteTime"></div></div></body>
 </html>
 <!--
 REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
