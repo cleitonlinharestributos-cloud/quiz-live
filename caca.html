@@ -1781,7 +1781,7 @@ function loadLedger(week){
  });
  return out;
 }
-ledger=loadLedger(curWeek);
+var roomKey=(typeof room!=="undefined"&&room)?String(room).replace(/^@/,""):"demo";var curWeek=wk();var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;var MKEY=WKEY+"_meta";var ledger=loadLedger(curWeek);
 function entries(){try{return rwEntries(src());}catch(_){return[];}}
 function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
  localStorage.setItem(MKEY,curWeek+"|seeded1");}catch(_){}}
