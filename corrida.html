@@ -433,6 +433,15 @@ body.clean #brand{padding-right:60px}
 .podio .p1 .pblock{height:4.6cqh;background:linear-gradient(180deg,#f0d078,#b98f35);font-size:2.2cqh}
 .podio .p2 .pblock{height:3.2cqh;background:linear-gradient(180deg,#d6dee9,#93a3b8);font-size:1.8cqh}
 .podio .p3 .pblock{height:2.2cqh;background:linear-gradient(180deg,#e0aa70,#a96f3d);font-size:1.6cqh}
+#topgear{position:fixed;inset:0;z-index:60;display:none;background:linear-gradient(180deg,#2b1a4a 0%,#7a3b5e 38%,#e08a4c 55%,#3a3f4a 56%,#22262e 100%)}
+#topgear.on{display:block}
+#topgear .road{position:absolute;left:50%;bottom:0;width:120%;height:46%;transform:translateX(-50%);background:linear-gradient(180deg,#4a505c,#262b33);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+#topgear .lane{position:absolute;left:50%;bottom:0;width:10px;height:46%;transform:translateX(-50%);background:repeating-linear-gradient(180deg,#fff 0 26px,transparent 26px 52px);animation:laneMove .35s linear infinite}
+@keyframes laneMove{to{background-position:0 52px}}
+#topgear .tgcar{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);width:62%;filter:drop-shadow(0 18px 22px rgba(0,0,0,.55));animation:tgShake .18s infinite alternate}
+@keyframes tgShake{from{margin-left:-2px}to{margin-left:2px}}
+#topgear .tgname{position:absolute;top:7%;left:0;right:0;text-align:center;font-size:3.4cqh;font-weight:900;color:#fff;text-shadow:0 3px 12px #000}
+#topgear .tgturbo{position:absolute;top:13%;left:0;right:0;text-align:center;font-size:2.4cqh;font-weight:900;color:#e8c974;text-shadow:0 2px 8px #000}
 </style>
 <style id="botoes-embaixo">
 /* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
@@ -938,6 +947,7 @@ function onGift(e){
     if(r.pos>=100){updateHud();finishRace(r);return;}
   }
   $("msg").textContent="🎁 "+clean(r.nick)+" mandou presente! TURBO + ESCUDO!"+(oilVictim?" 🛢️ "+clean(r.nick)+" jogou óleo em "+clean(oilVictim.nick)+"!":"");
+  try{var tg=document.getElementById("topgear");document.getElementById("tgName").textContent=clean(r.nick);tg.classList.add("on");clearTimeout(window.__tgT);window.__tgT=setTimeout(function(){tg.classList.remove("on");},3500);}catch(_){}
   speak("Obrigado pelo presente, "+clean(r.nick)+"! Turbo ligado"+(oilVictim?" e óleo no líder!":"!"),"gift");
   updateHud();
 }
@@ -1577,7 +1587,7 @@ render();setInterval(render,700);
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-</body>
+<div id="topgear"><div class="road"></div><div class="lane"></div><div class="tgname" id="tgName"></div><div class="tgturbo">TURBO!</div><svg class="tgcar" viewBox="0 0 400 210"><defs><linearGradient id="tgBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a4e"/><stop offset=".55" stop-color="#c81f1f"/><stop offset="1" stop-color="#7d0f14"/></linearGradient><linearGradient id="tgGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#16283e"/></linearGradient></defs><ellipse cx="200" cy="192" rx="165" ry="14" fill="rgba(0,0,0,.5)"/><rect x="38" y="128" width="52" height="58" rx="16" fill="#15181e"/><rect x="310" y="128" width="52" height="58" rx="16" fill="#15181e"/><path d="M55 150 Q60 92 120 78 L150 42 Q200 28 250 42 L280 78 Q340 92 345 150 L340 172 Q200 186 60 172 Z" fill="url(#tgBody)"/><path d="M145 78 L168 48 Q200 40 232 48 L255 78 Q200 88 145 78Z" fill="url(#tgGlass)"/><rect x="70" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="244" y="112" width="86" height="20" rx="10" fill="#ff2d2d"/><rect x="70" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="244" y="112" width="86" height="7" rx="3" fill="#ffb3ab"/><rect x="150" y="140" width="100" height="26" rx="6" fill="#f4f4f4"/><text x="200" y="159" text-anchor="middle" font-size="17" font-weight="900" fill="#222">TURBO</text><rect x="88" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><rect x="278" y="170" width="34" height="14" rx="7" fill="#cfd6df"/><path d="M55 150 Q200 132 345 150" stroke="rgba(255,255,255,.35)" stroke-width="5" fill="none"/></svg></div></body>
 </html>
 <!--
 REGRAS DA CORRIDA DO CHAT (implementadas neste arquivo):
