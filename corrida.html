@@ -451,12 +451,12 @@ body.clean #brand{padding-right:60px}
 #voteTrack .vt{font-size:3.2cqh;font-weight:900;color:#e8c974}
 #voteTrack .vo{display:flex;gap:10px;justify-content:center;margin-top:24px}
 #voteTrack .vo div{flex:1;max-width:28%;padding:22px 4px;border:2px solid #c9a24b;border-radius:16px;font-size:2.4cqh;font-weight:900}
-.track{background-image:linear-gradient(90deg,rgba(20,26,40,.95) 0 6%,transparent 6% 94%,rgba(20,26,40,.95) 94%),repeating-linear-gradient(180deg,rgba(255,220,150,.85) 0 6px,transparent 6px 22px),linear-gradient(180deg,#454e5e,#262b33)!important;background-size:100% 100%,7% 100%,100% 100%;background-repeat:no-repeat,repeat-y,no-repeat;background-position:0 0,1% 0,0 0}
+.track{background-image:linear-gradient(90deg,rgba(20,26,40,.95) 0 6%,transparent 6% 94%,rgba(20,26,40,.95) 94%),repeating-linear-gradient(180deg,rgba(255,220,150,.85) 0 6px,transparent 6px 22px),linear-gradient(180deg,#454e5e,#262b33);background-size:100% 100%,7% 100%,100% 100%;background-repeat:no-repeat,repeat-y,no-repeat;background-position:0 0,1% 0,0 0}
 #topgear{background:linear-gradient(180deg,#1b1040 0%,#5e2a5e 30%,#d97a4c 52%,#2a2f38 53%,#171b22 100%)}
 #topgear:before,#topgear:after{content:"";position:absolute;bottom:44%;width:34%;height:42%;background:repeating-linear-gradient(180deg,rgba(255,214,140,.9) 0 8px,transparent 8px 24px),repeating-linear-gradient(90deg,#141a28 0 34px,#1e2739 34px 68px);clip-path:polygon(0 100%,0 18%,22% 18%,22% 0,48% 0,48% 30%,72% 30%,72% 8%,100% 8%,100% 100%)}
 #topgear:before{left:0}#topgear:after{right:0;transform:scaleX(-1)}
 #topgear .road{background:repeating-linear-gradient(180deg,rgba(255,255,255,.06) 0 3px,transparent 3px 46px),linear-gradient(180deg,#565f6e,#262b33)}
-#topgear{background:url(/pista-predios.webp) center/cover no-repeat!important}#topgear:before,#topgear:after{display:none}</style>
+#topgear{background:url(/pista-predios.webp) center/cover no-repeat!important}#topgear:before,#topgear:after,#topgear .road{display:none}#topgear .lane{opacity:.55}</style>
 <style id="botoes-embaixo">
 /* Agradecimentos + musica + microfone embaixo, igual ao Caca (Cleiton 2026-12-16) */
 #musicBtn{position:fixed!important;right:64px!important;bottom:10px!important;top:auto!important;left:auto!important;width:44px!important;height:44px!important;z-index:2147483645!important}
@@ -1000,7 +1000,7 @@ function startCountdown(){
   $("msg").textContent="🏁 LARGADA EM "+cdLeft+"! COMENTE !carro OU !moto PARA ENTRAR! 🏁";
   speak("A corrida vai começar! Comente carro ou moto para entrar na pista!");
 }
-const TRACKS=[["ASFALTO","linear-gradient(180deg,#3a4150,#22262e)"],["TERRA","linear-gradient(180deg,#8a5a33,#5e3a1e)"],["NEON","linear-gradient(180deg,#12002e,#2b0057)"],["PRAIA","linear-gradient(180deg,#e8d29a,#c9a86a)"],["CIDADE","linear-gradient(180deg,#2e3a4a,#1a2230)"],["DESERTO","linear-gradient(180deg,#e0aa5e,#b97f36)"]];
+const TRACKS=[["ASFALTO","linear-gradient(180deg,#3a4150,#22262e)"],["TERRA","linear-gradient(180deg,#8a5a33,#5e3a1e)"],["NEON","linear-gradient(180deg,#12002e,#2b0057)"],["PRAIA","linear-gradient(180deg,#e8d29a,#c9a86a)"],["CIDADE","linear-gradient(180deg,rgba(10,14,24,.45),rgba(10,14,24,.72)),url(/pista-predios.webp) center/cover no-repeat"],["DESERTO","linear-gradient(180deg,#e0aa5e,#b97f36)"]];
 function applyTrack(){const t=TRACKS[(raceNum-1)%TRACKS.length];const el=document.querySelector(".track");if(el)el.style.background=t[1];const tt=document.getElementById("trackTitle");if(tt)tt.textContent="PISTA DE CORRIDA · "+t[0];}
 let voteOpts=[],voteCounts=[0,0,0],voting=false;
 function startVote(done){
