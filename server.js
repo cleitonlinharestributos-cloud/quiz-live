@@ -1113,7 +1113,7 @@ const server = http.createServer((req, res) => {
   } else if (/^\/(desenha-teste-(mulher|homem|cachorro|gato)|obra-(paris|praia|montanhas|noite))\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (p === "/presente-rosa.png" || p === "/presente-gg.png" || p === "/presente-amo-voce.png") {
+  } else if (p === "/presente-rosa.png" || p === "/presente-gg.png" || p === "/presente-amo-voce.png" || p === "/pista-predios.webp") {
     // Presentes reais do TikTok recortados das fotos do Cleiton (PNG sem
     // fundo): faixa de presentes do Caça-Palavras (rosa + GG, 10 pontos).
     res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
@@ -1308,7 +1308,30 @@ async function handleApi(req, res, p) {
     const key = String(body.key || q.get("key") || "").slice(0, 120);
     if (!key) return sendJson(res, 200, { ok: false });
     global.__semana = global.__semana || {};
-    try { if (!global.__semanaLoaded) { global.__semanaLoaded = 1; global.__semana = JSON.parse(fs.readFileSync(path.join(__dirname, "semana.json"), "utf8")) || {}; } } catch (_) {}
+    // Disco do Render gratis some no reinicio/deploy (conferido 2026-12-18:
+    // ledger vazio de manha). Com SEMANA_GITHUB_TOKEN no Render, a semana
+    // tambem mora em semana-data.json no repo e sobrevive. Sem o token,
+    // comportamento igual ao de antes (so arquivo local).
+    if (!global.__semanaLoaded) {
+      global.__semanaLoaded = 1;
+      try { global.__semana = JSON.parse(fs.readFileSync(path.join(__dirname, "semana.json"), "utf8")) || {}; } catch (_) {}
+      const ghTok = String(process.env.SEMANA_GITHUB_TOKEN || "").trim();
+      if (ghTok) {
+        try {
+          const repo = String(process.env.SEMANA_GITHUB_REPO || "cleitonlinharestributos-cloud/live-interativa-dados").trim();
+          const r = await fetch("https://api.github.com/repos/" + repo + "/contents/semana-data.json", { headers: { Authorization: "Bearer " + ghTok, Accept: "application/vnd.github+json", "User-Agent": "live-interativa-ttk" } });
+          if (r.ok) {
+            const j = await r.json();
+            global.__semanaSha = j.sha || "";
+            const remoto = JSON.parse(Buffer.from(String(j.content || ""), "base64").toString("utf8")) || {};
+            for (const [k, led] of Object.entries(remoto)) {
+              const dest = global.__semana[k] = global.__semana[k] || {};
+              for (const [u, o] of Object.entries(led || {})) if (!dest[u] || (Number(o.pts) || 0) > (Number(dest[u].pts) || 0)) dest[u] = o;
+            }
+          }
+        } catch (_) {}
+      }
+    }
     const cur = global.__semana[key] = global.__semana[key] || {};
     if (method === "POST" && body.ledger && typeof body.ledger === "object") {
       for (const [u, o] of Object.entries(body.ledger).slice(0, 300)) {
@@ -1317,6 +1340,27 @@ async function handleApi(req, res, p) {
         if (!cur[u] || pts > (Number(cur[u].pts) || 0)) cur[u] = { nick: String(o.nick || u).slice(0, 60), pic: String(o.pic || "").slice(0, 300), pts, reachedAt: Number(o.reachedAt) || 0, reachedSeq: Number(o.reachedSeq) || 0 };
       }
       try { fs.writeFileSync(path.join(__dirname, "semana.json"), JSON.stringify(global.__semana)); } catch (_) {}
+      const ghTok2 = String(process.env.SEMANA_GITHUB_TOKEN || "").trim();
+      if (ghTok2 && !global.__semanaSaveTimer) {
+        global.__semanaSaveTimer = setTimeout(async () => {
+          global.__semanaSaveTimer = null;
+          try {
+            const repo = String(process.env.SEMANA_GITHUB_REPO || "cleitonlinharestributos-cloud/live-interativa-dados").trim();
+            const url = "https://api.github.com/repos/" + repo + "/contents/semana-data.json";
+            const headers = { Authorization: "Bearer " + ghTok2, Accept: "application/vnd.github+json", "User-Agent": "live-interativa-ttk", "Content-Type": "application/json" };
+            for (let tent = 0; tent < 2; tent++) {
+              const payload = { message: "semana: ranking atualizado", content: Buffer.from(JSON.stringify(global.__semana)).toString("base64") };
+              if (global.__semanaSha) payload.sha = global.__semanaSha;
+              const r = await fetch(url, { method: "PUT", headers, body: JSON.stringify(payload) });
+              if (r.ok) { const j = await r.json(); global.__semanaSha = (j.content && j.content.sha) || global.__semanaSha; break; }
+              const g = await fetch(url, { headers }); // sha velho: reler e tentar de novo
+              if (g.ok) global.__semanaSha = (await g.json()).sha || "";
+              else break;
+            }
+          } catch (_) {}
+        }, 45000);
+        if (global.__semanaSaveTimer.unref) global.__semanaSaveTimer.unref();
+      }
     }
     return sendJson(res, 200, { ok: true, ledger: cur });
   }
