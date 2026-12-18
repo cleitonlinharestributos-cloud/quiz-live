@@ -587,7 +587,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
 <div class="stage"></div>
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
-<div class="game"><div id="trackTitle">PISTA DE CORRIDA · ESCOLHA A PISTA</div><div id="vehChoice"><div class="vc"><span class="g">🌹</span>CARRO 1</div><div class="vc"><span class="g">❤️</span>CARRO 2</div><div class="vc"><span class="g">🫰</span>CARRO 3</div><div class="vc"><span class="g">🎁</span>CARRO 4</div><div class="vc"><span class="g">🌸</span>MOTO 1</div><div class="vc"><span class="g">💖</span>MOTO 2</div><div class="vc"><span class="g">⭐</span>MOTO 3</div><div class="vc"><span class="g">🔥</span>MOTO 4</div></div>
+<div class="game"><div id="trackTitle">PISTA DE CORRIDA · ESCOLHA A PISTA</div><div id="vehChoice"><div class="vc"><span class="g">🌹</span>CARRO 1<br>ROSE</div><div class="vc"><span class="g">❤️</span>CARRO 2<br>HEART ME</div><div class="vc"><span class="g">🫰</span>CARRO 3<br>FINGER HEART</div><div class="vc"><span class="g">👍</span>CARRO 4<br>GG</div><div class="vc"><span class="g">🌸</span>MOTO 1<br>ROSA</div><div class="vc"><span class="g">💖</span>MOTO 2<br>LOVE YOU</div><div class="vc"><span class="g">🎵</span>MOTO 3<br>TIKTOK</div><div class="vc"><span class="g">🍦</span>MOTO 4<br>ICE CREAM</div></div>
  <div class="topbar"><span class="tt">🏁 <b>CORRIDA DO CHAT</b></span><span class="tbadge" id="racenum">#1</span><span class="tchip">🏙️ Cidade</span><span class="tchip">⏱️ <b id="timer">03:54</b></span></div>
  <div class="likebar" id="likebar"><i id="likefill"></i><span id="liketxt">❤️ 0/300 CURTIDAS = TURBO GERAL</span></div>
  <div class="status" id="status">Corrida pronta — comente !carro ou !moto para entrar!</div>
@@ -920,14 +920,27 @@ function addLike(n){
    O ANEL dourado ao redor do carro (classe .turbo) só aparece para
    quem ganhou turbo POR PRESENTE (giftTurboUntil) e some quando o
    turbo acaba — o turbo geral da meta de curtidas não mostra o anel. */
+/* Presentes reais e valores (moedas) conferidos 2026-12-18:
+   Rose 1, Heart Me 1, Finger Heart 5, GG 1 = carros 1-4;
+   Rosa 10, Love You 1, TikTok 1, Ice Cream Cone 1 = motos 1-4.
+   Nome EXATO (sem substring: Finger Heart nao pode cair no Heart Me,
+   e Rose 1 moeda e diferente de Rosa 10 moedas). O presente escolhe
+   o modelo (cor fixa do modelo) e o turbo escala pelo total de
+   moedas x quantidade, com teto: 1 moeda +4%, 5 +8%, 10 +13%,
+   17 ou mais +20%. Sem valor no evento, vale 1 moeda por unidade. */
+const GIFT_VEHICLES={"rose":["carro",0,1],"heart me":["carro",1,1],"finger heart":["carro",2,5],"gg":["carro",3,1],"rosa":["moto",0,10],"love you":["moto",1,1],"tiktok":["moto",2,1],"ice cream cone":["moto",3,1]};
 function onGift(e){
-  const gn=String(e.giftName||e.gift||"").toLowerCase();
+  const gn=String(e.giftName||e.gift||"").trim().toLowerCase();
+  const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
+  const choice=GIFT_VEHICLES[gn]||null;
+  const coinsEach=Number(e.coins??e.diamondCount??NaN);
+  const totalCoins=(Number.isFinite(coinsEach)&&coinsEach>0?coinsEach:(choice?choice[2]:1))*qty;
+  const turboStep=Math.min(20,3+totalCoins);
   const r=addRacer(e,null);
-  if(r){const map=[["rose","carro"],["heart","carro"],["finger","carro"],["gift","carro"],["flower","moto"],["love","moto"],["star","moto"],["fire","moto"]];
-   for(const [k,t] of map){if(gn.includes(k)){r.type=t;r.vehEl.innerHTML=vehicleSVG(r);r.vehEl.className="veh "+t;break;}}}
+  if(r&&choice){r.type=choice[0];r.color=(choice[0]==="moto"?MOTO_COLORS:CAR_COLORS)[choice[1]];r.vehEl.innerHTML=vehicleSVG(r);r.vehEl.className="veh "+choice[0];}
   if(!r)return;
   const p=players[e.user]||(players[e.user]={nick:e.nick||e.user,pic:"",pts:0});
-  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10;markReached(p);
+  p.nick=e.nick||p.nick;p.pic=e.pic||p.pic;p.gift=true;p.pts+=10*qty;markReached(p);
   r.turboUntil=Date.now()+2000;
   r.giftTurboUntil=r.turboUntil;
   r.shieldUntil=Date.now()+SHIELD_MS;
@@ -938,7 +951,7 @@ function onGift(e){
     // colocaria quem deu o presente na frente e o óleo erraria o alvo.
     const order=sortedRacers();
     const target=r.user===leaderId?order[1]:order[0];
-    r.pos=Math.min(100,r.pos+TURBO_STEP);
+    r.pos=Math.min(100,r.pos+turboStep);
     placeRacer(r);
     if(target&&target.user!==r.user){
       if(Date.now()<target.shieldUntil){
