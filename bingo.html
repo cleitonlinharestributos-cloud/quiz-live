@@ -1355,8 +1355,8 @@ function storedRoomVariants(prefix,suffix){
 }
 function loadLedger(week){
  var out={},seen={};
- storedRoomVariants("dual_week_"+GAME+"_","_"+week).forEach(function(rv){
-  var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
+ storedRoomVariants("dual_dia2_"+GAME+"_","_"+week).forEach(function(rv){
+  var k="dual_dia2_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
   Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
    if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};
@@ -1368,15 +1368,15 @@ function loadLedger(week){
 }
 function markerInfo(){
  var weeks=[],maxN=0,legacyCurrent=false;
- storedRoomVariants("dual_week_marker_"+GAME+"_","").forEach(function(rv){
-  var m=null;try{m=localStorage.getItem("dual_week_marker_"+GAME+"_"+rv);}catch(_){}
+ storedRoomVariants("dual_dia2_marker_"+GAME+"_","").forEach(function(rv){
+  var m=null;try{m=localStorage.getItem("dual_dia2_marker_"+GAME+"_"+rv);}catch(_){}
   if(!m)return;var parts=String(m).split("|");weeks.push(parts[0]);
   if(parts[0]===curWeek){var nm=String(m).match(/\|n=(\d+)/);
    if(nm)maxN=Math.max(maxN,Number(nm[1])||0);else legacyCurrent=true;}
  });
  return {weeks:weeks,maxN:maxN,legacyCurrent:legacyCurrent};
 }
-var var roomKey=(typeof room!=="undefined"&&room)?String(room).replace(/^@/,""):"demo";var curWeek=wk();var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;var MKEY=WKEY+"_meta";var ledger=loadLedger(curWeek);
+var var roomKey=(typeof room!=="undefined"&&room)?String(room).replace(/^@/,""):"demo";var curWeek=wk();var WKEY="dual_dia2_"+GAME+"_"+roomKey+"_"+curWeek;var MKEY=WKEY+"_meta";var ledger=loadLedger(curWeek);
 var markerMaxN=markerInfo().maxN;
 function entries(){try{return rwEntries(src());}catch(_){return[];}}
 function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
@@ -1405,7 +1405,7 @@ function rolloverIfNeeded(){
  /* Segunda-feira com a pagina aberta: semana nova do zero, sem
     carregar a passada e sem perder o ganho que acabou de entrar
     (lastSeen mantido: o delta desde o ultimo sync conta na nova). */
- curWeek=w;WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;markerMaxN=0;
+ curWeek=w;WKEY="dual_dia2_"+GAME+"_"+roomKey+"_"+curWeek;markerMaxN=0;
  ledger=loadLedger(curWeek);reconcile(true);save();return true;
 }
 window.__dualWeekPts=function(u){rolloverIfNeeded();sync();var L=ledger[canon(u)];return L?(Number(L.pts)||0):0;};

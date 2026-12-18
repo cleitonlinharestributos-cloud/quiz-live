@@ -1744,7 +1744,7 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
  var rkRoom=(typeof RK_ROOM!=="undefined")?RK_ROOM:String(room||"demo").trim().toLowerCase().replace(/^@/,"");
  var seeded=false;
  [rkRoom,"@"+rkRoom,String(room||"demo")].forEach(function(rv){
-  if((localStorage.getItem("dual_week_marker_caca_"+rv)||"").indexOf("|seeded1")>=0)seeded=true;});
+  if((localStorage.getItem("dual_dia2_marker_caca_"+rv)||"").indexOf("|seeded1")>=0)seeded=true;});
  if(seeded)return;
  for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
   var km=k&&k.match(/^rk_caca_(.+)_(\d{4}-W\d{2})$/);
@@ -1771,7 +1771,7 @@ function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
 function loadLedger(week){
  var out={},seen={};
  [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
-  var k="dual_week_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
+  var k="dual_dia2_"+GAME+"_"+rv+"_"+week;if(seen[k])return;seen[k]=1;
   var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
   Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
    if(!L)out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:Number(o.last)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};
@@ -1781,7 +1781,7 @@ function loadLedger(week){
  });
  return out;
 }
-var roomKey=(typeof room!=="undefined"&&room)?String(room).replace(/^@/,""):"demo";var curWeek=wk();var WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;var MKEY=WKEY+"_meta";var ledger=loadLedger(curWeek);
+var roomKey=(typeof room!=="undefined"&&room)?String(room).replace(/^@/,""):"demo";var curWeek=wk();var WKEY="dual_dia2_"+GAME+"_"+roomKey+"_"+curWeek;var MKEY=WKEY+"_meta";var ledger=loadLedger(curWeek);
 function entries(){try{return rwEntries(src());}catch(_){return[];}}
 function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
  localStorage.setItem(MKEY,curWeek+"|seeded1");}catch(_){}}
@@ -1812,7 +1812,7 @@ function rolloverIfNeeded(){
  var w=wk();if(w===curWeek)return false;
  /* Segunda-feira com a pagina aberta: semana nova do zero, sem
     carregar os pontos da semana passada nem perder ganho novo. */
- curWeek=w;WKEY="dual_week_"+GAME+"_"+roomKey+"_"+curWeek;
+ curWeek=w;WKEY="dual_dia2_"+GAME+"_"+roomKey+"_"+curWeek;
  ledger=loadLedger(curWeek);base={};start={};
  entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];

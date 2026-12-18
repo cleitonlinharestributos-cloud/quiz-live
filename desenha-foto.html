@@ -1685,7 +1685,7 @@ window.__desenhaFotoTest={handle,enterQueue,onComment,onGift,advanceMask,resetMa
 (function(){
 function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var roomKey=canon(roomRaw)||"demo",curWeek=wk();
-var WKEY="dual_week_desenha_"+roomKey+"_"+curWeek;
+var WKEY="dual_dia2_desenha_"+roomKey+"_"+curWeek;
 function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});return out;}
 function readObj(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return{};}}
 /* Mescla variantes de nick somando; o nome exibido e o da variante
@@ -1708,10 +1708,10 @@ function loadWeek(weekKey){
  var pts={},at={},variants=roomVariants(),seenV={};
  variants.forEach(function(rv){seenV[rv]=1;});
  try{for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(!kk)continue;
-  var mm=kk.match(/^dual_week_desenha_(.+)_\d{4}-W\d{2}(?:_at)?$/);
+  var mm=kk.match(/^dual_dia2_desenha_(.+)_\d{4}-W\d{2}(?:_at)?$/);
   if(mm&&canon(mm[1])===roomKey&&!seenV[mm[1]]){seenV[mm[1]]=1;variants.push(mm[1]);}}}catch(_){}
  variants.forEach(function(rv){
-  var k="dual_week_desenha_"+rv+"_"+weekKey;
+  var k="dual_dia2_desenha_"+rv+"_"+weekKey;
   var o=readObj(k),oa=readObj(k+"_at");
   Object.keys(o).forEach(function(n){pts[n]=(Number(pts[n])||0)+(Number(o[n])||0);});
   Object.keys(oa).forEach(function(n){var a=oa[n];if(a&&(!at[n]||(Number(a.at)||0)>(Number(at[n].at)||0)))at[n]={at:Number(a.at)||0,seq:Number(a.seq)||0};});
@@ -1737,7 +1737,7 @@ function col(title,obj,roundCol){
 }
 function render(){
  if(wk()!==curWeek){ /* segunda com a pagina aberta: semana nova antes de contar */
-   curWeek=wk();WKEY="dual_week_desenha_"+roomKey+"_"+curWeek;
+   curWeek=wk();WKEY="dual_dia2_desenha_"+roomKey+"_"+curWeek;
    loadWeek(curWeek);saveWeek();last="";
  }
  if(typeof drawnCount!=="undefined"&&drawnCount<lastDrawn)lastDrawn=drawnCount; /* reset de teste nao come retrato novo nem diminui a semana */

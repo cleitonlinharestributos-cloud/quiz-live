@@ -1459,11 +1459,11 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 (function(){
 function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 var roomKey=canon(roomRaw)||"demo",curWeek=wk();
-var MKEY="dual_week_marker_pipas_"+roomKey;
+var MKEY="dual_dia2_marker_pipas_"+roomKey;
 function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});
  /* Varre as chaves guardadas: variante com caixa/@ diferente entra. */
  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k)continue;
-  var m=k.match(/^(?:pipas_week_at_|pipas_week_|pipas_meta_|dual_week_marker_pipas_)(.+)$/);
+  var m=k.match(/^(?:pipas_week_at_|pipas_week_|pipas_meta_|dual_dia2_marker_pipas_)(.+)$/);
   if(m&&canon(m[1])===roomKey&&!seen[m[1]]){seen[m[1]]=1;out.push(m[1]);}}}catch(_){}
  return out;}
 function readObj(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return{};}}
@@ -1481,7 +1481,7 @@ function mergeWeekInPlace(){
 var meta={};
 (function loadWeekVariants(){
  var variants=roomVariants(),markers={},anyCurrent=false,anyMarker=false;
- variants.forEach(function(rv){var m=null;try{m=localStorage.getItem("dual_week_marker_pipas_"+rv);}catch(_){}
+ variants.forEach(function(rv){var m=null;try{m=localStorage.getItem("dual_dia2_marker_pipas_"+rv);}catch(_){}
   markers[rv]=m;if(m){anyMarker=true;if(m===curWeek)anyCurrent=true;}});
  var pts={},at={};
  if(anyCurrent||!anyMarker){

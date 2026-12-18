@@ -2981,7 +2981,7 @@ function saveWeekSupporters(){try{localStorage.setItem(DUAL_WKEY,JSON.stringify(
   localStorage.setItem(DUAL_WKEY+'_at',JSON.stringify(weekSupporterAt));}catch(_){}}
 function rolloverWeekSupporters(){
   const w=dualWeekKey();if(w===dualCurWeek)return false;
-  dualCurWeek=w;DUAL_WKEY='dual_week_mundo3d_'+dualCurWeek;
+  dualCurWeek=w;DUAL_WKEY='dual_dia2_mundo3d_'+dualCurWeek;
   loadWeekSupporters();saveWeekSupporters();return true;
 }
 loadWeekSupporters();saveWeekSupporters();
