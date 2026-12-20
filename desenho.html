@@ -679,7 +679,7 @@ const R=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const P=new URLSearchParams(location.search),room=P.get("room");
-const TT=30,ROUNDS=10; /* Cleiton 2026-12-16: 30 segundos por desenho, live e teste */
+const TT=60,ROUNDS=10; /* Cleiton 2026-12-16: 30 segundos por desenho, live e teste */
 let r=0,seq=[],solved={},order=0,hits=0,first=null,shown=new Set(),phase="idle",t=0,timer=null,voiceOn=(function(){try{if(P.get("voice")==="1")return true;if(P.get("voice")==="0")return false;return localStorage.getItem("cfg_voz")!=="0"&&localStorage.getItem("cfg_narrador")!=="0";}catch(_){return false;}})(),askId=0,lastGift=0;
 const players={};
 /* EMPATE (Cleiton 2026-12-15): destaque e parabens sao de quem chegou
@@ -834,7 +834,7 @@ function drawStrokes(d){
   void svg.getBoundingClientRect();
   const paths=[...svg.querySelectorAll(".stroke")];
   const lens=paths.map(p=>{try{return Math.max(1,p.getTotalLength());}catch(_){return 1;}});
-  const tot=lens.reduce((a,b)=>a+b,0),D=TT*0.30; /* contorno nos primeiros 9s */let acc=0;
+  const tot=lens.reduce((a,b)=>a+b,0),D=TT*0.65; /* contorno nos primeiros 9s */let acc=0;
   drawSegs=paths.map((el,k)=>{const dur=D*lens[k]/tot,s={el:el,len:lens[k],delay:acc,dur:dur};acc+=dur;return s;});
   paths.forEach(p=>{p.style.strokeDashoffset=1;});
   /* pinceladas: vaivém horizontal recortado dentro de cada forma */
@@ -860,7 +860,7 @@ function drawStrokes(d){
     paintInfo.push({el:el,k:k,len:len,color:paintColor(d,k),
       wash:svg.querySelector('.fillwash[data-k="'+k+'"]')});
   });
-  const ptot=paintInfo.reduce((a,x)=>a+x.len,0)||1,PD=TT*0.52; /* pintura ate ~24,6s; sobra tempo pra acertar */
+  const ptot=paintInfo.reduce((a,x)=>a+x.len,0)||1,PD=TT*0.25; /* pintura ate ~24,6s; sobra tempo pra acertar */
   paintInfo.forEach(x=>{
     const dur=PD*x.len/ptot;
     drawSegs.push({el:x.el,len:x.len,dashLen:x.len,delay:acc,dur:dur,paint:true,color:x.color,wash:x.wash});
@@ -1132,7 +1132,7 @@ function round(){
   drawStrokes(d);
   timer=setInterval(()=>tick(my),1000);
   const intro=r===0?R(["Olá, pessoal! Vamos jogar Adivinha o Desenho! Eu vou desenhando e vocês digitam no chat o que acham que é! ","Chegou a hora de Adivinha o Desenho! Quem digitar a resposta certa primeiro ganha mais pontos! "]):R(["Próximo desenho! ","Vamos lá! ","Olha só esse! "]);
-  sayGame(intro+"Rodada "+(r+1)+". Vocês têm trinta segundos! A palavra tem "+nletters(d)+" letras. Já vou desenhar e pintar!",null,300);
+  sayGame(intro+"Rodada "+(r+1)+". Vocês têm sessenta segundos! A palavra tem "+nletters(d)+" letras. Já vou desenhar e pintar!",null,300);
 }
 function revealHint(n){
   const d=seq[r],idx=[...d.w].map((c,k)=>/\p{L}/u.test(c)?k:-1).filter(k=>k>=0);
