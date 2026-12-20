@@ -1582,6 +1582,8 @@ window.__roundWinner={show:showRoundWinner,celebrate:celebrateRound,snapshot:rou
 var GAME="desenho",ABSENT=0,SEED=true;
 function src(){try{return (players);}catch(_){return{};}}
 function wk(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+var roomRaw=(typeof room!=="undefined"&&room)?String(room):"demo";
 function roomVariants(){var seen={},out=[];[roomKey,"@"+roomKey,roomRaw,roomRaw.trim(),roomRaw.trim().toLowerCase()].forEach(function(rv){if(rv&&!seen[rv]){seen[rv]=1;out.push(rv);}});return out;}
 /* RECONCILIACAO DA SEMANA (Cleiton 2026-12-15, mesma logica reforcada
    do Caca-Palavras, adaptada): variantes de sala (com/sem @, caixa)
