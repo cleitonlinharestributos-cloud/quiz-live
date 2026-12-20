@@ -1794,12 +1794,12 @@ function save(){try{localStorage.setItem(WKEY,JSON.stringify(ledger));
    start[u]=max(ledger, pts na abertura). Semana = start + ganho da
    sessao. Ninguem some: ledger guarda quem nao esta na tela. */
 var base={},start={};
-function reconcile(){
+function reconcile(){var maySeed=true;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("dual_dia2_"+GAME+"_")===0&&k.slice(-5)==="_meta"&&k.indexOf(curWeek)<0){maySeed=false;break;}}}catch(_){}
  entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
   if(!L)L=ledger[u]={nick:p.nick||u,pic:p.pic||"",pts:0,last:cur,reachedAt:0};
   if(p.nick)L.nick=p.nick;if(p.pic)L.pic=p.pic;
-  if(cur>(Number(L.pts)||0))L.pts=cur; /* ledger ausente/atrasado: RK manda */
+  if(maySeed&&cur>(Number(L.pts)||0))L.pts=cur; /* ledger ausente/atrasado: RK manda */
   base[u]=cur;start[u]=Number(L.pts)||0;L.last=cur;
  });
  Object.keys(ledger).forEach(function(u){
