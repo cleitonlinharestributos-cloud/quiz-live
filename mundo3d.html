@@ -2885,23 +2885,38 @@ function updateFireworks(dt){
    aviso no console, para rajadas não travarem a live. */
 const giftQueue = [];
 const MAX_QUEUE = 20;
+/* PONTOS DO PRESENTE PELO VALOR (Cleiton 2026-12-20): qualquer presente,
+   em todos os modos, ponto = valor em moedas. Conversao fechada:
+   1 moeda = 1 ponto (rosa de 1 moeda = 1 ponto, 5 moedas = 5 pontos,
+   presente de 100 moedas = 100 pontos). Quantidade multiplica
+   (5 rosas = 5 pontos). Presente sem valor conhecido no evento:
+   minimo de 1 moeda por unidade. Pra trocar a conversao no futuro,
+   mude SO a constante PTS_POR_MOEDA abaixo. */
+const PTS_POR_MOEDA=1;
+function giftPtsInfo(e,fallbackCoinsEach){
+  const qty=Math.max(1,Math.min(99,Math.floor(Number(e&&(e.repeatCount??e.count??e.quantity??1)))||1));
+  let c=Number(e&&(e.coins??e.diamondCount??e.diamonds??e.value));
+  if(!Number.isFinite(c)||c<=0)c=Number(fallbackCoinsEach)>0?Number(fallbackCoinsEach):1;
+  const coins=c*qty;
+  return {qty:qty,coinsEach:c,coins:coins,pts:coins*PTS_POR_MOEDA};
+}
 function enqueueGift(giftName, from, opts={}){
   const g = GIFT_TABLE.find(x => x.gift === giftName);
   if(!g){ console.warn('[mundo3d] presente desconhecido:', giftName); return false; }
   if(giftQueue.length >= MAX_QUEUE){ console.warn('[mundo3d] fila de presentes cheia — descartado:', giftName); return false; }
   const simulated = !!opts.simulated;
   const st = simulated ? testStats : liveStats; // ETAPA 6: contadores separados (real × simulação)
-  const ev = { gift:g, from:from||'alguém', simulated };
+  const gi = giftPtsInfo({coins:opts.coins, count:opts.qty}); /* ponto pelo valor em moedas (1 moeda = 1 ponto) */
+  const ev = { gift:g, from:from||'alguém', simulated, pts:gi.pts };
   let i = giftQueue.length;
   while(i>0 && giftQueue[i-1].gift.priority < g.priority) i--;
   giftQueue.splice(i, 0, ev);
   st.gifts++;
-  // Apoio: quando o presente real traz o valor em moedas (coins), soma o
-  // valor real; sem valor (simulação ou presente sem diamondCount), cai no
-  // fallback de antes — Galáxia +100, demais +1. Nunca é "moedas" inventadas.
-  const coins = Number(opts.coins);
-  st.support += (Number.isFinite(coins) && coins > 0) ? coins : (g.gift === 'Galáxia' ? 100 : 1);
-  addSupporterTo(st, ev.from);
+  // Apoio/ranking: pontos pelo valor do presente (1 moeda = 1 ponto,
+  // quantidade multiplicando). Sem valor conhecido (simulação ou
+  // presente sem diamondCount): minimo de 1 moeda = 1 ponto por unidade.
+  st.support += gi.pts;
+  addSupporterTo(st, ev.from, gi.pts);
   renderCounters();
   console.log('[mundo3d] presente na fila: ' + g.gift + ' de ' + ev.from + (simulated ? ' (simulação)' : ' (live)') + ' — posição ' + (i+1) + '/' + giftQueue.length);
   pumpGiftQueue();
@@ -2937,7 +2952,7 @@ function showBanner(html, ms){
 function showGiftAlert(ev){
   const g = ev.gift;
   showBanner(
-    '🎁 <b>' + esc(ev.from) + '</b> enviou <b>' + esc(g.gift) + '</b>!' + (ev.simulated ? ' <small>(simulação)</small>' : '') +
+    '🎁 <b>' + esc(ev.from) + '</b> enviou <b>' + esc(g.gift) + '</b>! +' + (ev.pts||1) + ((ev.pts||1)===1 ? ' ponto' : ' pontos') + (ev.simulated ? ' <small>(simulação)</small>' : '') +
     '<small>' + esc(g.alert) + ' — Obrigada, ' + esc(ev.from) + '! 💖</small>',
     (ACTIONS[g.action].dur + 0.6) * 1000);
 }
@@ -2957,6 +2972,15 @@ function activeStats(){ return (typeof LiveConnector !== 'undefined' && LiveConn
    presente da live real, nao do teste). Destaque dourado = maior
    apoiador da rodada. */
 function dualWeekKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+/* CORRECAO SEPARADA (bug pre-existente achado 2026-12-20, nao e da regra
+   de pontos): faltavam o cabecalho de mergeWeekSupporters, canonSupporter
+   e as declaracoes de dualCurWeek/DUAL_WKEY — o script inteiro do Mundo 3D
+   nao parseava. Reconstruido pelo uso no proprio arquivo. */
+function canonSupporter(name){const c=String(name||'').trim().replace(/^@/,'').toLowerCase();return c||null;}
+let dualCurWeek=dualWeekKey();
+let DUAL_WKEY='dual_dia2_mundo3d_'+dualCurWeek;
+function mergeWeekSupporters(ptsObj,atObj){
+  const groups={};
   Object.keys(ptsObj||{}).forEach((name)=>{const c=canonSupporter(name);if(!c)return;
     const g=groups[c]||(groups[c]={pts:0,best:name,bestPts:-1,at:null});
     const v=Number(ptsObj[name])||0;g.pts+=v;
@@ -2986,14 +3010,15 @@ function rolloverWeekSupporters(){
 }
 loadWeekSupporters();saveWeekSupporters();
 let supporterSeq=0;function stampSupporter(){const now=Date.now();supporterSeq=Math.max(supporterSeq+1,now);return {at:now,seq:supporterSeq};}
-function addSupporterTo(st, name){
+function addSupporterTo(st, name, pts){
+  pts = Number(pts) > 0 ? Number(pts) : 1; /* pontos do presente pelo valor */
   if(st===liveStats)rolloverWeekSupporters();
-  st.supporters.set(name, (st.supporters.get(name)||0) + 1);
+  st.supporters.set(name, (st.supporters.get(name)||0) + pts);
   st.supporterAt.set(name, stampSupporter());
   if(st===liveStats){
     const c=canonSupporter(name);
     const key=Object.keys(weekSupporters).find((n)=>canonSupporter(n)===c)||String(name).trim().replace(/^@/,'')||name;
-    weekSupporters[key]=(weekSupporters[key]||0)+1;weekSupporterAt[key]=st.supporterAt.get(name);
+    weekSupporters[key]=(weekSupporters[key]||0)+pts;weekSupporterAt[key]=st.supporterAt.get(name);
     saveWeekSupporters();}
   renderTop3();
 }
@@ -3550,6 +3575,18 @@ const VOZ_FALAS = {
     'Minha gente, atravessar só na faixa, viu?',
     'Olha o semáforo! Vermelho é pra parar, meu povo!',
     'Ô derrota, quanta esquina! A cidade é grande mesmo!',
+  ],
+  /* Gratidao/convite a presente (Cleiton 2026-12-20): quem estiver
+     gostando e quiser ajudar pode deixar um presente; ficamos muito
+     gratos pelo carinho e pela ajuda a manter o canal. Convite, nunca
+     cobranca, sem preco/moeda. Ritmo proprio no _ambientTick. */
+  gratidao_presente: [
+    'Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, visse? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!',
+    'Oxente, se tu tá se divertindo comigo e quiser apoiar, um presente ajuda demais a manter essa live de pé, viu? Obrigada de coração a quem já deixou o seu!',
+    'Quem quiser deixar um presente pra ajudar o canal, fica à vontade, meu bem! Cada carinho desses ajuda a gente a continuar, visse?',
+    'Minha gente, essa live só acontece por causa de vocês! Quem estiver gostando e quiser ajudar com um presente, eu agradeço de coração!',
+    'Sem obrigação nenhuma, visse, meu povo? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!',
+    'De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato! Quem tá só passeando comigo também é muito bem-vindo!',
   ],
   saudacao_live: [
     'Minha gente, me conta aí: tu é de onde, visse?',
@@ -4226,6 +4263,13 @@ const VozChat = {
     if(!this._dialogoNextAt) this._dialogoNextAt = now + rand(45000, 90000);
     if(now < this._ambientNextAt) return;
     if(!this._canalLivreAmbiente(8000)){ this._ambientNextAt = now + 4000; return; }
+    // Gratidao/convite a presente: ritmo proprio e espacado (primeira
+    // entre 100-160s, depois a cada 150-240s), menor prioridade.
+    if(!this._gratidaoNextAt) this._gratidaoNextAt = now + rand(100000, 160000);
+    if(now >= this._gratidaoNextAt){
+      this._gratidaoNextAt = now + rand(150000, 240000);
+      if(this.speakAmbient('gratidao_presente')) return;
+    }
     // De vez em quando (45-90 s) as duas conversam; as vezes a Mainha
     // fala sozinha. Boquenilce segue sendo a principal.
     if(mainhaActive && now >= this._dialogoNextAt && this._iniciarDialogo()) return;
@@ -4425,7 +4469,7 @@ const LiveConnector = {
       if(d.type === 'gift'){
         const name = resolveGiftName(d);
         if(!name){ noteUnknownRealGift(d); return; }
-        this.onGift(name, d.nick || d.user, { coins: d.coins });
+        this.onGift(name, d.nick || d.user, { coins: d.coins, qty: d.count ?? d.repeatCount });
       }
       else if(d.type === 'chat' || d.type === 'comment') this.onComment(d.nick || d.user, d.comment || d.text);
       else if(d.type === 'join') this.onJoin(d.nick || d.user);

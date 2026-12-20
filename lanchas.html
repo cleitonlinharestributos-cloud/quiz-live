@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Corrida de Lanchas</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#02131f;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#fff}
+#stage{position:relative;width:min(100vw,56.25dvh);height:min(177.78vw,100dvh);margin:0 auto;overflow:hidden;background:#063a5c;box-shadow:0 0 60px rgba(0,0,0,.7)}
+video.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease}
+video.bg.on{opacity:1}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(2,18,34,.55) 0,rgba(2,18,34,.12) 22%,transparent 40%,transparent 68%,rgba(2,18,34,.45) 100%)}
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(10,45,75,.38) 55%,rgba(6,30,55,.46));backdrop-filter:blur(11px) saturate(1.5);-webkit-backdrop-filter:blur(11px) saturate(1.5);border:1px solid rgba(255,255,255,.42);border-radius:16px;box-shadow:0 10px 28px rgba(0,10,25,.42),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -12px 24px rgba(0,20,45,.25)}
+/* título */
+#title{position:absolute;top:1.1%;left:0;right:0;text-align:center;pointer-events:none;z-index:6}
+#title .t1{font-size:clamp(24px,7.4cqw,44px);font-weight:900;font-style:italic;letter-spacing:.5px;line-height:.95;
+ background:linear-gradient(180deg,#fff 15%,#bfe6ff 45%,#2e8fd6 78%,#eaf7ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 rgba(3,40,80,.9)) drop-shadow(0 5px 10px rgba(0,0,0,.55))}
+#title .t2{font-size:clamp(24px,7.4cqw,44px);font-weight:900;font-style:italic;line-height:.98;
+ background:linear-gradient(180deg,#fff6c8 5%,#ffd94d 42%,#ff9a1f 75%,#ffe98a);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 rgba(90,40,0,.9)) drop-shadow(0 5px 10px rgba(0,0,0,.55))}
+#title .sub{display:inline-block;margin-top:2px;padding:1px 14px;border-radius:999px;background:rgba(3,25,48,.55);border:1px solid rgba(255,217,77,.75);color:#ffe98a;font-weight:800;font-size:clamp(9px,2.5cqw,13px);letter-spacing:3px}
+#stage{container-type:size}
+/* rankings */
+#ranks{position:absolute;top:12.4%;left:2.2%;right:2.2%;display:flex;gap:2%;z-index:6}
+.rank{flex:1;padding:6px 8px 7px;min-height:112px}
+.rank h3{font-size:clamp(10px,2.9cqw,15px);letter-spacing:1.2px;color:#ffe98a;text-shadow:0 1px 3px rgba(0,0,0,.7);display:flex;justify-content:space-between;align-items:center}
+.rank h3 .clock{color:#fff;font-size:.86em;background:rgba(0,0,0,.35);padding:0 7px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+.rrow{display:flex;align-items:center;gap:5px;margin-top:4px;padding:2px 6px;border-radius:10px;background:rgba(2,22,42,.42);border:1px solid rgba(255,255,255,.16)}
+.rrow .pos{font-weight:900;width:16px;text-align:center;color:#ffd94d;text-shadow:0 1px 2px #000}
+.rrow .nm{flex:1;font-weight:700;font-size:clamp(10px,2.9cqw,14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.rrow .pt{font-size:clamp(9px,2.6cqw,13px);font-weight:800;color:#bfe6ff}
+.av{width:24px;height:24px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11px;color:#fff;border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 6px rgba(0,0,0,.5);background-size:cover;background-position:center;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.empty{margin-top:10px;text-align:center;font-size:clamp(10px,2.8cqw,13px);color:#dff3ff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* pódio do dia */
+#podium{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin-top:2px}
+.pod{text-align:center;width:31%}
+.pod .pts{font-weight:900;font-size:clamp(9px,2.7cqw,13px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);line-height:1.05}
+.pod .av{width:25px;height:25px;margin:1px auto;font-size:13px}
+.pod .nm{font-size:clamp(8px,2.4cqw,11.5px);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.pod .block{margin-top:2px;border-radius:7px 7px 3px 3px;font-weight:900;display:flex;align-items:center;justify-content:center;color:rgba(60,35,0,.85);
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset -8px 0 14px rgba(0,0,0,.28),0 6px 12px rgba(0,0,0,.4)}
+.pod.p1 .block{height:29px;font-size:22px;background:linear-gradient(160deg,#fff3b0,#ffd94d 45%,#c98a12)}
+.pod.p2 .block{height:21px;font-size:17px;background:linear-gradient(160deg,#ffffff,#c9d6e2 50%,#7e93a8);color:rgba(35,50,65,.9)}
+.pod.p3 .block{height:16px;font-size:15px;background:linear-gradient(160deg,#ffd9ae,#d98a4a 55%,#8a4d1c);color:rgba(70,35,5,.9)}
+/* meta */
+#meta{position:absolute;top:25.9%;left:2.2%;right:2.2%;z-index:6;padding:6px 12px 8px;display:flex;align-items:center;gap:10px}
+#meta .lab{font-weight:900;font-size:clamp(10px,2.9cqw,14px);letter-spacing:.6px;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#meta .bar{flex:1;height:13px;border-radius:999px;background:rgba(0,15,32,.55);border:1px solid rgba(255,255,255,.45);overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
+#meta .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ff5f9e,#ff2e7e 55%,#ffb3d1);box-shadow:0 0 12px rgba(255,46,126,.85);transition:width .45s ease}
+#meta .num{font-weight:900;font-size:clamp(10px,2.9cqw,14px);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+/* narradora */
+#caption{position:absolute;top:30.7%;left:6%;right:6%;z-index:7;text-align:center;padding:7px 14px;border-radius:999px;font-weight:800;font-size:clamp(11px,3.2cqw,16px);text-shadow:0 1px 3px rgba(0,0,0,.85);opacity:0;transform:translateY(-6px);transition:all .3s}
+#caption.on{opacity:1;transform:none}
+/* lanchas dos jogadores */
+.boat{position:absolute;z-index:4;pointer-events:none;will-change:transform,left,top;filter:drop-shadow(0 10px 10px rgba(0,20,40,.35))}
+.boat img.hull{width:100%;display:block;transform-origin:50% 50%}
+.boat .tag{position:absolute;left:50%;top:-17%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;border-radius:999px;white-space:nowrap;font-weight:800;font-size:clamp(9px,2.6cqw,13px);text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.boat .tag .av{width:21px;height:21px;font-size:10px}
+.boat .tag .pct{color:#ffe98a}
+.boat.turbo img.hull{filter:drop-shadow(0 0 14px rgba(255,217,77,.95)) saturate(1.25)}
+.boat .turboBadge{position:absolute;right:-4%;top:6%;background:linear-gradient(160deg,#ffe98a,#ff9a1f);color:#5a2d00;font-weight:900;font-size:clamp(8px,2.3cqw,11px);padding:2px 8px;border-radius:999px;box-shadow:0 4px 10px rgba(0,0,0,.45);display:none}
+.boat.turbo .turboBadge{display:block}
+/* opções de lancha / presentes */
+#options{position:absolute;left:2.2%;right:2.2%;bottom:7.4%;z-index:6;padding:7px 8px 8px}
+#options .head{text-align:center;font-weight:900;letter-spacing:.8px;font-size:clamp(10px,3cqw,15px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85);margin-bottom:6px}
+#options .head b{color:#ffd94d}
+#optGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.opt{position:relative;border-radius:13px;overflow:hidden;border:1.5px solid rgba(255,255,255,.5);background:linear-gradient(170deg,rgba(120,200,255,.35),rgba(4,40,72,.55));box-shadow:0 8px 18px rgba(0,10,25,.45),inset 0 1px 0 rgba(255,255,255,.6);padding:4px 4px 5px;text-align:center}
+.opt img.boatThumb{width:100%;height:52px;object-fit:contain;filter:drop-shadow(0 5px 6px rgba(0,15,35,.55))}
+.opt img.gift{position:absolute;right:2px;top:20px;width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.opt .on{font-weight:900;font-size:clamp(9px,2.6cqw,12.5px);text-shadow:0 1px 2px rgba(0,0,0,.9);line-height:1.1}
+.opt .og{font-size:clamp(8px,2.3cqw,11px);color:#ffe98a;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+/* rodapé */
+#foot{position:absolute;left:2.2%;right:2.2%;bottom:1.4%;z-index:6;display:flex;align-items:center;gap:8px}
+.fbtn{padding:8px 14px;border-radius:999px;font-weight:900;font-size:clamp(10px,2.9cqw,14px);color:#fff;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.fbtn:active{transform:scale(.96)}
+#foot .sp{flex:1;text-align:center;font-size:clamp(9px,2.5cqw,12px);font-weight:700;color:#dff3ff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+/* votação / vencedor */
+.overlay{position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(2,16,32,.34)}
+#voteOverlay{align-items:flex-start;padding-top:34.5%;background:rgba(2,16,32,.18)}
+.overlay.on{display:flex}
+.panel{width:92%;padding:16px 14px 14px;text-align:center}
+.panel h2{font-size:clamp(19px,5.6cqw,30px);font-weight:900;font-style:italic;text-shadow:0 2px 0 rgba(3,40,80,.9),0 5px 12px rgba(0,0,0,.6)}
+.panel p{margin:5px 0 12px;font-weight:700;font-size:clamp(11px,3.2cqw,15px);text-shadow:0 1px 3px rgba(0,0,0,.85)}
+#voteGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.vcard{border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.55);background:rgba(3,28,52,.5);box-shadow:0 10px 22px rgba(0,8,20,.5);transition:transform .25s,border-color .25s}
+.vcard.lead{border-color:#ffd94d;transform:translateY(-5px) scale(1.03);box-shadow:0 14px 28px rgba(0,8,20,.55),0 0 18px rgba(255,217,77,.55)}
+.vcard img{width:100%;height:96px;object-fit:cover;display:block}
+.vcard .vn{font-weight:900;font-size:clamp(10px,3cqw,14px);padding:6px 2px 1px;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.vcard .vv{font-weight:900;color:#ffe98a;font-size:clamp(11px,3.3cqw,16px);padding-bottom:7px;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.vcard .num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:linear-gradient(160deg,#ffe98a,#ff9a1f);color:#5a2d00;align-items:center;justify-content:center;font-weight:900;margin-top:6px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#voteClock{font-size:clamp(22px,6.5cqw,36px);font-weight:900;color:#ffd94d;text-shadow:0 2px 0 rgba(90,40,0,.9),0 5px 12px rgba(0,0,0,.6);margin-top:10px}
+#winAv{width:86px;height:86px;border-radius:50%;margin:8px auto;border:4px solid #ffd94d;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;background-size:cover;background-position:center;box-shadow:0 0 34px rgba(255,217,77,.8),0 12px 24px rgba(0,0,0,.5);text-shadow:0 2px 4px rgba(0,0,0,.7)}
+#winName{font-size:clamp(20px,6cqw,32px);font-weight:900;color:#ffe98a;text-shadow:0 2px 0 rgba(90,40,0,.9),0 5px 12px rgba(0,0,0,.6)}
+#testlog{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video class="bg" id="vid-dia" src="/lanchas-video-dia.mp4" muted loop playsinline preload="auto"></video>
+  <video class="bg" id="vid-por-do-sol" src="/lanchas-video-por-do-sol.mp4" muted loop playsinline preload="auto"></video>
+  <video class="bg" id="vid-ilha" src="/lanchas-video-ilha.mp4" muted loop playsinline preload="auto"></video>
+  <div id="shade"></div>
+  <canvas id="fx"></canvas>
+  <div id="boats"></div>
+
+  <div id="title"><div class="t1">CORRIDA</div><div class="t2">DE LANCHAS</div><span class="sub">JOGO AO VIVO</span></div>
+
+  <div id="ranks">
+    <div class="rank glass"><h3>🏆 RODADA <span class="clock" id="raceClock">--:--</span></h3><div id="roundRank"></div></div>
+    <div class="rank glass"><h3>👑 DESTAQUE DO DIA</h3><div id="dayRank"></div></div>
+  </div>
+
+  <div id="meta" class="glass"><span class="lab">❤️ META DE CURTIDAS</span><div class="bar"><div class="fill" id="metaFill"></div></div><span class="num" id="metaNum">0 / 500</span></div>
+  <div id="caption" class="glass"></div>
+
+  <div id="options" class="glass">
+    <div class="head">🎁 ESCOLHA SUA LANCHA COM <b>PRESENTE</b> · PRESENTE = TURBO 🚀</div>
+    <div id="optGrid"></div>
+  </div>
+
+  <div id="foot">
+    <button class="fbtn glass" id="btnThanks">Agradecimentos</button>
+    <div class="sp" id="hint">Comente para entrar · tap tap acelera</div>
+    <button class="fbtn glass" id="btnMusic" title="Som do mar">♪</button>
+    <button class="fbtn glass" id="btnVoice" title="Narradora">🎙️</button>
+  </div>
+
+  <div class="overlay" id="voteOverlay"><div class="panel glass">
+    <h2>VOTAÇÃO DO CENÁRIO</h2>
+    <p>Comente <b>1</b>, <b>2</b> ou <b>3</b> no chat para escolher onde vai ser a corrida!</p>
+    <div id="voteGrid"></div>
+    <div id="voteClock">30</div>
+  </div></div>
+
+  <div class="overlay" id="winOverlay"><div class="panel glass">
+    <h2>🏁 VENCEDOR DA CORRIDA</h2>
+    <div id="winAv">?</div><div id="winName">—</div>
+    <p id="winSub">—</p>
+  </div></div>
+  <pre id="testlog"></pre>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+const DEMO=params.has('demo');
+const SCENES=[
+ {id:'dia',name:'Mar Aberto',img:'/lanchas-cenario-dia.jpg'},
+ {id:'por-do-sol',name:'Pôr do Sol',img:'/lanchas-cenario-por-do-sol.jpg'},
+ {id:'ilha',name:'Perto da Ilha',img:'/lanchas-cenario-ilha.jpg'}];
+/* presentes reais baratos, formato aprovado da Corrida */
+const BOATS=[
+ {model:'azul',    name:'Lancha Azul',    gift:'Rose',        giftImg:'/lanchas-presente-rosa.png',     coins:1},
+ {model:'vermelha',name:'Lancha Vermelha',gift:'GG',          giftImg:'/lanchas-presente-gg.png',       coins:1},
+ {model:'preta',   name:'Lancha Preta',   gift:'Finger Heart',giftImg:'/lanchas-presente-dedos.png',    coins:5},
+ {model:'verde',   name:'Lancha Verde',   gift:'Ice Cream Cone',   giftImg:'/lanchas-presente-casquinha.png',coins:1}];
+/* PONTOS DO PRESENTE PELO VALOR (Cleiton 2026-12-20): qualquer presente,
+   ponto = valor em moedas. 1 moeda = 1 ponto (rosa=1, 5 moedas=5,
+   100 moedas=100), quantidade multiplicando. Sem valor conhecido:
+   vale o valor da opcao escolhida (minimo 1 moeda). Pra trocar a
+   conversao, mude SO PTS_POR_MOEDA. */
+const PTS_POR_MOEDA=1;
+const COLORS=['#ff2e7e','#2e8fd6','#ff9a1f','#12b76a','#8b5cf6','#e5484d','#0ea5b7','#f5c518'];
+const VOTE_TIME=DEMO?8:30, RACE_MAX=DEMO?40:95, MAX_BOATS=8;
+const state={phase:'boot',scene:'por-do-sol',racers:new Map(),order:[],votes:new Map(),voteCounts:[0,0,0],
+ likes:0,meta:500,metaHits:0,raceT:0,voteT:0,round:0,winner:null,finished:[],log:[],voice:params.get('voice')!=='0',music:false};
+function log(m){state.log.push(m);const el=$('#testlog');if(el)el.textContent=state.log.join('\n');}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short=(n,m=13)=>{n=String(n||'');return n.length>m?n.slice(0,m-1)+'…':n;};
+function dayKey(){const d=new Date();return 'lanchas_dia_'+(DEMO?'demo_':'')+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+let dayPts={};try{dayPts=JSON.parse(localStorage.getItem(dayKey())||'{}');}catch(e){dayPts={};}
+if(params.has('reset')){dayPts={};try{localStorage.removeItem(dayKey());}catch(e){}}
+function saveDay(){try{localStorage.setItem(dayKey(),JSON.stringify(dayPts));}catch(e){}}
+/* ---------- narradora: uma fala por vez, presente/vencedor têm prioridade ---------- */
+const speechQ=[];let speaking=false,capTimer=null;
+function speak(text,priority){
+  if(priority){speechQ.length=0;try{speechSynthesis.cancel();}catch(e){}speaking=false;}
+  speechQ.push(text);log('NARRADORA: '+text);pumpSpeech();
+}
+function pumpSpeech(){
+  if(speaking||!speechQ.length)return;speaking=true;
+  const text=speechQ.shift();const cap=$('#caption');cap.textContent='🎙️ '+text;cap.classList.add('on');
+  clearTimeout(capTimer);
+  const done=()=>{speaking=false;capTimer=setTimeout(()=>{if(!speechQ.length)cap.classList.remove('on');},900);pumpSpeech();};
+  if(state.voice&&!DEMO&&location.protocol.startsWith('http')){
+    /* mesma voz dos outros jogos: Edge gratuita via /api/voz do servidor */
+    let finished=false;const fin=()=>{if(!finished){finished=true;done();}};
+    fetch('/api/voz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:String(text).slice(0,200),speaker:'narrador'})})
+      .then(r=>{if(!r.ok)throw new Error('voz '+r.status);return r.blob();})
+      .then(b=>{const a=new Audio(URL.createObjectURL(b));a.onended=fin;a.onerror=fin;a.play().catch(fin);})
+      .catch(fin);
+    setTimeout(fin,Math.max(6000,text.length*160));return;
+  }
+  setTimeout(done,Math.min(4200,Math.max(1700,text.length*62)));
+}
+/* ---------- cenário em vídeo real ---------- */
+function setScene(id){
+  state.scene=id;
+  SCENES.forEach(s=>{const v=$('#vid-'+s.id);if(s.id===id){v.classList.add('on');v.play().catch(()=>{});}else{v.classList.remove('on');setTimeout(()=>{if(state.scene!==s.id)v.pause();},1200);}});
+  log('CENARIO: '+id);
+}
+/* ---------- opções de lancha com presente ---------- */
+$('#optGrid').innerHTML=BOATS.map(b=>`<div class="opt"><img class="boatThumb" src="/lanchas-lancha-${b.model}.png" alt=""><img class="gift" src="${b.giftImg}" alt=""><div class="on">${b.name}</div><div class="og">${b.gift} · ${b.coins} moeda${b.coins>1?'s':''}</div></div>`).join('');
+/* ---------- jogadores ---------- */
+function avatarHTML(r,size){const st=r.avatar?`background-image:url('${esc(r.avatar)}')`:`background:linear-gradient(150deg,${r.color},#123a5c)`;
+  return `<span class="av" style="${st};${size?`width:${size}px;height:${size}px`:''}">${r.avatar?'':esc((r.name||'?').trim().charAt(0).toUpperCase())}</span>`;}
+function ensureRacer(user){
+  const id=String(user.id||user.name||'').toLowerCase();if(!id)return null;
+  let r=state.racers.get(id);
+  if(!r){
+    if(state.racers.size>=MAX_BOATS){log('FILA: '+user.name);return null;}
+    const lane=state.racers.size;
+    r={id,name:user.name||id,avatar:user.avatar||'',color:COLORS[lane%COLORS.length],lane,
+       model:BOATS[lane%4].model,progress:0,speed:0,boost:0,turboUntil:0,pts:0,comments:0,likes:0,gifts:0,
+       phase:Math.random()*6.28,el:null,finishedAt:0};
+    state.racers.set(id,r);state.order.push(id);buildBoatEl(r);
+    log('ENTROU: '+r.name+' raia '+(lane+1));
+  }
+  if(user.avatar&&!r.avatar){r.avatar=user.avatar;buildBoatEl(r);}
+  return r;
+}
+function buildBoatEl(r){
+  if(r.el)r.el.remove();
+  const el=document.createElement('div');el.className='boat';
+  el.innerHTML=`<div class="tag glass">${avatarHTML(r)}<span>${esc(short(r.name,10))}</span><span class="pct">0%</span></div>
+    <img class="hull" src="/lanchas-lancha-${r.model}.png" alt=""><div class="turboBadge">TURBO 🚀</div>`;
+  $('#boats').appendChild(el);r.el=el;
+}
+/* ---------- rankings ---------- */
+function renderRanks(){
+  const rs=[...state.racers.values()].sort((a,b)=>b.progress-a.progress||b.pts-a.pts).slice(0,3);
+  $('#roundRank').innerHTML=rs.length?rs.map((r,i)=>`<div class="rrow"><span class="pos">${i+1}</span>${avatarHTML(r)}<span class="nm">${esc(short(r.name))}</span><span class="pt">${Math.floor(r.progress)}% · ${r.pts} pts</span></div>`).join('')
+    :'<div class="empty">Comente para entrar na corrida!</div>';
+  const day=Object.entries(dayPts).map(([name,pts])=>({name,pts})).sort((a,b)=>b.pts-a.pts).slice(0,3);
+  if(!day.length){$('#dayRank').innerHTML='<div class="empty">Pontue hoje!</div>';return;}
+  const order=[day[1],day[0],day[2]].filter(Boolean),cls={0:'p2',1:'p1',2:'p3'};
+  const posOf={};day.forEach((d,i)=>posOf[d.name]=i+1);
+  $('#dayRank').innerHTML='<div id="podium">'+order.map((d,i)=>{
+    const r=[...state.racers.values()].find(x=>x.name===d.name);
+    const av=r?avatarHTML(r,30):`<span class="av" style="width:30px;height:30px;background:linear-gradient(150deg,#2e8fd6,#123a5c)">${esc(d.name.charAt(0).toUpperCase())}</span>`;
+    const slot=day.length===1?1:(day.length===2?(i===0?0:1):i);
+    return `<div class="pod ${cls[slot]}"><div class="pts">${d.pts} pts</div>${av}<div class="nm">${esc(short(d.name,11))}</div><div class="block">${posOf[d.name]}</div></div>`;
+  }).join('')+'</div>';
+}
+function renderMeta(){
+  $('#metaNum').textContent=state.likes.toLocaleString('pt-BR')+' / '+state.meta.toLocaleString('pt-BR');
+  const prev=state.meta-500;$('#metaFill').style.width=Math.max(0,Math.min(100,(state.likes-prev)/500*100))+'%';
+}
+/* ---------- fases ---------- */
+function startVote(){
+  state.phase='vote';state.voteT=VOTE_TIME;state.votes.clear();state.voteCounts=[0,0,0];state.winner=null;state.finished=[];
+  state.racers.forEach(r=>{r.progress=0;r.pts=0;r.boost=0;r.finishedAt=0;});
+  $('#winOverlay').classList.remove('on');$('#voteOverlay').classList.add('on');renderVotes();renderRanks();
+  speak('Vamos pessoal, votação no chat para escolher o cenário da corrida! Comente um, mar aberto, dois, pôr do sol, ou três, perto da ilha!');
+  log('VOTACAO ABERTA');
+}
+function renderVotes(){
+  const max=Math.max(...state.voteCounts);
+  $('#voteGrid').innerHTML=SCENES.map((s,i)=>`<div class="vcard ${state.voteCounts[i]===max&&max>0?'lead':''}"><img src="${s.img}" alt=""><span class="num">${i+1}</span><div class="vn">${s.name}</div><div class="vv">${state.voteCounts[i]} voto${state.voteCounts[i]===1?'':'s'}</div></div>`).join('');
+}
+function closeVote(){
+  $('#voteOverlay').classList.remove('on');
+  let win=0;state.voteCounts.forEach((c,i)=>{if(c>state.voteCounts[win])win=i;});
+  setScene(SCENES[win].id);
+  speak('Cenário escolhido: número '+(win+1)+', '+SCENES[win].name+'! Preparem as lanchas, a corrida vai começar!',true);
+  log('VOTACAO FECHOU: '+(win+1)+' '+SCENES[win].name+' votos='+state.voteCounts.join('/'));
+  state.phase='countdown';state.voteT=DEMO?2.2:3.5;
+}
+function startRace(){
+  state.phase='race';state.raceT=0;state.round++;
+  speak('Valendo! Comente para acelerar a sua lancha e faça tap tap na tela! Presente é turbo!',true);
+  log('CORRIDA COMECOU rodada '+state.round);
+}
+function finishRace(){
+  state.phase='finished';
+  const rs=[...state.racers.values()].sort((a,b)=>b.progress-a.progress);
+  const prize=[50,30,20];
+  rs.forEach((r,i)=>{const p=prize[i]||10;r.pts+=p;dayPts[r.name]=(dayPts[r.name]||0)+p;});
+  saveDay();renderRanks();
+  const w=rs[0];state.winner=w;
+  if(w){
+    $('#winAv').outerHTML=avatarHTML(w,86).replace('class="av"','class="av" id="winAv"');
+    $('#winName').textContent=w.name;
+    $('#winSub').textContent='Venceu a rodada '+state.round+' e ganhou 50 pontos no ranking do dia! 🏆';
+    $('#winOverlay').classList.add('on');
+    speak('E o vencedor da corrida é '+w.name+'! Parabéns, campeão das lanchas!',true);
+    log('VENCEDOR: '+w.name+' progresso='+w.progress.toFixed(1));
+  }
+  log('DIA: '+JSON.stringify(dayPts));
+  setTimeout(()=>{if(state.phase==='finished')startVote();},DEMO?4500:9000);
+}
+/* ---------- eventos do chat (comentário / tap tap / presente) ---------- */
+/* NARRADOR VÊ A CONVERSA DO CHAT (Cleiton 2026-12-20): quem manda "oi",
+   saudação ou conversa geral é respondido pelo nome, natural e chamando
+   pra brincar. MENOR prioridade: nunca corta fala atual, jogo e presente
+   vão primeiro; enxurrada vira um resumo só, sem falar um por um; mesma
+   pessoa não é respondida em loop curto (90s); resposta velha é
+   descartada. Mensagem que é resposta do jogo continua só do jogo. */
+const CHAT_TALK={pending:[],lastSay:0,lastByUser:{},idx:0,timer:0,sent:[]};
+const CHAT_TALK_INVITE="Comente pra acelerar a sua lancha e faça tap tap na tela!";
+function chatTalkNorm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function chatTalkKind(text){
+  const t=chatTalkNorm(text);
+  if(!t||t.length>120)return null;
+  if(/\b(oi+|ola|salve|opa|alo|hey|eae|bom dia|boa tarde|boa noite|cheguei|voltei|e ai|boa live)\b/.test(t))return "oi";
+  if(/como (joga|participa|entra|funciona)|quero jogar|me ensina|como faz/.test(t))return "como";
+  if(/\b(obrigad\w*|valeu|brigad\w*)\b/.test(t))return "obrigado";
+  if(/\b(tchau|fui|ate mais|vou sair)\b/.test(t))return "tchau";
+  if(/k{3,}|rsrs|haha|kkk/.test(t))return "risada";
+  if(/^[123]$/.test(t))return null; /* resposta/comando do jogo: nao e conversa */
+  if(/\b(legal|massa|top|show|parabens|amei|adoro|muito bom|divertido|gostei|maravilha)\b/.test(t))return "elogio";
+  return /[a-z]{3,}/.test(t)?"geral":null;
+}
+const CHAT_TALK_PHRASES={
+  oi:["Oi, {n}! Que bom te ver por aqui! {i}","Opa, {n}! Chegou na hora boa! {i}","Salve, {n}! Bora brincar com a gente!","Oi oi, {n}! Fica aí que a brincadeira tá boa! {i}"],
+  como:["{n}, é facinho! {i}","Boa pergunta, {n}! {i}"],
+  obrigado:["Imagina, {n}! A gente que agradece a companhia! {i}","Valeu você, {n}! Fica com a gente!"],
+  tchau:["Tchau, {n}! Volta logo pra brincar com a gente!","Até mais, {n}! A live te espera!"],
+  risada:["{n} tá rindo aí, hein! Adoro essa energia! {i}","Haha, {n}! Bora continuar a brincadeira!"],
+  elogio:["Aí sim, {n}! Que bom que tá gostando! {i}","Valeu, {n}! Você anima essa live!"],
+  geral:["Fala, {n}! Que bom te ver no chat! {i}","{n}, adorei te ver por aqui! {i}","E aí, {n}! Bora brincar com a gente!"]
+};
+const CHAT_TALK_SUMMARY=["Oi, {n} e todo mundo que chegou junto no chat! {i}","Salve pra todo mundo que tá falando aí! Bora brincar, minha gente!","Oi, minha gente! Vi um monte de vocês chegando! {i}"];
+function chatTalkPhrase(kind,name,summary){
+  const list=summary?CHAT_TALK_SUMMARY:(CHAT_TALK_PHRASES[kind]||CHAT_TALK_PHRASES.geral);
+  const tpl=list[CHAT_TALK.idx++%list.length];
+  return tpl.replace("{n}",name).replace("{i}",CHAT_TALK_INVITE);
+}
+function chatTalkFlush(){
+  CHAT_TALK.timer=0;
+  if(!CHAT_TALK.pending.length)return;
+  const now=Date.now(),first=CHAT_TALK.pending[0];
+  if(now-first.at>20000){CHAT_TALK.pending.length=0;return;} /* velha: descarta */
+  if(now-CHAT_TALK.lastSay<20000||!(!speaking&&!speechQ.length)){
+    CHAT_TALK.timer=setTimeout(chatTalkFlush,2000);return; /* espera a vez, sem cortar ninguem */
+  }
+  const batch=CHAT_TALK.pending.splice(0,CHAT_TALK.pending.length);
+  let text;
+  if(batch.length>=3)text=chatTalkPhrase("oi",batch[0].name,true);
+  else if(batch.length===2)text=chatTalkPhrase(batch[0].kind,batch[0].name+" e "+batch[1].name,false);
+  else text=chatTalkPhrase(batch[0].kind,batch[0].name,false);
+  CHAT_TALK.lastSay=now;CHAT_TALK.sent.push(text);
+  speak(text,false);
+}
+function noteChatTalk(e){
+  try{
+    if(!e||e.type!=="chat")return;
+    const kind=chatTalkKind(e.comment);
+    if(!kind)return;
+    const user=String(e.user||e.nick||"");
+    const name=(typeof clean==="function"?clean(e.nick||user):String(e.nick||user||"")).trim();
+    if(!user||!name)return;
+    const now=Date.now();
+    if(now-(CHAT_TALK.lastByUser[user]||0)<90000)return; /* sem loop curto */
+    CHAT_TALK.lastByUser[user]=now;
+    if(CHAT_TALK.pending.some(p=>p.user===user))return;
+    CHAT_TALK.pending.push({user:user,name:name,kind:kind,at:now});
+    if(CHAT_TALK.pending.length>30)CHAT_TALK.pending.splice(0,CHAT_TALK.pending.length-30);
+    if(!CHAT_TALK.timer)CHAT_TALK.timer=setTimeout(chatTalkFlush,4000); /* janela p/ resumir enxurrada */
+  }catch(_){
+  }
+}
+window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kind:chatTalkKind};
+/* FALA DE GRATIDAO / CONVITE A PRESENTE (Cleiton 2026-12-20): de tempos
+   em tempos o narrador fala, com variacao e sem loop mecanico, que quem
+   estiver gostando da live e quiser ajudar pode deixar um presente, e
+   que ficamos muito gratos pelo carinho e pela ajuda a manter o canal.
+   Convite pra quem quiser, NUNCA ordem nem cobranca, sem preco/moeda na
+   fala. Prioridade baixa: so entra com a voz livre, sem cortar fala
+   atual; jogo e agradecimento de presente vao primeiro. Ritmo: primeira
+   fala entre 100-160s, depois a cada 150-240s (sorteado), frases em
+   saquinho embaralhado (nenhuma repete ate o saquinho esvaziar). */
+const GIFT_THANKS_PHRASES=[
+ "Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!",
+ "Se você tá se divertindo com a gente e quiser apoiar, um presente ajuda demais a manter essa live de pé. Obrigado de coração a quem já deixou o seu!",
+ "Quem quiser deixar um presente pra ajudar o canal, fica à vontade, viu? Cada carinho desses ajuda a gente a continuar. Muito obrigado!",
+ "A live só acontece por causa de vocês, minha gente. Quem estiver gostando e quiser ajudar com um presente, a gente agradece de coração!",
+ "Sem obrigação nenhuma, viu, pessoal? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!",
+ "Vocês fazem essa live acontecer. Quem quiser deixar um presente pelo carinho, a gente recebe com muita gratidão, e ajuda a manter o canal!",
+ "Tá gostando da brincadeira? Quem quiser ajudar o canal com um presente, pode deixar, viu? Obrigado pelo carinho de todo mundo!",
+ "De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato. Quem tá só assistindo e brincando também é muito bem-vindo!"
+];
+const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+100000+Math.random()*60000};
+function giftThanksPhrase(){
+  if(!GIFT_THANKS.bag.length){
+    GIFT_THANKS.bag=GIFT_THANKS_PHRASES.map((_,i)=>i);
+    for(let i=GIFT_THANKS.bag.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[GIFT_THANKS.bag[i],GIFT_THANKS.bag[j]]=[GIFT_THANKS.bag[j],GIFT_THANKS.bag[i]];}
+    if(GIFT_THANKS_PHRASES.length>1&&GIFT_THANKS.bag[0]===GIFT_THANKS.lastIdx)GIFT_THANKS.bag.push(GIFT_THANKS.bag.shift());
+  }
+  const idx=GIFT_THANKS.bag.shift();GIFT_THANKS.lastIdx=idx;
+  return GIFT_THANKS_PHRASES[idx];
+}
+function tryGiftThanks(force){
+  const now=Date.now();
+  if(!force&&now<GIFT_THANKS.nextAt)return false;
+  if(!(state.voice&&!speaking&&!speechQ.length)){if(!force)GIFT_THANKS.nextAt=now+15000;return false;} /* espera espaco livre */
+  if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)GIFT_THANKS.nextAt=now+15000;return false;}
+  const text=giftThanksPhrase();
+  GIFT_THANKS.last=now;GIFT_THANKS.sent.push(text);
+  GIFT_THANKS.nextAt=now+150000+Math.random()*90000;
+  speak(text,false);
+  return true;
+}
+setInterval(()=>{try{tryGiftThanks(false);}catch(_){}},5000);
+window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>tryGiftThanks(true)};
+
+function onComment(user,text){
+  text=String(text||'').trim();
+  if(state.phase==='vote'&&/^[123]$/.test(text)){
+    const r=ensureRacer(user);const v=+text-1;const prev=state.votes.get(user.id||user.name);
+    if(prev!==undefined)state.voteCounts[prev]--;
+    state.votes.set(user.id||user.name,v);state.voteCounts[v]++;renderVotes();
+    log('VOTO: '+user.name+' -> '+(v+1));return r;
+  }
+  const r=ensureRacer(user);if(!r)return null;
+  noteChatTalk({type:'chat',user:user.id||user.name,nick:user.name,comment:text});
+  r.comments++;
+  if(state.phase==='race'&&!r.finishedAt){r.progress=Math.min(100,r.progress+0.32);r.pts+=1;}
+  renderRanks();return r;
+}
+function onLike(user,count,total){
+  count=Math.max(1,count||1);
+  if(typeof total==='number'&&total>state.likes)state.likes=total;else state.likes+=count;
+  const r=user?ensureRacer(user):null;
+  if(r){r.likes+=count;if(state.phase==='race'&&!r.finishedAt)r.progress=Math.min(100,r.progress+Math.min(1.6,count*0.045));}
+  while(state.likes>=state.meta){
+    state.metaHits++;log('META BATIDA: '+state.meta);
+    speak('Meta de curtidas batida! Vamos para '+(state.meta+500).toLocaleString('pt-BR')+' curtidas, continua o tap tap na tela!');
+    state.meta+=500;
+  }
+  renderMeta();return r;
+}
+function turboFor(coins){ /* igual à Corrida: 1 moeda +4%, 5 +8%, 10 +13%, teto +20% */
+  if(coins>=20)return 20;if(coins>=10)return 13;if(coins>=5)return 8;if(coins>=2)return 6;return 4;
+}
+function onGift(user,giftName,qty,coinsEach){
+  qty=Math.max(1,qty||1);
+  const opt=BOATS.find(b=>b.gift.toLowerCase()===String(giftName||'').toLowerCase())||BOATS[0];
+  const coins=(coinsEach||opt.coins)*qty;
+  const r=ensureRacer(user);if(!r)return null;
+  r.gifts+=qty;r.model=opt.model;buildBoatEl(r);
+  const boost=turboFor(coins);
+  if(state.phase==='race'&&!r.finishedAt)r.progress=Math.min(100,r.progress+boost);
+  r.boost=boost;r.turboUntil=performance.now()+2600;
+  const giftPts=coins*PTS_POR_MOEDA; /* ponto pelo valor em moedas */
+  r.pts+=giftPts;dayPts[r.name]=(dayPts[r.name]||0)+giftPts;saveDay();
+  if(r.el)r.el.classList.add('turbo');
+  burst(r);
+  speak('Obrigado, '+r.name+'! Presente '+opt.gift+', mais '+giftPts+(giftPts===1?' ponto':' pontos')+' e turbo de mais '+boost+' por cento na sua '+opt.name+'!',true);
+  log('PRESENTE: '+r.name+' '+opt.gift+' x'+qty+' moedas='+coins+' pontos=+'+giftPts+' turbo=+'+boost+'% lancha='+opt.model);
+  renderRanks();return r;
+}
+/* ---------- espuma / esteira ---------- */
+const cv=$('#fx'),ctx=cv.getContext('2d');let W=540,H=960,particles=[];
+function resize(){const st=$('#stage');W=st.clientWidth;H=st.clientHeight;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+addEventListener('resize',resize);
+function boatPos(r,t){
+  const p=r.progress/100;
+  const x=(0.16+0.62*p)*W+Math.sin(t/700+r.phase)*W*0.004;
+  const y=(0.375+0.066*r.lane)*H+Math.sin(t/360+r.phase*2)*H*0.0035; /* raias com profundidade */
+  const scale=0.78+r.lane*0.045;                                        /* raia de baixo mais perto, maior */
+  return{x,y,scale,w:W*0.225*scale};
+}
+function spawnFoam(r,t){
+  const pos=boatPos(r,t);const speed=state.phase==='race'?1:0.45;
+  for(let i=0;i<3;i++){
+    particles.push({x:pos.x-pos.w*0.40+(Math.random()-0.5)*pos.w*0.14,y:pos.y+pos.w*0.20,
+      vx:-W*(0.05+Math.random()*0.09)*speed*(1+r.boost/14),vy:H*(0.008+Math.random()*0.03)*speed,
+      r:pos.w*(0.05+Math.random()*0.10),life:1,decay:0.55+Math.random()*0.7});
+  }
+  if(particles.length>420)particles.splice(0,particles.length-420);
+}
+function burst(r){for(let i=0;i<42;i++){const pos=boatPos(r,performance.now());
+  particles.push({x:pos.x-pos.w*0.3+(Math.random()-0.5)*pos.w*0.7,y:pos.y+pos.w*0.18,vx:-W*(0.03+Math.random()*0.16),vy:H*(0.005+Math.random()*0.05),r:pos.w*(0.04+Math.random()*0.09),life:1,decay:0.8+Math.random()});}}
+function drawFoam(dt){
+  ctx.clearRect(0,0,W,H);
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy*=0.985;p.r+=dt*W*0.045;p.life-=p.decay*dt;
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r);
+    g.addColorStop(0,'rgba(255,255,255,'+(0.75*Math.max(0,p.life))+')');
+    g.addColorStop(0.55,'rgba(220,245,255,'+(0.34*Math.max(0,p.life))+')');
+    g.addColorStop(1,'rgba(220,245,255,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*1.5,p.r*0.62,0,0,6.29);ctx.fill();
+  }
+  /* esteira em V atrás de cada lancha */
+  const t=performance.now();
+  state.racers.forEach(r=>{
+    const pos=boatPos(r,t);const len=pos.w*(1.05+r.boost/8);
+    const g=ctx.createLinearGradient(pos.x,0,pos.x-len,0);
+    g.addColorStop(0,'rgba(255,255,255,.50)');g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g;ctx.beginPath();
+    ctx.moveTo(pos.x-pos.w*0.34,pos.y+pos.w*0.10);ctx.lineTo(pos.x-len,pos.y+pos.w*0.42);
+    ctx.lineTo(pos.x-len,pos.y+pos.w*0.58);ctx.lineTo(pos.x-pos.w*0.30,pos.y+pos.w*0.30);ctx.closePath();ctx.fill();
+  });
+}
+/* ---------- loop ---------- */
+let last=performance.now(),rankTick=0,metaCall=0;
+function loop(now){
+  const dt=Math.min(0.25,(now-last)/1000);last=now;
+  if(state.phase==='vote'){
+    state.voteT-=dt;$('#voteClock').textContent=Math.max(0,Math.ceil(state.voteT));
+    if(state.voteT<=0)closeVote();
+  }else if(state.phase==='countdown'){
+    state.voteT-=dt;if(state.voteT<=0)startRace();
+  }else if(state.phase==='race'){
+    state.raceT+=dt;
+    const remain=Math.max(0,RACE_MAX-state.raceT);
+    $('#raceClock').textContent=String(Math.floor(remain/60)).padStart(2,'0')+':'+String(Math.floor(remain%60)).padStart(2,'0');
+    let done=false;
+    state.racers.forEach(r=>{
+      if(r.finishedAt)return;
+      const base=DEMO?2.55:0.52;
+      r.progress=Math.min(100,r.progress+base*dt*(0.82+((r.lane*37)%10)/38));
+      if(r.progress>=100){r.finishedAt=now;state.finished.push(r.id);done=true;}
+    });
+    metaCall+=dt;
+    if(metaCall>35){metaCall=0;const falta=state.meta-state.likes;
+      if(falta>0)speak('Faltam '+falta.toLocaleString('pt-BR')+' curtidas para a meta de '+state.meta.toLocaleString('pt-BR')+'! Tap tap na tela, minha gente!');}
+    if(done||state.raceT>=RACE_MAX)finishRace();
+  }
+  /* posiciona lanchas com profundidade */
+  state.racers.forEach(r=>{
+    if(!r.el)return;const pos=boatPos(r,now);
+    const tilt=Math.sin(now/480+r.phase)*1.8-(r.boost?2.5:0);
+    r.el.style.width=pos.w+'px';r.el.style.left=(pos.x-pos.w/2)+'px';r.el.style.top=(pos.y-pos.w*0.34)+'px';
+    r.el.style.zIndex=3+Math.round(pos.y/H*2);
+    const hull=r.el.querySelector('img.hull');if(hull)hull.style.transform='rotate('+tilt+'deg)';
+    const pct=r.el.querySelector('.pct');if(pct)pct.textContent=Math.floor(r.progress)+'%';
+    if(r.turboUntil&&now>r.turboUntil){r.el.classList.remove('turbo');r.boost=0;r.turboUntil=0;}
+    if(Math.random()<0.85)spawnFoam(r,now);
+  });
+  drawFoam(dt);
+  rankTick+=dt;if(rankTick>0.6){rankTick=0;if(state.phase==='race')renderRanks();}
+  requestAnimationFrame(loop);
+}
+/* ---------- botões ---------- */
+$('#btnThanks').onclick=()=>{
+  speak('Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!',true);
+  log('AGRADECIMENTOS');
+};
+let audioCtx=null,noiseNode=null;
+$('#btnMusic').onclick=()=>{
+  state.music=!state.music;$('#btnMusic').textContent=state.music?'♫':'♪';
+  try{
+    if(state.music){
+      audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      const len=audioCtx.sampleRate*2,buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate),d=buf.getChannelData(0);
+      let lastv=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;lastv=(lastv+0.03*w)/1.03;d[i]=lastv*3.2;}
+      noiseNode=audioCtx.createBufferSource();noiseNode.buffer=buf;noiseNode.loop=true;
+      const f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=520;
+      const g=audioCtx.createGain();g.gain.value=0.16;
+      const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();lfo.frequency.value=0.14;lg.gain.value=0.07;
+      lfo.connect(lg);lg.connect(g.gain);noiseNode.connect(f);f.connect(g);g.connect(audioCtx.destination);
+      noiseNode.start();lfo.start();noiseNode._lfo=lfo;
+    }else if(noiseNode){noiseNode.stop();noiseNode._lfo.stop();noiseNode=null;}
+  }catch(e){}
+  log('MUSICA MAR: '+(state.music?'ligada':'desligada'));
+};
+$('#btnVoice').onclick=()=>{state.voice=!state.voice;$('#btnVoice').style.opacity=state.voice?1:0.45;
+  if(!state.voice)try{speechSynthesis.cancel();}catch(e){}log('NARRADORA: '+(state.voice?'ligada':'desligada'));};
+/* ---------- integração futura com o conector do TikTok ---------- */
+addEventListener('message',e=>{
+  const d=e.data;if(!d||d.type!=='lanchas-event')return;
+  if(d.kind==='comment')onComment(d.user,d.text);
+  else if(d.kind==='like')onLike(d.user,d.count,d.total);
+  else if(d.kind==='gift')onGift(d.user,d.gift,d.qty,d.coins);
+});
+window.LANCHAS={comment:onComment,like:onLike,gift:onGift,state,startVote,setScene,
+  snapshot:()=>({phase:state.phase,scene:state.scene,likes:state.likes,meta:state.meta,
+    racers:[...state.racers.values()].map(r=>({name:r.name,progress:+r.progress.toFixed(1),pts:r.pts,model:r.model})),
+    day:dayPts,winner:state.winner?state.winner.name:null,log:state.log.slice()})};
+
+/* ---------- LIGACAO COM O CHAT REAL (mesmo WebSocket dos outros jogos) ----------
+   Menu abre /lanchas?room=@&clean=1&voice=1: conecta em /?room=@&text=1 e
+   recebe chat/gift/like/likes/join do servidor, igual Corrida/Caca. */
+const ROOM=params.get('room')||'';
+function wsUser(m){return {id:String(m.user||m.nick||'').toLowerCase(),name:m.nick||m.user||'jogador',avatar:m.pic||''};}
+function handleServer(m){
+  if(!m||!m.type)return;
+  if(m.type==='chat'){onComment(wsUser(m),m.comment||'');return;}
+  if(m.type==='join'){ensureRacer(wsUser(m));renderRanks();return;}
+  if(m.type==='gift'){
+    const qty=Math.max(1,Math.min(99,Math.floor(Number(m.repeatCount??m.count??m.quantity??1))||1));
+    const coins=Number(m.coins??m.diamondCount);
+    onGift(wsUser(m),m.giftName||m.gift||'Rose',qty,(Number.isFinite(coins)&&coins>0)?coins:undefined);
+    return;
+  }
+  if(m.type==='like'){onLike(wsUser(m),Math.max(1,Number(m.count)||1),Number(m.totalLikeCount)||undefined);return;}
+  if(m.type==='likes'){const t=Number(m.totalLikeCount);if(t>0&&state.likes===0){state.likes=t;while(state.meta<=state.likes)state.meta+=500;renderMeta();}return;}
+}
+window.__lanchasHandle=handleServer;
+if(ROOM&&!DEMO){
+  const connectWS=()=>{
+    const proto=location.protocol==='https:'?'wss':'ws';
+    let w;try{w=new WebSocket(proto+'://'+location.host+'/?room='+encodeURIComponent(ROOM)+'&text=1');}catch(e){setTimeout(connectWS,3000);return;}
+    w.onmessage=ev=>{try{handleServer(JSON.parse(ev.data));}catch(e){}};
+    w.onclose=()=>setTimeout(connectWS,3000);
+  };
+  connectWS();
+}
+/* ---------- início ---------- */
+resize();setScene('por-do-sol');renderRanks();renderMeta();requestAnimationFrame(loop);
+setTimeout(startVote,700);
+if(DEMO){
+  const U=[['Enzo_Racer'],['Mari_Speed'],['Joao_Lanchas'],['Ana_Nautica'],['PedroMar'],['LunaWave']].map(([name])=>({id:name.toLowerCase(),name}));
+  const at=(s,fn)=>setTimeout(fn,s*1000);
+  at(1.2,()=>U.forEach(u=>onComment(u,'eu quero entrar!')));
+  at(2.0,()=>{onComment(U[0],'2');onComment(U[1],'2');onComment(U[2],'1');onComment(U[3],'2');onComment(U[4],'3');onComment(U[5],'2');});
+  at(10.5,()=>{ /* corrida andando: comentários aceleram */
+    let i=0;const iv=setInterval(()=>{onComment(U[i%U.length],'vaiii 🚤');i++;if(state.phase!=='race')clearInterval(iv);},650);
+  });
+  at(12,()=>onLike(U[3],180));
+  at(14,()=>onGift(U[1],'Rose',1));
+  at(16.5,()=>onLike(U[0],240));
+  at(18,()=>onGift(U[4],'Finger Heart',1));
+  at(20,()=>onLike(U[5],220));
+  at(22,()=>onGift(U[2],'GG',5));
+  at(24,()=>onLike(U[1],260));
+  at(26,()=>onGift(U[3],'Ice Cream',10));
+  at(28,()=>onLike(U[4],300));
+  log('DEMO: eventos simulados agendados');
+}
+</script>
+</body>
+</html>

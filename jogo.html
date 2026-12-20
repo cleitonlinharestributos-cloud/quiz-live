@@ -937,6 +937,120 @@ function parseVote(comment){
   return null;
 }
 const greetQ=[];let lastGreet=0;let greetVoice=null; /* saudação por voz: 1 pendente no máximo, sem fila */
+/* NARRADOR VÊ A CONVERSA DO CHAT (Cleiton 2026-12-20): quem manda "oi",
+   saudação ou conversa geral é respondido pelo nome, natural e chamando
+   pra brincar. MENOR prioridade: nunca corta fala atual, jogo e presente
+   vão primeiro; enxurrada vira um resumo só, sem falar um por um; mesma
+   pessoa não é respondida em loop curto (90s); resposta velha é
+   descartada. Mensagem que é resposta do jogo continua só do jogo. */
+const CHAT_TALK={pending:[],lastSay:0,lastByUser:{},idx:0,timer:0,sent:[]};
+const CHAT_TALK_INVITE="Comente A, B, C ou D pra votar na resposta!";
+function chatTalkNorm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}
+function chatTalkKind(text){
+  const t=chatTalkNorm(text);
+  if(!t||t.length>120)return null;
+  if(/\b(oi+|ola|salve|opa|alo|hey|eae|bom dia|boa tarde|boa noite|cheguei|voltei|e ai|boa live)\b/.test(t))return "oi";
+  if(/como (joga|participa|entra|funciona)|quero jogar|me ensina|como faz/.test(t))return "como";
+  if(/\b(obrigad\w*|valeu|brigad\w*)\b/.test(t))return "obrigado";
+  if(/\b(tchau|fui|ate mais|vou sair)\b/.test(t))return "tchau";
+  if(/k{3,}|rsrs|haha|kkk/.test(t))return "risada";
+  if(/^([abcd]|letra [abcd]|opcao [abcd])$/.test(t))return null; /* resposta/comando do jogo: nao e conversa */
+  if(/\b(legal|massa|top|show|parabens|amei|adoro|muito bom|divertido|gostei|maravilha)\b/.test(t))return "elogio";
+  return /[a-z]{3,}/.test(t)?"geral":null;
+}
+const CHAT_TALK_PHRASES={
+  oi:["Oi, {n}! Que bom te ver por aqui! {i}","Opa, {n}! Chegou na hora boa! {i}","Salve, {n}! Bora brincar com a gente!","Oi oi, {n}! Fica aí que a brincadeira tá boa! {i}"],
+  como:["{n}, é facinho! {i}","Boa pergunta, {n}! {i}"],
+  obrigado:["Imagina, {n}! A gente que agradece a companhia! {i}","Valeu você, {n}! Fica com a gente!"],
+  tchau:["Tchau, {n}! Volta logo pra brincar com a gente!","Até mais, {n}! A live te espera!"],
+  risada:["{n} tá rindo aí, hein! Adoro essa energia! {i}","Haha, {n}! Bora continuar a brincadeira!"],
+  elogio:["Aí sim, {n}! Que bom que tá gostando! {i}","Valeu, {n}! Você anima essa live!"],
+  geral:["Fala, {n}! Que bom te ver no chat! {i}","{n}, adorei te ver por aqui! {i}","E aí, {n}! Bora brincar com a gente!"]
+};
+const CHAT_TALK_SUMMARY=["Oi, {n} e todo mundo que chegou junto no chat! {i}","Salve pra todo mundo que tá falando aí! Bora brincar, minha gente!","Oi, minha gente! Vi um monte de vocês chegando! {i}"];
+function chatTalkPhrase(kind,name,summary){
+  const list=summary?CHAT_TALK_SUMMARY:(CHAT_TALK_PHRASES[kind]||CHAT_TALK_PHRASES.geral);
+  const tpl=list[CHAT_TALK.idx++%list.length];
+  return tpl.replace("{n}",name).replace("{i}",CHAT_TALK_INVITE);
+}
+function chatTalkFlush(){
+  CHAT_TALK.timer=0;
+  if(!CHAT_TALK.pending.length)return;
+  const now=Date.now(),first=CHAT_TALK.pending[0];
+  if(now-first.at>20000){CHAT_TALK.pending.length=0;return;} /* velha: descarta */
+  if(now-CHAT_TALK.lastSay<20000||!(!voiceActive&&!voicePending.length)){
+    CHAT_TALK.timer=setTimeout(chatTalkFlush,2000);return; /* espera a vez, sem cortar ninguem */
+  }
+  const batch=CHAT_TALK.pending.splice(0,CHAT_TALK.pending.length);
+  let text;
+  if(batch.length>=3)text=chatTalkPhrase("oi",batch[0].name,true);
+  else if(batch.length===2)text=chatTalkPhrase(batch[0].kind,batch[0].name+" e "+batch[1].name,false);
+  else text=chatTalkPhrase(batch[0].kind,batch[0].name,false);
+  CHAT_TALK.lastSay=now;CHAT_TALK.sent.push(text);
+  lastGreetVoice=Date.now();voiceSpeakNow(text,"greet",null,0);
+}
+function noteChatTalk(e){
+  try{
+    if(!e||e.type!=="chat")return;
+    const kind=chatTalkKind(e.comment);
+    if(!kind)return;
+    const user=String(e.user||e.nick||"");
+    const name=(typeof clean==="function"?clean(e.nick||user):String(e.nick||user||"")).trim();
+    if(!user||!name)return;
+    const now=Date.now();
+    if(now-(CHAT_TALK.lastByUser[user]||0)<90000)return; /* sem loop curto */
+    CHAT_TALK.lastByUser[user]=now;
+    if(CHAT_TALK.pending.some(p=>p.user===user))return;
+    CHAT_TALK.pending.push({user:user,name:name,kind:kind,at:now});
+    if(CHAT_TALK.pending.length>30)CHAT_TALK.pending.splice(0,CHAT_TALK.pending.length-30);
+    if(!CHAT_TALK.timer)CHAT_TALK.timer=setTimeout(chatTalkFlush,4000); /* janela p/ resumir enxurrada */
+  }catch(_){
+  }
+}
+window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kind:chatTalkKind};
+/* FALA DE GRATIDAO / CONVITE A PRESENTE (Cleiton 2026-12-20): de tempos
+   em tempos o narrador fala, com variacao e sem loop mecanico, que quem
+   estiver gostando da live e quiser ajudar pode deixar um presente, e
+   que ficamos muito gratos pelo carinho e pela ajuda a manter o canal.
+   Convite pra quem quiser, NUNCA ordem nem cobranca, sem preco/moeda na
+   fala. Prioridade baixa: so entra com a voz livre, sem cortar fala
+   atual; jogo e agradecimento de presente vao primeiro. Ritmo: primeira
+   fala entre 100-160s, depois a cada 150-240s (sorteado), frases em
+   saquinho embaralhado (nenhuma repete ate o saquinho esvaziar). */
+const GIFT_THANKS_PHRASES=[
+ "Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!",
+ "Se você tá se divertindo com a gente e quiser apoiar, um presente ajuda demais a manter essa live de pé. Obrigado de coração a quem já deixou o seu!",
+ "Quem quiser deixar um presente pra ajudar o canal, fica à vontade, viu? Cada carinho desses ajuda a gente a continuar. Muito obrigado!",
+ "A live só acontece por causa de vocês, minha gente. Quem estiver gostando e quiser ajudar com um presente, a gente agradece de coração!",
+ "Sem obrigação nenhuma, viu, pessoal? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!",
+ "Vocês fazem essa live acontecer. Quem quiser deixar um presente pelo carinho, a gente recebe com muita gratidão, e ajuda a manter o canal!",
+ "Tá gostando da brincadeira? Quem quiser ajudar o canal com um presente, pode deixar, viu? Obrigado pelo carinho de todo mundo!",
+ "De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato. Quem tá só assistindo e brincando também é muito bem-vindo!"
+];
+const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+100000+Math.random()*60000};
+function giftThanksPhrase(){
+  if(!GIFT_THANKS.bag.length){
+    GIFT_THANKS.bag=GIFT_THANKS_PHRASES.map((_,i)=>i);
+    for(let i=GIFT_THANKS.bag.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[GIFT_THANKS.bag[i],GIFT_THANKS.bag[j]]=[GIFT_THANKS.bag[j],GIFT_THANKS.bag[i]];}
+    if(GIFT_THANKS_PHRASES.length>1&&GIFT_THANKS.bag[0]===GIFT_THANKS.lastIdx)GIFT_THANKS.bag.push(GIFT_THANKS.bag.shift());
+  }
+  const idx=GIFT_THANKS.bag.shift();GIFT_THANKS.lastIdx=idx;
+  return GIFT_THANKS_PHRASES[idx];
+}
+function tryGiftThanks(force){
+  const now=Date.now();
+  if(!force&&now<GIFT_THANKS.nextAt)return false;
+  if(!(voiceOn&&!voiceActive&&!voicePending.length)){if(!force)GIFT_THANKS.nextAt=now+15000;return false;} /* espera espaco livre */
+  if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)GIFT_THANKS.nextAt=now+15000;return false;}
+  const text=giftThanksPhrase();
+  GIFT_THANKS.last=now;GIFT_THANKS.sent.push(text);
+  GIFT_THANKS.nextAt=now+150000+Math.random()*90000;
+  lastGreetVoice=Date.now();voiceSpeakNow(text,"greet",null,0);
+  return true;
+}
+setInterval(()=>{try{tryGiftThanks(false);}catch(_){}},5000);
+window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>tryGiftThanks(true)};
+
 function handle(e){
   if(e.type==="join"){info(e);queueJoin(e);return;} /* sem fila: 1 pendente no máximo */
   /* Diagnóstico visível na tela: conta TODA mensagem de chat recebida do
@@ -944,7 +1058,7 @@ function handle(e){
      está chegando ou não. Se o status for "ao vivo ✅" mas o contador
      ficar em 0, o problema é a ligação com o TikTok, não o jogo. */
   if(e.type==="chat"){diagChat++;diagLast=new Date().toLocaleTimeString("pt-BR");updDiag();}
-  if(e.type==="chat")feed(info(e),String(e.comment||"").trim(),false);
+  if(e.type==="chat"){feed(info(e),String(e.comment||"").trim(),false);noteChatTalk(e);}
   /* Presente vale em QUALQUER fase (não só na votação): quem mandou
      presente é reconhecido na hora, mesmo entre perguntas. */
   if(e.type==="gift"){onGift(e);return;}
@@ -959,12 +1073,29 @@ function handle(e){
 /* Presente no Quiz: +10 segundos (só na votação/leitura), marca 🎁 no
    ranking e +5 de bônus por acerto de quem deu presente. A voz
    agradece na hora com sayGift (fura a fila, sem esperar o jogo). */
+/* PONTOS DO PRESENTE PELO VALOR (Cleiton 2026-12-20): qualquer presente,
+   em todos os modos, ponto = valor em moedas. Conversao fechada:
+   1 moeda = 1 ponto (rosa de 1 moeda = 1 ponto, 5 moedas = 5 pontos,
+   presente de 100 moedas = 100 pontos). Quantidade multiplica
+   (5 rosas = 5 pontos). Presente sem valor conhecido no evento:
+   minimo de 1 moeda por unidade. Pra trocar a conversao no futuro,
+   mude SO a constante PTS_POR_MOEDA abaixo. */
+const PTS_POR_MOEDA=1;
+function giftPtsInfo(e,fallbackCoinsEach){
+  const qty=Math.max(1,Math.min(99,Math.floor(Number(e&&(e.repeatCount??e.count??e.quantity??1)))||1));
+  let c=Number(e&&(e.coins??e.diamondCount??e.diamonds??e.value));
+  if(!Number.isFinite(c)||c<=0)c=Number(fallbackCoinsEach)>0?Number(fallbackCoinsEach):1;
+  const coins=c*qty;
+  return {qty:qty,coinsEach:c,coins:coins,pts:coins*PTS_POR_MOEDA};
+}
 function onGift(e){
   const p=info(e);p.gift=true;
-  if(phase==="vote"||phase==="reading"){t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS!";}
-  else{$("msg").textContent="🎁 "+clean(p.nick)+" mandou presente!";}
+  const giftPts=giftPtsInfo(e).pts; /* ponto pelo valor em moedas (1 moeda = 1 ponto) */
+  p.pts+=giftPts;markReached(p);
+  if(phase==="vote"||phase==="reading"){t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS! +"+giftPts+" PTS";}
+  else{$("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +"+giftPts+(giftPts===1?" ponto":" pontos")+"!";}
   drawRank();
-  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Você ganhou mais dez segundos!");
+  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Mais "+giftPts+(giftPts===1?" ponto":" pontos")+" e mais dez segundos!");
 }
 window.handleTikTokEvent=handle;
 window.parseVote=parseVote;

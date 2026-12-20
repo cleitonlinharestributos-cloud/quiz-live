@@ -533,7 +533,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 
   <div class="search"><span>🔍</span><input id="q" placeholder="Pesquisar jogos" autocomplete="off"></div>
   <div class="chips" id="chips">
-   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">11</b></button>
+   <button class="chip on" data-c="all">🎮 Todos os jogos <b id="n-all">12</b></button>
    <button class="chip" data-c="mundo3d">🍊 Mundo 3D <b id="n-mundo3d">1</b></button>
    <button class="chip" data-c="quiz">❓ Quiz <b id="n-quiz">1</b></button>
    <button class="chip" data-c="draw">✏️ Desenho <b id="n-draw">1</b></button>
@@ -544,10 +544,11 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
    <button class="chip" data-c="forca">🪢 Forca <b id="n-forca">1</b></button>
    <button class="chip" data-c="stop">🛑 Stop <b id="n-stop">1</b></button>
    <button class="chip" data-c="corrida">🏎️ Corrida <b id="n-corrida">1</b></button>
+   <button class="chip" data-c="lanchas">🚤 Lanchas <b id="n-lanchas">1</b></button>
    <button class="chip" data-c="foto">🎨 Desenha sua foto <b id="n-foto">1</b></button>
   </div>
 
-  <h3 class="sec">🎮 Jogos <small id="count">11 jogos</small></h3>
+  <h3 class="sec">🎮 Jogos <small id="count">12 jogos</small></h3>
   <div class="grid" id="grid">
    <div class="card" data-c="mundo3d" data-n="boquenilce mundo 3d beco live fala chat presentes">
     <button class="card" id="cardMundo3d">
@@ -618,6 +619,13 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
      <div class="name"><small>Chat vs Corrida</small></div>
     </button>
     <button class="test" id="cardCorridaTest">▶ Ver teste</button>
+   </div>
+   <div class="card" data-c="lanchas" data-n="corrida de lanchas lancha mar video acelerar presente turbo">
+    <button class="card" id="cardLanchas">
+     <div class="thumb t5" style="background-image:linear-gradient(rgba(10,0,24,.05),rgba(10,0,24,.55)),url(/lanchas-cenario-por-do-sol.jpg);background-size:cover;background-position:center"><span class="tag">NOVO</span><em>CORRIDA DE LANCHAS</em></div>
+     <div class="name"><small>Chat vs Lanchas</small></div>
+    </button>
+    <button class="test" id="cardLanchasTest">▶ Ver teste</button>
    </div>
    <div class="card" data-c="foto" data-n="desenha sua foto pintor retrato fila rosa paris">
     <button class="card" id="cardFoto">
@@ -768,7 +776,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <ul class="game-chips">
      <li>❓ Quiz dos Pontos</li><li>✏️ Adivinha o Desenho</li><li>🎲 Bingo</li>
      <li>⚔️ Arena da Treta</li><li>🪁 Duelo de Pipas</li><li>🔍 Caça-Palavras</li>
-     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🎨 Desenha sua foto</li>
+     <li>🪢 Forca do Chat</li><li>🛑 Stop do Chat</li><li>🏎️ Corrida do Chat</li><li>🚤 Corrida de Lanchas</li><li>🎨 Desenha sua foto</li>
     </ul>
    </div>
    <div class="tier-title tier-premium">💎 Plano Premium 💎<small>jogos 2D inclusos + Mundo 3D</small></div>
@@ -874,7 +882,7 @@ let ws=null,name="",want=false,retry=null,state="idle",cat="all",toastT=null;
 /* Jogo escolhido pelo clique no card/banner. O botão Jogar do painel
    Conectar abre ESTE jogo — nunca o banner rotativo nem um padrão.
    Fica salvo para sobreviver a recarregar a página no meio da conexão. */
-const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/desenha-foto":"Desenha sua foto 🌹"};
+const GAME_PATHS={"/mundo3d":"Boquenilce — Mundo 3D","/jogo":"Quiz dos Pontos","/desenho":"Adivinha o Desenho","/bingo":"Bingo da Live","/arena":"Arena da Treta","/pipas":"Duelo de Pipas","/caca":"Caça-Palavras do Chat","/forca":"Forca do Chat","/stop":"Stop do Chat","/corrida":"Corrida do Chat","/lanchas":"Corrida de Lanchas","/desenha-foto":"Desenha sua foto 🌹"};
 let selectedGame=null;
 function selectGame(path,isMundo){
   if(!GAME_PATHS[path])return;
@@ -1177,6 +1185,7 @@ const playCaca=()=>playGame("/caca");
 const playForca=()=>playGame("/forca");
 const playStop=()=>playGame("/stop");
 const playCorrida=()=>playGame("/corrida");
+const playLanchas=()=>playGame("/lanchas");
 const playFoto=()=>playGame("/desenha-foto");
 function testMundo3d(){want=false;primeAudio();location.href="/mundo3d?audio=1";}
 function testQuiz(){want=false;primeAudio();location.href="/jogo?demo=1&audio=1"+voiceQS();}
@@ -1206,6 +1215,7 @@ $("gradeModal").addEventListener("click",e=>{if(e.target.id==="gradeModal")close
 function testForca(){want=false;primeAudio();location.href="/forca?demo=1&audio=1"+voiceQS();}
 function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"+voiceQS();}
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
+function testLanchas(){want=false;primeAudio();location.href="/lanchas?demo=1&audio=1"+voiceQS();}
 function testFoto(){want=false;primeAudio();location.href="/desenha-foto?demo=1&audio=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 11 jogos jogáveis ---------- */
 const HERO=[
@@ -1219,6 +1229,7 @@ const HERO=[
  {emoji:"🪢",badge:"NOVO",title:"Forca do Chat",desc:"Vote numa letra no chat. Letra certa revela, errada tira uma vida do boneco.",bg:"linear-gradient(135deg,#241b0e,#171207 60%,#0d111c)",play:playForca,test:testForca},
  {emoji:"🛑",badge:"NOVO",title:"Stop do Chat",desc:"Letra sorteada, 5 categorias. Comente uma resposta com a letra — repetida não vale.",bg:"linear-gradient(135deg,#1b2438,#0d111c 60%,#241b0e)",play:playStop,test:testStop},
  {emoji:"🏎️",badge:"NOVO",title:"Corrida do Chat",desc:"Comente !carro ou !moto e acelere. Cada comentário empurra seu veículo até a chegada.",bg:"linear-gradient(135deg,#171e2e,#0d111c 55%,#2a2110)",play:playCorrida,test:testCorrida},
+ {emoji:"🚤",badge:"NOVO",title:"Corrida de Lanchas",desc:"Comente e sua lancha entra no mar de verdade. Tap tap acelera, presente é turbo!",bg:"linear-gradient(135deg,#3a1c2e,#171e2e 55%,#0d111c)",play:playLanchas,test:testLanchas},
  {emoji:"🎨",badge:"NOVO",title:"Desenha sua foto 🌹",desc:"Comente EU e entre na fila: o pintor desenha sua foto de perfil no cavalete, do esboço à pintura, ao vivo!",bg:"linear-gradient(135deg,#241b0e,#171e2e 60%,#0d111c)",play:playFoto,test:testFoto},
 ];
 let heroIdx=0,heroTimer=null;
@@ -1254,6 +1265,8 @@ $("cardStop").onclick=playStop;
 $("cardStopTest").onclick=testStop;
 $("cardCorrida").onclick=playCorrida;
 $("cardCorridaTest").onclick=testCorrida;
+$("cardLanchas").onclick=playLanchas;
+$("cardLanchasTest").onclick=testLanchas;
 $("cardFoto").onclick=playFoto;
 $("cardFotoTest").onclick=testFoto;
 $("heroPlay").onclick=()=>HERO[heroIdx].play();
