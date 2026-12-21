@@ -1702,7 +1702,7 @@ function createRoom(name) {
     // mostrou 0: o "B" morreu dentro do onChat, que lia d.comment e
     // d.user.uniqueId — campos que não existem no proto cru (é
     // d.content e d.user.displayId). Ver who()/onChat() abaixo.
-    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, follow: 0, share: 0, social: 0, giftSeen: {}, decodeErrors: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false, connectAttempts: 0, lastProbe: null },
+    stats: { connects: 0, disconnects: 0, wsFrames: 0, decodedTotal: 0, decodedByType: {}, chat: 0, chatBroadcast: 0, chatDropped: 0, member: 0, gift: 0, like: 0, follow: 0, share: 0, social: 0, giftSeen: {}, decodeErrors: 0, realEvents: 0, lastRealEventAt: null, silentRechecks: 0, lastEventAt: null, lastEventType: null, lastControlAction: null, lastWsFrameAt: null, connectedAt: null, enterRoomAt: null, lastDisconnect: null, noEventsWarning: false, connectAttempts: 0, lastProbe: null },
     watchdogTimer: null,
   };
   rooms.set(name, room);
@@ -1833,6 +1833,47 @@ async function testConnection(name) {
   }
 }
 
+const REAL_EVENT_METHODS = new Set(["WebcastChatMessage","WebcastGiftMessage","WebcastMemberMessage","WebcastLikeMessage","WebcastSocialMessage","WebcastFollowMessage","WebcastShareMessage"]);
+const SILENT_RECHECK_MS = 45_000; // sala conectada mas sem evento real: resondar
+const SILENT_LIMIT_MS = 60_000;   // sem chat/presente/entrada/curtida por 60s = suspeita
+function armSilentCheck(room, conn) {
+  clearTimeout(room.watchdogTimer);
+  room.watchdogTimer = setTimeout(async () => {
+    room.watchdogTimer = null;
+    if (room.closed || room.conn !== conn || room.status !== "connected") return;
+    const lastReal = room.stats.lastRealEventAt ? Date.parse(room.stats.lastRealEventAt) : 0;
+    const connectedAt = room.stats.connectedAt ? Date.parse(room.stats.connectedAt) : 0;
+    if (Date.now() - Math.max(lastReal, connectedAt) < SILENT_LIMIT_MS) { armSilentCheck(room, conn); return; }
+    room.stats.silentRechecks++;
+    const probe = await probeLive(conn, room.name).catch(() => ({ live: null, roomId: null }));
+    if (room.closed || room.conn !== conn) return;
+    room.stats.lastProbe = { at: new Date().toISOString(), live: probe.live, roomId: probe.roomId, silentRecheck: true };
+    const curRoomId = conn.roomId ? String(conn.roomId) : null;
+    if (probe.live && probe.roomId && curRoomId && String(probe.roomId) !== curRoomId) {
+      console.error(`[${room.name}] sala silenciosa era antiga (${curRoomId}); live nova e ${probe.roomId} - reconectando na sala certa`);
+      room.intentionalDisconnect = true;
+      try { conn.disconnect(); } catch (_) {}
+      room.stats.lastRealEventAt = null;
+      setStatus(room, "connecting", "Reconectando na live…");
+      connectRoom(room);
+      return;
+    }
+    if (probe.live === false) {
+      console.error(`[${room.name}] conectado sem evento real e fontes dizem offline - voltando a aguardar a live aparecer`);
+      room.stats.noEventsWarning = true;
+      room.intentionalDisconnect = true;
+      try { conn.disconnect(); } catch (_) {}
+      setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
+      scheduleRetry(room, PROBE_RETRY_MS);
+      return;
+    }
+    // Live confirmada na mesma sala mas push mudo: nao reconecta em loop
+    // (cota Euler), avisa no /diag e resonda de novo depois.
+    room.stats.noEventsWarning = true;
+    console.error(`[${room.name}] AVISO: conectado ha ${Math.round((Date.now()-Math.max(lastReal,connectedAt))/1000)}s sem evento REAL (chat/presente/entrada/curtida); decoded=${room.stats.decodedTotal} tipos=${JSON.stringify(room.stats.decodedByType)} - push do TikTok mudo/bloqueado p/ este servidor. Veja /diag, considere TIKTOK_PROXY.`);
+    armSilentCheck(room, conn);
+  }, SILENT_RECHECK_MS);
+}
 function connectRoom(room) {
   if (room.closed) return;
   // tiktok-live-connector 2.5.0: o construtor faz `options.processInitialData ?? true`
@@ -1866,8 +1907,15 @@ function connectRoom(room) {
     // stream encerrado/suspenso -> o próprio conector desconecta): gravar
     // separa "a live acabou" de "o websocket morreu sozinho".
     if (method === "WebcastControlMessage" && decoded && decoded.data) s.lastControlAction = decoded.data.action ?? null;
-    if (s.noEventsWarning) { s.noEventsWarning = false; console.log(`[${room.name}] eventos do TikTok voltaram a chegar (${method})`); }
-    clearTimeout(room.watchdogTimer); room.watchdogTimer = null;
+    // CORRECAO 2026-12-20 (palavra/presente nao liam): evento de CONTROLE
+    // (RoomMessage, GiftPanelUpdate, LinkMicFanTicket) NAO prova live viva.
+    // Antes qualquer decoded limpava o watchdog: servidor conectava numa
+    // sala antiga/offline, recebia so controle, ficava "connected" para
+    // sempre e nunca resondava a live nova -> chat=0 gift=0 no /diag.
+    if (REAL_EVENT_METHODS.has(method)) {
+      s.realEvents++; s.lastRealEventAt = s.lastEventAt;
+      if (s.noEventsWarning) { s.noEventsWarning = false; console.log(`[${room.name}] eventos reais do TikTok voltaram a chegar (${method})`); }
+    }
   });
   conn.on("websocketData", () => {
     room.stats.wsFrames++;
@@ -1996,24 +2044,7 @@ async function connectRoomAsync(room, conn) {
       // espectador/controle bem antes disso. Não reconecta sozinho: cada
       // reconexão gasta a cota da chave Euler (429) e o diagnóstico é o
       // que o Cleiton precisa ver primeiro.
-      const decodedAtConnect = room.stats.decodedTotal;
-      clearTimeout(room.watchdogTimer);
-      room.watchdogTimer = setTimeout(() => {
-        room.watchdogTimer = null;
-        if (room.closed || room.conn !== conn) return;
-        if (room.stats.decodedTotal === decodedAtConnect) {
-          room.stats.noEventsWarning = true;
-          if (overrideOffline) {
-            console.error(`[${room.name}] conectado contra as fontes e nenhum evento em 30s — sala provavelmente offline, voltando a aguardar`);
-            room.intentionalDisconnect = true;
-            try { conn.disconnect(); } catch (_) {}
-            setStatus(room, "waiting", "⏳ Aguardando a live aparecer no TikTok…");
-            scheduleRetry(room, PROBE_RETRY_MS);
-            return;
-          }
-          console.error(`[${room.name}] AVISO: conectado há 30s e o TikTok não mandou NENHUM evento (frames WS: ${room.stats.wsFrames}, decodificados: ${room.stats.decodedTotal}) — o push do TikTok está mudo/bloqueado para este servidor. Veja o /diag e considere TIKTOK_PROXY.`);
-        }
-      }, 30_000);
+      armSilentCheck(room, conn);
     })
     .catch((err) => {
       if (settled) return;
@@ -2286,4 +2317,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };

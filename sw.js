@@ -4,7 +4,7 @@
    Pacote 2026-12-20: este E o sw.js final (fundido com o sw.js atual do site,
    que so permitia instalar o PWA). Servidor serve /sw.js (rota ja existente)
    e /musicas/*.mp3 (rota nova no server.js do pacote). */
-const CACHE_MUSICAS = "ttk-musicas-v3";
+const CACHE_MUSICAS = "ttk-musicas-v4"; /* bump 2026-12-20: forca aparelho a pegar versao nova */
 const FAIXAS = [
   "musicas/natal-sinos.mp3",
   "musicas/natal-noite.mp3",
@@ -29,7 +29,14 @@ self.addEventListener("install", (e) => {
       .then(() => self.skipWaiting())
   );
 });
-self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
+self.addEventListener("activate", (e) => {
+  e.waitUntil((async () => {
+    // Apaga caches velhos (paginas nunca foram cacheadas; so musicas).
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE_MUSICAS).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (/\/musicas\/[^/]+\.mp3$/.test(url.pathname)) {
