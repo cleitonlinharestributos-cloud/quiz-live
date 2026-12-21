@@ -514,7 +514,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important}
 /* ===== CACA INTEIRO NATAL PAPAI NOEL (Cleiton 2026-12-20, no gatilho) =====
    Jogo inteiro natalino premium adulto: fundo, rankings 3, faixa rosa,
    placar, meta, tema, grade/letras, palavras embaixo, aviso e botoes.
-   Papai Noel em SVG discreto no canto da faixa/tema, sem cobrir grade. */
+   Faixa so com rosa e GG (Papai Noel da faixa removido a pedido do Cleiton 2026-12-21). */
 :root{--gold:#c9a45c;--gold2:#8a6d35;--ok:#2f9e6e;--pink:#c9a45c;--cyan:#b9cfe4;--purple:#14532d;--ink:#0a140d;--ivory:#f7f1df;--champ:#e6cf9a;--natal-vermelho:#8e1f2f;--natal-verde:#14532d;--natal-verde2:#0d3b21;--natal-dourado:#c9a45c}
 html,body{background:#07140d!important}
 .stage{background:
@@ -540,8 +540,6 @@ body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.38)!imp
 /* faixa da rosa: vinho/verde, rosa revela +1 pt */
 .gift-strip{background:linear-gradient(90deg,rgba(92,18,32,.97),rgba(13,59,33,.97) 58%,rgba(92,18,32,.97))!important;border:2px solid #e8c877!important;color:#fff7e0!important;box-shadow:0 0 18px rgba(232,200,119,.45),0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,200,.35)!important}
 .gift-strip b{color:#ffd98a!important}
-.gift-strip .gs-noel{height:3.8cqh;width:auto;flex:0 0 auto;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
-body.clean .gift-strip .gs-noel{height:3.4cqh}
 /* placar tempo/achadas/comentarios */
 .topbar{background:linear-gradient(180deg,rgba(13,59,33,.95),rgba(24,8,12,.96))!important;border:1px solid rgba(201,164,92,.58)!important}
 .topbar .ttl .achadas{color:rgba(230,207,154,.95)!important}.topbar .ttl .achadas b{color:#ffd98a!important}
@@ -781,7 +779,7 @@ try{
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><svg class="gs-noel" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="17" fill="#f2c9a0"/><path d="M14 34c2 14 10 22 18 22s16-8 18-22c-5 5-11 7-18 7s-13-2-18-7z" fill="#f7f1df"/><path d="M13 28c3-13 13-20 24-19 8 1 13 6 14 13-12-5-26-4-38 6z" fill="#8e1f2f"/><rect x="12" y="25" width="40" height="8" rx="4" fill="#f7f1df"/><circle cx="51" cy="20" r="6" fill="#f7f1df"/><circle cx="26" cy="34" r="2.2" fill="#241a12"/><circle cx="38" cy="34" r="2.2" fill="#241a12"/><ellipse cx="32" cy="40" rx="4" ry="3" fill="#d98a6a"/><path d="M25 45c4 3 10 3 14 0" stroke="#8e1f2f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><img class="gs-rose-img" src="/presente-rosa.png" alt="Rosa"><img class="gs-gg-img" src="/presente-gg.png" alt="GG"><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>1 PT</b></span></div>
+ <div class="gift-strip"><img class="gs-rose-img" src="/presente-rosa.png" alt="Rosa"><img class="gs-gg-img" src="/presente-gg.png" alt="GG"><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>1 PT</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="ttl"><span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
@@ -2608,6 +2606,7 @@ html,body{background:#0b0b0f!important}
 .gp-pts{background:var(--m2-red)!important;color:#fff!important}
 .gp-word{color:#9fe8b0!important}
 </style>
+
 
 </body>
 </html>
