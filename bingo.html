@@ -2162,5 +2162,66 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
     get ended(){return ended;},text:function(){return el.textContent;}};
 })();
 </script>
+
+<!-- ===== MODELO 2 NATALINO (escolhido pelo Cleiton 2026-12-21) =====
+     Streaming de games: preto cinematografico + vermelho de play, banner
+     gigante e fileiras na inicial, com clima de Natal premium por cima:
+     luzinhas discretas, neve leve, verde pinheiro e dourado.
+     So camada visual: rankings, meta, tocador, modos, cronometro,
+     narrador, regras e pontos intactos. -->
+<style id="modelo2NatalCss">
+:root{--m2-bg:#0b0b0f;--m2-panel:#16161c;--m2-panel2:#1c1c22;--m2-line:#2b2b34;
+ --m2-red:#e50914;--m2-red2:#ff4d55;--m2-pine:#14532d;--m2-pine2:#1d6b3c;--m2-gold:#c9a45c;--m2-gold2:#e6cf9a;
+ --gold:#e6cf9a;--champ:#e6cf9a;--pink:#ff4d55;--ora:#ff4d55;--cyan:#9db8d2;--mut:#9a9aa5;--card:#16161c;--line:#2b2b34}
+html{background:var(--m2-bg)}
+body{background:radial-gradient(120% 42% at 50% -6%,#3d0a0e,var(--m2-bg) 62%),
+ radial-gradient(90% 34% at 50% 112%,rgba(20,83,45,.34),transparent 65%),var(--m2-bg)!important;
+ color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
+#natalLuzes{z-index:60!important;opacity:.95}
+#natalNeve{z-index:59!important;opacity:.38}
+/* paineis genericos dos jogos */
+.dual-rank .dr-col{background:var(--m2-panel)!important;border:1px solid var(--m2-line)!important;border-radius:10px!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.dual-rank .dr-title{color:var(--m2-red2)!important;letter-spacing:.1em!important}
+.dual-rank .dr-col+.dr-col{border-left:1px solid var(--m2-line)!important}
+.dual-rank .pos{background:var(--m2-red)!important;color:#fff!important;border-radius:50%!important}
+.dual-rank .dr-top{background:linear-gradient(90deg,rgba(229,9,20,.34),rgba(229,9,20,.06))!important;outline:1px solid rgba(255,77,85,.75)!important}
+.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(29,107,60,.36),rgba(29,107,60,.07))!important;outline:1px solid rgba(63,157,116,.65)!important}
+#likesGoal{background:var(--m2-panel2)!important;border:1px solid #33333d!important;border-radius:99px!important;color:#fff!important;
+ box-shadow:none!important;letter-spacing:.08em}
+#likesGoal b{color:var(--m2-red2)!important}
+#likesGoal .lg-track{background:rgba(255,255,255,.14)!important}
+#likesGoal .lg-fill,#lgFill,.lg-fill{background:linear-gradient(90deg,var(--m2-red),var(--m2-gold))!important}
+.gift-strip{background:var(--m2-panel2)!important;border:1px solid #33333d!important;border-radius:99px!important;color:#fff!important;box-shadow:none!important}
+.gift-strip b{color:var(--m2-red2)!important}
+.topbar{background:var(--m2-panel)!important;border:1px solid var(--m2-line)!important;border-radius:10px!important;box-shadow:none!important}
+.topbar .ttl .achadas{color:var(--m2-gold2)!important}
+.topbar .side small{color:#9a9aa5!important}
+.topbar .side b{color:#fff!important}
+#liveTimer{color:var(--m2-red2)!important;font-weight:900!important;letter-spacing:.03em}
+#musicBtn,#narratorBtn,#ttkMusBtn{background:var(--m2-panel)!important;color:#fff!important;border:2px solid #45454f!important}
+#musicBtn:active,#narratorBtn:active{border-color:var(--m2-red)!important}
+/* tocador no modelo 2 natalino */
+#ttkPlayer{background:linear-gradient(165deg,rgba(22,22,28,.98),rgba(16,32,22,.97))!important;
+ border:1px solid rgba(201,164,92,.55)!important;color:#fff!important}
+#ttkPlayer h3{color:#fff!important}#ttkPlayer .sub{color:#c9c9d2!important}
+#ttkPlayer .faixa{background:rgba(255,255,255,.05)!important;border:1px solid #33333d!important;color:#fff!important}
+#ttkPlayer .faixa.tocando{border-color:var(--m2-red)!important;background:rgba(229,9,20,.18)!important}
+#ttkPlayer .controles button{background:var(--m2-panel2)!important;color:#fff!important;border:1px solid #45454f!important}
+#ttkPlayer #ttkPlay{background:var(--m2-red)!important}
+#ttkPlayer input[type=range]{accent-color:var(--m2-red)!important}
+#ttkPlayer .rodape button{background:var(--m2-pine)!important;border:1px solid rgba(201,164,92,.5)!important;color:#fff!important}
+#ttkPlayer .rodape button.fechar{background:rgba(255,255,255,.08)!important}
+/* botoes de baixo dos jogos: Agradecimentos / modos */
+.thanks-btn,#thanksBtn,#btnThanks,#gradeModeBtn,.mode-btn{
+ background:#26262e!important;color:#fff!important;border:0!important;border-radius:8px!important;font-weight:800!important}
+#msg,.msg{background:transparent}
+</style>
+
+<style id="modelo2StageCss">
+.stage{background:radial-gradient(120% 42% at 50% -6%,#3d0a0e,#0b0b0f 62%),radial-gradient(80% 30% at 50% 112%,rgba(20,83,45,.38),transparent 65%),#0b0b0f!important}
+.stage::before,.stage::after{opacity:.35}
+.rank,.rank-panel{background:transparent!important;border:0!important;box-shadow:none!important}
+</style>
 </body>
 </html>

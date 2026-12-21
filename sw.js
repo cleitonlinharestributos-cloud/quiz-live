@@ -4,7 +4,7 @@
    Pacote 2026-12-20: este E o sw.js final (fundido com o sw.js atual do site,
    que so permitia instalar o PWA). Servidor serve /sw.js (rota ja existente)
    e /musicas/*.mp3 (rota nova no server.js do pacote). */
-const CACHE_MUSICAS = "ttk-musicas-v4"; /* bump 2026-12-20: forca aparelho a pegar versao nova */
+const CACHE_MUSICAS = "ttk-musicas-v4"; /* Modelo 2 natalino 2026-12-21: sw novo forca o aparelho a pegar a versao nova; cache de musicas mantido */
 const FAIXAS = [
   "musicas/natal-sinos.mp3",
   "musicas/natal-noite.mp3",
