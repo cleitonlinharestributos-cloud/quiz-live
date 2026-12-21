@@ -1339,14 +1339,43 @@ function onWord(e,word){
   drawGrid();drawWords();drawRank();
   if(isLastWord)endRound(true);
 }
+/* PALAVRA COMPOSTA (Cleiton 2026-12-21): "Papai Noel" escrito separado
+   tem que contar igual a "PAPAINOEL" tudo junto. Regra: o comentario e
+   normalizado (maiuscula, sem acento, pontuacao vira espaco) e a
+   palavra da grade conta se aparecer como UM token ("papainoel") ou
+   como sequencia de tokens vizinhos que, juntados, formam EXATAMENTE
+   a palavra ("papai noel", "guarda-chuva", "são paulo", "arco íris").
+   Criterio fechado pra nao aceitar palavra errada parecida:
+   - a juncao tem que ser igual, letra a letra, a palavra da grade
+     ("papai noelzinho", "papainoelx" e "noel papai" NAO contam);
+   - palavra dentro de outra palavra maior nao conta
+     ("natalino" nao acha NATAL, "papainoel" nao acha NOEL solto);
+   - no maximo 4 pedacos juntados (composta de verdade, nao letra
+     solta uma a uma);
+   - vale a primeira palavra achada no comentario, da esquerda pra
+     direita; comecando no mesmo ponto, a mais longa ganha. */
+function matchWordInComment(comment){
+  const tokens=norm(comment||"").split(" ").filter(Boolean);
+  if(!tokens.length||!WORDS.length)return null;
+  const wordSet=new Set(WORDS);
+  const maxLen=Math.max(...WORDS.map(w=>w.length));
+  for(let i=0;i<tokens.length;i++){
+    let joined="",best=null;
+    for(let j=i;j<tokens.length&&j<i+4;j++){
+      joined+=tokens[j];
+      if(joined.length>maxLen)break;
+      if(wordSet.has(joined))best=joined; /* segue juntando: a mais longa no mesmo ponto ganha */
+    }
+    if(best)return best;
+  }
+  return null;
+}
 function onComment(e){
   comments++;
   $("cnum").textContent=comments;
   if(phase!=="play")return;
-  const tokens=norm(e.comment||"").split(" ").filter(Boolean);
-  for(const t of tokens){
-    if(WORDS.includes(t)){onWord(e,t);return;}
-  }
+  const word=matchWordInComment(e.comment);
+  if(word)onWord(e,word);
 }
 /* ---------- presente: cada rosa revela 1 palavra ----------
    Cada rosa vale 10 pontos e revela 1 palavra ainda nao achada para
@@ -1686,7 +1715,7 @@ if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 /* Gancho de teste local (não afeta o jogo): */
-window.__cacaTest={get WORDS(){return WORDS;},SIZE,COLS,ROWS,WORD_COUNT,GRADE_GRANDE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,onFollow,onShare,showGiftPanel,freezeThanks,unfreezeThanks,get paused(){return paused;},get shareDoneRound(){return shareDoneRound;},get followDone(){return followDone;},get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
+window.__cacaTest={get WORDS(){return WORDS;},SIZE,COLS,ROWS,WORD_COUNT,GRADE_GRANDE,ROUND_MS,buildGrid,findWord,handle,onGift,onComment,matchWordInComment,onFollow,onShare,showGiftPanel,freezeThanks,unfreezeThanks,get paused(){return paused;},get shareDoneRound(){return shareDoneRound;},get followDone(){return followDone;},get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
  THEMES:THEMES,BANK:THEMES,bankSize:BANK_SIZE,themeCounts:Object.fromEntries(THEMES.map(t=>[t.name,t.words.length])),
  get theme(){return currentTheme?currentTheme.name:null;},get currentTheme(){return currentTheme;},
  get bagState(){return JSON.parse(JSON.stringify(loadBag()));},drawRoundWords,drawReplacement,
