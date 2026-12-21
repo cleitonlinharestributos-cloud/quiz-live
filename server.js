@@ -59,7 +59,8 @@ const NAME_RE = /^[a-z0-9_.]{2,24}$/;
 // Nubank ou 99Pay, a conta que ele escolher para receber).
 // Tiers (Cleiton, 2026-12-12): PLUS = somente jogos 2D (ids antigos
 // 1h/7d/30d, mesmo preco/duracao - quem ja pagou continua valendo como
-// Plus); PREMIUM = jogos 2D inclusos + Mundo 3D, so 30 dias R$ 29,99.
+// Plus). PREMIUM saiu de venda (Cleiton 2026-12-20): entrada premium30 fica so
+// para quem ja pagou continuar com acesso ate vencer; compra nova e recusada.
 // Gratis: 30 min todo dia em tudo, inclusive Mundo 3D.
 const PLANS = {
   "1h":        { id: "1h",        tier: "plus",    label: "Plus 1 hora e meia",    price: 1.49,  seconds: 5400,    days: 0 },
@@ -386,13 +387,13 @@ function accessStatus(u) {
   if (rem > 0) return { status: "trial", tier: "free", mundoAllowed: true, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
   return { status: "expired", tier: "free", mundoAllowed: false, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
 }
-const MUNDO_PREMIUM_MSG = "O Mundo 3D é do Plano Premium 💎. Seu Plano Plus libera os jogos 2D; o Mundo 3D só nos 30 minutos grátis do dia. Pegue o Premium na aba Planos para usar sem limite.";
+const MUNDO_PREMIUM_MSG = "Seu Plano Plus libera os jogos 2D; o Mundo 3D entra nos 30 minutos grátis do dia.";
 function mundoAccess(u) {
   if (!u) return { allowed: false, reason: "login", message: "Faça login no menu e libere o acesso para usar o Mundo 3D." };
   const st = accessStatus(u);
   if (st.mundoAllowed) return { allowed: true, status: st };
   if (st.status === "paid") return { allowed: false, reason: "plus", message: MUNDO_PREMIUM_MSG, status: st };
-  return { allowed: false, reason: "expired", message: "Tempo grátis de hoje (30 minutos) acabou. Amanhã renova, ou pegue o Plano Premium na aba Planos para usar o Mundo 3D.", status: st };
+  return { allowed: false, reason: "expired", message: "Tempo grátis de hoje (30 minutos) acabou. Amanhã renova para usar o Mundo 3D de novo.", status: st };
 }
 function normalizeContact(raw) {
   const c = String(raw || "").trim().toLowerCase();
@@ -1101,6 +1102,10 @@ const server = http.createServer((req, res) => {
   } else if (p === "/sw.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
     fs.createReadStream(path.join(__dirname, "sw.js")).pipe(res);
+  } else if (/^\/musicas\/[a-z0-9-]+\.mp3$/.test(p)) {
+    // Tocador Natal (2026-12-20): musicas baixadas no app/celular (cache do PWA).
+    res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
@@ -1432,7 +1437,7 @@ async function handleApi(req, res, p) {
     const u = me();
     if (!u) return sendJson(res, 401, { ok: false, error: "Faca login primeiro." });
     const plan = PLANS[String(body.plan || "")];
-    if (!plan) return sendJson(res, 400, { ok: false, error: "Plano invalido." });
+    if (!plan || plan.id === "premium30") return sendJson(res, 400, { ok: false, error: "Plano invalido." }); // Premium fora de venda (2026-12-20); quem ja pagou mantem acesso
     // Prioridade (Cleiton 2026-12-12): PushinPay primeiro (nome dele nao aparece
     // pro pagador, Pix direto na tela); InfinitePay e reserva se Pushin falhar/nao tiver token.
     if (pushinToken()) {

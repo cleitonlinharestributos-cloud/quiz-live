@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caça-Palavras do Chat</title>
+<title>Caça-Palavras do Papai Noel</title>
+<script>window.TEMA_NATAL=true;/* chave: false volta visual/rotacao normais (bloco tema-natal-tocador tambem) */</script>
+
 <style>
 :root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;--purple:#7c3aed;color-scheme:dark}
 *{box-sizing:border-box}
@@ -508,9 +510,137 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important}
 .podio .p1 .pblock{height:4.6cqh;background:linear-gradient(180deg,#f0d078,#b98f35);font-size:2.2cqh}
 .podio .p2 .pblock{height:3.2cqh;background:linear-gradient(180deg,#d6dee9,#93a3b8);font-size:1.8cqh}
 .podio .p3 .pblock{height:2.2cqh;background:linear-gradient(180deg,#e0aa70,#a96f3d);font-size:1.6cqh}
+
+/* ===== CACA INTEIRO NATAL PAPAI NOEL (Cleiton 2026-12-20, no gatilho) =====
+   Jogo inteiro natalino premium adulto: fundo, rankings 3, faixa rosa,
+   placar, meta, tema, grade/letras, palavras embaixo, aviso e botoes.
+   Papai Noel em SVG discreto no canto da faixa/tema, sem cobrir grade. */
+:root{--gold:#c9a45c;--gold2:#8a6d35;--ok:#2f9e6e;--pink:#c9a45c;--cyan:#b9cfe4;--purple:#14532d;--ink:#0a140d;--ivory:#f7f1df;--champ:#e6cf9a;--natal-vermelho:#8e1f2f;--natal-verde:#14532d;--natal-verde2:#0d3b21;--natal-dourado:#c9a45c}
+html,body{background:#07140d!important}
+.stage{background:
+ radial-gradient(ellipse 75% 36% at 50% -6%,rgba(230,207,154,.24),transparent 70%),
+ radial-gradient(ellipse 60% 42% at 6% 108%,rgba(20,83,45,.72),transparent 70%),
+ radial-gradient(ellipse 60% 42% at 96% 104%,rgba(142,31,47,.58),transparent 70%),
+ linear-gradient(168deg,#10261a 0%,#07140d 46%,#18060b 100%)!important}
+.stage::before{background-image:linear-gradient(rgba(230,207,154,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(230,207,154,.04) 1px,transparent 1px)!important}
+.stage::after{background:linear-gradient(180deg,rgba(255,240,200,.15),transparent 78%)!important}
+.game{background:linear-gradient(180deg,rgba(13,59,33,.58),rgba(7,20,13,.48) 45%,rgba(24,6,11,.62))!important;border:1px solid rgba(201,164,92,.62)!important;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 24px 60px rgba(0,0,0,.62),inset 0 0 46px rgba(20,83,45,.35)!important}
+/* rankings Rodada|Dia|Seguidores */
+.rank{background:linear-gradient(180deg,rgba(13,45,28,.94),rgba(18,8,12,.95))!important;border:1px solid rgba(201,164,92,.58)!important;box-shadow:0 10px 28px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.08)!important}
+.dual-rank .dr-title{color:#e6cf9a!important}
+.dual-rank .dr-col:nth-child(2) .dr-title{color:#ffd98a!important}
+.dual-rank .dr-col:nth-child(3) .dr-title{color:#9fe8b0!important}
+body.clean .dual-rank .dr-col+.dr-col{border-left-color:rgba(201,164,92,.38)!important}
+.dual-rank .dr-top{background:linear-gradient(90deg,rgba(142,31,47,.55),rgba(201,164,92,.14))!important;outline-color:rgba(230,207,154,.9)!important}
+.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(20,83,45,.58),rgba(201,164,92,.10))!important;outline-color:rgba(159,232,176,.75)!important}
+.av{background:linear-gradient(145deg,#14532d,#3d0d18)!important;border-color:rgba(230,207,154,.65)!important}
+.pos{color:#e6cf9a!important}.pt{color:#ffd98a!important}
+.podio .p1 .pblock{background:linear-gradient(180deg,#ffe19a,#b98f35)!important}
+.podio .pav{border-color:#e6cf9a!important;background:#123524!important}
+/* faixa da rosa: vinho/verde, rosa revela +1 pt */
+.gift-strip{background:linear-gradient(90deg,rgba(92,18,32,.97),rgba(13,59,33,.97) 58%,rgba(92,18,32,.97))!important;border:2px solid #e8c877!important;color:#fff7e0!important;box-shadow:0 0 18px rgba(232,200,119,.45),0 8px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,240,200,.35)!important}
+.gift-strip b{color:#ffd98a!important}
+.gift-strip .gs-noel{height:3.8cqh;width:auto;flex:0 0 auto;filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
+body.clean .gift-strip .gs-noel{height:3.4cqh}
+/* placar tempo/achadas/comentarios */
+.topbar{background:linear-gradient(180deg,rgba(13,59,33,.95),rgba(24,8,12,.96))!important;border:1px solid rgba(201,164,92,.58)!important}
+.topbar .ttl .achadas{color:rgba(230,207,154,.95)!important}.topbar .ttl .achadas b{color:#ffd98a!important}
+.topbar .side small{color:rgba(159,232,176,.92)!important}.topbar .side b.time.low{color:#ff9a8a!important}
+/* meta de curtidas */
+#likesGoal{background:linear-gradient(90deg,rgba(13,45,28,.95),rgba(24,8,12,.95))!important;border-color:rgba(201,164,92,.65)!important}
+#likesGoal b{color:#ffd98a!important}
+#likesGoal .lg-fill{background:linear-gradient(90deg,#14532d,#c9a45c,#8e1f2f)!important}
+#likesCeleb{background:linear-gradient(160deg,#0d3b21,#2a0a12)!important;border-color:#e8c877!important}
+/* tema Papai Noel */
+.theme{color:#fff!important}.theme b{color:#ffd98a!important}
+.theme::before{background:linear-gradient(90deg,transparent,#c9a45c)!important}
+.theme::after{background:linear-gradient(90deg,#c9a45c,transparent)!important}
+.status{color:rgba(247,241,223,.82)!important}.status b{color:#9fe8b0!important}
+/* grade: papel marfim, moldura verde/vinho/dourada; achada verde pinheiro, dica dourada, perdida vinho */
+.grid{background:linear-gradient(155deg,#fbf6e8,#f1e7cf 58%,#e4d3ac)!important;border:1px solid rgba(201,164,92,.9)!important;box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 6px rgba(13,59,33,.92),0 0 0 7px rgba(201,164,92,.62),0 0 54px rgba(230,207,154,.18)!important}
+.cell{background:rgba(255,253,246,.78)!important;border-color:rgba(20,83,45,.24)!important;color:#1d2a20!important}
+.cell.hit{background:linear-gradient(180deg,#1e7a4a,#14532d)!important;color:#fff!important;border-color:#0d3b21!important;box-shadow:0 0 10px rgba(47,158,110,.55)!important}
+.cell.hint{background:linear-gradient(180deg,#ffe19a,#c9a45c)!important;color:#2a2113!important;border-color:#8a6d35!important}
+.cell.miss{background:linear-gradient(180deg,#a52a3a,#6d1424)!important;color:#fff!important;border-color:#4d0d19!important}
+/* palavras achadas embaixo (decisao dele), placa natalina */
+.words{background:linear-gradient(180deg,rgba(13,45,28,.92),rgba(18,8,12,.95))!important;border:1px solid rgba(201,164,92,.55)!important}
+.w{color:#f7f1df!important}.w .n{color:rgba(230,207,154,.8)!important}
+.w.found{color:#9fe8b0!important}.w.miss{color:#ff9a8a!important}.w.hint{color:#ffd98a!important}
+/* aviso, rodape, botoes de baixo */
+.msg{background:linear-gradient(90deg,rgba(13,59,33,.97),rgba(92,18,32,.97))!important;border-color:rgba(201,164,92,.75)!important}
+.footer{background:linear-gradient(180deg,rgba(13,45,28,.92),rgba(18,8,12,.95))!important;border-color:rgba(201,164,92,.5)!important}
+.footer small{color:rgba(230,207,154,.9)!important}
+#musicBtn,#narratorBtn,#agradecimentosBtn{background:linear-gradient(160deg,rgba(13,59,33,.92),rgba(24,8,12,.92))!important;border:1px solid rgba(201,164,92,.7)!important;color:#e6cf9a!important}
+#giftPanel{background:linear-gradient(165deg,rgba(13,59,33,.97),rgba(24,8,12,.97) 58%,rgba(42,26,8,.97))!important;border-color:#e8c877!important}
+#giftPanel .gp-word{color:#9fe8b0!important}
+#roundWinner{background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.24),rgba(7,20,13,.76) 72%)!important}
+#roundWinner .rw-card{background:linear-gradient(165deg,#0d3b21,#18060b 58%,#241b0e)!important;border-color:#e8c877!important}
+#thanksOverlay{background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.22),rgba(7,20,13,.8) 74%)!important}
+#thanksOverlay .th-card{background:linear-gradient(165deg,#0d3b21,#18060b 58%,#241b0e)!important;border-color:#e8c877!important}
+
 </style>
+
 </head>
 <body>
+<script>
+/* ===== RANKING SEGUIDORES (Cleiton 2026-12-20) =====
+   Quem segue durante a live entra no ranking SEGUIDORES (terceiro,
+   ao lado de Rodada e Dia, lista igual a da rodada: posicao, foto
+   redonda, nome, pontos). Ordem: maior pontuador do dia entre quem
+   seguiu primeiro; empate fica quem seguiu primeiro (regra dele).
+   Persistido por jogo+sala+dia (zera a meia-noite). Sem demo/teste.
+   Trocar a ordem depois: ORDEM_SEGUIDORES = "pontos" | "chegada". */
+(function(){
+var ORDEM_SEGUIDORES="pontos";
+var P=new URLSearchParams(location.search);
+var roomSeg=(P.get("room")||"demo").replace(/^@/,"").toLowerCase();
+var gameSeg=(location.pathname.split("/").pop()||"jogo").replace(/\.html$/,"")||"jogo";
+function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+var KEY="seguidores_"+gameSeg+"_"+roomSeg+"_"+hoje();
+var seg={};try{seg=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(_){}
+function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(seg));}catch(_){}}
+function add(user,nick,pic){
+ var u=canon(user);if(!u||/^dm\d+$/.test(u))return false;
+ if(seg[u]){if(nick)seg[u].nick=nick;if(pic)seg[u].pic=pic;save();return false;}
+ seg[u]={nick:nick||u,pic:pic||"",at:Date.now()};save();
+ try{if(window.__dualRank&&window.__dualRank.render)window.__dualRank.render();}catch(_){}
+ try{if(typeof renderRanks==="function")renderRanks();}catch(_){}
+ return true;
+}
+function list(ptsOf){
+ return Object.keys(seg).map(function(u){
+  var pts=0;try{pts=Number(ptsOf?ptsOf(u):0)||0;}catch(_){}
+  return {user:u,nick:seg[u].nick||u,pic:seg[u].pic||"",pts:pts,at:seg[u].at||0};
+ }).sort(function(a,b){
+  if(ORDEM_SEGUIDORES==="chegada")return a.at-b.at;
+  return b.pts-a.pts||a.at-b.at||String(a.nick).localeCompare(String(b.nick));
+ });
+}
+window.__seguidores={add:add,list:list,get all(){return seg;},key:KEY};
+/* Captura o evento follow do mesmo WebSocket dos jogos, sem mexer
+   no tratamento de cada jogo (Caça mantem +5 na primeira vez). */
+try{
+ var WS=window.WebSocket;
+ if(WS&&!WS.__segHook){
+  var Hooked=function(url,protocols){
+   var ws=protocols?new WS(url,protocols):new WS(url);
+   ws.addEventListener("message",function(ev){
+    try{var m=JSON.parse(ev.data);
+     if(m&&(m.type==="follow"||(m.type==="social"&&String(m.kind||m.action||"").toLowerCase().indexOf("follow")>=0)))
+      add(m.user,m.nick,m.pic);
+    }catch(_){}
+   });
+   return ws;
+  };
+  Hooked.prototype=WS.prototype;Hooked.__segHook=true;
+  ["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(k){Hooked[k]=WS[k];});
+  window.WebSocket=Hooked;
+ }
+}catch(_){}
+})();
+</script>
+
 <!--LIKES-GOAL-START-->
 <script src="/vozes.js?v=20261215i"></script>
 <script>
@@ -651,7 +781,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important}
 <a id="back" href="/" hidden>← Voltar</a>
 <button id="musicBtn" type="button" title="Música de fundo (toque para desligar)">🎵</button>
 <div class="game">
- <div class="gift-strip"><img class="gs-rose-img" src="/presente-rosa.png" alt="Rosa"><img class="gs-gg-img" src="/presente-gg.png" alt="GG"><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>1 PT</b></span></div>
+ <div class="gift-strip"><svg class="gs-noel" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="17" fill="#f2c9a0"/><path d="M14 34c2 14 10 22 18 22s16-8 18-22c-5 5-11 7-18 7s-13-2-18-7z" fill="#f7f1df"/><path d="M13 28c3-13 13-20 24-19 8 1 13 6 14 13-12-5-26-4-38 6z" fill="#8e1f2f"/><rect x="12" y="25" width="40" height="8" rx="4" fill="#f7f1df"/><circle cx="51" cy="20" r="6" fill="#f7f1df"/><circle cx="26" cy="34" r="2.2" fill="#241a12"/><circle cx="38" cy="34" r="2.2" fill="#241a12"/><ellipse cx="32" cy="40" rx="4" ry="3" fill="#d98a6a"/><path d="M25 45c4 3 10 3 14 0" stroke="#8e1f2f" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg><img class="gs-rose-img" src="/presente-rosa.png" alt="Rosa"><img class="gs-gg-img" src="/presente-gg.png" alt="GG"><span class="gs-txt">ROSA <b>REVELA PALAVRA</b> +<b>1 PT</b></span></div>
  <div class="topbar">
   <div class="side"><small>TEMPO</small><b class="time" id="timer">09:27</b></div>
   <div class="ttl"><span class="achadas">ACHADAS <b id="foundCount">0/10</b></span></div>
@@ -686,7 +816,7 @@ const COLS=12,ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?20:10;
 const SIZE=COLS;               // compat: largura da grade
 if(GRADE_GRANDE)document.body.classList.add("grande");
 const ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 palavras; 12x12: 09:27
-/* Banco de palavras: 12 temas, palavras mais difíceis (maioria de 6 a
+/* Banco de palavras: 13 temas (inclui NATAL DO PAPAI NOEL), palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
    por "shuffle-bag": embaralha o tema e vai tirando sem repetir até
    o tema acabar; só então reembaralha (sem repetir as da rodada em
@@ -694,6 +824,7 @@ const ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 
    O que resta da bolsa fica salvo no navegador (localStorage), então
    recarregar a página NÃO repete palavra nem tema. */
 const THEMES=[
+ {name:"NATAL DO PAPAI NOEL",say:"Natal do Papai Noel",words:"PAPAINOEL NATAL RENA TRENO PRESENTE NEVE SINO GUIRLANDA CHAMINE ESTRELA FAMILIA CEIA PANETONE ARVORE ENFEITE LUZES VELAS BENGALA MEIA BOTINHA SACO BRINQUEDO BONECO TRENZINHO FLOCO GELO INVERNO FESTA ABRACO CARINHO ALEGRIA MUSICA CORAL ANJO PASTOR MAGOS OURO INCENSO MIRRA LAPINHA MANJEDOURA PRESERPIO SININHO GORRO BARBA CASACO LUVAS CACHECOL CHOCOLATE BISCOITO DOCES".split(" ")},
  {name:"ANIMAIS",say:"animais",words:"CAPIVARA TAMANDUA PREGUICA GOLFINHO TARTARUGA BORBOLETA ELEFANTE GIRAFA HIPOPOTAMO RINOCERONTE CROCODILO ESCORPIAO CARANGUEJO PAPAGAIO FLAMINGO PINGUIM JAGUATIRICA CASTOR COELHO CAVALO GALINHA MACACO GORILA CHIMPANZE ORANGOTANGO LEOPARDO GUEPARDO PANTERA RAPOSA ESQUILO MORCEGO CORUJA FALCAO PELICANO AVESTRUZ TUBARAO BALEIA CAMARAO CARACOL MINHOCA ABELHA FORMIGA BESOURO MOSQUITO BARATA ARANHA LAGARTO IGUANA SUCURI JIBOIA PIRANHA DOURADO SALMAO SARDINHA BACALHAU LONTRA".split(" ")},
  {name:"FRUTAS",say:"frutas",words:"ABACAXI MARACUJA MELANCIA MORANGO BANANA LARANJA ABACATE GOIABA PITANGA JABUTICABA ACEROLA TAMARINDO GRAVIOLA CUPUACU BURITI AMEIXA PESSEGO NECTARINA CEREJA FRAMBOESA MIRTILO GROSELHA TANGERINA BERGAMOTA MEXERICA POMELO TORANJA MANGOSTAO RAMBUTAO LICHIA CARAMBOLA TAMARA UVAPASSA CASTANHA AMENDOA PISTACHE PINHAO SERIGUELA BACURI BACABA TAPEREBA MURICI CAMBUCI JENIPAPO".split(" ")},
  {name:"PROFISSÕES",say:"profissões",words:"PROFESSOR MEDICO ENGENHEIRO ADVOGADO ENFERMEIRO BOMBEIRO POLICIAL MOTORISTA COZINHEIRO GARCOM PEDREIRO ELETRICISTA ENCANADOR MECANICO CARPINTEIRO PINTOR JARDINEIRO DENTISTA VETERINARIO JORNALISTA FOTOGRAFO DESIGNER PROGRAMADOR ARQUITETO CONTADOR VENDEDOR ATENDENTE SECRETARIA CIENTISTA PESQUISADOR ASTRONAUTA PILOTO MARINHEIRO PESCADOR AGRICULTOR PECUARISTA COSTUREIRA ALFAIATE BARBEIRO MANICURE ESTETICISTA PSICOLOGO PSIQUIATRA PEDIATRA".split(" ")},
@@ -732,6 +863,18 @@ function loadBag(){
 function saveBag(){try{localStorage.setItem(BAG_KEY,JSON.stringify(bagState));}catch(_){}}
 function drawRoundWords(){
   const st=loadBag();
+  if(window.TEMA_NATAL){ /* Natal ligado: so tema Papai Noel, palavras sem repetir ate esgotar */
+    const theme=THEMES.find(t=>t.name==="NATAL DO PAPAI NOEL")||THEMES[0];
+    st.lastTheme=theme.name;
+    let bagN=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:shuffled(theme.words);
+    const drawnN=[];let tailN=[];
+    while(drawnN.length<WORD_COUNT){
+      if(bagN.length)drawnN.push(...bagN.splice(0,Math.min(WORD_COUNT-drawnN.length,bagN.length)));
+      if(drawnN.length<WORD_COUNT){tailN=drawnN.slice();bagN=shuffled(theme.words.filter(w=>!drawnN.includes(w)));}
+    }
+    if(tailN.length)bagN=shuffled(bagN.concat(tailN));
+    st.bags[theme.name]=bagN;currentTheme=theme;WORDS=drawnN;saveBag();return WORDS;
+  }
   if(!st.themeOrder.length){
     st.themeOrder=shuffled(THEMES.map(t=>t.name));
     /* não repetir o tema da rodada anterior na virada do ciclo */
@@ -786,7 +929,7 @@ function updateThemeUI(){
 /* Palavra achada vai INTEIRA pra voz (pedido do Cleiton: nada de
    soletrar letra por letra). Minuscula pra TTS nao ler como sigla;
    compostas ganham espaco pra pronunciar direito. */
-const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
+const SAY_WORD={PAPAINOEL:"papai noel",SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
 const PTS_FIRST=5,PTS_NEXT=3;  // 1a palavra achada da rodada vale 5; as demais, 3. So UMA pessoa pontua por palavra
 /* ponto do presente pelo valor: ver PTS_POR_MOEDA/giftPtsInfo junto do onGift (rosa 1 moeda = 1 ponto) */
@@ -1285,6 +1428,7 @@ let shareDoneRound=new Set();
 function onFollow(e){
   if(paused||!e||!e.user)return;
   const p=info(e);
+  if(window.__seguidores)window.__seguidores.add(e.user,e.nick||p.nick,e.pic||p.pic);
   if(followDone[e.user])return; /* ja ganhou: seguir de novo nao vale */
   followDone[e.user]=Date.now();
   try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followDone));}catch(_){}
@@ -1734,7 +1878,7 @@ function musTick(){
     musNext+=MUS_BEAT*MUS_CFG.beats;
   }
 }
-function musStart(){
+function musStart(){return;/* tocador assume */
   if(!musOn)return;
   try{
     if(!musCtx){
@@ -1768,7 +1912,7 @@ document.getElementById("musicBtn").addEventListener("click",e=>{
   e.stopPropagation();
   musOn=!musOn;
   try{localStorage.setItem("caca_musica",musOn?"1":"0");}catch(_){}
-  musPaintBtn();
+  musPaintBtn();try{window.__ttkFalando=function(){return !!speaking}}catch(_){}
   if(musOn)musStart();else musStop();
 });
 musPaintBtn();
@@ -1992,12 +2136,13 @@ function render(){
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
  var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
   .filter(function(p){return p.pts>0&&!/^dm\d+$/.test(p.user);}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
- var html='<div class="dual-rank">'+col("DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("DESTAQUE DO DIA",weekArr,"Pontue hoje!",false)+'</div>';
+ var segArr=(window.__seguidores?window.__seguidores.list(function(u){return ledger[u]?(Number(ledger[u].pts)||0):0;}):[]);
+ var html='<div class="dual-rank">'+col("RODADA",roundArr,"Pontue nesta rodada!",true)+col("DIA",weekArr,"Pontue hoje!",false)+col("NOVOS SEGUIDORES",segArr,"Siga a live e apareça aqui!",true)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
  if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='RANKINGS <span id="rcount" style="display:none"></span>';}
- window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek,ledger:ledger};
+ window.__dualRank={round:roundArr,week:weekArr,seguidores:segArr,render:render,weekKey:curWeek,ledger:ledger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();
@@ -2016,6 +2161,210 @@ render();setInterval(render,700);
 </script>
 
 
+<style>
+/* 3 rankings organizados (Cleiton 2026-12-20): Rodada | Dia | NOVOS SEGUIDORES (visual aprovado "Deixe assim"; Novos Seguidores mostra SOMENTE pontos, alem de posicao/foto/nome do print) */
+body.clean .dual-rank,body .dual-rank{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)!important}
+.dual-rank .dr-col{padding:0 1.1cqw!important}
+.dual-rank .dr-title{font-size:1.28cqh!important;letter-spacing:.06em!important}
+.dual-rank .dr-col:nth-child(3) .dr-title{font-size:1.12cqh!important;letter-spacing:.02em!important}
+.dual-rank .row{grid-template-columns:2cqw 2.7cqh minmax(0,1fr) minmax(5cqw,auto)!important;column-gap:.9cqw!important;min-height:3.2cqh!important;padding:.12cqh .6cqw!important}
+.dual-rank .pos{font-size:1.5cqh!important}
+.dual-rank .av{width:2.7cqh!important;height:2.7cqh!important;font-size:1.2cqh!important}
+.dual-rank .nm,.dual-rank .pt{font-size:1.5cqh!important}
+.dual-rank .pt{min-width:5cqw!important}
+.dual-rank .empty{min-height:9.6cqh!important;font-size:1.3cqh!important}
+.dual-rank .podio{gap:.6cqw!important}
+.dual-rank .ppts{font-size:1.25cqh!important}
+.dual-rank .pnm{font-size:1.15cqh!important}
+</style>
+<!-- ===== TEMA NATAL + TOCADOR (preparado no gatilho 2026-12-20) =====
+     Reversível: troque TEMA_NATAL para false (ou remova este bloco) e volta o visual anterior.
+     Não mexe em plano, preço, acesso nem pagamento: só visual + música. -->
+<style id="temaNatalCss">
+:root{
+  --gold:#e6cf9a;--champ:#e6cf9a;--pink:#c9a45c;--ora:#c9a45c;--cyan:#9db8d2;
+  --natal-vermelho:#8e1f2f;--natal-verde:#14532d;--natal-dourado:#c9a45c;
+}
+body{background:
+  radial-gradient(120% 60% at 50% -10%,rgba(142,31,47,.45),transparent 60%),
+  radial-gradient(100% 55% at 50% 115%,rgba(20,83,45,.50),transparent 60%),
+  linear-gradient(180deg,#0b1220,#07140d 55%,#12060a)!important}
+#natalNeve{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5}
+#natalLuzes{position:fixed;top:0;left:0;right:0;height:14px;pointer-events:none;z-index:4;
+  background:
+   radial-gradient(circle 3px at 4% 7px,#ffd98a 98%,transparent),
+   radial-gradient(circle 3px at 12% 10px,#ff8a8a 98%,transparent),
+   radial-gradient(circle 3px at 20% 6px,#9fe8b0 98%,transparent),
+   radial-gradient(circle 3px at 28% 10px,#ffd98a 98%,transparent),
+   radial-gradient(circle 3px at 36% 7px,#ff8a8a 98%,transparent),
+   radial-gradient(circle 3px at 44% 10px,#9fe8b0 98%,transparent),
+   radial-gradient(circle 3px at 52% 6px,#ffd98a 98%,transparent),
+   radial-gradient(circle 3px at 60% 10px,#ff8a8a 98%,transparent),
+   radial-gradient(circle 3px at 68% 7px,#9fe8b0 98%,transparent),
+   radial-gradient(circle 3px at 76% 10px,#ffd98a 98%,transparent),
+   radial-gradient(circle 3px at 84% 6px,#ff8a8a 98%,transparent),
+   radial-gradient(circle 3px at 92% 10px,#9fe8b0 98%,transparent),
+   radial-gradient(circle 3px at 98% 7px,#ffd98a 98%,transparent);
+  filter:drop-shadow(0 0 5px rgba(255,217,138,.8))}
+.card,.panel,.rank,.glass,[class*="card"]{border-color:rgba(201,164,92,.45)!important}
+button{border-color:rgba(201,164,92,.5)}
+/* tocador */
+#ttkPlayer{position:fixed;left:10px;right:10px;bottom:64px;z-index:2147483646;max-width:520px;margin:0 auto;
+  background:linear-gradient(165deg,rgba(20,32,24,.96),rgba(24,8,12,.96));border:1px solid rgba(201,164,92,.65);
+  border-radius:18px;color:#f4efe4;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.65);backdrop-filter:blur(10px);
+  font-family:Manrope,system-ui,sans-serif;display:none}
+#ttkPlayer.aberto{display:block}
+#ttkPlayer h3{margin:0 0 2px;font-size:16px;letter-spacing:.06em;color:#e6cf9a}
+#ttkPlayer .sub{font-size:12px;opacity:.85;margin-bottom:10px}
+#ttkPlayer .faixa{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);
+  border:1px solid rgba(201,164,92,.25);border-radius:12px;color:#f4efe4;padding:9px 11px;margin:6px 0;cursor:pointer;font-size:14px}
+#ttkPlayer .faixa.tocando{border-color:#c9a45c;background:rgba(142,31,47,.35)}
+#ttkPlayer .faixa .nome{flex:1}
+#ttkPlayer .selo{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.35);opacity:.85;white-space:nowrap}
+#ttkPlayer .selo.ok{background:rgba(20,83,45,.85);border-color:#3f9d74;opacity:1}
+#ttkPlayer .controles{display:flex;align-items:center;gap:12px;margin-top:12px}
+#ttkPlayer .controles button{width:46px;height:46px;border-radius:50%;background:rgba(10,13,22,.85);color:#e6cf9a;
+  border:1px solid rgba(201,164,92,.7);font-size:18px;cursor:pointer}
+#ttkPlayer #ttkPlay{width:56px;height:56px;font-size:22px;background:linear-gradient(160deg,#8e1f2f,#5c1220)}
+#ttkPlayer input[type=range]{flex:1;accent-color:#c9a45c}
+#ttkPlayer .rodape{display:flex;gap:10px;margin-top:12px}
+#ttkPlayer .rodape button{flex:1;padding:10px;border-radius:12px;background:rgba(20,83,45,.8);color:#fff;
+  border:1px solid rgba(201,164,92,.6);cursor:pointer;font-size:13px}
+#ttkPlayer .rodape button.fechar{background:rgba(255,255,255,.08)}
+#ttkMusBtn{position:fixed;right:64px;bottom:10px;z-index:2147483645;width:44px;height:44px;border-radius:50%;
+  background:rgba(10,13,22,.85);color:#e6cf9a;border:1px solid rgba(201,164,92,.7);font-size:19px;cursor:pointer}
+</style>
+<script>
+(function(){
+"use strict";
+var TEMA_NATAL=true; /* chave reversível do tema */
+window.TEMA_NATAL=TEMA_NATAL;
+if(TEMA_NATAL){
+  var luz=document.createElement("div");luz.id="natalLuzes";document.body.appendChild(luz);
+  var cv=document.createElement("canvas");cv.id="natalNeve";document.body.appendChild(cv);
+  var ctx=cv.getContext("2d"),flocos=[];
+  function dim(){cv.width=innerWidth;cv.height=innerHeight}
+  dim();addEventListener("resize",dim);
+  for(var i=0;i<70;i++)flocos.push({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.2,v:.0006+Math.random()*.0016,o:Math.random()*6.28});
+  (function neve(t){
+    ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle="rgba(255,255,255,.9)";
+    flocos.forEach(function(f){
+      f.y+=f.v;if(f.y>1.02){f.y=-.02;f.x=Math.random()}
+      var x=(f.x+Math.sin(t/1600+f.o)*.008)*cv.width,y=f.y*cv.height;
+      ctx.beginPath();ctx.arc(x,y,f.r,0,6.29);ctx.fill();
+    });
+    requestAnimationFrame(neve);
+  })(0);
+}
+/* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
+var FAIXAS=[
+ {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
+ {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
+ {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
+ {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
+ {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
+ {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"}
+];
+var CACHE="ttk-musicas-v1";
+var audio=new Audio();audio.loop=true;audio.preload="auto";
+var atual=0,vol=.7;
+try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
+    var salvo=localStorage.getItem("ttk_mus_faixa");
+    FAIXAS.forEach(function(f,i){if(f.id===salvo)atual=i});}catch(_){}
+audio.volume=vol;
+var painel=document.createElement("div");painel.id="ttkPlayer";
+painel.innerHTML="<h3>MÚSICAS DO APP</h3><div class='sub'>Baixadas no celular — tocam sem internet depois de baixar uma vez.</div>"
+ +"<div id='ttkLista'></div>"
+ +"<div class='controles'><button id='ttkPrev' title='Anterior'>⏮</button>"
+ +"<button id='ttkPlay' title='Tocar/Pausar'>▶</button>"
+ +"<button id='ttkNext' title='Próxima'>⏭</button>"
+ +"<span>♪</span><input id='ttkVol' type='range' min='0' max='100' value='"+Math.round(vol*100)+"'></div>"
+ +"<div class='rodape'><button id='ttkBaixar'>Baixar todas no celular</button>"
+ +"<button class='fechar' id='ttkFechar'>Fechar</button></div>";
+document.body.appendChild(painel);
+var lista=painel.querySelector("#ttkLista");
+FAIXAS.forEach(function(f,i){
+  var b=document.createElement("button");b.className="faixa";b.dataset.i=i;
+  b.innerHTML="<span class='nome'>"+f.nome+"</span><span class='selo'>baixando…</span>";
+  b.onclick=function(){tocar(i)};
+  lista.appendChild(b);
+});
+function selos(){
+  var bs=lista.querySelectorAll(".faixa");
+  bs.forEach(function(b,i){
+    b.classList.toggle("tocando",i===atual&&!audio.paused);
+    var s=b.querySelector(".selo");
+    if(!("caches" in window)){s.textContent="no app";s.classList.add("ok");return}
+    caches.open(CACHE).then(function(c){return c.match(FAIXAS[i].arq)}).then(function(r){
+      if(r){s.textContent="✓ baixado";s.classList.add("ok")}
+      else{s.textContent="não baixado";s.classList.remove("ok")}
+    }).catch(function(){s.textContent="no app";s.classList.add("ok")});
+  });
+  painel.querySelector("#ttkPlay").textContent=audio.paused?"▶":"⏸";
+}
+function baixarTodas(){
+  if(!("caches" in window))return Promise.resolve();
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(FAIXAS.map(function(f){
+      return c.match(f.arq).then(function(r){if(!r)return c.add(f.arq)});
+    }));
+  }).then(selos).catch(selos);
+}
+function tocar(i){
+  atual=(i+FAIXAS.length)%FAIXAS.length;
+  try{localStorage.setItem("ttk_mus_faixa",FAIXAS[atual].id)}catch(_){}
+  baixarTodas();
+  /* toca do cache do aparelho quando já baixado; senão do arquivo do app */
+  var fonte=Promise.resolve(FAIXAS[atual].arq);
+  if("caches" in window)fonte=caches.open(CACHE).then(function(c){return c.match(FAIXAS[atual].arq)})
+    .then(function(r){return r?r.blob().then(function(bl){return URL.createObjectURL(bl)}):FAIXAS[atual].arq})
+    .catch(function(){return FAIXAS[atual].arq});
+  fonte.then(function(src){
+    if(audio.dataset.faixa!==FAIXAS[atual].id){audio.src=src;audio.dataset.faixa=FAIXAS[atual].id}
+    audio.play().catch(function(){});selos();
+  });
+}
+painel.querySelector("#ttkPlay").onclick=function(){
+  if(audio.paused)tocar(atual);else{audio.pause();selos()}
+};
+painel.querySelector("#ttkNext").onclick=function(){tocar(atual+1)};
+painel.querySelector("#ttkPrev").onclick=function(){tocar(atual-1)};
+painel.querySelector("#ttkVol").oninput=function(e){
+  vol=e.target.value/100;audio.volume=vol;
+  try{localStorage.setItem("ttk_mus_vol",String(vol))}catch(_){}
+};
+painel.querySelector("#ttkBaixar").onclick=function(){baixarTodas()};
+painel.querySelector("#ttkFechar").onclick=function(){painel.classList.remove("aberto")};
+audio.addEventListener("play",selos);audio.addEventListener("pause",selos);
+/* abaixa a música quando o narrador fala (voz do aparelho ou áudio da página) */
+setInterval(function(){
+  var falando=false;
+  try{falando=!!(window.__ttkFalando&&window.__ttkFalando())}catch(_){}
+  if(!falando&&"speechSynthesis" in window)falando=speechSynthesis.speaking;
+  if(!falando)document.querySelectorAll("audio").forEach(function(a){
+    if(a!==audio&&!a.paused&&a.currentTime>0)falando=true});
+  audio.volume=falando?vol*.28:vol;
+},350);
+/* botão ♪ que já existe abre o tocador; sem botão, cria um */
+function abrir(e){if(e){e.preventDefault();e.stopPropagation()}
+  painel.classList.toggle("aberto");selos()}
+var existente=document.getElementById("musicBtn");
+if(existente){existente.addEventListener("click",abrir,true)}
+else{
+  var b=document.createElement("button");b.id="ttkMusBtn";b.type="button";
+  b.title="Músicas do app";b.textContent="♪";b.onclick=abrir;
+  document.body.appendChild(b);
+}
+/* baixa o pacote no aparelho ao abrir o app (uma vez; depois é do cache) */
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+baixarTodas();selos();
+window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
+  baixarTodas:baixarTodas,faixas:FAIXAS,audio:audio};
+})();
+</script>
+
 </body>
 </html>
 <!--
@@ -2025,7 +2374,7 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   o resto é preenchido com letras aleatórias. A montagem nunca quebra:
   maiores primeiro, tenta a grade inteira de novo, troca palavra que
   não coube por outra da bolsa e, no limite, uma palavra por linha.
-- PALAVRAS: banco de 646 palavras em 12 temas (animais, frutas,
+- PALAVRAS: banco em 13 temas (inclui Natal do Papai Noel) (animais, frutas,
   profissões, cidades e lugares, natureza, objetos, comidas, esportes,
   verbos difíceis, corpo humano, transporte, escola), maioria de 6 a
   11 letras, sem acento. Cada rodada sorteia 10 de UM tema por
