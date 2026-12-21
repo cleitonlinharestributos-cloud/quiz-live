@@ -24,7 +24,7 @@
 <meta name="twitter:description" content="O chat da sua live joga pelos comentários: Quiz, Bingo, Arena, Desenha sua foto e Boquenilce Mundo 3D.">
 <meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/logo.png">
 <meta name="twitter:image:alt" content="Live Interativa TTK — jogos interativos para live">
-<script src="/vozes.js?v=20261215h"></script>
+<script src="/vozes.js?v=20261220n"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://live-interativa-ttk.onrender.com/#website","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","alternateName":"LIVE INTERATIVA TTK","inLanguage":"pt-BR","description":"Jogos interativos para live no TikTok em que o chat joga pelos comentários."},
@@ -669,6 +669,14 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <div><b>🎙️ Narrador</b><p style="margin:2px 0 0">O narrador anuncia o jogo, saúda quem entra e agradece presente.</p></div>
     <button class="chipbtn" id="cfgNarrador" type="button" style="min-width:96px;font-weight:800">Desligado</button>
    </div>
+   <div style="padding:10px 0;border-top:1px solid var(--line)">
+    <div><b>🎙️ Voz do narrador</b><p style="margin:2px 0 8px">Escolha uma das 20 vozes gratuitas, ouça o teste e deixe a que você gostar. Vale para todos os jogos e fica salva neste aparelho. A voz da Boquenilce e a do pintor continuam as deles.</p></div>
+    <div id="cfgVozesLista"></div>
+   </div>
+   <div style="padding:10px 0;border-top:1px solid var(--line)">
+    <div><b>⏱️ Duração da live</b><p style="margin:2px 0 8px">Escolha quanto tempo a live dura. O cronômetro pequeno na tela do jogo mostra o tempo de live e quanto falta; faltando 5 minutos a narradora avisa, e ao bater o tempo a live encerra com os Agradecimentos, jogo pausado e narradora falando.</p></div>
+    <div id="cfgLiveDuracao" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+   </div>
    <button class="go" id="cfgTestVoice" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🔊 Testar a voz</button>
    <button class="go" id="cfgTestGame" type="button" style="background:#22263a;color:#fff;border:1px solid var(--line)">🎮 Testar jogo</button>
    <div class="st" id="cfgMsg"></div>
@@ -926,6 +934,64 @@ $("cfgNarrador").onclick=()=>{
   if(ligar){$("cfgMsg").textContent="Narrador ligado! Ele já vai falar nos jogos.";speakNarrador("Narrador ligado! Vou falar nos jogos, saudar quem entrar e chamar a galera para brincar!");}
   else $("cfgMsg").textContent="Narrador desligado.";
 };
+/* Duracao da live (Cleiton 2026-12-20): sem limite, 1h, 1h30, 2h, 3h.
+   Salva no aparelho; o cronometro do jogo le e encerra com
+   Agradecimentos ao bater o tempo. */
+function cfgLiveDuracaoPaint(){
+  const box=$("cfgLiveDuracao");if(!box)return;
+  const atual=Number(cfgGet("cfg_live_duracao_min","0"))||0;
+  const opcoes=[[0,"Sem limite"],[60,"1 hora"],[90,"1 hora e meia"],[120,"2 horas"],[180,"3 horas"]];
+  box.innerHTML="";
+  opcoes.forEach(([min,nome])=>{
+    const b=document.createElement("button");
+    b.type="button";b.className="chipbtn";b.style.fontWeight="800";
+    b.textContent=(min===atual?"✓ ":"")+nome;
+    b.onclick=()=>{
+      cfgSet("cfg_live_duracao_min",String(min));
+      try{localStorage.removeItem("cfg_live_duracao_seg");}catch(_){}
+      cfgLiveDuracaoPaint();
+      $("cfgMsg").textContent=min?("Live de "+nome+": ao bater o tempo, encerra com os Agradecimentos."):"Live sem limite de tempo.";
+    };
+    box.appendChild(b);
+  });
+}
+cfgLiveDuracaoPaint();
+/* Escolha da voz do narrador (Cleiton 2026-12-20): 20 vozes gratuitas
+   Edge pt-BR (3 vozes reais x variacoes de tom/ritmo), aqui na
+   configuracao. Escolheu, salva no aparelho (cfg_vozes_v1) e vale
+   pros narradores de todos os jogos. Boquenilce/Mainha e pintor
+   mantem as vozes deles. */
+function cfgVozesPaint(){
+  const box=$("cfgVozesLista");if(!box)return;
+  const perfis=(window.Vozes&&Vozes.PERFIS?Vozes.PERFIS:[]).filter(p=>p.motor==="Edge grátis");
+  const atual=window.Vozes?Vozes.config().perfil:"edge-animada";
+  box.innerHTML="";
+  perfis.forEach(p=>{
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)";
+    const info=document.createElement("div");info.style.flex="1";
+    info.innerHTML="<b>"+p.nome+"</b> <span style='opacity:.75'>"+p.genero+" · "+p.estilo+"</span>";
+    const ouvir=document.createElement("button");
+    ouvir.type="button";ouvir.className="chipbtn";ouvir.textContent="▶ Ouvir";
+    ouvir.onclick=async()=>{
+      $("cfgMsg").textContent="Ouvindo "+p.nome+"…";
+      const r=window.Vozes?await Vozes.tocarTeste("Olá, minha gente! Eu sou a voz "+p.nome+" e vou narrar os jogos da live!","narrador",p.id):{ok:false};
+      $("cfgMsg").textContent=r&&r.ok?("Essa é a voz "+p.nome+". Gostou? Toque em Escolher."):"Não consegui tocar essa voz agora. Toque em Ouvir de novo.";
+    };
+    const escolher=document.createElement("button");
+    escolher.type="button";escolher.className="chipbtn";
+    escolher.style.minWidth="104px";escolher.style.fontWeight="800";
+    escolher.textContent=p.id===atual?"✓ Escolhida":"Escolher";
+    escolher.onclick=()=>{
+      if(window.Vozes)Vozes.salvar({perfil:p.id,aplicarPersonagens:false});
+      cfgSet("cfg_voz","1");cfgSet("cfg_narrador","1");cfgPaint();cfgVozesPaint();
+      $("cfgMsg").textContent="Voz do narrador agora é "+p.nome+", salva neste aparelho para todos os jogos.";
+    };
+    row.appendChild(info);row.appendChild(ouvir);row.appendChild(escolher);
+    box.appendChild(row);
+  });
+}
+cfgVozesPaint();
 /* Testar a voz: narrador normal e humanizado em pt-BR, SEM sotaque
    cearense — esse é só da Boquenilce, no Mundo 3D. */
 const VOZ_TESTE_TEXTO="Olá! A voz do jogo está funcionando. Bom jogo para você!";
@@ -1614,9 +1680,17 @@ var FAIXAS=[
  {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
  {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
  {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
- {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"}
+ {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
+ {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
+ {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
+ {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
+ {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
+ {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
+ {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
+ {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
+ {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
 ];
-var CACHE="ttk-musicas-v1";
+var CACHE="ttk-musicas-v3";
 var audio=new Audio();audio.loop=true;audio.preload="auto";
 var atual=0,vol=.7;
 try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;

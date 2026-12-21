@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caça-Palavras do Papai Noel</title>
-<script>window.TEMA_NATAL=true;/* chave: false volta visual/rotacao normais (bloco tema-natal-tocador tambem) */</script>
+<script>window.TEMA_NATAL=true;/* chave do VISUAL de Natal: false volta o visual anterior. Nao trava o tema das palavras: Natal roda junto com os outros temas. */</script>
 
 <style>
 :root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;--purple:#7c3aed;color-scheme:dark}
@@ -642,7 +642,7 @@ try{
 </script>
 
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215i"></script>
+<script src="/vozes.js?v=20261220n"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -811,12 +811,12 @@ const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
 /* Grade escolhida no menu (Jogar/teste): 12x12 menor (10 palavras) ou
    12x24 maior (20 palavras, Cleiton 2026-12-15). Sem parametro, 12x12. */
-const GRADE_GRANDE=P.get("grade")==="12x24";
-const COLS=12,ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?20:10;
+let GRADE_GRANDE=P.get("grade")==="12x24";
+const COLS=12;let ROWS=GRADE_GRANDE?24:12,WORD_COUNT=GRADE_GRANDE?20:10;
 const SIZE=COLS;               // compat: largura da grade
 if(GRADE_GRANDE)document.body.classList.add("grande");
-const ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 palavras; 12x12: 09:27
-/* Banco de palavras: 13 temas (inclui NATAL DO PAPAI NOEL), palavras mais difíceis (maioria de 6 a
+let ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 palavras; 12x12: 09:27
+/* Banco de palavras: 13 temas (inclui NATAL), palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
    por "shuffle-bag": embaralha o tema e vai tirando sem repetir até
    o tema acabar; só então reembaralha (sem repetir as da rodada em
@@ -824,7 +824,7 @@ const ROUND_MS=GRADE_GRANDE?12*60*1000:9*60*1000+27*1000; // 12x24: 12:00 p/ 20 
    O que resta da bolsa fica salvo no navegador (localStorage), então
    recarregar a página NÃO repete palavra nem tema. */
 const THEMES=[
- {name:"NATAL DO PAPAI NOEL",say:"Natal do Papai Noel",words:"PAPAINOEL NATAL RENA TRENO PRESENTE NEVE SINO GUIRLANDA CHAMINE ESTRELA FAMILIA CEIA PANETONE ARVORE ENFEITE LUZES VELAS BENGALA MEIA BOTINHA SACO BRINQUEDO BONECO TRENZINHO FLOCO GELO INVERNO FESTA ABRACO CARINHO ALEGRIA MUSICA CORAL ANJO PASTOR MAGOS OURO INCENSO MIRRA LAPINHA MANJEDOURA PRESERPIO SININHO GORRO BARBA CASACO LUVAS CACHECOL CHOCOLATE BISCOITO DOCES".split(" ")},
+ {name:"NATAL",say:"Natal",words:"PAPAINOEL NATAL RENA TRENO PRESENTE NEVE SINO GUIRLANDA CHAMINE ESTRELA FAMILIA CEIA PANETONE ARVORE ENFEITE LUZES VELAS BENGALA MEIA BOTINHA SACO BRINQUEDO BONECO TRENZINHO FLOCO GELO INVERNO FESTA ABRACO CARINHO ALEGRIA MUSICA CORAL ANJO PASTOR MAGOS OURO INCENSO MIRRA LAPINHA MANJEDOURA PRESERPIO SININHO GORRO BARBA CASACO LUVAS CACHECOL CHOCOLATE BISCOITO DOCES".split(" ")},
  {name:"ANIMAIS",say:"animais",words:"CAPIVARA TAMANDUA PREGUICA GOLFINHO TARTARUGA BORBOLETA ELEFANTE GIRAFA HIPOPOTAMO RINOCERONTE CROCODILO ESCORPIAO CARANGUEJO PAPAGAIO FLAMINGO PINGUIM JAGUATIRICA CASTOR COELHO CAVALO GALINHA MACACO GORILA CHIMPANZE ORANGOTANGO LEOPARDO GUEPARDO PANTERA RAPOSA ESQUILO MORCEGO CORUJA FALCAO PELICANO AVESTRUZ TUBARAO BALEIA CAMARAO CARACOL MINHOCA ABELHA FORMIGA BESOURO MOSQUITO BARATA ARANHA LAGARTO IGUANA SUCURI JIBOIA PIRANHA DOURADO SALMAO SARDINHA BACALHAU LONTRA".split(" ")},
  {name:"FRUTAS",say:"frutas",words:"ABACAXI MARACUJA MELANCIA MORANGO BANANA LARANJA ABACATE GOIABA PITANGA JABUTICABA ACEROLA TAMARINDO GRAVIOLA CUPUACU BURITI AMEIXA PESSEGO NECTARINA CEREJA FRAMBOESA MIRTILO GROSELHA TANGERINA BERGAMOTA MEXERICA POMELO TORANJA MANGOSTAO RAMBUTAO LICHIA CARAMBOLA TAMARA UVAPASSA CASTANHA AMENDOA PISTACHE PINHAO SERIGUELA BACURI BACABA TAPEREBA MURICI CAMBUCI JENIPAPO".split(" ")},
  {name:"PROFISSÕES",say:"profissões",words:"PROFESSOR MEDICO ENGENHEIRO ADVOGADO ENFERMEIRO BOMBEIRO POLICIAL MOTORISTA COZINHEIRO GARCOM PEDREIRO ELETRICISTA ENCANADOR MECANICO CARPINTEIRO PINTOR JARDINEIRO DENTISTA VETERINARIO JORNALISTA FOTOGRAFO DESIGNER PROGRAMADOR ARQUITETO CONTADOR VENDEDOR ATENDENTE SECRETARIA CIENTISTA PESQUISADOR ASTRONAUTA PILOTO MARINHEIRO PESCADOR AGRICULTOR PECUARISTA COSTUREIRA ALFAIATE BARBEIRO MANICURE ESTETICISTA PSICOLOGO PSIQUIATRA PEDIATRA".split(" ")},
@@ -846,7 +846,7 @@ const BAG_KEY="caca_bag_v1_"+(room||"demo");
 let bagState=null;
 function loadBag(){
   if(bagState)return bagState;
-  bagState={themeOrder:[],bags:{},lastTheme:null};
+  bagState={themeOrder:[],bags:{},lastTheme:null,natalNaRotacao:false};
   try{
     const s=JSON.parse(localStorage.getItem(BAG_KEY)||"null");
     if(s&&typeof s==="object"){
@@ -856,6 +856,7 @@ function loadBag(){
         if(Array.isArray(b))bagState.bags[t.name]=b.filter((w,i,a)=>t.words.includes(w)&&a.indexOf(w)===i);
       }
       if(THEMES.some(t=>t.name===s.lastTheme))bagState.lastTheme=s.lastTheme;
+      bagState.natalNaRotacao=s.natalNaRotacao===true;
     }
   }catch(_){}
   return bagState;
@@ -863,18 +864,12 @@ function loadBag(){
 function saveBag(){try{localStorage.setItem(BAG_KEY,JSON.stringify(bagState));}catch(_){}}
 function drawRoundWords(){
   const st=loadBag();
-  if(window.TEMA_NATAL){ /* Natal ligado: so tema Papai Noel, palavras sem repetir ate esgotar */
-    const theme=THEMES.find(t=>t.name==="NATAL DO PAPAI NOEL")||THEMES[0];
-    st.lastTheme=theme.name;
-    let bagN=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:shuffled(theme.words);
-    const drawnN=[];let tailN=[];
-    while(drawnN.length<WORD_COUNT){
-      if(bagN.length)drawnN.push(...bagN.splice(0,Math.min(WORD_COUNT-drawnN.length,bagN.length)));
-      if(drawnN.length<WORD_COUNT){tailN=drawnN.slice();bagN=shuffled(theme.words.filter(w=>!drawnN.includes(w)));}
-    }
-    if(tailN.length)bagN=shuffled(bagN.concat(tailN));
-    st.bags[theme.name]=bagN;currentTheme=theme;WORDS=drawnN;saveBag();return WORDS;
+  if(!st.natalNaRotacao){ /* aparelho antigo: poe o Natal na rotacao atual uma vez, sem repetir */
+    st.natalNaRotacao=true;
+    if(st.themeOrder.length&&!st.themeOrder.includes("NATAL")&&st.lastTheme!=="NATAL")
+      st.themeOrder.splice(Math.floor(Math.random()*(st.themeOrder.length+1)),0,"NATAL");
   }
+  /* Tema Natal entra na rotacao junto com os outros temas (Cleiton: "pode deixar os outros modos") */
   if(!st.themeOrder.length){
     st.themeOrder=shuffled(THEMES.map(t=>t.name));
     /* não repetir o tema da rodada anterior na virada do ciclo */
@@ -1639,6 +1634,7 @@ setInterval(()=>{try{tryGiftThanks(false);}catch(_){}},5000);
 window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>tryGiftThanks(true)};
 
 function handle(m){
+  if(paused&&m.type!=="status")return; /* agradecimentos: jogo pausado, nada entra nem pontua */
   if(m.type==="status")return status(m);
   if(m.type==="chat"){diagChat++;updDiag();onComment(m);noteChatTalk(m);return;}
   if(m.type==="gift"){onGift(m);return;}
@@ -1738,6 +1734,64 @@ document.addEventListener("click",function(ev){
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   freezeThanks();
 },true);
+/* ---------- botao trocar de modo 12x12 / 12x24 (Cleiton 2026-12-20) ----------
+   Do lado dos Agradecimentos, embaixo, mesmo estilo Natal. Apertou,
+   escolhe ali mesmo sem sair do jogo: conexao com a live, rankings
+   (rodada/dia/novos seguidores) e meta de curtidas ficam; so comeca
+   rodada nova no tamanho escolhido. Mostra o modo ativo. */
+(function(){
+  var st=document.createElement("style");
+  st.textContent=
+    "#gradeModeBtn{position:fixed;left:150px;bottom:14px;z-index:2147483645;padding:6px 11px;border-radius:999px;"+
+    "background:linear-gradient(160deg,rgba(13,59,33,.92),rgba(24,8,12,.92));color:#e6cf9a;"+
+    "border:1px solid rgba(201,164,92,.7);font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.04em;"+
+    "opacity:.92;backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}";
+  document.head.appendChild(st);
+  var btn=document.createElement("button");
+  btn.type="button";btn.id="gradeModeBtn";
+  btn.setAttribute("aria-label","Trocar de modo: 12x12 ou 12x24");
+  function paintMode(){
+    btn.textContent="Modo "+(GRADE_GRANDE?"12x24":"12x12");
+  }
+  function switchGradeMode(grande){
+    if(grande===GRADE_GRANDE)return;
+    GRADE_GRANDE=grande;
+    ROWS=grande?24:12;WORD_COUNT=grande?20:10;
+    ROUND_MS=grande?12*60*1000:9*60*1000+27*1000;
+    document.body.classList.toggle("grande",grande);
+    try{
+      var u=new URL(location.href);
+      if(grande)u.searchParams.set("grade","12x24");else u.searchParams.delete("grade");
+      history.replaceState(null,"",u.toString());
+    }catch(_){}
+    /* rodada nova no tamanho escolhido, sem perder ranking/meta/conexao.
+       Cleiton: "Na troca de modo, o ranking nao vai sair! Quantidades
+       de comentarios tambem nao." Entao a base da rodada e preservada
+       (Rodada nao zera), Dia/Novos Seguidores e meta ficam, e o
+       contador de comentarios continua de onde estava. */
+    var savedRoundBase=(typeof roundBase!=="undefined")?roundBase:null;
+    var savedComments=comments;
+    endTimers.forEach(function(t){clearTimeout(t.id);});endTimers=[];
+    clearInterval(timerInt);timerInt=null;
+    if(typeof voiceNewRound==="function")voiceNewRound();
+    paintMode();
+    newRound();
+    if(savedRoundBase)roundBase=savedRoundBase;
+    comments=savedComments;$("cnum").textContent=comments;
+    drawRank();
+    speak("Modo "+(grande?"doze por vinte e quatro":"doze por doze")+"! Rodada nova, minha gente!","greet");
+  }
+  /* um botao so: mostra o modo atual, apertou troca pro outro */
+  btn.addEventListener("click",function(ev){
+    ev.stopPropagation();
+    switchGradeMode(!GRADE_GRANDE);
+  });
+  document.body.appendChild(btn);
+  paintMode();
+  window.__gradeMode={switchTo:switchGradeMode,
+    get grande(){return GRADE_GRANDE;},get rows(){return ROWS;},get wordCount(){return WORD_COUNT;}};
+})();
+
 
 
 /* ---------- narrador falante: saúda quem entra + chama a galera ----------
@@ -2263,9 +2317,17 @@ var FAIXAS=[
  {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
  {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
  {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
- {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"}
+ {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
+ {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
+ {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
+ {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
+ {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
+ {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
+ {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
+ {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
+ {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
 ];
-var CACHE="ttk-musicas-v1";
+var CACHE="ttk-musicas-v3";
 var audio=new Audio();audio.loop=true;audio.preload="auto";
 var atual=0,vol=.7;
 try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
@@ -2365,6 +2427,72 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
 })();
 </script>
 
+<script>
+/* Cronometro de ao vivo (Cleiton 2026-12-20): pequeno e discreto,
+   embaixo no meio, contando desde que entrou na live (guardado na
+   sessao por sala: trocar de jogo nao zera). Nao e o tempo da rodada.
+   Duracao da live opcional (configuracao "Configure o jogo aqui"):
+   cfg_live_duracao_min = 0 sem limite, 60, 90, 120, 180. Com limite,
+   mostra quanto falta, avisa faltando 5 minutos e, ao bater o tempo,
+   encerra com Agradecimentos: jogo pausa e a narradora fala. */
+(function(){
+  if(document.getElementById("liveTimer"))return;
+  var room="";try{room=new URLSearchParams(location.search).get("room")||"";}catch(_){}
+  var key="ttk_live_start_"+(room||"demo"),start=0;
+  var realNow=(window.__thanksPause&&window.__thanksPause.realNow)?window.__thanksPause.realNow:Date.now;
+  try{
+    start=Number(sessionStorage.getItem(key))||0;
+    if(!start||start>realNow()){start=realNow();sessionStorage.setItem(key,String(start));}
+  }catch(_){start=realNow();}
+  var limitSec=0;
+  try{
+    limitSec=Number(localStorage.getItem("cfg_live_duracao_seg"))||0; /* teste curto */
+    if(!limitSec)limitSec=(Number(localStorage.getItem("cfg_live_duracao_min"))||0)*60;
+  }catch(_){}
+  var el=document.createElement("div");el.id="liveTimer";
+  el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:46px;z-index:2147483644;"+
+    "padding:3px 10px;border-radius:999px;background:rgba(10,20,13,.72);color:#f7f1df;"+
+    "border:1px solid rgba(201,164,92,.55);font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;"+
+    "pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap";
+  el.innerHTML='<span style="color:#ff4d5e">●</span> AO VIVO <span id="liveTimerT">00:00:00</span>';
+  document.body.appendChild(el);
+  var tEl=el.querySelector("#liveTimerT"),warned=false,ended=false;
+  function fmt(s){
+    s=Math.max(0,Math.floor(s));
+    return String(Math.floor(s/3600)).padStart(2,"0")+":"+
+           String(Math.floor(s%3600/60)).padStart(2,"0")+":"+
+           String(s%60).padStart(2,"0");
+  }
+  function speakWarn(){
+    var msg="Minha gente, faltam cinco minutos pra nossa live acabar! Aproveita pra brincar e chamar os amigos!";
+    try{
+      if(typeof window.sayGift==="function"){window.sayGift(msg);return;}
+      if(typeof window.speak==="function"){window.speak(msg,"gift");return;}
+      if(window.Vozes&&Vozes.tocarTeste)Vozes.tocarTeste(msg,"narrador");
+    }catch(_){}
+  }
+  function endLive(){
+    if(ended)return;ended=true;
+    var b=document.getElementById("agradecimentosBtn")||document.getElementById("btnThanks");
+    if(b)b.click(); /* Agradecimentos: pausa o jogo e a narradora fala */
+  }
+  function tick(){
+    var elapsed=(realNow()-start)/1000;
+    if(limitSec>0){
+      var left=limitSec-elapsed;
+      tEl.textContent=fmt(elapsed)+" · falta "+fmt(left);
+      var warnAt=limitSec>300?300:Math.max(5,limitSec*0.2);
+      if(!warned&&left<=warnAt&&left>0){warned=true;speakWarn();}
+      if(left<=0)endLive();
+    }else{
+      tEl.textContent=fmt(elapsed);
+    }
+  }
+  tick();setInterval(tick,1000);
+  window.__liveTimer={get start(){return start;},get limitSec(){return limitSec;},
+    get ended(){return ended;},text:function(){return el.textContent;}};
+})();
+</script>
 </body>
 </html>
 <!--
@@ -2374,7 +2502,7 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   o resto é preenchido com letras aleatórias. A montagem nunca quebra:
   maiores primeiro, tenta a grade inteira de novo, troca palavra que
   não coube por outra da bolsa e, no limite, uma palavra por linha.
-- PALAVRAS: banco em 13 temas (inclui Natal do Papai Noel) (animais, frutas,
+- PALAVRAS: banco em 13 temas (inclui Natal) (animais, frutas,
   profissões, cidades e lugares, natureza, objetos, comidas, esportes,
   verbos difíceis, corpo humano, transporte, escola), maioria de 6 a
   11 letras, sem acento. Cada rodada sorteia 10 de UM tema por

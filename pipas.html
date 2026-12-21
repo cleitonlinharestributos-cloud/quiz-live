@@ -3,6 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* ===== AGRADECIMENTOS PAUSA O JOGO (Cleiton 2026-12-20) =====
+   Apertou Agradecimentos: o jogo PAUSA de verdade — timers, relogio
+   (Date.now/performance.now), animacao (requestAnimationFrame, CSS e
+   video) e eventos do chat (WebSocket/postMessage) congelam; nada
+   pontua e o tempo nao corre por tras. A narradora fala a mensagem
+   de encerramento (ranking do DIA). "Voltar ao jogo" retoma de onde
+   parou, com o relogio compensado pelo tempo pausado.
+   Camada instalada no inicio da pagina, antes do jogo, pra segurar
+   todos os timers/animacoes/eventos dele. */
+(function(){
+  if(window.__thanksPause)return;
+  var MSG="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!";
+  var nSetTimeout=window.setTimeout.bind(window),nClearTimeout=window.clearTimeout.bind(window);
+  var nSetInterval=window.setInterval.bind(window),nClearInterval=window.clearInterval.bind(window);
+  var nRaf=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):null;
+  var nCaf=window.cancelAnimationFrame?window.cancelAnimationFrame.bind(window):null;
+  var nDateNow=Date.now.bind(Date);
+  var nPerfNow=(window.performance&&performance.now)?performance.now.bind(performance):null;
+  var paused=false,offset=0,pauseStartReal=0,frozenNow=0,frozenPerf=0,exemptTimers=false;
+  function vnow(){return paused?frozenNow:nDateNow()-offset;}
+  Date.now=function(){return vnow();};
+  if(nPerfNow){try{performance.now=function(){return paused?frozenPerf:nPerfNow()-offset;};}catch(_){}}
+  /* timers virtuais: pausados guardam o tempo que faltava */
+  var timers=new Map(),nextTimerId=1;
+  function scheduleTimer(t){
+    var left=Math.max(0,t.due-vnow());
+    t.nativeId=nSetTimeout(function(){
+      if(paused)return;
+      if(t.interval){t.due=vnow()+t.delay;scheduleTimer(t);}
+      else timers.delete(t.id);
+      t.fn.apply(null,t.args);
+    },left);
+  }
+  function makeTimer(fn,delay,args,interval){
+    if(typeof fn!=="function"||exemptTimers){
+      return interval?nSetInterval(fn,delay):nSetTimeout(fn,delay);
+    }
+    delay=Math.max(0,Number(delay)||0);
+    var t={id:nextTimerId++,fn:fn,args:args,delay:delay,interval:interval,due:vnow()+delay,nativeId:null};
+    timers.set(t.id,t);
+    if(!paused)scheduleTimer(t);
+    return t.id;
+  }
+  window.setTimeout=function(fn,delay){return makeTimer(fn,delay,[].slice.call(arguments,2),false);};
+  window.setInterval=function(fn,delay){return makeTimer(fn,delay,[].slice.call(arguments,2),true);};
+  function clearTimer(id){
+    var t=timers.get(id);
+    if(t){timers.delete(id);if(t.nativeId!=null)nClearTimeout(t.nativeId);}
+    else{nClearTimeout(id);nClearInterval(id);}
+  }
+  window.clearTimeout=clearTimer;window.clearInterval=clearTimer;
+  /* animacao: callbacks segurados enquanto pausado, relogio compensado */
+  var rafHeld=[],rafSeq=1,rafCancelled={};
+  if(nRaf){
+    window.requestAnimationFrame=function(cb){
+      var id=rafSeq++;
+      if(paused){rafHeld.push({id:id,cb:cb});return id;}
+      return nRaf(function(ts){if(!rafCancelled[id])cb(ts-offset);});
+    };
+    window.cancelAnimationFrame=function(id){rafCancelled[id]=true;if(nCaf)try{nCaf(id);}catch(_){}};
+  }
+  /* chat: evento que chega pausado nao entra no jogo (nao pontua) */
+  var NativeWS=window.WebSocket;
+  if(NativeWS){
+    var WrappedWS=function(url,protocols){
+      var ws=protocols?new NativeWS(url,protocols):new NativeWS(url);
+      var origAdd=ws.addEventListener.bind(ws),handler=null;
+      origAdd("message",function(ev){if(!paused&&handler)handler.call(ws,ev);});
+      ws.addEventListener=function(type,fn,opts){
+        if(type==="message"&&typeof fn==="function")
+          return origAdd(type,function(ev){if(!paused)fn.call(ws,ev);},opts);
+        return origAdd(type,fn,opts);
+      };
+      try{Object.defineProperty(ws,"onmessage",{
+        get:function(){return handler;},
+        set:function(fn){handler=fn;},configurable:true});}catch(_){}
+      return ws;
+    };
+    WrappedWS.prototype=NativeWS.prototype;
+    ["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(k){WrappedWS[k]=NativeWS[k];});
+    window.WebSocket=WrappedWS;
+  }
+  window.addEventListener("message",function(ev){
+    if(paused){ev.stopImmediatePropagation();ev.stopPropagation();}
+  },true);
+  /* tela de agradecimentos + voltar */
+  var overlay=null,pausedVideos=[];
+  function ensureOverlay(){
+    if(overlay)return overlay;
+    var st=document.createElement("style");
+    st.textContent=
+      "html.thanks-paused *,html.thanks-paused *::before,html.thanks-paused *::after{animation-play-state:paused!important}"+
+      "#thanksPauseOverlay{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.22),rgba(7,20,13,.82) 74%);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"+
+      "#thanksPauseOverlay.show{display:flex}"+
+      "#thanksPauseOverlay .th-card{text-align:center;max-width:520px;background:linear-gradient(165deg,#0d3b21,#18060b 58%,#241b0e);border:1px solid #e8c877;border-radius:22px;padding:34px 30px;color:#f7f1df;box-shadow:0 24px 70px rgba(0,0,0,.65)}"+
+      "#thanksPauseOverlay .th-star{font-size:36px;color:#e6cf9a;line-height:1}"+
+      "#thanksPauseOverlay .th-title{font-size:15px;font-weight:900;letter-spacing:.32em;color:#e6cf9a;margin:10px 0 14px}"+
+      "#thanksPauseOverlay .th-msg{font-size:21px;font-weight:750;line-height:1.45}"+
+      "#thanksPauseBack{margin-top:22px;padding:8px 20px;border-radius:999px;background:rgba(10,13,22,.72);color:#e6cf9a;border:1px solid rgba(201,164,92,.7);font:600 13px system-ui,sans-serif;cursor:pointer}";
+    (document.head||document.documentElement).appendChild(st);
+    overlay=document.createElement("div");overlay.id="thanksPauseOverlay";
+    overlay.innerHTML='<div class="th-card"><div class="th-star">★</div><div class="th-title">AGRADECIMENTOS</div><div class="th-msg"></div><button id="thanksPauseBack" type="button">Voltar ao jogo</button></div>';
+    overlay.querySelector(".th-msg").textContent=MSG;
+    overlay.querySelector("#thanksPauseBack").addEventListener("click",function(){unfreeze();});
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+  function speakThanks(){
+    exemptTimers=true;
+    try{
+      var mic=document.getElementById("narratorBtn");
+      var micOff=!!(mic&&/🔇/.test(mic.textContent||""));
+      if(micOff&&window.Vozes&&Vozes.tocarTeste){Vozes.tocarTeste(MSG,"narrador");return;}
+      if(typeof window.sayGift==="function"){window.sayGift(MSG);return;}
+      if(typeof window.speak==="function"){window.speak(MSG,"gift");return;}
+      if(window.Vozes&&Vozes.falarAgradecimentos){Vozes.falarAgradecimentos();return;}
+      if(window.Vozes&&Vozes.tocarTeste){Vozes.tocarTeste(MSG,"narrador");}
+    }catch(_){}
+    finally{exemptTimers=false;}
+  }
+  function freeze(){
+    if(paused)return;paused=true;
+    pauseStartReal=nDateNow();frozenNow=pauseStartReal-offset;
+    if(nPerfNow)frozenPerf=nPerfNow()-offset;
+    timers.forEach(function(t){if(t.nativeId!=null){nClearTimeout(t.nativeId);t.nativeId=null;}});
+    pausedVideos=[];
+    try{document.querySelectorAll("video").forEach(function(v){
+      if(!v.paused){pausedVideos.push(v);v.pause();}
+    });}catch(_){}
+    document.documentElement.classList.add("thanks-paused");
+    ensureOverlay().classList.add("show");
+    speakThanks();
+  }
+  function unfreeze(){
+    if(!paused)return;
+    offset+=nDateNow()-pauseStartReal;paused=false;
+    document.documentElement.classList.remove("thanks-paused");
+    if(overlay)overlay.classList.remove("show");
+    timers.forEach(function(t){if(t.nativeId==null)scheduleTimer(t);});
+    var held=rafHeld;rafHeld=[];
+    held.forEach(function(h){
+      if(rafCancelled[h.id]||!nRaf)return;
+      nRaf(function(ts){if(!rafCancelled[h.id])h.cb(ts-offset);});
+    });
+    pausedVideos.forEach(function(v){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(_){}});
+    pausedVideos=[];
+  }
+  document.addEventListener("click",function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest("#agradecimentosBtn,#btnThanks"):null;
+    if(!b)return;
+    ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+    freeze();
+  },true);
+  window.__thanksPause={freeze:freeze,unfreeze:unfreeze,MSG:MSG,realNow:nDateNow,
+    get paused(){return paused;}};
+})();
+</script>
+
 <title>Duelo de Pipas · Quem comenta, sobe!</title>
 <style>
 :root{--gold:#ff2e88;--ok:#22c55e;color-scheme:dark}
@@ -524,7 +683,7 @@ try{
 </script>
 
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261215i"></script>
+<script src="/vozes.js?v=20261220n"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -1870,9 +2029,17 @@ var FAIXAS=[
  {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
  {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
  {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
- {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"}
+ {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
+ {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
+ {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
+ {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
+ {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
+ {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
+ {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
+ {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
+ {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
 ];
-var CACHE="ttk-musicas-v1";
+var CACHE="ttk-musicas-v3";
 var audio=new Audio();audio.loop=true;audio.preload="auto";
 var atual=0,vol=.7;
 try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
@@ -1972,6 +2139,72 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
 })();
 </script>
 
+<script>
+/* Cronometro de ao vivo (Cleiton 2026-12-20): pequeno e discreto,
+   embaixo no meio, contando desde que entrou na live (guardado na
+   sessao por sala: trocar de jogo nao zera). Nao e o tempo da rodada.
+   Duracao da live opcional (configuracao "Configure o jogo aqui"):
+   cfg_live_duracao_min = 0 sem limite, 60, 90, 120, 180. Com limite,
+   mostra quanto falta, avisa faltando 5 minutos e, ao bater o tempo,
+   encerra com Agradecimentos: jogo pausa e a narradora fala. */
+(function(){
+  if(document.getElementById("liveTimer"))return;
+  var room="";try{room=new URLSearchParams(location.search).get("room")||"";}catch(_){}
+  var key="ttk_live_start_"+(room||"demo"),start=0;
+  var realNow=(window.__thanksPause&&window.__thanksPause.realNow)?window.__thanksPause.realNow:Date.now;
+  try{
+    start=Number(sessionStorage.getItem(key))||0;
+    if(!start||start>realNow()){start=realNow();sessionStorage.setItem(key,String(start));}
+  }catch(_){start=realNow();}
+  var limitSec=0;
+  try{
+    limitSec=Number(localStorage.getItem("cfg_live_duracao_seg"))||0; /* teste curto */
+    if(!limitSec)limitSec=(Number(localStorage.getItem("cfg_live_duracao_min"))||0)*60;
+  }catch(_){}
+  var el=document.createElement("div");el.id="liveTimer";
+  el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:46px;z-index:2147483644;"+
+    "padding:3px 10px;border-radius:999px;background:rgba(10,20,13,.72);color:#f7f1df;"+
+    "border:1px solid rgba(201,164,92,.55);font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;"+
+    "pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap";
+  el.innerHTML='<span style="color:#ff4d5e">●</span> AO VIVO <span id="liveTimerT">00:00:00</span>';
+  document.body.appendChild(el);
+  var tEl=el.querySelector("#liveTimerT"),warned=false,ended=false;
+  function fmt(s){
+    s=Math.max(0,Math.floor(s));
+    return String(Math.floor(s/3600)).padStart(2,"0")+":"+
+           String(Math.floor(s%3600/60)).padStart(2,"0")+":"+
+           String(s%60).padStart(2,"0");
+  }
+  function speakWarn(){
+    var msg="Minha gente, faltam cinco minutos pra nossa live acabar! Aproveita pra brincar e chamar os amigos!";
+    try{
+      if(typeof window.sayGift==="function"){window.sayGift(msg);return;}
+      if(typeof window.speak==="function"){window.speak(msg,"gift");return;}
+      if(window.Vozes&&Vozes.tocarTeste)Vozes.tocarTeste(msg,"narrador");
+    }catch(_){}
+  }
+  function endLive(){
+    if(ended)return;ended=true;
+    var b=document.getElementById("agradecimentosBtn")||document.getElementById("btnThanks");
+    if(b)b.click(); /* Agradecimentos: pausa o jogo e a narradora fala */
+  }
+  function tick(){
+    var elapsed=(realNow()-start)/1000;
+    if(limitSec>0){
+      var left=limitSec-elapsed;
+      tEl.textContent=fmt(elapsed)+" · falta "+fmt(left);
+      var warnAt=limitSec>300?300:Math.max(5,limitSec*0.2);
+      if(!warned&&left<=warnAt&&left>0){warned=true;speakWarn();}
+      if(left<=0)endLive();
+    }else{
+      tEl.textContent=fmt(elapsed);
+    }
+  }
+  tick();setInterval(tick,1000);
+  window.__liveTimer={get start(){return start;},get limitSec(){return limitSec;},
+    get ended(){return ended;},text:function(){return el.textContent;}};
+})();
+</script>
 </body>
 </html>
 <!--

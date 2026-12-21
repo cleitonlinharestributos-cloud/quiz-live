@@ -513,11 +513,26 @@ const VOZ_EDGE = {
 // cliente nunca manda voiceId/chave/URL). Perfil vale p/ narradores de
 // todos os jogos; sem perfil, comportamento atual por personagem.
 const VOZ_PERFIS = {
-  "edge-francisca": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+10%", pitch: "+0Hz" } },
-  "edge-antonio": { edge: { voice: "pt-BR-AntonioNeural", rate: "+6%", pitch: "+0Hz" } },
   "edge-animada": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+22%", pitch: "+14Hz" } },
-  "edge-locutor": { edge: { voice: "pt-BR-AntonioNeural", rate: "+18%", pitch: "-4Hz" } },
+  "edge-francisca": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+10%", pitch: "+0Hz" } },
+  "edge-francisca-calma": { edge: { voice: "pt-BR-FranciscaNeural", rate: "-8%", pitch: "-6Hz" } },
+  "edge-francisca-grave": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+2%", pitch: "-18Hz" } },
+  "edge-francisca-alegre": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+16%", pitch: "+28Hz" } },
+  "edge-francisca-rapida": { edge: { voice: "pt-BR-FranciscaNeural", rate: "+32%", pitch: "+8Hz" } },
+  "edge-francisca-suave": { edge: { voice: "pt-BR-FranciscaNeural", rate: "-14%", pitch: "+4Hz" } },
   "edge-thalita": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "+4%", pitch: "+6Hz" } },
+  "edge-thalita-animada": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "+20%", pitch: "+16Hz" } },
+  "edge-thalita-calma": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "-10%", pitch: "-4Hz" } },
+  "edge-thalita-grave": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "+0%", pitch: "-16Hz" } },
+  "edge-thalita-jovem": { edge: { voice: "pt-BR-ThalitaMultilingualNeural", rate: "+14%", pitch: "+24Hz" } },
+  "edge-antonio": { edge: { voice: "pt-BR-AntonioNeural", rate: "+6%", pitch: "+0Hz" } },
+  "edge-locutor": { edge: { voice: "pt-BR-AntonioNeural", rate: "+18%", pitch: "-4Hz" } },
+  "edge-antonio-calmo": { edge: { voice: "pt-BR-AntonioNeural", rate: "-8%", pitch: "-8Hz" } },
+  "edge-antonio-grave": { edge: { voice: "pt-BR-AntonioNeural", rate: "+4%", pitch: "-24Hz" } },
+  "edge-antonio-animado": { edge: { voice: "pt-BR-AntonioNeural", rate: "+26%", pitch: "+10Hz" } },
+  "edge-antonio-rapido": { edge: { voice: "pt-BR-AntonioNeural", rate: "+36%", pitch: "-2Hz" } },
+  "edge-antonio-suave": { edge: { voice: "pt-BR-AntonioNeural", rate: "-14%", pitch: "+2Hz" } },
+  "edge-antonio-radio": { edge: { voice: "pt-BR-AntonioNeural", rate: "+12%", pitch: "-36Hz" } },
   "piper-faber": { local: true }, "piper-edresson": { local: true },
   "coqui-ptcv": { local: true }, "espeak-ptbr": { local: true }, "espeak-f3": { local: true },
 };
@@ -871,7 +886,7 @@ async function handleVoz(req, res, method, body) {
   const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
   const perfilId = String((body && body.perfil) || "").trim().toLowerCase();
-  const perfil = VOZ_PERFIS[perfilId] ? perfilId : ""; // allowlist; invalido = padrao do personagem
+  const perfil = (speaker==="narrador"||speaker==="pintor")&&VOZ_PERFIS[perfilId] ? perfilId : ""; // allowlist; Boquenilce/Mainha sempre na voz propria
   const cfgPerfil = perfil && VOZ_PERFIS[perfil].edge ? VOZ_PERFIS[perfil].edge : null;
 
   // Cache e pedido igual ja em andamento NAO contam no limite: em live

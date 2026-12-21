@@ -20,14 +20,29 @@ try{
 }catch(_){}
 var FRASE="Maria encontrou a palavra cachorro! Dez pontos para ela! Parabéns, minha gente!";
 var PERFIS=[
- {id:"edge-francisca",nome:"Francisca Neural",motor:"Edge grátis",genero:"Feminina",estilo:"Natural",desc:"Português brasileiro natural."},
- {id:"edge-antonio",nome:"Antônio Neural",motor:"Edge grátis",genero:"Masculina",estilo:"Natural",desc:"Narrador masculino natural."},
- {id:"edge-animada",nome:"Francisca Animada",motor:"Edge grátis",genero:"Feminina",estilo:"Animada de locutor",desc:"Voz nova padrão dos jogos 2D: rápida, aguda, clima de programa de auditório."},
- {id:"edge-locutor",nome:"Antônio Locutor",motor:"Edge grátis",genero:"Masculina",estilo:"Animada de locutor",desc:"Locutor de jogo, ritmo forte."},
+ {id:"edge-animada",nome:"Francisca Animada",motor:"Edge grátis",genero:"Feminina",estilo:"Animada de locutor",desc:"Padrão dos jogos: rápida e animada, clima de programa."},
+ {id:"edge-francisca",nome:"Francisca Natural",motor:"Edge grátis",genero:"Feminina",estilo:"Natural",desc:"Português brasileiro natural."},
+ {id:"edge-francisca-calma",nome:"Francisca Calma",motor:"Edge grátis",genero:"Feminina",estilo:"Calma",desc:"Ritmo tranquilo, boa pra conversar."},
+ {id:"edge-francisca-grave",nome:"Francisca Grave",motor:"Edge grátis",genero:"Feminina",estilo:"Grave",desc:"Tom mais grave e firme."},
+ {id:"edge-francisca-alegre",nome:"Francisca Alegre",motor:"Edge grátis",genero:"Feminina",estilo:"Aguda e alegre",desc:"Aguda, alegre e chamativa."},
+ {id:"edge-francisca-rapida",nome:"Francisca Locutora Rápida",motor:"Edge grátis",genero:"Feminina",estilo:"Rápida",desc:"Locutora rápida, energia de live cheia."},
+ {id:"edge-francisca-suave",nome:"Francisca Suave",motor:"Edge grátis",genero:"Feminina",estilo:"Suave",desc:"Suave e devagar."},
  {id:"edge-thalita",nome:"Thalita Descontraída",motor:"Edge grátis",genero:"Feminina",estilo:"Descontraída",desc:"Tom leve e conversado."},
- {id:"piper-faber",nome:"Piper Faber",motor:"Piper local",genero:"Masculina",estilo:"Natural",desc:"Open source no servidor (sherpa-onnx), sem custo por caractere.",local:true},
- {id:"piper-edresson",nome:"Piper Edresson",motor:"Piper local",genero:"Masculina",estilo:"Descontraída",desc:"Piper pt-BR leve, local.",local:true},
- {id:"coqui-ptcv",nome:"Coqui pt-cv",motor:"Coqui local",genero:"Masculina",estilo:"Natural",desc:"VITS Common Voice pt, BSD-3, local no servidor.",local:true},
+ {id:"edge-thalita-animada",nome:"Thalita Animada",motor:"Edge grátis",genero:"Feminina",estilo:"Animada",desc:"Animada e leve."},
+ {id:"edge-thalita-calma",nome:"Thalita Calma",motor:"Edge grátis",genero:"Feminina",estilo:"Calma",desc:"Calma e conversada."},
+ {id:"edge-thalita-grave",nome:"Thalita Grave",motor:"Edge grátis",genero:"Feminina",estilo:"Grave",desc:"Grave e firme."},
+ {id:"edge-thalita-jovem",nome:"Thalita Jovem",motor:"Edge grátis",genero:"Feminina",estilo:"Jovem aguda",desc:"Jovem e aguda."},
+ {id:"edge-antonio",nome:"Antônio Natural",motor:"Edge grátis",genero:"Masculina",estilo:"Natural",desc:"Narrador masculino natural."},
+ {id:"edge-locutor",nome:"Antônio Locutor",motor:"Edge grátis",genero:"Masculina",estilo:"Animada de locutor",desc:"Locutor de jogo, ritmo forte."},
+ {id:"edge-antonio-calmo",nome:"Antônio Calmo",motor:"Edge grátis",genero:"Masculina",estilo:"Calmo",desc:"Calmo e firme."},
+ {id:"edge-antonio-grave",nome:"Antônio Grave Forte",motor:"Edge grátis",genero:"Masculina",estilo:"Grave",desc:"Grave forte, voz de impacto."},
+ {id:"edge-antonio-animado",nome:"Antônio Animado",motor:"Edge grátis",genero:"Masculina",estilo:"Animado",desc:"Animado e rápido."},
+ {id:"edge-antonio-rapido",nome:"Antônio Rápido",motor:"Edge grátis",genero:"Masculina",estilo:"Rápido",desc:"Bem rápido, pra live cheia."},
+ {id:"edge-antonio-suave",nome:"Antônio Suave",motor:"Edge grátis",genero:"Masculina",estilo:"Suave",desc:"Suave e devagar."},
+ {id:"edge-antonio-radio",nome:"Antônio Voz de Rádio",motor:"Edge grátis",genero:"Masculina",estilo:"Grave de rádio",desc:"Vozão grave de rádio."},
+ {id:"piper-faber",nome:"Piper Faber",motor:"Piper local",genero:"Masculina",estilo:"Natural",desc:"Open source no servidor, sem custo. Reserva.",local:true},
+ {id:"piper-edresson",nome:"Piper Edresson",motor:"Piper local",genero:"Masculina",estilo:"Descontraída",desc:"Piper pt-BR leve, local. Reserva.",local:true},
+ {id:"coqui-ptcv",nome:"Coqui pt-cv",motor:"Coqui local",genero:"Masculina",estilo:"Natural",desc:"VITS Common Voice pt, local no servidor. Reserva.",local:true},
  {id:"espeak-ptbr",nome:"eSpeak NG pt-br",motor:"eSpeak NG local",genero:"Masculina",estilo:"Emergência",desc:"Instantâneo e leve, voz robótica. Reserva.",local:true},
  {id:"espeak-f3",nome:"eSpeak NG pt-br f3",motor:"eSpeak NG local",genero:"Feminina",estilo:"Emergência",desc:"Variante feminina do eSpeak, reserva leve.",local:true}
 ];
@@ -46,9 +61,14 @@ function config(){
 function salvar(patch){var c=Object.assign(config(),patch||{});try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}return c;}
 function perfilPara(speaker){
  var c=config();
- if(speaker==="narrador"||speaker==="pintor")return c.perfil;
- if(c.aplicarPersonagens)return c.perfil;
- return ""; /* personagem mantém a voz própria */
+ if(speaker==="narrador")return c.perfil;
+ if(speaker==="pintor"){
+  /* pintor sempre com voz masculina so dele: se a escolhida for
+     feminina, ele fica com o Antonio Locutor */
+  var p=PERFIS.find(function(x){return x.id===c.perfil;});
+  return (p&&p.genero==="Masculina")?c.perfil:"edge-locutor";
+ }
+ return ""; /* Boquenilce/Mainha mantem a voz propria (cearense so dela) */
 }
 /* Valida magic bytes: resposta HTML/JSON/truncada ou MP3 sem o sync
    FF Fx (bug do corte +2 no servidor) NUNCA vai pro decode/play —
@@ -161,9 +181,9 @@ function garantirCtx(){
 async function fetchPerfil(texto,perfil,timeoutMs){
  return buscarAudio(texto,"narrador",perfil,timeoutMs||7000,true);
 }
-async function fetchVozRobusto(texto){
+async function fetchVozRobusto(texto,perfilTeste){
  var c=config(),ordem=[],vistos={};
- [c.perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p&&!vistos[p]){vistos[p]=1;ordem.push(p);}});
+ [perfilTeste||c.perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p&&!vistos[p]){vistos[p]=1;ordem.push(p);}});
  var erros=[];
  for(var i=0;i<ordem.length;i++){
   try{return await fetchPerfil(texto,ordem[i],i<2?7000:9000);}
@@ -214,18 +234,18 @@ async function tocarDados(dados){
    segurar mesmo assim, o audio fica PRONTO e o proximo toque toca na
    hora, sem descartar. Erro detalhado fica em window.__vozTesteErro. */
 var testeAudio=null,testeUrl="",testeTexto="",testePronto=false;
-async function tocarTeste(texto,speaker){
+async function tocarTeste(texto,speaker,perfilTeste){
  speaker=speaker||"narrador";
  if(!testeAudio)testeAudio=new Audio();
  var a=testeAudio;
  try{a.muted=false;a.volume=config().volume>0?config().volume:1;}catch(_){}
- if(testePronto&&testeTexto===texto&&a.src){
+ if(testePronto&&testeTexto===texto+":"+(perfilTeste||"")&&a.src){
   try{await a.play();return {ok:true,replay:true};}catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"replay",at:Date.now()};}
  }
- testePronto=false;testeTexto=texto;
+ testePronto=false;testeTexto=texto+":"+(perfilTeste||"");
  garantirCtx();
  var dados;
- try{dados=await fetchVozRobusto(texto);}
+ try{dados=await fetchVozRobusto(texto,perfilTeste);}
  catch(e){window.__vozTesteErro={nome:e&&e.name,msg:e&&e.message,etapa:"fetch",at:Date.now()};diag("teste fetch: "+e.message,true);return {ok:false,etapa:"fetch",erro:e};}
  if(testeUrl)try{URL.revokeObjectURL(testeUrl);}catch(_){}
  testeUrl=URL.createObjectURL(dados.blob);a.src=testeUrl;testePronto=true;
@@ -358,14 +378,14 @@ try{
    ele apertar no fim da live; a narradora avisa que a live vai ser
    encerrada, agradece de coração quem assistiu, pede pra seguir pras
    novidades e ficar atento à próxima live pra não perder o ranking
-   da semana. Uma fala só (192 caracteres, dentro do teto de 200 do
+   do dia. Uma fala só (192 caracteres, dentro do teto de 200 do
    /api/voz), pré-carregada na abertura pra sair na hora do toque.
    Central aqui no vozes.js: entra no Caça e nos outros 9 jogos 2D;
    menu, laboratório e Mundo 3D ficam sem o botão.
    Prioridade: entra como "gift" na fila do próprio jogo (a maior
    que existe: fura a fila, só interrompe saudação/convite e corta
    fala de jogo já audível há 2s+), sem sobrepor outra fala. */
-var FRASE_AGRADECIMENTOS="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking da semana!";
+var FRASE_AGRADECIMENTOS="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!";
 var agradBtn=null,agradFalando=false;
 function pagina2D(){
  try{return /^\/(arena|bingo|caca|corrida|desenha-foto|desenho|forca|jogo|pipas|stop)(\.html)?$/.test(location.pathname);}catch(_){return false;}

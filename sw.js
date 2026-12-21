@@ -4,14 +4,22 @@
    Pacote 2026-12-20: este E o sw.js final (fundido com o sw.js atual do site,
    que so permitia instalar o PWA). Servidor serve /sw.js (rota ja existente)
    e /musicas/*.mp3 (rota nova no server.js do pacote). */
-const CACHE_MUSICAS = "ttk-musicas-v1";
+const CACHE_MUSICAS = "ttk-musicas-v3";
 const FAIXAS = [
   "musicas/natal-sinos.mp3",
   "musicas/natal-noite.mp3",
   "musicas/animada-live.mp3",
   "musicas/festa-jogo.mp3",
   "musicas/suspense-quiz.mp3",
-  "musicas/calma-fundo.mp3"
+  "musicas/calma-fundo.mp3",
+  "musicas/eletronica-animada.mp3",
+  "musicas/batida-da-live.mp3",
+  "musicas/festa-eletronica.mp3",
+  "musicas/turbo-eletronico.mp3",
+  "musicas/forro-animado.mp3",
+  "musicas/xote-da-live.mp3",
+  "musicas/forro-pe-de-serra.mp3",
+  "musicas/pisadinha-do-jogo.mp3"
 ];
 self.addEventListener("install", (e) => {
   e.waitUntil(
