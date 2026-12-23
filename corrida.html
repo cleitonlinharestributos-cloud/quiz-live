@@ -24,7 +24,8 @@
   Quem já corre acelera comentando (carros andam no automático).
   Corrida de 1 minuto e 30 segundos com cronômetro na tela; no fim,
   vencedor na tela e nova janela de escolha de 25 segundos.
-  Presente = turbo (5+ moedas SUPER TURBO, 100+ FOGUETE) com pontos
+  TURBO simples é SOMENTE com Rosa; 5+ moedas SUPER TURBO e
+  100+ FOGUETE, com pontos
   pelo valor em moedas (1 = 1), narrador com presente em prioridade
   máxima sem cortar a fala atual, meta de curtidas 500 em 500 pelo total real,
   Agradecimentos + microfone + musicazinha embaixo.
@@ -88,8 +89,8 @@ body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s eas
 @keyframes pulsaEscolha{from{box-shadow:0 0 0 0 rgba(255,217,77,.0)}to{box-shadow:0 0 14px 3px rgba(255,217,77,.95)}}
 .ggIcon{height:1.45em;width:2.13em;display:inline-block;vertical-align:-.38em;background:url("data:image/png;base64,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") center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 #escolha small .ggIcon{height:1.7em}
-#fila .fura .ggIcon{height:21px;width:31px;vertical-align:-6px;margin-right:1px}
-#faixa .ggIcon{height:21px;width:31px;vertical-align:-6px;margin-right:2px}
+#fila .fura .ggIcon{display:block;height:24px;width:35px;margin:0 auto 1px;background-size:contain;background-repeat:no-repeat;background-position:center}
+#faixa .ggIcon{height:18px;width:27px;vertical-align:-5px;margin-right:1px}
 #avisoVerde .ggIcon{height:26px;width:38px;vertical-align:-8px}#avisoVerde .giftIcon{height:26px;width:auto;vertical-align:-8px;border-radius:50%}
 /* ---------- direita: os dois quadros encostados na direita ---------- */
 #nojogo{background:rgba(52,58,76,.88);border-radius:10px;padding:3px 4px;width:19.5vw;max-width:112px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -109,7 +110,8 @@ body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s eas
 #fila .row.proximo{background:#ffd21f;color:#222}
 #fila .mais{font-weight:800;font-size:clamp(9px,2.8vw,13px);opacity:.92;padding:1px 4px}
 #fila .vazia{font-weight:700;font-size:clamp(9.5px,2.9vw,13.5px);line-height:1.3;opacity:.95}
-#fila .fura{margin-top:4px;background:rgba(244,63,127,.92);border-radius:8px;padding:2px 3px;text-align:center;font-weight:900;font-size:clamp(8px,2.3vw,11px);letter-spacing:-.4px;white-space:nowrap}
+#fila .fura{box-sizing:border-box;width:100%;margin:2px 0 5px;background:rgba(244,63,127,.92);border-radius:8px;padding:3px 4px 4px;text-align:center;font-weight:900;font-size:clamp(8px,2.3vw,11px);letter-spacing:-.4px;overflow:hidden}
+#fila .fura .furaTxt{display:block;width:100%;white-space:nowrap;line-height:1.15}
 /* ---------- chat + aviso verde ---------- */
 #avisoVerde{left:8px;top:calc(clamp(326px,35vh,510px) + 14px);width:min(76vw,430px);max-width:76vw;min-height:42px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,#22c55e,#16a34a);border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 12px 4px 5px;font-weight:900;font-size:clamp(11px,3.2vw,16px);line-height:1.12;box-shadow:0 5px 16px rgba(0,0,0,.35);z-index:6}
 body.escolha #escolha{margin-top:58px}
@@ -118,10 +120,10 @@ body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 126px)}
 #avisoVerde .av{width:clamp(24px,7vw,34px);height:clamp(24px,7vw,34px);flex:none}
 #avisoVerde .txt{min-width:0}
 /* ---------- faixa amarela de baixo ---------- */
-#faixa{left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd21f,#f5b301);color:#2a2000;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:900;font-size:clamp(9px,2.5vw,17px);box-shadow:0 -3px 14px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
-#faixaTxt{white-space:nowrap}
+#faixa{left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd21f,#f5b301);color:#2a2000;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:900;font-size:clamp(8px,2.15vw,15px);box-shadow:0 -3px 14px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+#faixaTxt{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #faixa .lider{background:#1c1f28;color:#ffd21f;border-radius:10px;padding:3px 10px;white-space:nowrap}
-#faixa .presentes{display:flex;gap:5px;white-space:nowrap;font-size:.92em}
+#faixa .presentes{display:flex;gap:3px;white-space:nowrap;font-size:.9em;flex:none}
 /* ---------- botões de baixo (padrão dos jogos) ---------- */
 #controles{left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;padding:0 10px}
 #btnAgrad{background:rgba(20,24,38,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;font-weight:900;font-size:clamp(11px,3.4vw,16px)}
@@ -183,15 +185,15 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
   <div id="top3"></div>
   <div id="galeriaWrap"><div id="escolhaLabel">ESCOLHA SEU CARRO</div><div id="galeria" aria-label="Modelos de carro: escolha por presente na janela de 25 segundos"></div></div>
   <div id="escolha">🏎️ ESCOLHA SEU CARRO! <span id="escolhaSeg">25</span>s
-    <small>Manda o presente da foto do carro · <span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila · Rosa não escolhe carro</small></div>
+    <small>Manda o presente da foto do carro · <span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila · Turbo só Rosa, não escolhe carro</small></div>
 </div>
 
 <div class="hud" id="direita">
   <div id="nojogo"><h3>NO JOGO: 0</h3><div id="nojogoRows"><div class="vazio">Comente na live pra entrar na fila!<br><span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila e entra na corrida! 🏁</div></div></div>
   <div id="fila" aria-label="Fila de participantes">
     <h3>🎟️ FILA: 0</h3>
+    <div class="fura"><span class="ggIcon" role="img" aria-label="Presente GG"></span><span class="furaTxt">GG pula a fila!</span></div>
     <div id="filaRows"><div class="vazia">Comente pra entrar na fila! 🏎️</div></div>
-    <div class="fura"><span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila!</div>
   </div>
 </div>
 
@@ -208,7 +210,7 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
 
 <div class="hud" id="faixa">
   <span id="faixaTxt">💨 Líder a <span class="lider" id="liderKmh">0 KM/H</span></span>
-  <span class="presentes" id="faixaPresentes"><span><span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila</span><span>5+ Super Turbo</span><span>🚀 Foguete</span></span>
+  <span class="presentes" id="faixaPresentes"><span><span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila</span><span>🌹 Turbo · 5+ Super</span><span>🚀 Foguete</span></span>
 </div>
 
 <div id="vitrine"><span class="nomeModelo" id="vitrineNome">FÓRMULA</span><div class="como" id="vitrineComo">Comente FÓRMULA no chat pra trocar pra esse carro!</div></div>
@@ -1425,6 +1427,12 @@ function admitEntry(entry,opts={}){
   if(entry.pendingModel)r.pendingModel=entry.pendingModel;
   if(!r)return null;
   r.boost=Math.max(r.boost,7);
+  if(entry.pendingTurboMs){
+    r.flameScale=Math.max(r.flameScale,entry.pendingFlameScale||1.05);
+    r.boost=Math.max(r.boost,entry.pendingBoost||9);
+    if(phase==="escolha")r.choiceTurboMs=Math.max(r.choiceTurboMs,entry.pendingTurboMs);
+    else r.turboUntil=Math.max(r.turboUntil,Date.now()+entry.pendingTurboMs);
+  }
   if(opts.furou){
     chatFeed(r.nick,r.pic,"pulou a fila e entrou na corrida! 🏎️");
   }else if(!opts.silent){
@@ -1452,9 +1460,15 @@ function enqueue(e,opts={}){
     if(e.nick)entry.nick=cleanName(e.nick);
     if(e.pic)entry.pic=e.pic;
     if(opts.pendingModel)entry.pendingModel=opts.pendingModel;
+    if(opts.pendingTurboMs){
+      entry.pendingTurboMs=Math.max(entry.pendingTurboMs||0,opts.pendingTurboMs);
+      entry.pendingFlameScale=Math.max(entry.pendingFlameScale||0,opts.pendingFlameScale||0);
+      entry.pendingBoost=Math.max(entry.pendingBoost||0,opts.pendingBoost||0);
+    }
   }else{
     entry={user,nick:cleanName(e.nick||user),pic:e.pic||"",
-      pendingModel:opts.pendingModel||null,at:Date.now()};
+      pendingModel:opts.pendingModel||null,pendingTurboMs:opts.pendingTurboMs||0,
+      pendingFlameScale:opts.pendingFlameScale||0,pendingBoost:opts.pendingBoost||0,at:Date.now()};
     fila.push(entry);i=fila.length-1;
   }
   const racer=tryAdmitQueue();
@@ -1522,7 +1536,7 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true){
     r.pendingModel=null;r.choiceCoins=0;r.choiceTurboMs=0;r.turboUntil=0;
     if(r.modelId!=="fusquinha"){r.modelId="fusquinha";buildCar(r);}
   });
-  if(announce)speak(`Janela de escolha aberta, minha gente! Vinte e cinco segundos pra escolher o carro da galeria com o presente da foto! Finger Heart, Casca de Banana, Perfume, Donut, Confetti, Corgi, TikTok Money Gun ou Galaxy! Rosa não escolhe carro, e GG pula a fila! Quem não escolher vai no Fusquinha padrão iniciante!`,"game");
+  if(announce){speak("Janela de escolha aberta! Vinte e cinco segundos! Todo mundo começa igual no Fusquinha 1⚡. Manda o presente da foto pra trocar de carro!","game");speak("Turbo é somente com Rosa! Cinco moedas pra cima é Super Turbo! GG pula a fila!","game");}
   updateHud();
 }
 function startRace(){
@@ -1583,6 +1597,13 @@ function giftByName(name){
   if(n==="rose"||n==="rosa")return{especial:"rosa",nome:"Rosa",moedas:1};
   return GIFTS.find(g=>g.aliases.some(a=>norm(a)===n))||null;
 }
+function turboTier(gift,coins){
+  /* TURBO simples é SOMENTE Rosa; 5+ SUPER TURBO, 100+ FOGUETE. */
+  if(coins>=100)return{tier:"🚀 FOGUETE",ms:5200,flame:1.9};
+  if(coins>=5)return{tier:"💨 SUPER TURBO",ms:3800,flame:1.45};
+  if(gift&&gift.especial==="rosa")return{tier:"TURBO",ms:2600,flame:1.05};
+  return null;
+}
 function onGift(e){
   const qty=clamp(Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1,1,99);
   const gift=giftByName(e.giftName||e.gift||"");
@@ -1596,13 +1617,17 @@ function onGift(e){
   let r=racers.get(user),pulou=false;
   if(!r&&gift&&gift.especial==="rosa"){
     /* Rosa NÃO pula a fila e NÃO escolhe carro: entra na fila na ordem
-       (se tiver vaga, entra na corrida como todo mundo da fila). */
-    const q=enqueue(e,{});
-    addPts(diaPts,user,nick,e.pic||"",coins);
+       (se tiver vaga, entra na corrida como todo mundo da fila).
+       O TURBO é somente da Rosa e fica guardado se ela ainda espera. */
+    const tt=turboTier(gift,coins);
+    const q=enqueue(e,{pendingTurboMs:tt.ms,pendingFlameScale:tt.flame,
+      pendingBoost:Math.min(9+Math.min(coins,60)*0.22,26)});
     if(q&&q.racer){r=q.racer;}
     else{
-      chatFeed(nick,e.pic||"",`mandou Rosa! Turbo +${coins} pts 🌹 Rosa não escolhe carro nem pula a fila — GG pula a fila!`);
-      speak(`Obrigado pela Rosa, ${nick}! ${coins} ${coins===1?"ponto":"pontos"}! A Rosa não escolhe carro nem pula a fila, viu? Pra pular a fila e entrar na corrida na frente, manda GG!`,"gift");
+      addPts(diaPts,user,nick,e.pic||"",coins);
+      chatFeed(nick,e.pic||"",`mandou Rosa! ${tt.tier} +${coins} pts 🌹 Rosa não escolhe carro nem pula a fila — GG pula a fila!`);
+      showGiftGreen({nick,pic:e.pic||""},gift,tt.tier);
+      speak(`Obrigado pela Rosa, ${nick}! Você ganhou ${tt.tier.replace(/^\S+\s+/,"")}! ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Turbo guardado pra sua entrada. Rosa não pula a fila; pra pular, manda GG!`,"gift");
       updateHud();return;
     }
   }
@@ -1621,17 +1646,23 @@ function onGift(e){
   if(e.pic)r.pic=e.pic;
   r.roundPts+=coins;r.giftedAt=Date.now();r.lastSeen=Date.now();
   addPts(diaPts,r.user,r.nick,r.pic,coins);
-  const tier=coins>=100?"🚀 FOGUETE":coins>=5?"💨 SUPER TURBO":"TURBO";
-  const turboMs=coins>=100?5200:coins>=5?3800:2600;
-  r.turboUntil=Date.now()+turboMs;
-  if(phase==="escolha")r.choiceTurboMs=Math.max(r.choiceTurboMs,turboMs); /* turbo vale na largada */
+  const tt=turboTier(gift,coins);
+  const tier=tt?tt.tier:null;
+  if(tt){
+    r.turboUntil=Math.max(r.turboUntil,Date.now()+tt.ms);
+    if(phase==="escolha")r.choiceTurboMs=Math.max(r.choiceTurboMs,tt.ms); /* turbo vale na largada */
+    r.flameScale=tt.flame;
+    r.boost=Math.min(r.boost+9+Math.min(coins,60)*0.22,26);
+  }
   const escolheu=giftChoice(r,gift); /* presente certo escolhe o carro na janela de 25s */
-  r.flameScale=coins>=100?1.9:coins>=5?1.45:1.05;
-  r.boost=Math.min(r.boost+9+Math.min(coins,60)*0.22,26);
   const nomePresente=gift?gift.nome:"presente";
-  chatFeed(r.nick,r.pic,`mandou ${nomePresente}! ${tier} +${coins} pts`);
-  showGiftGreen(r,gift,tier);
-  speak(`Obrigado pelo presente, ${r.nick}! Você mandou ${nomePresente} e ganhou ${tier.replace(/^\S+\s+/,"")}! ${gift&&gift.especial==="gg"?(pulou?"Você pulou a fila e entrou na corrida na frente! ":"GG é o presente pra pular a fila! "):""}${gift&&gift.especial==="rosa"?"A Rosa não escolhe carro nem pula a fila, viu? Pra pular a fila, manda GG! ":""}Um presente de ${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}! ${tier.replace(/^\S+ /,"")} ligado no seu carro!`,"gift");
+  chatFeed(r.nick,r.pic,tier?`mandou ${nomePresente}! ${tier} +${coins} pts`:`mandou ${nomePresente}! +${coins} pts`);
+  if(tier)showGiftGreen(r,gift,tier);
+  if(tier){
+    speak(`Obrigado, ${r.nick}! ${nomePresente} te deu ${tier.replace(/^\S+\s+/,"")}! ${gift&&gift.especial==="gg"?(pulou?"Você pulou a fila! ":"GG pula a fila! "):""}${gift&&gift.especial==="rosa"?"Turbo é somente Rosa! Rosa não pula a fila; pra pular, manda GG! ":""}${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}!`,"gift");
+  }else{
+    speak(`Obrigado, ${r.nick}! Você mandou ${nomePresente}! ${gift&&gift.especial==="gg"?(pulou?"Você pulou a fila! ":"GG pula a fila! "):""}${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Turbo só com Rosa; 5 pra cima é Super Turbo!`,"gift");
+  }
   if(Date.now()>=focusHoldUntil)setFocus(r.user);
   updateHud();
 }
@@ -1823,15 +1854,17 @@ function endRace(){
   setTimeout(()=>{
     hideOverlay();raceOver=false;paused=false;raceLeft=RACE_SECONDS;raceNum++;leaderUser=null;
     $("corridaNum").textContent=`Corrida nº ${raceNum} · comente pra entrar na fila!`;
-    if(fila.length){
-      /* rodízio justo: quem esperava na fila entra primeiro;
-         quem correu vai pro fim da fila e volta se sobrar vaga */
+    {
+      /* acabou a rodada: TODOS saem da pista. Quem esperava na fila
+         entra primeiro, na ordem; quem correu vai pro fim da fila e
+         só volta se sobrar vaga. Depois abre a escolha de 25s e
+         todo mundo recomeça igual no carro padrão Fusquinha 1⚡. */
       const antes=positions().map(r=>({user:r.user,nick:r.nick,pic:r.pic,
-        modelId:r.modelId,colorIdx:r.colorIdx,at:Date.now()}));
+        colorIdx:r.colorIdx,at:Date.now()}));
       for(const r of[...racers.values()])removeRacer(r);
       fila.push(...antes);
       tryAdmitQueue();
-      const f=racers.get(focusUser)||positions()[0];
+      const f=positions()[0];
       if(f)setFocus(f.user,true);
     }
     startChoicePhase(); /* 25s de escolha antes da próxima partida */
@@ -1864,7 +1897,7 @@ const INVITES=[
  "Minha gente, comente aí pra entrar na fila da corrida! Quem comenta, participa!",
  "Bora, galera! Comenta aí que você entra na fila, e GG pula a fila e entra na corrida na frente!",
  "Quem tá só assistindo, comenta e entra na fila pra brincar com a gente!",
- "Na janela de escolha antes da partida, manda o presente da foto pra trocar de carro: Finger Heart, Perfume, Donut, Confetti, Corgi, Galaxy e muito mais! Rosa não escolhe carro e GG pula a fila!"
+ "Todo mundo começa igual no Fusquinha 1⚡! Na janela de escolha, manda o presente da foto pra trocar de carro! Turbo só com Rosa e GG pula a fila!"
 ];
 let inviteIdx=0;
 setInterval(()=>{if(!paused&&!speaking&&!voiceQ.length)speak(INVITES[inviteIdx++%INVITES.length],"greet");},48000);
@@ -2093,7 +2126,7 @@ function animate(now){
 }
 requestAnimationFrame(animate);
 if(!DEMO&&!VITRINE){document.body.classList.add("escolha");
-  setTimeout(()=>speak("Janela de escolha aberta, minha gente! Vinte e cinco segundos pra escolher o carro da galeria com o presente da foto! Rosa não escolhe carro, e GG pula a fila! Quem não escolher vai no Fusquinha padrão iniciante!","game"),1200);}
+  setTimeout(()=>{speak("Janela de escolha aberta! Vinte e cinco segundos! Todo mundo começa igual no Fusquinha 1⚡. Manda o presente da foto pra trocar de carro!","game");speak("Turbo é somente com Rosa! Cinco moedas pra cima é Super Turbo! GG pula a fila!","game");},1200);}
 updateHud();
 connect();
 if(!room&&!DEMO&&!VITRINE){
@@ -2121,8 +2154,8 @@ if(DEMO){
   phase="corrida";
   const base=TRACK_LEN*0.30;
   DEMO_NAMES.forEach((nick,i)=>{
-    const r=ensureRacer({user:"demo"+i,nick},{dist:base+(DEMO_NAMES.length-i)*13,colorIdx:i,
-      modelId:MODELS[1+(i%(MODELS.length-1))].id});
+    const r=ensureRacer({user:"demo"+i,nick},{dist:base+(DEMO_NAMES.length-i)*13,colorIdx:i});
+    /* demo também começa igual pra todos: carro padrão Fusquinha 1⚡ */
     r.speed=11+((i*37)%7);
   });
   ["Cabeleira2","Rafael Gamer","Luhh","Thiago Play"].forEach(nick=>
@@ -2147,7 +2180,7 @@ window.__corrida3d={
   maxRacers:MAX_RACERS,
   get queue(){return fila.map((q,i)=>({pos:i+1,user:q.user,nick:q.nick,pendingModel:q.pendingModel}));},
   get phase(){return phase;},get phaseLeft(){return phaseLeft;},
-  startChoice:startChoicePhase,startRace,
+  startChoice:startChoicePhase,startRace,endRace,
   models:MODELS.map(m=>({id:m.id,nome:m.nome,potencia:m.potencia,custo:m.custo})),
   gallery:GALLERY.map(m=>({id:m.id,nome:m.nome,potencia:m.potencia,custo:m.custo,presente:m.presente?m.presente.nome:null})),
   gifts:GIFTS.map(g=>({model:g.model,nome:g.nome,moedas:g.moedas})),
