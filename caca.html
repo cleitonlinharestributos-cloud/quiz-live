@@ -2899,6 +2899,105 @@ body.clean .dual-rank.trio-rank,body .dual-rank.trio-rank{grid-template-columns:
 .trio-rank .pp-vazio{opacity:.55}
 .trio-rank .pp-vazio .pav{border-color:rgba(255,255,255,.5)!important;color:#d1fae5}
 </style>
+<style>
+/* ===== LETRAS INTEIRAS EM QUALQUER TELA + BANNER INTEIRO (2026-12-22) =====
+   Conferencia no site em 864x1872: letras do 12x12 cortadas em cima e
+   embaixo e banner CAÇA-PALAVRAS cortado embaixo (8x8 estava inteiro).
+   Causa: a fonte da celula era fixa em cqh do jogo inteiro; quando a
+   grade encolhia (tela alta, fora do modo clean, rankings cheios), a
+   fonte ficava maior que a altura da celula e o overflow cortava.
+   Correcao de verdade: a grade vira o container de referencia e a
+   fonte da letra e dimensionada PELA PROPRIA GRADE (min entre largura
+   e altura dela): a letra sempre cabe na celula com folga, em qualquer
+   proporcao de tela, clean ou nao, 12x12 ou 8x8.
+   Banner: imagem inteira (contain, sem cortar PALAVRAS nem os rostos),
+   um pouco mais alta, com fundo de selva nas laterais se sobrar espaco;
+   espacamentos ao redor um tiquinho mais compactos pra grade nao perder.
+   PRESENTES: titulo do ranking de presentes um pouco maior e bem
+   visivel, a pedido do Cleiton, sem apertar os outros rankings. */
+.gridwrap{container-type:size}
+body.clean .cell,.cell{font-size:min(6.2cqw,6.2cqh)!important;line-height:1!important}
+body.menor.clean .cell,body.menor .cell{font-size:min(9.3cqw,9.3cqh)!important}
+.trio-head{background:linear-gradient(90deg,#0b3d24,#14532d 18%,#14532d 82%,#0b3d24)}
+.trio-head img{height:13.6cqh!important;object-fit:contain!important;object-position:center!important}
+body.clean .game{padding-bottom:5.2dvh!important}
+.trio-rank .p1 .pblock{height:2.7cqh!important}
+.trio-rank .p2 .pblock{height:2cqh!important}
+.trio-rank .p3 .pblock{height:1.45cqh!important}
+.trio-rank .pav{width:2.85cqh!important;height:2.85cqh!important}
+.trio-rank .p1 .pav{width:3.1cqh!important;height:3.1cqh!important}
+.trio-rank .row{min-height:2.55cqh!important}
+.trio-rank .empty{min-height:7.6cqh!important}
+body.clean .words .w{height:2cqh!important}
+.words .w{line-height:1.12!important}
+.trio-rank .dr-col:nth-child(3) .dr-title{font-size:2cqh!important;height:auto!important;min-height:2.15cqh;line-height:1.05;letter-spacing:.04em!important;color:#ffe873!important}
+body:not(.clean) .game{gap:.26cqh!important;padding:6px 8px 34px!important}
+body:not(.clean) .words{padding:.4cqh 2.4cqw!important;gap:.22cqh .8cqw!important}
+body:not(.clean) .words .w{font-size:1.68cqh!important;height:2cqh!important;box-sizing:border-box!important}
+body:not(.clean) .msg{font-size:1.5cqh!important;min-height:1.9cqh!important;padding:.28cqh 2cqw!important}
+body:not(.clean) .topbar{padding:.24cqh 3cqw!important}
+body:not(.clean) .theme{font-size:1.72cqh!important;padding:.22cqh 2cqw!important}
+body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28cqh!important}
+</style>
+<style>
+/* ===== FALAS DA NARRADORA PASSANDO NA FAIXA (Cleiton 2026-12-22) =====
+   "Teria como deixa as falas passando": a fala da narradora passa
+   escrita na faixa amarela, como legenda letreiro, acompanhando o que
+   ela esta falando na hora. Sem fala, volta DIGITE A PALAVRA NO CHAT.
+   Faixa com altura fixa: nao empurra grade nem rankings. */
+.trio-banner{overflow:hidden;white-space:nowrap}
+.trio-banner .ticker{display:inline-block;white-space:nowrap;will-change:transform;font-weight:950;
+ text-shadow:0 1px 0 #fffbe8,0 2px 0 rgba(146,100,10,.55),0 3px 0 rgba(120,80,0,.45),0 5px 8px rgba(0,0,0,.45);
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.trio-banner.scrolling{text-align:left}
+.trio-banner.scrolling .ticker{padding-left:2cqw;animation:tickerMove var(--ticker-dur,8s) linear infinite alternate}
+@keyframes tickerMove{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--ticker-dist,0px))}}
+</style>
+<script>
+/* Letreiro das falas: le speaking/speakingText da voz (uma fala por
+   vez, a mesma que esta soando) e mostra na faixa. Texto curto fica
+   parado e centralizado; texto maior que a faixa passa rolando. */
+(function(){
+  var DEFAULT="DIGITE A PALAVRA NO CHAT",GIFT="\uD83C\uDF39 REVELA UMA PALAVRA + 2 PONTOS",shown=null;
+  var idleSince=Date.now(),wasSpeaking=false;
+  function banner(){return document.querySelector(".trio-banner");}
+  function span(){var b=banner();if(!b)return null;
+    var sp=b.querySelector(".ticker");
+    if(!sp){sp=document.createElement("span");sp.className="ticker";
+      sp.textContent=DEFAULT;b.textContent="";b.appendChild(sp);}
+    return sp;}
+  function show(text){
+    var b=banner(),sp=span();if(!b||!sp||shown===text)return;shown=text;
+    sp.textContent=text;b.classList.remove("scrolling");
+    sp.style.removeProperty("--ticker-dist");sp.style.removeProperty("--ticker-dur");
+    requestAnimationFrame(function(){
+      if(shown!==text)return;
+      var dist=b.clientWidth-sp.scrollWidth-24;
+      if(dist<-10){
+        b.style.setProperty("--ticker-dist",dist+"px");
+        b.style.setProperty("--ticker-dur",Math.max(4,Math.min(16,text.length*0.16))+"s");
+        b.classList.add("scrolling");
+      }
+    });
+  }
+  function tick(){
+    var text="";
+    try{if(typeof speaking!=="undefined"&&speaking&&typeof speakingText!=="undefined")text=speakingText||"";}catch(_){}
+    if(text){wasSpeaking=true;idleSince=Date.now();show(text);return;}
+    /* depois das falas da narradora, vem informando dos presentes
+       (texto literal ditado pelo Cleiton), depois volta o convite;
+       no silencio os dois se alternam, sem atrapalhar grade/rankings */
+    if(wasSpeaking){wasSpeaking=false;idleSince=Date.now()-8000;}
+    var idle=(Date.now()-idleSince)%14000;
+    show(idle<8000?DEFAULT:GIFT);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){span();tick();});
+  else{span();tick();}
+  setInterval(tick,200);
+  window.__tickerTest={shown:function(){return shown;},
+    scrolling:function(){var b=banner();return !!(b&&b.classList.contains("scrolling"));}};
+})();
+</script>
 </body>
 </html>
 <!--
