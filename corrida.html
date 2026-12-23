@@ -11,12 +11,16 @@
   (Primavera rosa / Outono laranja) com portal sobre a pista, carros low-poly vivos (pintura com brilho, piloto, poeira, balanço nas curvas)
   vistos de trás com chama de turbo, sem quadradinho com nome sobre o carro
   (o nome já aparece nos rankings, a pedido do Cleiton),
-  barra de progresso segmentada, top 3 em pílulas, caixa "NO JOGO" à esquerda,
-  minimapa em S à direita (prancheta acima da fila removida a pedido do Cleiton), faixa amarela embaixo.
+  barra de progresso segmentada, top 3 em pílulas, os dois quadros
+  (NO JOGO 15/15 fino e fila de participantes) no lado DIREITO, bem
+  encostados na direita (pista em formato de S removida e prancheta
+  acima da fila removida, a pedido do Cleiton), faixa amarela embaixo.
   Mecânica padrão dos jogos dele: comentar entra na FILA de participantes
   (lado direito da tela) e, com vaga na corrida de 15 carros, entra na
   pista na ordem da fila; GG pula a fila e entra na corrida na frente.
   Quem já corre acelera comentando (carros andam no automático).
+  Corrida de 1 minuto e 30 segundos com cronômetro na tela; no fim,
+  vencedor na tela e nova janela de escolha de 25 segundos.
   Presente = turbo (5+ moedas SUPER TURBO, 100+ FOGUETE) com pontos
   pelo valor em moedas (1 = 1), narrador com presente em prioridade
   máxima sem cortar a fala atual, meta de curtidas 500 em 500 pelo total real,
@@ -75,26 +79,24 @@ button{pointer-events:auto;cursor:pointer;font-family:inherit}
 #escolha{display:none;margin-top:7px;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:14px;padding:7px 10px;text-align:center;font-weight:900;font-size:clamp(12px,3.8vw,20px);box-shadow:0 5px 16px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.45)}
 #escolha small{display:block;font-size:.72em;font-weight:800}
 body.escolha #escolha{display:block}
-body.escolha #nojogo,body.escolha #direita{top:calc(clamp(335px,38vh,520px) + 74px)}
+body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 74px)}
 body.escolha #fila .row:nth-child(n+4){display:none}
 body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s ease-in-out infinite alternate}
 @keyframes pulsaEscolha{from{box-shadow:0 0 0 0 rgba(255,217,77,.0)}to{box-shadow:0 0 14px 3px rgba(255,217,77,.95)}}
-/* ---------- esquerda: NO JOGO ---------- */
-#nojogo{left:8px;top:clamp(335px,38vh,520px);background:rgba(52,58,76,.88);border-radius:12px;padding:5px 6px;width:25vw;max-width:136px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+/* ---------- direita: os dois quadros encostados na direita ---------- */
+#nojogo{background:rgba(52,58,76,.88);border-radius:12px;padding:4px 6px;width:26vw;max-width:150px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #nojogo h3{color:#ffd94d;font-size:clamp(8px,2.3vw,12px);font-weight:900;letter-spacing:0;margin-bottom:2px;white-space:nowrap}
-#nojogo .row{display:flex;gap:3px;align-items:center;font-weight:800;font-size:clamp(8.5px,2.5vw,12px);line-height:1.15;padding:1px 4px;border-radius:6px;white-space:nowrap;overflow:hidden}
-#nojogo .row .av{width:clamp(13px,3.8vw,18px);height:clamp(13px,3.8vw,18px);font-size:.68em;border-width:1px}
+#nojogo .row{display:flex;gap:3px;align-items:center;font-weight:800;font-size:clamp(8.5px,2.4vw,11.5px);line-height:1.1;padding:0 4px;border-radius:6px;white-space:nowrap;overflow:hidden}
+#nojogo .row .av{width:clamp(12px,3.4vw,15px);height:clamp(12px,3.4vw,15px);font-size:.68em;border-width:1px}
 #nojogo .row .nm{overflow:hidden;text-overflow:ellipsis}
 #nojogo .row.destaque{background:#ffd21f;color:#222}
 #nojogo .vazio{font-size:clamp(9px,2.7vw,12px);font-weight:700;opacity:.9;line-height:1.3}
-/* ---------- direita: minimapa ---------- */
-#direita{right:8px;top:clamp(335px,38vh,520px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#minimapa{width:26vw;max-width:150px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+#direita{right:6px;top:clamp(326px,35vh,510px);display:flex;flex-direction:column;align-items:flex-end;gap:7px}
 /* ---------- direita: fila de participantes ---------- */
-#fila{width:26vw;max-width:150px;background:rgba(52,58,76,.9);border-radius:14px;padding:7px 8px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
-#fila h3{color:#ffd94d;font-size:clamp(11px,3.4vw,17px);font-weight:900;letter-spacing:.3px;margin-bottom:3px;white-space:nowrap}
-#fila .row{display:flex;gap:5px;align-items:center;font-weight:800;font-size:clamp(10px,3.1vw,15px);padding:2px 4px;border-radius:7px;white-space:nowrap;overflow:hidden}
-#fila .row .av{width:clamp(17px,4.8vw,24px);height:clamp(17px,4.8vw,24px);font-size:.72em;border-width:1.5px}
+#fila{width:26vw;max-width:150px;background:rgba(52,58,76,.9);border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#fila h3{color:#ffd94d;font-size:clamp(10.5px,3.2vw,15px);font-weight:900;letter-spacing:.3px;margin-bottom:3px;white-space:nowrap}
+#fila .row{display:flex;gap:4px;align-items:center;font-weight:800;font-size:clamp(9.5px,2.9vw,13.5px);padding:1px 4px;border-radius:7px;white-space:nowrap;overflow:hidden}
+#fila .row .av{width:clamp(15px,4.2vw,20px);height:clamp(15px,4.2vw,20px);font-size:.72em;border-width:1.5px}
 #fila .row .nm{overflow:hidden;text-overflow:ellipsis}
 #fila .row.proximo{background:#ffd21f;color:#222}
 #fila .mais{font-weight:800;font-size:clamp(9px,2.8vw,13px);opacity:.92;padding:1px 4px}
@@ -148,7 +150,7 @@ body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s eas
 /* ---------- vitrine de modelo (print pra escolher) ---------- */
 #vitrine{position:fixed;z-index:8;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;display:none}
 body.vitrine #vitrine{display:block}
-body.vitrine #nojogo,body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #controles,body.vitrine #avisoVerde{display:none!important}
+body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #controles,body.vitrine #avisoVerde{display:none!important}
 #vitrine .nomeModelo{display:inline-block;background:rgba(20,24,38,.88);border:2.5px solid #ffd94d;border-radius:18px;padding:10px 30px;font-weight:900;font-size:clamp(26px,8.4vw,46px);letter-spacing:1px}
 #vitrine .como{margin-top:8px;font-weight:900;font-size:clamp(13px,4.2vw,20px);text-shadow:0 2px 4px rgba(0,0,0,.7)}
 #statusConexao{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(108px + env(safe-area-inset-bottom));background:rgba(20,24,38,.8);border-radius:999px;padding:5px 14px;font-weight:800;font-size:clamp(10px,3.2vw,14px);display:none;white-space:nowrap}
@@ -164,7 +166,7 @@ body.vitrine #nojogo,body.vitrine #direita,body.vitrine #top3,body.vitrine #gale
 <div class="hud" id="topo">
   <div id="linhaTopo">
     <div id="estacao">🌸 Primavera<small id="corridaNum">Corrida nº 1 · comente pra entrar na fila!</small><span id="likesPill">❤️ 0 / 500</span></div>
-    <div id="timer">14<small>MIN</small></div>
+    <div id="timer">1:30<small>CORRIDA</small></div>
   </div>
   <div id="progresso"><div class="segs"></div><div class="fill" id="progFill"></div><div class="flag">🏁</div></div>
   <div id="top3"></div>
@@ -173,10 +175,8 @@ body.vitrine #nojogo,body.vitrine #direita,body.vitrine #top3,body.vitrine #gale
     <small>Manda o presente da foto do carro · GG pula a fila · Rosa não escolhe carro</small></div>
 </div>
 
-<div class="hud" id="nojogo"><h3>🏎️ NO JOGO: 0</h3><div id="nojogoRows"><div class="vazio">Comente na live pra entrar na fila!<br>GG pula a fila e entra na corrida! 🏁</div></div></div>
-
 <div class="hud" id="direita">
-  <canvas id="minimapa" width="300" height="380"></canvas>
+  <div id="nojogo"><h3>🏎️ NO JOGO: 0</h3><div id="nojogoRows"><div class="vazio">Comente na live pra entrar na fila!<br>GG pula a fila e entra na corrida! 🏁</div></div></div>
   <div id="fila" aria-label="Fila de participantes">
     <h3>🎟️ FILA: 0</h3>
     <div id="filaRows"><div class="vazia">Comente pra entrar na fila! 🏎️</div></div>
@@ -999,7 +999,7 @@ $("galeria").innerHTML=GALLERY.map(m=>
   `<figcaption>${m.nome} ⚡${m.potencia}<small>${m.presente.nome} · ${fmt(m.presente.moedas)} moedas</small></figcaption></figure>`).join("");
 
 /* ================= estado do jogo ================= */
-const RACE_SECONDS=14*60;
+const RACE_SECONDS=90; /* corrida de 1 minuto e 30 segundos (pedido do Cleiton) */
 const MAX_RACERS=15; /* carros na pista, como no vídeo (NO JOGO: 15) */
 const racers=new Map();
 const fila=[]; /* participantes esperando vaga, na ordem que comentaram */
@@ -1499,7 +1499,7 @@ function startRace(){
     r.dist=-i*9;r.speed=9;r.pendingModel=null;r.choiceCoins=0;
     if(r.choiceTurboMs){r.turboUntil=Date.now()+r.choiceTurboMs;r.choiceTurboMs=0;}
   });
-  speak("Valendo! Começou a partida! Comente acelera sem parar pra fazer seu carro voar!","game");
+  speak("Valendo! Começou a partida! Um minuto e meio de corrida! Comente acelera sem parar pra fazer seu carro voar!","game");
   updateHud();
 }
 
@@ -1727,56 +1727,6 @@ function updateHud(){
       ).join("")+(fila.length>5?`<div class="mais">+${fila.length-5} na fila…</div>`:"")
     : `<div class="vazia">Comente pra entrar na fila! 🏎️</div>`;
 }
-/* minimapa em S serpenteante colorido com pontinhos (como no vídeo):
-   o caminho em S é o desenho do progresso; cada pontinho anda pelo S
-   conforme o carro avança na pista de verdade. */
-const MINI_S=(()=>{ /* pontos do S em coordenadas 0..1 */
-  const pts=[];
-  const rows=4;
-  for(let row=0;row<rows;row++){
-    const y=0.10+row*0.24,leftToRight=row%2===0;
-    for(let i=0;i<=40;i++){
-      const t=i/40,x=leftToRight?0.14+t*0.72:0.86-t*0.72;
-      pts.push([x,y]);
-    }
-    if(row<rows-1){ /* curva em U ligando as fileiras */
-      const cx=leftToRight?0.86:0.14,dir=leftToRight?1:-1;
-      for(let i=1;i<16;i++){
-        const a=-Math.PI/2+Math.PI*(i/16);
-        pts.push([cx+dir*Math.cos(a)*0.115,y+0.12+Math.sin(a)*0.12]);
-      }
-    }
-  }
-  return pts;
-})();
-function miniPoint(u){
-  const f=((u%1)+1)%1*(MINI_S.length-1),i=Math.floor(f),t=f-i;
-  const a=MINI_S[i],b=MINI_S[Math.min(i+1,MINI_S.length-1)];
-  return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-}
-function drawMinimap(){
-  const cv=$("minimapa"),x=cv.getContext("2d");
-  x.clearRect(0,0,cv.width,cv.height);
-  const px=p=>[p[0]*cv.width,p[1]*cv.height];
-  const cols=["#f28bb4","#2f9df4","#ff8a1e","#3ddc84","#9b5cf6","#f43f3f"];
-  x.lineCap="round";x.lineJoin="round";
-  for(let pass=0;pass<2;pass++){
-    for(let i=0;i<MINI_S.length-1;i++){
-      const[a1,a2]=px(MINI_S[i]),[b1,b2]=px(MINI_S[i+1]);
-      x.strokeStyle=pass===0?"rgba(255,255,255,.94)":cols[Math.floor(i/(MINI_S.length/6))%6];
-      x.lineWidth=pass===0?21:14;
-      x.beginPath();x.moveTo(a1,a2);x.lineTo(b1,b2);x.stroke();
-    }
-  }
-  for(const r of racers.values()){
-    const[cx,cy]=px(miniPoint(r.dist/TRACK_LEN));
-    x.fillStyle="#"+PALETTE[r.colorIdx%PALETTE.length][0].toString(16).padStart(6,"0");
-    x.strokeStyle=r.user===focusUser?"#ffd21f":"#fff";x.lineWidth=r.user===focusUser?4.5:2.5;
-    x.beginPath();x.arc(cx,cy,r.user===focusUser?10:7,0,Math.PI*2);x.fill();x.stroke();
-  }
-  const[fx,fy]=px(MINI_S[MINI_S.length-1]);x.font="26px Arial";x.fillText("🏁",fx-10,fy-14);
-}
-
 /* ================= painel Nomes ================= */
 let abaAtual="jogadores";
 function renderPainel(){
@@ -1836,7 +1786,7 @@ function endRace(){
       <div class="foto">${esc((winner.nick[0]||"?").toUpperCase())}${winner.pic?`<img src="${esc(winner.pic)}" referrerpolicy="no-referrer" onerror="this.remove()">`:""}</div>
       <h2>🏆 VENCEDOR DA CORRIDA 🏆</h2><div class="nome">${esc(winner.nick)}</div>
       <p>Parabéns! +100 pontos no ranking do dia! 🎉</p>
-      <p>Próxima corrida já vai começar — comente ACELERA pra entrar!</p>`);
+      <p>Já abre a janela de escolha de 25 segundos pra próxima corrida — comente pra entrar na fila!</p>`);
     speak(`Fim da corrida! O vencedor é ${winner.nick}! Parabéns! Mais cem pontos no ranking do dia! Obrigado a todo mundo que brincou!`,"game");
   }
   setTimeout(()=>{
@@ -1892,7 +1842,7 @@ setInterval(()=>{if(!paused)speak(`Tap tap na tela, galera! Faltam ${fmt(Math.ma
 
 /* ================= loop principal ================= */
 const camPos=new THREE.Vector3(0,6,-14),camLook=new THREE.Vector3(0,1,10);
-let camInit=false,lastT=performance.now(),hudAt=0,miniAt=0,petalAcc=0;
+let camInit=false,lastT=performance.now(),hudAt=0,petalAcc=0;
 const _v=new THREE.Vector3();
 let frameCount=0,frameMsAcc=0,frameMsN=0,lastDrawInfo=null;
 function animate(now){
@@ -1923,13 +1873,14 @@ function animate(now){
       if(raceLeft<=0&&!raceOver)endRace();
     }
   }
-  const mm=Math.floor(Math.max(0,raceLeft)/60),ss=Math.floor(Math.max(0,raceLeft)%60);
-  const timerTxt=phase==="escolha"?Math.max(0,Math.ceil(phaseLeft))+"ESCOLHA"
-    :mm>0?mm+"MIN":ss+"SEG";
+  const restam=Math.max(0,Math.ceil(raceLeft));
+  const mm=Math.floor(restam/60),ss=restam%60;
+  const cronometro=`${mm}:${String(ss).padStart(2,"0")}`; /* 1:30 contando pra baixo */
+  const timerTxt=phase==="escolha"?Math.max(0,Math.ceil(phaseLeft))+"ESCOLHA":cronometro;
   if(timerTxt!==animate._timerTxt){animate._timerTxt=timerTxt;
     $("timer").innerHTML=phase==="escolha"
       ?`${Math.max(0,Math.ceil(phaseLeft))}<small>ESCOLHA</small>`
-      :mm>0?`${mm}<small>MIN</small>`:`${ss}<small>SEG</small>`;}
+      :`${cronometro}<small>CORRIDA</small>`;}
 
   const focusDist0=(racers.get(focusUser)||{}).dist||0;
   for(const r of racers.values()){
@@ -2078,14 +2029,13 @@ function animate(now){
     sun.target.position.copy(frame.pos);
   }
   if(now-hudAt>280){hudAt=now;updateHud();}
-  if(now-miniAt>520){miniAt=now;drawMinimap();}
   renderer.render(scene,camera);
   lastDrawInfo={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 }
 requestAnimationFrame(animate);
 if(!DEMO&&!VITRINE){document.body.classList.add("escolha");
   setTimeout(()=>speak("Janela de escolha aberta, minha gente! Vinte e cinco segundos pra escolher o carro da galeria com o presente da foto! Rosa não escolhe carro, e GG pula a fila! Quem não escolher vai no Fusquinha padrão iniciante!","game"),1200);}
-updateHud();drawMinimap();
+updateHud();
 connect();
 if(!room&&!DEMO&&!VITRINE){
   const el=$("statusConexao");
