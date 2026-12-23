@@ -2555,19 +2555,36 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
     if(!limitSec)limitSec=(Number(localStorage.getItem("cfg_live_duracao_min"))||0)*60;
   }catch(_){}
   var el=document.createElement("div");el.id="liveTimer";
-  /* centro do espaco livre da fileira de baixo: o botao Modo termina
-     em ~262px e a musica comeca a 108px da direita, entao o centro
-     do vao e 50% + 77px; base alinhada com Agradecimentos/Modo.
-     max-width = vao com folga: com limite de duracao o texto maior
-     ("... falta 01:30:00") quebra em duas linhas dentro do vao em
-     vez de cobrir botao, icone ou a faixa de aviso. */
-  el.style.cssText="position:fixed;left:calc(50% + 77px);transform:translateX(-50%);bottom:14px;z-index:2147483644;"+
-    "box-sizing:border-box;max-width:calc(100vw - 386px);text-align:center;"+
+  /* Centro do espaco livre REAL da fileira de baixo, medido dos
+     botoes vizinhos (Modo a esquerda, musica a direita), nao de uma
+     formula da largura da tela: os botoes sao em px fixo, entao em
+     tela CSS estreita (ex.: 432px, print 864 com DPR 2) a formula
+     antiga empurrava a pilula pra cima da musica/aviso. A pilula
+     fica inteira dentro do vao, sem cobrir nem ser coberta; se o
+     vao e estreito ou o texto tem limite de duracao, a fonte encolhe
+     um pouco e o texto quebra em duas linhas dentro do vao. */
+  el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:2147483644;"+
+    "box-sizing:border-box;text-align:center;white-space:normal;"+
     "padding:3px 10px;border-radius:999px;background:rgba(10,20,13,.72);color:#f7f1df;"+
-    "border:1px solid rgba(201,164,92,.55);font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;"+
+    "border:1px solid rgba(201,164,92,.55);font:700 11px/1.25 system-ui,sans-serif;letter-spacing:.08em;"+
     "pointer-events:none;backdrop-filter:blur(6px)";
-  el.innerHTML='<span style="color:#cc6067">●</span> AO VIVO <span id="liveTimerT">00:00:00</span>';
+  el.innerHTML='<span style="color:#cc6067">●</span> AO VIVO <span id="liveTimerT" style="white-space:nowrap">00:00:00</span>';
   document.body.appendChild(el);
+  function fitTimer(){
+    var mode=document.getElementById("gradeModeBtn");
+    var music=document.getElementById("musicBtn")||document.getElementById("ttkMusBtn");
+    var left=mode?mode.getBoundingClientRect().right+6:8;
+    var right=music?music.getBoundingClientRect().left-6:window.innerWidth-8;
+    var gap=Math.max(44,right-left);
+    el.style.left=((left+right)/2)+"px";
+    el.style.maxWidth=gap+"px";
+    var longo=el.textContent.length>20;
+    el.style.fontSize=(gap>=170&&!longo)?"11px":(gap>=125?"10px":"9px");
+    el.style.padding=gap>=125?"3px 10px":"2px 6px";
+  }
+  fitTimer();
+  window.addEventListener("resize",fitTimer);
+  [300,1000,2500].forEach(function(ms){setTimeout(fitTimer,ms);});
   var tEl=el.querySelector("#liveTimerT"),warned=false,ended=false;
   function fmt(s){
     s=Math.max(0,Math.floor(s));
@@ -2599,6 +2616,7 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
     }else{
       tEl.textContent=fmt(elapsed);
     }
+    fitTimer();
   }
   tick();setInterval(tick,1000);
   window.__liveTimer={get start(){return start;},get limitSec(){return limitSec;},
@@ -3114,6 +3132,31 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
 .trio-rank .p1 .pblock{height:2.9cqh!important;font-size:2.3cqh!important}
 .trio-rank .p2 .pblock{height:2.35cqh!important;font-size:2cqh!important}
 .trio-rank .p3 .pblock{height:1.9cqh!important;font-size:1.7cqh!important}
+</style>
+<style>
+/* ===== CRONOMETRO INTEIRO + TITULO RODADA SEM SOBREPOSICAO (no gatilho) =====
+   Conferencia no site (janela 864x1872): a pilula do cronometro na
+   fileira de baixo ficava parcialmente coberta pelo botao redondo
+   de musica, e o titulo RODADA ficava parcialmente sobreposto pelos
+   tracinhos do podio vazio.
+   Cronometro: posicao medida do vao real entre Modo e musica (ver
+   fitTimer); em tela CSS estreita os botoes de baixo encolhem um
+   pouco pra abrir o vao, sem mudar o visual nas telas maiores.
+   RODADA: line-height fechado na caixa do titulo (antes o normal
+   passava da altura e encostava nos tracinhos) e respiro entre o
+   titulo e a fileira de pontos/tracinhos do podio. */
+@media (max-width:520px){
+ #agradecimentosBtn{left:6px!important;font-size:11px!important;padding:8px 9px!important}
+ #gradeModeBtn{left:132px!important;font-size:11px!important;padding:8px 9px!important}
+ #musicBtn,#narratorBtn{width:40px!important;height:40px!important}
+ #musicBtn{right:56px!important}
+ #narratorBtn{right:8px!important}
+}
+.trio-rank .dr-title{line-height:1.05!important}
+.trio-rank .dr-rodada .dr-title{height:2cqh!important;margin-bottom:.55cqh!important;
+ position:relative!important;z-index:2!important}
+.trio-rank .podio{padding-top:.3cqh!important}
+.trio-rank .pp{grid-template-rows:1.45cqh 3.1cqh 1.5cqh 1fr!important}
 </style>
 </body>
 </html>
