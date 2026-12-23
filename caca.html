@@ -1015,6 +1015,10 @@ const narratorAudio=new Audio();narratorAudio.preload="auto";
    aparelho) e watchdog que NUNCA libera a proxima fala enquanto o
    audio/voz do aparelho ainda esta tocando ou o fetch esta pendente. */
 let speakingText="";const voiceRecent=new Map();
+/* Prioridade maxima de quem manda presente (Cleiton 2026-12-22):
+   o agradecimento fura a fila e sai logo que a fala atual termina,
+   sem cortar a fala que ja esta saindo (nem saudacao), falando o
+   nome de quem mandou. A fala NAO passa escrita no letreiro. */
 function voiceNorm(t){return String(t||"").toLowerCase().replace(/\s+/g," ").trim();}
 function voiceDupe(t,ms){const last=voiceRecent.get(voiceNorm(t))||0;return Date.now()-last<(ms||18000);}
 function voiceMark(t){const now=Date.now();voiceRecent.set(voiceNorm(t),now);if(voiceRecent.size>80){for(const [k,v] of voiceRecent)if(now-v>60000)voiceRecent.delete(k);}}
@@ -1043,8 +1047,8 @@ function voiceCutCurrent(){
 function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
   const now=Date.now(),age=now-speakStartedAt;
-  if(speakingKind==="greet")return true; /* so saudacao/convite e interrompido */
-  if(kind==="gift")return false; /* presente espera a fala atual terminar (prioridade na fila) */
+  if(kind==="gift")return false; /* presente NAO corta a fala atual: fura a fila e sai logo que ela termina */
+  if(speakingKind==="greet")return true; /* so saudacao/convite e interrompido por fala do jogo */
   if(!speakAudibleAt)return age>4200; /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
   const audibleAge=now-speakAudibleAt;
   return audibleAge>5200;
@@ -1094,7 +1098,8 @@ function speakEnqueue(t,kind){
     /* Acerto válido nunca é apagado por fala de jogo: fila só de acertos
        (máx 3, ordem de chegada, sem duplicar — palavra só pontua 1 vez). */
     if(speakQueue.filter(q=>q.kind==="hit").length>=3)return;
-    speakQueue.push(item);
+    let i=0;while(i<speakQueue.length&&(speakQueue[i].kind==="gift"||speakQueue[i].kind==="hit"))i++;
+    speakQueue.splice(i,0,item); /* acerto atras de presente, na frente do jogo */
   }else{
     if(speakQueue.some(q=>q.kind==="hit"))return; /* jogo não espera atrás de acerto */
     if(speakQueue.filter(q=>q.kind!=="gift").length>=1){const i=speakQueue.findIndex(q=>q.kind!=="gift");speakQueue.splice(i,1);}
@@ -1115,8 +1120,8 @@ function speakQueued(t,kind){ /* prioridade sem cortar a fala atual */
   speak(t,kind||"gift");
 }
 function speak(t,kind,force){
-  if(!voiceOn||!t)return;
   kind=kind||"game";
+  if(!voiceOn||!t)return;
   if(!audioUnlocked&&!force){
     /* autoplay bloqueado: guarda a fala (presente tem prioridade) e
        tenta destravar; ela sai no primeiro gesto ou quando o
@@ -1419,6 +1424,19 @@ function giftRankAdd(e,p,coins,pts){
   g.nick=p.nick||g.nick;if(p.pic)g.pic=p.pic;g.coins+=coins;g.pts+=pts;g.at=Date.now();
   try{localStorage.setItem(GIFT_RANK_KEY,JSON.stringify(giftRank));}catch(_){}
 }
+/* Meta de presentes (Cleiton 2026-12-22): "Presentes, metas de
+   presentes coloque 🌹 0/500". Conta cada rosa/presente recebido
+   (quantidade do evento) ate 500, persistido por sala+dia igual ao
+   ranking de presentes. Passa no letreiro junto com o aviso. */
+const GIFT_GOAL_KEY="caca_meta_presentes_"+RK_ROOM+"_"+new Date().toISOString().slice(0,10);
+let giftGoalCount=(function(){try{return Math.max(0,Math.min(500,Number(localStorage.getItem(GIFT_GOAL_KEY))||0));}catch(_){return 0;}})();
+function giftGoalAdd(qty){
+  giftGoalCount=Math.max(0,Math.min(500,giftGoalCount+(Number(qty)||0)));
+  try{localStorage.setItem(GIFT_GOAL_KEY,String(giftGoalCount));}catch(_){}
+  return giftGoalCount;
+}
+window.__giftGoalText=function(){return "\uD83C\uDF39 "+giftGoalCount+"/500";};
+window.__giftGoal=function(){return giftGoalCount;};
 window.__giftRankList=function(){
   return Object.keys(giftRank).map(u=>({user:u,nick:giftRank[u].nick||u,pic:giftRank[u].pic||"",coins:giftRank[u].coins||0,pts:giftRank[u].pts||0,at:giftRank[u].at||0}))
    .filter(x=>x.coins>0&&!/^dm\d+$/.test(x.user))
@@ -1441,7 +1459,7 @@ function onGift(e){
   const p=info(e);p.gift=true;
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
   const gInfo=giftPtsInfo(e);const totalPts=gInfo.pts; /* presente vale o dobro: 1 moeda = 2 pontos */
-  p.pts+=totalPts;markReached(p);giftRankAdd(e,p,gInfo.coins,totalPts);
+  p.pts+=totalPts;markReached(p);giftRankAdd(e,p,gInfo.coins,totalPts);giftGoalAdd(qty);
   /* presente so revela palavra durante a rodada; no fim, so agradece
      (sem reivindicar palavra nem disparar o fim de novo) */
   const missing=phase==="play"?WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length)):[];
@@ -2513,7 +2531,10 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
 
 <script>
 /* Cronometro de ao vivo (Cleiton 2026-12-20): pequeno e discreto,
-   embaixo no meio, contando desde que entrou na live (guardado na
+   na fileira de baixo, no espaco livre entre o botao Modo e os
+   icones de musica/microfone (antes ficava no meio, por cima da
+   faixa de aviso, escondendo o texto), contando desde que entrou
+   na live (guardado na
    sessao por sala: trocar de jogo nao zera). Nao e o tempo da rodada.
    Duracao da live opcional (configuracao "Configure o jogo aqui"):
    cfg_live_duracao_min = 0 sem limite, 60, 90, 120, 180. Com limite,
@@ -2534,10 +2555,17 @@ window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
     if(!limitSec)limitSec=(Number(localStorage.getItem("cfg_live_duracao_min"))||0)*60;
   }catch(_){}
   var el=document.createElement("div");el.id="liveTimer";
-  el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:46px;z-index:2147483644;"+
+  /* centro do espaco livre da fileira de baixo: o botao Modo termina
+     em ~262px e a musica comeca a 108px da direita, entao o centro
+     do vao e 50% + 77px; base alinhada com Agradecimentos/Modo.
+     max-width = vao com folga: com limite de duracao o texto maior
+     ("... falta 01:30:00") quebra em duas linhas dentro do vao em
+     vez de cobrir botao, icone ou a faixa de aviso. */
+  el.style.cssText="position:fixed;left:calc(50% + 77px);transform:translateX(-50%);bottom:14px;z-index:2147483644;"+
+    "box-sizing:border-box;max-width:calc(100vw - 386px);text-align:center;"+
     "padding:3px 10px;border-radius:999px;background:rgba(10,20,13,.72);color:#f7f1df;"+
     "border:1px solid rgba(201,164,92,.55);font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;"+
-    "pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap";
+    "pointer-events:none;backdrop-filter:blur(6px)";
   el.innerHTML='<span style="color:#cc6067">●</span> AO VIVO <span id="liveTimerT">00:00:00</span>';
   document.body.appendChild(el);
   var tEl=el.querySelector("#liveTimerT"),warned=false,ended=false;
@@ -2940,22 +2968,22 @@ body:not(.clean) .theme{font-size:1.72cqh!important;padding:.22cqh 2cqw!importan
 body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28cqh!important}
 </style>
 <style>
-/* ===== FALAS DA NARRADORA PASSANDO NA FAIXA (Cleiton 2026-12-22) =====
-   "Teria como deixa as falas passando": a fala da narradora passa
-   escrita na faixa amarela, como legenda letreiro, acompanhando o que
-   ela esta falando na hora. Sem fala, volta DIGITE A PALAVRA NO CHAT.
+/* ===== LETREIRO NA FAIXA (Cleiton 2026-12-22) =====
+   Mensagens dele passando em rodizio na faixa amarela, efeito 3D
+   leve SEM sombra preta. A fala do narrador NAO passa escrita aqui.
    Faixa com altura fixa: nao empurra grade nem rankings. */
 .trio-banner{overflow:hidden;white-space:nowrap}
 .trio-banner .ticker{display:inline-block;white-space:nowrap;will-change:transform;font-weight:950;
- text-shadow:0 1px 0 #fffbe8,0 2px 0 rgba(146,100,10,.55),0 3px 0 rgba(120,80,0,.45),0 5px 8px rgba(0,0,0,.45);
- filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+ /* Cleiton 2026-12-22: sem sombra preta nos nomes/texto que passam;
+    3D leve so com brilho claro e dourado suave, texto limpo. */
+ text-shadow:0 1px 0 rgba(255,255,255,.95),0 2px 0 rgba(217,164,32,.28);
+ filter:none}
 .trio-banner.scrolling{text-align:left}
 .trio-banner.scrolling .ticker{padding-left:2cqw;animation:tickerMove var(--ticker-dur,8s) linear infinite alternate}
 @keyframes tickerMove{0%,10%{transform:translateX(0)}90%,100%{transform:translateX(var(--ticker-dist,0px))}}
 </style>
 <script>
-/* Letreiro das falas: le speaking/speakingText da voz (uma fala por
-   vez, a mesma que esta soando) e mostra na faixa. Texto curto fica
+/* Letreiro: so as mensagens do Cleiton em rodizio. Texto curto fica
    parado e centralizado; texto maior que a faixa passa rolando. */
 (function(){
   var DEFAULT="DIGITE A PALAVRA NO CHAT",GIFT="\uD83C\uDF39 REVELA UMA PALAVRA + 2 PONTOS",shown=null;
@@ -2981,15 +3009,15 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
     });
   }
   function tick(){
-    var text="";
-    try{if(typeof speaking!=="undefined"&&speaking&&typeof speakingText!=="undefined")text=speakingText||"";}catch(_){}
-    if(text){wasSpeaking=true;idleSince=Date.now();show(text);return;}
-    /* depois das falas da narradora, vem informando dos presentes
-       (texto literal ditado pelo Cleiton), depois volta o convite;
-       no silencio os dois se alternam, sem atrapalhar grade/rankings */
-    if(wasSpeaking){wasSpeaking=false;idleSince=Date.now()-8000;}
-    var idle=(Date.now()-idleSince)%14000;
-    show(idle<8000?DEFAULT:GIFT);
+    /* Cleiton 2026-12-22: "Oque o narrador fala, nao precisa ta
+       passando la na encima nao". Letreiro SO com as mensagens dele
+       em rodizio: convite e informando dos presentes (texto literal
+       dele), sem a fala do narrador escrita. */
+    var idle=(Date.now()-idleSince)%17000;
+    if(idle<7000)show(DEFAULT);
+    else if(idle<12000)show(GIFT);
+    else{var goal="";try{goal=window.__giftGoalText?window.__giftGoalText():"";}catch(_){}
+      show(goal||GIFT);}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){span();tick();});
   else{span();tick();}
@@ -2998,6 +3026,95 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
     scrolling:function(){var b=banner();return !!(b&&b.classList.contains("scrolling"));}};
 })();
 </script>
+
+<style>
+/* ===== AJUSTES NO GATILHO (Cleiton 2026-12-22, nao subir ainda) =====
+   Nomes de quem segue e de quem manda presente menores, inteiros,
+   sem cortar com reticencias. Titulos e podio da rodada intactos. */
+.trio-rank .dr-col:nth-child(1) .row,
+.trio-rank .dr-col:nth-child(3) .row{
+ /* pos fica escondido: 3 colunas certas (foto | nome | pontos),
+    senao o nome cai na coluna da foto e aperta/corta */
+ grid-template-columns:2.15cqh minmax(0,1fr) auto!important;
+ column-gap:.55cqw!important;padding:.16cqh .45cqw!important}
+.trio-rank .dr-col:nth-child(1) .pos,
+.trio-rank .dr-col:nth-child(3) .pos{display:none!important}
+.trio-rank .dr-col:nth-child(1) .av,
+.trio-rank .dr-col:nth-child(3) .av{grid-column:1!important}
+.trio-rank .dr-col:nth-child(1) .nm,
+.trio-rank .dr-col:nth-child(3) .nm{grid-column:2!important}
+.trio-rank .dr-col:nth-child(1) .pt,
+.trio-rank .dr-col:nth-child(3) .pt{grid-column:3!important}
+.trio-rank .dr-col:nth-child(1) .av,
+.trio-rank .dr-col:nth-child(3) .av{width:2.15cqh!important;height:2.15cqh!important;font-size:1.05cqh!important}
+.trio-rank .dr-col:nth-child(1) .nm,
+.trio-rank .dr-col:nth-child(3) .nm{
+ font-size:1.14cqh!important;line-height:1.05!important;letter-spacing:-.01em!important;
+ white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+.trio-rank .dr-col:nth-child(1) .pt,
+.trio-rank .dr-col:nth-child(3) .pt{font-size:1.22cqh!important;min-width:0!important}
+</style>
+<script>
+/* Nome comprido de seguidor/presente encolhe so o necessario pra
+   caber inteiro na linha, sem reticencias (Cleiton 2026-12-22). */
+(function(){
+  function fit(){
+    document.querySelectorAll(
+      ".trio-rank .dr-col:nth-child(1) .nm,.trio-rank .dr-col:nth-child(3) .nm,.trio-rank .podio .pnm"
+    ).forEach(function(el){
+      el.style.removeProperty("font-size");
+      var size=parseFloat(getComputedStyle(el).fontSize)||11;
+      var guard=0;
+      while(el.scrollWidth>el.clientWidth+1&&size>5&&guard++<80){
+        size-=0.25;el.style.setProperty("font-size",size+"px","important");
+      }
+    });
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",fit);
+  else fit();
+  /* o ranking e redesenhado a cada evento/segundo e perde o tamanho
+     ajustado: reaplica na hora da troca, sem nome grande cortado
+     piscando na tela */
+  try{var rk=document.getElementById("rank");
+    if(rk&&window.MutationObserver)
+      new MutationObserver(function(){requestAnimationFrame(fit);})
+        .observe(rk,{childList:true});}catch(_){}
+  setInterval(fit,250);
+  window.addEventListener("resize",fit);
+  window.__rankNameFit=fit;
+})();
+</script>
+<style>
+/* ===== PODIO LIMPO E ORGANIZADO (Cleiton 2026-12-22, no gatilho) =====
+   "O podio ta estranho" / "Tem uma sombra que ta no meio" /
+   "Por tras da bolinha" / "O 3 nao ta organizando".
+   Sem sombra atras da bolinha/foto, sem sombra escura no meio da
+   coluna da rodada e sem faixa escura nos blocos: 3D leve so com
+   gradiente e brilho claro no topo. Pontos, foto e nome dos tres
+   alinhados na mesma linha; blocos 1/2/3 em degrau, com o numero
+   inteiro dentro do bloco (o 3 cabia cortado: fonte maior que o
+   bloco) e a base dos tres alinhada. */
+.trio-rank .dr-rodada{
+ background:linear-gradient(180deg,rgba(21,101,52,.96),rgba(7,58,36,.96))!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.35)!important}
+.trio-rank .podio{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ align-items:stretch!important;gap:.7cqw!important;padding-top:.1cqh!important}
+.trio-rank .pp{width:auto!important;min-width:0!important;height:100%!important;
+ display:grid!important;grid-template-rows:1.55cqh 3.2cqh 1.5cqh 1fr!important;
+ justify-items:center!important;align-items:center!important}
+.trio-rank .ppts{line-height:1!important;text-shadow:none!important}
+.trio-rank .pav,.trio-rank .p1 .pav{box-shadow:none!important}
+.trio-rank .pnm{width:100%!important;text-align:center!important;line-height:1.05!important;
+ font-size:1.3cqh!important;white-space:nowrap!important;overflow:hidden!important;
+ text-overflow:clip!important;text-shadow:none!important}
+.trio-rank .pblock{align-self:end!important;width:100%!important;box-sizing:border-box!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ line-height:1!important;padding-bottom:.14cqh!important;
+ box-shadow:inset 0 5px 0 rgba(255,255,255,.5)!important}
+.trio-rank .p1 .pblock{height:2.9cqh!important;font-size:2.3cqh!important}
+.trio-rank .p2 .pblock{height:2.35cqh!important;font-size:2cqh!important}
+.trio-rank .p3 .pblock{height:1.9cqh!important;font-size:1.7cqh!important}
+</style>
 </body>
 </html>
 <!--
