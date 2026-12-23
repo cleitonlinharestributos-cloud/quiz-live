@@ -1025,6 +1025,7 @@ const CHOICE_SECONDS=25; /* janela de escolha de carro antes da partida */
 let phase="escolha",phaseLeft=CHOICE_SECONDS;
 let raceLeft=RACE_SECONDS,raceNum=1,paused=false,raceOver=false,raceElapsed=999;
 let leaderUser=null,lastLeaderSay=0,spawnSeq=0;
+const prevPositions=new Map();let lastOvertakeSay=0,lastPositionCheck=0,announcedLeaderUser=null;
 const frame={pos:new THREE.Vector3(),tan:new THREE.Vector3(),u:0,heading:0};
 const frame2={pos:new THREE.Vector3(),tan:new THREE.Vector3(),u:0,heading:0};
 const LANES=[-3.1,-1.05,1.05,3.1];
@@ -1066,62 +1067,142 @@ const sortedPts=map=>Object.entries(map).map(([user,p])=>({user,...p}))
   .filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||a.seq-b.seq);
 
 /* ================= voz do narrador =================
-   Uma fala por vez, sem cortar a atual. Presente = prioridade máxima:
-   entra na frente da fila e fala logo que a atual termina.
-   Jogo (líder/ultrapassagem/meta) depois; saudação/oi por último e
-   fala velha de saudação é descartada. Sem "voz falhou" na tela. */
+   Narra o jogo inteiro sem atropelar: UMA fala por vez, nunca corta
+   a atual. Presente tem prioridade MÁXIMA e fala o nome de quem
+   mandou logo que a fala atual termina. Depois vem o jogo
+   (escolha, largada, líder, ultrapassagem, meta, vencedor), a fila
+   e por último saudação/convite. Fala velha de fase/rodada passada
+   expira e é descartada; rajada de nomes vira resumo curto. */
 let voiceOn=true;
 try{voiceOn=localStorage.getItem("cfg_narrador")!=="0"&&localStorage.getItem("cfg_voz")!=="0";}catch(_){}
 if(P.get("voice")==="0")voiceOn=false;
 const voiceQ=[],voiceLog=[];
-let speaking=false;
-const PRIO={gift:4,game:3,queue:2,greet:1};
+let speaking=false,voiceEpoch=0,voiceToken=0,currentVoice=null;
+const PRIO={gift:5,game:4,queue:3,greet:1};
+const VOICE_TTL={gift:75000,game:20000,queue:16000,greet:14000};
 const narratorAudio=new Audio();narratorAudio.preload="auto";
-function speak(text,kind="game"){
-  text=String(text).slice(0,220);
-  if(!text)return;
-  if(kind==="greet"&&voiceQ.some(q=>q.kind==="greet"))return; /* não acumula saudação */
-  if(kind==="queue"){ /* aviso de fila: o mais novo substitui o que espera */
-    const old=voiceQ.find(q=>q.kind==="queue");
-    if(old){old.text=text;old.at=Date.now();return;}
+function spokenName(nick){
+  const first=String(cleanName(nick)).split(/[\s._-]+/).filter(Boolean)[0]||"jogador";
+  return first.slice(0,18);
+}
+function summaryNames(names){
+  const uniq=[...new Set((names||[]).map(spokenName).filter(Boolean))];
+  if(!uniq.length)return"galera";
+  if(uniq.length===1)return uniq[0];
+  if(uniq.length===2)return `${uniq[0]} e ${uniq[1]}`;
+  return `${uniq[0]}, ${uniq[1]} e mais ${uniq.length-2} pessoas`;
+}
+function voiceExpired(item){
+  return Date.now()>item.expiresAt||(!item.carry&&item.epoch!==voiceEpoch);
+}
+function pruneVoiceQ(){
+  for(let i=voiceQ.length-1;i>=0;i--)if(voiceExpired(voiceQ[i]))voiceQ.splice(i,1);
+}
+async function fetchVoiceBlob(text){
+  if(P.has("sim")){await new Promise(r=>setTimeout(r,650));return new Blob([]);}
+  if(window.Vozes)return Vozes.fetchBlob(text,{speaker:"narrador",timeoutMs:9000});
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({texto:text,speaker:"narrador"}),signal:ctl.signal});
+    if(!r.ok)throw new Error("voz "+r.status);
+    return await r.blob();
+  }finally{clearTimeout(timer);}
+}
+function prefetchVoice(){
+  /* busca o áudio da próxima fala enquanto a atual toca: sem buraco */
+  if(!voiceOn||P.has("sim"))return;
+  pruneVoiceQ();
+  const next=voiceQ[0];
+  if(next&&!next.blobPromise)
+    next.blobPromise=fetchVoiceBlob(next.text).catch(()=>null);
+}
+function speak(text,kind="game",opts={}){
+  text=String(text||"").replace(/\s+/g," ").trim().slice(0,240);
+  if(!text||!voiceOn)return null;
+  pruneVoiceQ();
+  if(opts.key){ /* mesmo aviso esperando: o mais novo substitui */
+    const old=voiceQ.findIndex(q=>q.key===opts.key);
+    if(old>=0)voiceQ.splice(old,1);
   }
-  const item={text,kind,at:Date.now()};
+  if(kind==="greet"&&voiceQ.some(q=>q.kind==="greet"))return null;
+  if(kind==="game"){ /* jogo não acumula: no máximo 3 esperando */
+    const games=voiceQ.filter(q=>q.kind==="game");
+    if(games.length>=3){
+      const drop=voiceQ.indexOf(games[0]);
+      if(drop>=0)voiceQ.splice(drop,1);
+    }
+  }
+  const item={text,kind,at:Date.now(),epoch:voiceEpoch,
+    expiresAt:Date.now()+(opts.ttl||VOICE_TTL[kind]||15000),
+    key:opts.key||null,carry:!!opts.carry,
+    giftPart:opts.giftPart||null,giftName:opts.giftName||null,secondText:opts.secondText||null,important:!!opts.important,blobPromise:null};
   let i=voiceQ.length;
   while(i>0&&PRIO[voiceQ[i-1].kind]<PRIO[kind])i--;
   voiceQ.splice(i,0,item);
-  pumpVoice();
+  if(speaking)prefetchVoice();else pumpVoice();
+  return item;
+}
+/* rajada de entrada/fila/saudação: junta nomes por ~1s e resume */
+const voiceBursts={};
+function speakBurst(bucket,nick,makeText,kind="queue"){
+  const b=voiceBursts[bucket]||(voiceBursts[bucket]={names:[],timer:null,makeText,kind,epoch:voiceEpoch});
+  b.names.push(nick);b.makeText=makeText;b.kind=kind;b.epoch=voiceEpoch;
+  clearTimeout(b.timer);
+  b.timer=setTimeout(()=>{
+    const names=b.names.splice(0),epoch=b.epoch;
+    if(epoch!==voiceEpoch)return;
+    speak(b.makeText(names,summaryNames(names)),b.kind);
+  },950);
 }
 async function pumpVoice(){
-  if(speaking||!voiceQ.length)return;
-  const item=voiceQ.shift();
-  if((item.kind==="greet"||item.kind==="queue")&&Date.now()-item.at>25000)return pumpVoice(); /* velha: descarta */
-  speaking=true;voiceLog.push(item);
-  try{
-    if(voiceOn){
-      let blob;
-      if(P.has("sim")){await new Promise(r=>setTimeout(r,650));blob=new Blob([]);}
-      else if(window.Vozes)blob=await Vozes.fetchBlob(item.text,{speaker:"narrador",timeoutMs:9000});
-      else{
-        const r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({texto:item.text,speaker:"narrador"})});
-        if(!r.ok)throw new Error("voz "+r.status);
-        blob=await r.blob();
-      }
-      if(blob&&blob.size>200){
-        const url=URL.createObjectURL(blob);
-        narratorAudio.src=url;
-        await narratorAudio.play().catch(()=>{});
-        await new Promise(res=>{
-          const done=()=>{narratorAudio.removeEventListener("ended",done);res();};
-          narratorAudio.addEventListener("ended",done);
-          setTimeout(done,30000);
-        });
-        URL.revokeObjectURL(url);
-      }
+  if(speaking)return;
+  pruneVoiceQ();
+  if(!voiceQ.length)return;
+  let item=voiceQ.shift();
+  /* muita gente mandando presente: junta até 4 agradecimentos comuns
+     numa fala só, com todos os nomes; escolha de carro nunca junta */
+  if(item.kind==="gift"&&item.giftPart&&!item.important){
+    const parts=[item.giftPart],names=[item.giftName||""],extras=[];
+    while(parts.length<4&&voiceQ[0]&&voiceQ[0].kind==="gift"&&voiceQ[0].giftPart&&!voiceQ[0].important){
+      const extra=voiceQ.shift();extras.push(extra);parts.push(extra.giftPart);names.push(extra.giftName||"");
     }
-  }catch(_){/* silêncio curto, sem aviso na tela */}
-  speaking=false;
-  pumpVoice();
+    if(parts.length>=3)
+      item={...item,text:`Obrigado, ${summaryNames(names)}! Presentes recebidos: ${parts.join("; ")}. Pontos pelo valor de cada presente!`};
+    else if(extras.length===1)voiceQ.unshift(extras[0]);
+  }
+  speaking=true;currentVoice=item;
+  const token=++voiceToken;
+  voiceLog.push(item);if(voiceLog.length>160)voiceLog.shift();
+  try{
+    const blob=item.blobPromise?await item.blobPromise:await fetchVoiceBlob(item.text);
+    if(token!==voiceToken||!voiceOn)throw new Error("voz desligada");
+    if(blob&&blob.size>200){
+      const url=URL.createObjectURL(blob);
+      narratorAudio.src=url;
+      prefetchVoice();
+      let played=true;
+      try{await narratorAudio.play();}catch(_){played=false;}
+      if(played&&token===voiceToken){
+        await new Promise(res=>{
+          let done=false;
+          const finish=()=>{if(done)return;done=true;
+            narratorAudio.removeEventListener("ended",finish);
+            narratorAudio.removeEventListener("error",finish);res();};
+          narratorAudio.addEventListener("ended",finish);
+          narratorAudio.addEventListener("error",finish);
+          setTimeout(finish,Math.min(28000,5000+item.text.length*115));
+        });
+      }
+      URL.revokeObjectURL(url);
+    }
+  }catch(_){/* silêncio curto, sem "voz falhou" na tela */}
+  if(token===voiceToken){speaking=false;currentVoice=null;pumpVoice();}
+}
+function stopVoice(){
+  voiceToken++;voiceQ.length=0;speaking=false;currentVoice=null;
+  for(const b of Object.values(voiceBursts)){clearTimeout(b.timer);b.names.length=0;}
+  try{narratorAudio.pause();narratorAudio.removeAttribute("src");}catch(_){}
 }
 window.speak=speak;
 
@@ -1437,16 +1518,18 @@ function admitEntry(entry,opts={}){
     chatFeed(r.nick,r.pic,"pulou a fila e entrou na corrida! 🏎️");
   }else if(!opts.silent){
     chatFeed(r.nick,r.pic,"entrou na corrida! 🏎️");
-    speak(`${r.nick} entrou na corrida! Comente acelera pra fazer seu carro voar!`,"queue");
+    speakBurst("entrou-corrida",r.nick,(names,resumo)=>names.length===1
+      ?`${resumo} entrou na corrida! Bora brincar: comente acelera para fazer seu carro voar. Turbo é somente com Rosa!`
+      :`${resumo} entraram na corrida! Bora brincar: comentem acelera para fazer os carros voarem. Turbo é somente com Rosa!`,"queue");
   }
   if(opts.focus)setFocus(r.user,true);
   updateHud();
   return r;
 }
-function tryAdmitQueue(){
+function tryAdmitQueue(opts={}){
   let admitted=null;
   while(fila.length&&racers.size<MAX_RACERS){
-    admitted=admitEntry(fila[0],{focus:!focusUser})||admitted;
+    admitted=admitEntry(fila[0],{focus:!focusUser,silent:!!opts.silent})||admitted;
   }
   return admitted;
 }
@@ -1476,7 +1559,9 @@ function enqueue(e,opts={}){
   const pos=queuePos(user)+1;
   if(!opts.silent&&i===fila.length-1&&pos>0){
     chatFeed(entry.nick,entry.pic,`entrou na fila! ${pos}° da fila 🎟️`);
-    speak(`${entry.nick} entrou na fila! Tá em ${pos}° na fila. Manda GG pra pular a fila e entrar na corrida na frente!`,"queue");
+    speakBurst("entrou-fila",entry.nick,(names,resumo)=>names.length===1
+      ?`${resumo} entrou na fila, em ${pos}° lugar! Bora brincar: para pular a fila e entrar na corrida na frente, manda GG. Na janela de escolha, o presente da foto troca de carro!`
+      :`${resumo} entraram na fila! Bora brincar: para pular a fila e entrar na corrida na frente, manda GG. Na janela de escolha, o presente da foto troca de carro!`,"queue");
   }
   updateHud();
   return{racer:null,pos,entry};
@@ -1503,7 +1588,8 @@ function applyChoice(r,model,gift){
   r.modelId=model.id;r.pendingModel=null;r.choiceCoins=0;
   buildCar(r);
   chatFeed(r.nick,r.pic,`escolheu o carro ${model.nome} ⚡${model.potencia} com ${gift.nome}! 🚗`);
-  speak(`${r.nick} escolheu o carro ${model.nome}, potência ${model.potencia}, com o presente ${gift.nome} de ${fmt(gift.moedas)} moedas! Vai correr de ${model.nome}!`,"gift");
+  /* a fala única do presente é montada no onGift, com nome, carro,
+     potência, presente, pontos e turbo, sem agradecer duas vezes */
   updateHud();
 }
 function commentModel(r,model){
@@ -1513,21 +1599,27 @@ function commentModel(r,model){
   }
   if(phase!=="escolha"){
     chatFeed(r.nick,r.pic,`quer o ${model.nome}! Escolha com ${model.presente.nome} na janela de 25s antes da partida 🚗`);
+    speakBurst("quer-carro",r.nick,(names,resumo)=>names.length===1
+      ?`${resumo}, para trocar de carro é na janela de escolha de vinte e cinco segundos antes da largada: manda o presente da foto do carro que você quer!`
+      :`${resumo}, para trocar de carro é na janela de escolha de vinte e cinco segundos antes da largada, com o presente da foto de cada carro!`,"queue");
     return;
   }
   r.pendingModel=model.id;
   chatFeed(r.nick,r.pic,`quer o ${model.nome} ⚡${model.potencia}! Manda ${model.presente.nome} (${fmt(model.presente.moedas)} moedas) pra escolher! 🚗`);
-  speak(`${r.nick} quer o carro ${model.nome}, potência ${model.potencia}! Manda o presente ${model.presente.nome}, de ${fmt(model.presente.moedas)} moedas, pra escolher!`,"queue");
+  speak(`${spokenName(r.nick)} quer o carro ${model.nome}, potência ${model.potencia}! Para escolher, manda o presente ${model.presente.nome}, de ${fmt(model.presente.moedas)} moedas!`,"queue",{key:"quer-"+r.user});
 }
 function giftChoice(r,gift){
   if(phase!=="escolha"||!gift||!gift.model)return false;
   const model=MODELS.find(m=>m.id===gift.model);
   if(!model)return false;
   applyChoice(r,model,gift);
-  return true;
+  return model;
 }
-function startChoicePhase(seconds=CHOICE_SECONDS,announce=true){
+let choiceWarned10=false,choiceWarned5=false,raceWarned60=false,raceWarned30=false,raceWarned10=false;
+function startChoicePhase(seconds=CHOICE_SECONDS,announce=true,transitionNames=null){
+  voiceEpoch++;
   phase="escolha";phaseLeft=seconds;raceOver=false;
+  choiceWarned10=choiceWarned5=false;
   document.body.classList.add("escolha");
   /* todo mundo volta pro carro padrão iniciante, no grid */
   positions().forEach((r,i)=>{
@@ -1536,18 +1628,26 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true){
     r.pendingModel=null;r.choiceCoins=0;r.choiceTurboMs=0;r.turboUntil=0;
     if(r.modelId!=="fusquinha"){r.modelId="fusquinha";buildCar(r);}
   });
-  if(announce){speak("Janela de escolha aberta! Vinte e cinco segundos! Todo mundo começa igual no Fusquinha 1⚡. Manda o presente da foto pra trocar de carro!","game");speak("Turbo é somente com Rosa! Cinco moedas pra cima é Super Turbo! GG pula a fila!","game");}
+  if(announce){
+    const transicao=transitionNames&&transitionNames.length
+      ?`Todos saíram. ${summaryNames(transitionNames)} ${transitionNames.length===1?"entrou":"entraram"} primeiro da fila! `
+      :"";
+    speak(`${transicao}Escolha aberta: vinte e cinco segundos! Todos no Fusquinha um raio. Outro carro: presente da foto dele. Turbo só Rosa; cinco ou mais, Super Turbo; GG pula a fila!`, "game",{key:"escolha-aberta",ttl:30000});
+  }
   updateHud();
 }
 function startRace(){
+  voiceEpoch++;
   phase="corrida";raceLeft=RACE_SECONDS;raceElapsed=0;leaderUser=null;
+  raceWarned60=raceWarned30=raceWarned10=false;
+  prevPositions.clear();lastOvertakeSay=0;announcedLeaderUser=null;lastLeaderSay=0;
   document.body.classList.remove("escolha");
   positions().forEach((r,i)=>{
     const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
     r.speed=9;r.pendingModel=null;r.choiceCoins=0;
     if(r.choiceTurboMs){r.turboUntil=Date.now()+r.choiceTurboMs;r.choiceTurboMs=0;}
   });
-  speak("Valendo! Começou a partida! Um minuto e meio de corrida! Comente acelera sem parar pra fazer seu carro voar!","game");
+  speak("Grid estilo Fórmula Um! Valendo! Começou a corrida de um minuto e trinta segundos! Comente acelera para manter seu carro voando!","game",{key:"largada",ttl:25000});
   updateHud();
 }
 
@@ -1565,7 +1665,9 @@ function onChat(e){
       if(comment.trim())chatFeed(q.entry.nick,q.entry.pic,comment.trim().slice(0,42));
       if(model&&model.presente)chatFeed(q.entry.nick,q.entry.pic,`quer o carro ${model.nome}! Manda ${model.presente.nome} pra escolher e GG pra pular a fila! 🚗`);
       if(OI_RE.test(norm(comment)))
-        speak(`Oi, ${q.entry.nick}! Você tá em ${q.pos}° na fila. Manda GG pra pular a fila e entrar na corrida na frente!`,"greet");
+        speakBurst("oi-fila",q.entry.nick,(names,resumo)=>names.length===1
+          ?`Oi, ${resumo}! Bora brincar: você está na fila da corrida. Para pular a fila e entrar na frente, manda GG. Turbo é somente com Rosa!`
+          :`Oi, ${resumo}! Bora brincar: vocês estão na fila da corrida. Para pular a fila e entrar na frente, manda GG. Turbo é somente com Rosa!`,"greet");
       updateHud();return;
     }
     r=q.racer;
@@ -1581,7 +1683,7 @@ function onChat(e){
   if(comment.trim())chatFeed(r.nick,r.pic,comment.trim().slice(0,42));
   if(OI_RE.test(norm(comment))&&Date.now()-r.lastOi>90000){
     r.lastOi=Date.now();
-    speak(`Oi, ${r.nick}! Que bom te ver por aqui! Comente acelera pra fazer seu carro voar!`,"greet");
+    speakBurst("oi-corrida",r.nick,(names,resumo)=>`Oi, ${resumo}! Bora brincar: comentem acelera para fazer os carros voarem. Para escolher outro carro, é o presente da foto na janela de escolha!`,"greet");
   }
   maybeFocus(r.user);
   updateHud();
@@ -1614,7 +1716,7 @@ function onGift(e){
   const user=String(e.user||e.nick||"").trim();
   if(!user)return;
   const nick=cleanName(e.nick||user);
-  let r=racers.get(user),pulou=false;
+  let r=racers.get(user),pulou=false,jaCorria=!!r,estavaNaFila=queuePos(user)>=0;
   if(!r&&gift&&gift.especial==="rosa"){
     /* Rosa NÃO pula a fila e NÃO escolhe carro: entra na fila na ordem
        (se tiver vaga, entra na corrida como todo mundo da fila).
@@ -1627,14 +1729,14 @@ function onGift(e){
       addPts(diaPts,user,nick,e.pic||"",coins);
       chatFeed(nick,e.pic||"",`mandou Rosa! ${tt.tier} +${coins} pts 🌹 Rosa não escolhe carro nem pula a fila — GG pula a fila!`);
       showGiftGreen({nick,pic:e.pic||""},gift,tt.tier);
-      speak(`Obrigado pela Rosa, ${nick}! Você ganhou ${tt.tier.replace(/^\S+\s+/,"")}! ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Turbo guardado pra sua entrada. Rosa não pula a fila; pra pular, manda GG!`,"gift");
+      speak(`Obrigado pela Rosa, ${spokenName(nick)}! Turbo é somente com Rosa, e o seu fica guardado para a sua entrada! ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Rosa não pula a fila nem escolhe carro; para pular a fila, manda GG!`,"gift",{carry:true,important:true});
       updateHud();return;
     }
   }
   if(!r){
     /* GG pula a fila e entra na corrida na frente, mesmo cheia.
        Presente da foto também entra na hora pra escolher o carro. */
-    pulou=queuePos(user)>=0;
+    pulou=estavaNaFila;
     const entry=pulou?fila[queuePos(user)]
       :{user,nick,pic:e.pic||"",pendingModel:null,at:Date.now()};
     if(e.nick)entry.nick=nick;
@@ -1656,30 +1758,51 @@ function onGift(e){
   }
   const escolheu=giftChoice(r,gift); /* presente certo escolhe o carro na janela de 25s */
   const nomePresente=gift?gift.nome:"presente";
+  const quem=spokenName(r.nick);
+  const pontosTxt=`${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}`;
+  const tierTxt=tier?tier.replace(/^\S+\s+/,""):"";
   chatFeed(r.nick,r.pic,tier?`mandou ${nomePresente}! ${tier} +${coins} pts`:`mandou ${nomePresente}! +${coins} pts`);
   if(tier)showGiftGreen(r,gift,tier);
-  if(tier){
-    speak(`Obrigado, ${r.nick}! ${nomePresente} te deu ${tier.replace(/^\S+\s+/,"")}! ${gift&&gift.especial==="gg"?(pulou?"Você pulou a fila! ":"GG pula a fila! "):""}${gift&&gift.especial==="rosa"?"Turbo é somente Rosa! Rosa não pula a fila; pra pular, manda GG! ":""}${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}!`,"gift");
+  let falaPresente;
+  if(escolheu){
+    falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente} e escolheu o carro ${escolheu.nome}, potência ${escolheu.potencia}! ${tierTxt?`E ainda ganhou ${tierTxt}! `:""}${pontosTxt}! Vai correr de ${escolheu.nome}!`;
+  }else if(gift&&gift.especial==="gg"){
+    falaPresente=jaCorria
+      ?`Obrigado pelo GG, ${quem}! ${pontosTxt}! O GG é para pular a fila; turbo é somente com Rosa, e cinco moedas ou mais é Super Turbo!`
+      :`Obrigado pelo GG, ${quem}! Você pulou a fila e entrou na corrida na frente! ${pontosTxt}! GG não escolhe carro nem dá turbo; turbo é somente com Rosa!`;
+  }else if(gift&&gift.especial==="rosa"){
+    falaPresente=`Obrigado pela Rosa, ${quem}! Turbo é somente com Rosa, e você ganhou TURBO! ${pontosTxt}! Rosa não pula a fila nem escolhe carro; para pular a fila, manda GG!`;
+  }else if(tier){
+    const troca=phase!=="escolha"&&gift&&gift.model
+      ?` Para escolher esse carro, manda esse presente na janela de escolha de vinte e cinco segundos antes da próxima largada!`:"";
+    falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente} e ganhou ${tierTxt}! ${pontosTxt}!${troca}`;
   }else{
-    speak(`Obrigado, ${r.nick}! Você mandou ${nomePresente}! ${gift&&gift.especial==="gg"?(pulou?"Você pulou a fila! ":"GG pula a fila! "):""}${fmt(coins)} ${coins===1?"moeda":"moedas"}, ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Turbo só com Rosa; 5 pra cima é Super Turbo!`,"gift");
+    falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente}! ${pontosTxt}! Turbo é somente com Rosa; cinco moedas ou mais é Super Turbo, e GG pula a fila!`;
   }
+  speak(falaPresente,"gift",{carry:true,important:!!escolheu||!!(gift&&(gift.especial==="gg"||gift.especial==="rosa")),
+    giftName:quem,giftPart:`${quem} mandou ${nomePresente}${tierTxt?" e ganhou "+tierTxt:""}`});
   if(Date.now()>=focusHoldUntil)setFocus(r.user);
   updateHud();
 }
-function onJoin(e){
+function onJoin(e,isFollow=false){
   const user=String(e.user||e.nick||"").trim();if(!user)return;
   const nick=cleanName(e.nick||user);
-  if(!segPts[user]||!segPts[user].counted){
+  if(isFollow&&(!segPts[user]||!segPts[user].counted)){
     const p=addPts(segPts,user,nick,e.pic||"",5);p.counted=true;savePts();
     addPts(diaPts,user,nick,e.pic||"",5);
   }
   const r=racers.get(user);
-  if(r){r.lastSeen=Date.now();chatFeed(r.nick,r.pic,"entrou e já tá na corrida! 🆕");}
+  if(r){r.lastSeen=Date.now();chatFeed(r.nick,r.pic,isFollow?"seguiu e já tá na corrida! 🆕":"chegou e já tá na corrida! 🆕");}
   else{
     const pos=queuePos(user)+1;
-    chatFeed(nick,e.pic||"",pos>0?`seguiu a live! ${pos}° da fila 🆕`:"seguiu a live! Comente pra entrar na fila 🆕");
-    speak(`Seja bem-vindo, ${nick}! Comente aí pra entrar na fila da corrida! GG pula a fila!`,"greet");
+    chatFeed(nick,e.pic||"",pos>0?`${isFollow?"seguiu":"chegou"}! ${pos}° da fila 🆕`:`${isFollow?"seguiu":"chegou"}! Comente pra entrar na fila 🆕`);
   }
+  /* quem for aparecendo é chamado pelo nome para a brincadeira,
+     com o caminho de participar; rajada vira resumo de nomes */
+  speakBurst(isFollow?"seguiu":"chegou",nick,(names,resumo)=>names.length===1
+    ?`${isFollow?"Obrigado por seguir":"Chegou"} ${resumo}! Bora brincar na corrida: comente para entrar na fila; para pular a fila, manda GG. Na janela de escolha, o presente da foto troca de carro, e turbo é somente com Rosa!`
+    :`${isFollow?"Obrigado por seguirem":"Chegaram"} ${resumo}! Bora brincar na corrida: comentem para entrar na fila; para pular a fila, manda GG. Na janela de escolha, o presente da foto troca de carro, e turbo é somente com Rosa!`,
+    "greet");
   updateHud();
 }
 function onShare(e){
@@ -1689,6 +1812,7 @@ function onShare(e){
   const r=racers.get(user);
   if(r)r.lastSeen=Date.now();
   chatFeed(nick,e.pic||"","compartilhou a live! +2 pts 💛");
+  speakBurst("compartilhou",nick,(names,resumo)=>`Obrigado por compartilhar, ${resumo}! Mais dois pontos para vocês!`,"greet");
   updateHud();
 }
 
@@ -1701,9 +1825,10 @@ function syncLikes(real){
     while(likesGoal<=likesTotal)likesGoal+=500;paintLikes();return;}
   const prev=likesTotal;likesTotal=real;
   if(likesTotal>=likesGoal&&prev<likesGoal){
-    const hit=likesGoal;likesGoal+=500;
+    let hit=likesGoal;
+    while(likesTotal>=likesGoal){hit=likesGoal;likesGoal+=500;}
     for(const r of racers.values())r.boost=Math.min(r.boost+6,20);
-    speak(`Meta de ${fmt(hit)} curtidas batida, minha gente! Turbo pra todo mundo! Bora bater a próxima meta de ${fmt(likesGoal)}! Tap tap na tela!`,"game");
+    speak(`Meta de ${fmt(hit)} curtidas batida, minha gente! Aceleração para todo mundo! Próxima meta: ${fmt(likesGoal)} curtidas. Faltam ${fmt(Math.max(0,likesGoal-likesTotal))}. Tap tap na tela!`,"game",{key:"meta-curtidas"});
   }
   paintLikes();
 }
@@ -1711,7 +1836,8 @@ function handle(m){
   if(!m||!m.type)return;
   if(m.type==="chat")onChat(m);
   else if(m.type==="gift")onGift(m);
-  else if(m.type==="join"||m.type==="follow")onJoin(m);
+  else if(m.type==="join")onJoin(m,false);
+  else if(m.type==="follow")onJoin(m,true);
   else if(m.type==="share")onShare(m);
   else if(m.type==="likes")syncLikes(m.totalLikeCount||m.total);
   else if(m.type==="like"){const rt=m.totalLikeCount||m.total;rt?syncLikes(rt):syncLikes(likesTotal+(m.count||m.likeCount||1));}
@@ -1756,12 +1882,40 @@ function updateHud(){
     const lk=$("liderKmh");
     if(lk){const kmh=Math.round(leader.speed*7)+" KM/H";
       if(lk.textContent!==kmh)lk.textContent=kmh;}
-    if(leader.user!==leaderUser){
-      const prev=leaderUser;leaderUser=leader.user;
-      if(prev&&arr.length>1&&Date.now()-lastLeaderSay>9000){
-        lastLeaderSay=Date.now();
-        speak(`${leader.nick} assumiu a liderança da corrida! Quem vai pegar ele? Comente acelera!`,"game");
+    if(leader.user!==leaderUser)leaderUser=leader.user;
+    if(phase==="corrida"&&arr.length>1&&raceElapsed>3&&leader.user!==announcedLeaderUser&&Date.now()-lastLeaderSay>8000){
+      const primeiro=announcedLeaderUser===null;
+      announcedLeaderUser=leader.user;lastLeaderSay=Date.now();
+      speak(primeiro
+        ?`${spokenName(leader.nick)} está na liderança da corrida! Comente acelera para buscar a frente!`
+        :`${spokenName(leader.nick)} assumiu a liderança da corrida! Quem vai pegar? Comente acelera!`,
+        "game",{key:"lider"});
+    }
+    if(phase==="corrida"&&raceElapsed<=2.5&&Date.now()-lastPositionCheck>500){
+      lastPositionCheck=Date.now();
+      prevPositions.clear();
+      for(const r of arr)prevPositions.set(r.user,r.pos);
+    }
+    /* ultrapassagem: ganho grande de posições ou entrada no top 3,
+       no máximo uma fala a cada 12s e substituindo a que espera */
+    if(phase==="corrida"&&raceElapsed>3&&Date.now()-lastPositionCheck>1000){
+      lastPositionCheck=Date.now();
+      let best=null;
+      for(const r of arr){
+        const antes=prevPositions.get(r.user);
+        if(antes&&antes>r.pos){
+          const ganho=antes-r.pos;
+          if((ganho>=2||r.pos<=3)&&r.pos>1&&(!best||ganho>best.ganho))
+            best={r,antes,ganho};
+        }
       }
+      if(best&&Date.now()-lastOvertakeSay>12000){
+        lastOvertakeSay=Date.now();
+        speak(`Ultrapassagem! ${spokenName(best.r.nick)} saiu de ${best.antes}° para ${best.r.pos}° lugar! Segura essa posição, comente acelera!`,
+          "game",{key:"ultrapassagem"});
+      }
+      prevPositions.clear();
+      for(const r of arr)prevPositions.set(r.user,r.pos);
     }
   }
   if(sig===hudSig)return;
@@ -1836,9 +1990,10 @@ $("btnAgrad").onclick=()=>{
     ${top.length?`<p>🏆 Destaques do dia:<br>${top.map((p,i)=>`${i+1}° ${esc(p.nick)} — ${fmt(p.pts)} pts`).join("<br>")}</p>`:""}
     <button type="button" id="overlayOk">Voltar pra corrida 🏁</button>`);
   $("overlayOk").onclick=()=>{hideOverlay();paused=false;};
-  speak(`Agradecimentos, minha gente! Obrigado a todo mundo que comenta, acelera e ajuda a manter o canal! ${leader?`O líder da corrida agora é ${leader.nick}!`:""} Vocês são demais!`,"game");
+  speak(`Agradecimentos, minha gente! Obrigado a todo mundo que comenta, acelera e ajuda a manter o canal! ${leader?`O líder da corrida agora é ${spokenName(leader.nick)}!`:""} Vocês são demais!`,"game",{key:"agradecimentos",carry:true});
 };
 function endRace(){
+  voiceEpoch++;
   raceOver=true;paused=true;phase="fim";
   document.body.classList.remove("escolha");
   const arr=positions(),winner=arr[0];
@@ -1849,8 +2004,11 @@ function endRace(){
       <h2>🏆 VENCEDOR DA CORRIDA 🏆</h2><div class="nome">${esc(winner.nick)}</div>
       <p>Parabéns! +100 pontos no ranking do dia! 🎉</p>
       <p>Já abre a janela de escolha de 25 segundos pra próxima corrida — comente pra entrar na fila!</p>`);
-    speak(`Fim da corrida! O vencedor é ${winner.nick}! Parabéns! Mais cem pontos no ranking do dia! Obrigado a todo mundo que brincou!`,"game");
+    const podio=arr.slice(1,3).map((r,i)=>`${i+2}° ${spokenName(r.nick)}`).join(", ");
+    speak(`Fim da corrida de um minuto e trinta! O vencedor é ${spokenName(winner.nick)}! Parabéns! Mais cem pontos no ranking do dia!${podio?` Completando o pódio: ${podio}.`:""} Agora todos saem da pista e quem comentou entra para a próxima rodada!`,"game",{key:"vencedor",ttl:40000,carry:true});
   }
+  if(!winner)
+    speak("Fim da rodada! Comentem para entrar na fila da próxima corrida. Para pular a fila, manda GG!","game",{key:"vencedor",carry:true});
   setTimeout(()=>{
     hideOverlay();raceOver=false;paused=false;raceLeft=RACE_SECONDS;raceNum++;leaderUser=null;
     $("corridaNum").textContent=`Corrida nº ${raceNum} · comente pra entrar na fila!`;
@@ -1859,15 +2017,16 @@ function endRace(){
          entra primeiro, na ordem; quem correu vai pro fim da fila e
          só volta se sobrar vaga. Depois abre a escolha de 25s e
          todo mundo recomeça igual no carro padrão Fusquinha 1⚡. */
+      const esperando=fila.map(q=>q.nick);
       const antes=positions().map(r=>({user:r.user,nick:r.nick,pic:r.pic,
         colorIdx:r.colorIdx,at:Date.now()}));
       for(const r of[...racers.values()])removeRacer(r);
       fila.push(...antes);
-      tryAdmitQueue();
+      tryAdmitQueue({silent:true});
       const f=positions()[0];
       if(f)setFocus(f.user,true);
+      startChoicePhase(CHOICE_SECONDS,true,esperando);
     }
-    startChoicePhase(); /* 25s de escolha antes da próxima partida */
     updateHud();
   },9000);
 }
@@ -1876,7 +2035,7 @@ $("narratorBtn").onclick=()=>{
   try{localStorage.setItem("cfg_narrador",voiceOn?"1":"0");if(voiceOn)localStorage.setItem("cfg_voz","1");}catch(_){}
   paintNarrator();
   if(voiceOn)speak("Narrador ligado! Bora brincar, galera!","greet");
-  else{voiceQ.length=0;try{narratorAudio.pause();}catch(_){}}
+  else stopVoice();
 };
 function paintNarrator(){$("narratorBtn").textContent=voiceOn?"🎙️":"🔇";$("narratorBtn").classList.toggle("off",!voiceOn);}
 paintNarrator();
@@ -1894,15 +2053,19 @@ setInterval(()=>{
 },5200);
 /* narrador chama pra brincar + gratidão espaçada + tap tap (baixa prioridade) */
 const INVITES=[
- "Minha gente, comente aí pra entrar na fila da corrida! Quem comenta, participa!",
- "Bora, galera! Comenta aí que você entra na fila, e GG pula a fila e entra na corrida na frente!",
- "Quem tá só assistindo, comenta e entra na fila pra brincar com a gente!",
- "Todo mundo começa igual no Fusquinha 1⚡! Na janela de escolha, manda o presente da foto pra trocar de carro! Turbo só com Rosa e GG pula a fila!"
+ "Minha gente, comente para entrar na fila da corrida! Quem comenta, participa. Para pular a fila e entrar na frente, manda GG!",
+ "Para escolher outro carro: na janela de escolha de vinte e cinco segundos antes da largada, manda o presente da foto do carro que você quer. Quanto maior a potência, mais forte ele anda!",
+ "Turbo é somente com Rosa! Cinco moedas ou mais é Super Turbo, e cem ou mais é Foguete!",
+ "Todos começam igual no Fusquinha um raio. Comente acelera para manter seu carro voando, e GG pula a fila!"
 ];
 let inviteIdx=0;
-setInterval(()=>{if(!paused&&!speaking&&!voiceQ.length)speak(INVITES[inviteIdx++%INVITES.length],"greet");},48000);
+setInterval(()=>{
+  const finalzinho=(phase==="escolha"&&phaseLeft<9)||(phase==="corrida"&&raceLeft<14);
+  if(!paused&&!finalzinho&&!speaking&&!voiceQ.length)
+    speak(INVITES[inviteIdx++%INVITES.length],"greet",{key:"convite"});
+},42000);
 setTimeout(()=>speak("Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!","greet"),130000);
-setInterval(()=>{if(!paused)speak(`Tap tap na tela, galera! Faltam ${fmt(Math.max(0,likesGoal-likesTotal))} curtidas pra meta de ${fmt(likesGoal)}!`,"greet");},75000);
+setInterval(()=>{if(!paused&&!speaking&&!voiceQ.length)speak(`Tap tap na tela, galera! Faltam ${fmt(Math.max(0,likesGoal-likesTotal))} curtidas para a meta de ${fmt(likesGoal)}!`,"greet",{key:"tap-tap"});},75000);
 
 /* ================= loop principal ================= */
 const camPos=new THREE.Vector3(0,6,-14),camLook=new THREE.Vector3(0,1,10);
@@ -1929,11 +2092,23 @@ function animate(now){
   if(!paused&&!VITRINE){
     if(phase==="escolha"){
       phaseLeft-=dt;
+      if(phaseLeft<=10&&phaseLeft>5&&!choiceWarned10){choiceWarned10=true;
+        speak("Dez segundos para fechar a escolha! Manda o presente da foto para trocar de carro!","game",{key:"escolha-10",ttl:12000});}
+      if(phaseLeft<=5&&phaseLeft>0&&!choiceWarned5){choiceWarned5=true;
+        speak("Cinco segundos! Preparar para a largada estilo Fórmula Um!","game",{key:"escolha-5",ttl:9000});}
       const seg=Math.max(0,Math.ceil(phaseLeft));
       if(seg!==animate._escolhaSeg){animate._escolhaSeg=seg;$("escolhaSeg").textContent=seg;}
       if(phaseLeft<=0)startRace();
     }else if(phase==="corrida"){
       raceLeft-=dt;raceElapsed+=dt;
+      if(raceLeft<=60&&raceLeft>30&&!raceWarned60){raceWarned60=true;
+        const l=positions()[0];
+        speak(`Um minuto de corrida! ${l?spokenName(l.nick)+" segue na liderança. ":""}Comente acelera!`,"game",{key:"tempo-60"});}
+      if(raceLeft<=30&&raceLeft>10&&!raceWarned30){raceWarned30=true;
+        const l=positions()[0];
+        speak(`Trinta segundos para o fim! ${l?spokenName(l.nick)+" está na frente. ":""}É agora: comente acelera!`,"game",{key:"tempo-30"});}
+      if(raceLeft<=10&&raceLeft>0&&!raceWarned10){raceWarned10=true;
+        speak("Dez segundos! Reta final da corrida!","game",{key:"tempo-10",ttl:12000});}
       if(raceLeft<=0&&!raceOver)endRace();
     }
   }
@@ -2126,7 +2301,7 @@ function animate(now){
 }
 requestAnimationFrame(animate);
 if(!DEMO&&!VITRINE){document.body.classList.add("escolha");
-  setTimeout(()=>{speak("Janela de escolha aberta! Vinte e cinco segundos! Todo mundo começa igual no Fusquinha 1⚡. Manda o presente da foto pra trocar de carro!","game");speak("Turbo é somente com Rosa! Cinco moedas pra cima é Super Turbo! GG pula a fila!","game");},1200);}
+  setTimeout(()=>speak("Escolha aberta: vinte e cinco segundos! Todos no Fusquinha um raio. Outro carro: presente da foto dele. Turbo só Rosa; cinco ou mais, Super Turbo; GG pula a fila!","game",{key:"escolha-aberta",ttl:30000}),1200);}
 updateHud();
 connect();
 if(!room&&!DEMO&&!VITRINE){
@@ -2185,7 +2360,8 @@ window.__corrida3d={
   gallery:GALLERY.map(m=>({id:m.id,nome:m.nome,potencia:m.potencia,custo:m.custo,presente:m.presente?m.presente.nome:null})),
   gifts:GIFTS.map(g=>({model:g.model,nome:g.nome,moedas:g.moedas})),
   get focus(){return focusUser;},get gridCam(){return gridCamBlend();},gridCamCfg:GRIDCAM,get raceElapsed(){return raceElapsed;},
-  get voiceQueue(){return voiceQ.map(q=>({text:q.text,kind:q.kind}));},
+  get voiceQueue(){return voiceQ.map(q=>({text:q.text,kind:q.kind,key:q.key}));},
+  get voiceEpoch(){return voiceEpoch;},spokenName,summaryNames,stopVoice,
   get speaking(){return speaking;},
   get likes(){return{total:likesTotal,goal:likesGoal};},
   dia:()=>sortedPts(diaPts),seguidores:()=>sortedPts(segPts),
