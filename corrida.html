@@ -1006,11 +1006,26 @@ const fila=[]; /* participantes esperando vaga, na ordem que comentaram */
 let focusUser=null,lastFocusChange=0,focusHoldUntil=0;
 const CHOICE_SECONDS=25; /* janela de escolha de carro antes da partida */
 let phase="escolha",phaseLeft=CHOICE_SECONDS;
-let raceLeft=RACE_SECONDS,raceNum=1,paused=false,raceOver=false;
+let raceLeft=RACE_SECONDS,raceNum=1,paused=false,raceOver=false,raceElapsed=999;
 let leaderUser=null,lastLeaderSay=0,spawnSeq=0;
 const frame={pos:new THREE.Vector3(),tan:new THREE.Vector3(),u:0,heading:0};
 const frame2={pos:new THREE.Vector3(),tan:new THREE.Vector3(),u:0,heading:0};
 const LANES=[-3.1,-1.05,1.05,3.1];
+/* grid de largada estilo Fórmula 1: pares escalonados, compacto o
+   bastante pra câmera aberta mostrar os 15 carros de uma vez, sem o
+   último tampado pelos quadros da direita nem pela faixa de baixo */
+const GRID_LANES=[-2.5,2.5],GRID_ROW=7.0,GRID_STAGGER=3.5;
+const GRIDCAM={back:46,up:23,camLane:0.3,lookAhead:10,lookLane:9.2};
+const gridSlot=i=>({dist:-14-(Math.floor(i/2)*GRID_ROW+(i%2)*GRID_STAGGER),lane:GRID_LANES[i%2]}); /* grid antes do portal, banner não tampa os carros */
+const gridLength=n=>n>1?Math.floor((n-1)/2)*GRID_ROW+((n-1)%2)*GRID_STAGGER:0;
+/* 1 = câmera aberta do grid (escolha + largada), 0 = câmera no carro */
+function gridCamBlend(){
+  if(VITRINE||racers.size<2)return 0;
+  if(phase==="escolha")return 1;
+  if(phase==="corrida"&&raceElapsed<2.6)
+    return raceElapsed<1.0?1:1-(raceElapsed-1.0)/1.6;
+  return 0;
+}
 
 /* pontos do dia + novos seguidores (persistem por sala, zeram à meia-noite) */
 const todayKey=new Date().toDateString();
@@ -1360,6 +1375,7 @@ function maybeFocus(user){
 }
 let greenTimer=null;
 function showGreen(r){
+  if(gridCamBlend()>0)return; /* na largada o aviso tampava o último carro */
   const el=$("avisoVerde");
   el.innerHTML=`${avatarHTML(r.pic,r.nick)}<span>acelera <b>${esc(r.nick)}</b>, este é o seu carro! ${r.pos}° lugar 👀</span>`;
   el.classList.add("on");
@@ -1485,7 +1501,8 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true){
   document.body.classList.add("escolha");
   /* todo mundo volta pro carro padrão iniciante, no grid */
   positions().forEach((r,i)=>{
-    r.dist=-i*9;r.speed=0;r.boost=0;r.roundPts=0;
+    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
+    r.speed=0;r.boost=0;r.roundPts=0;
     r.pendingModel=null;r.choiceCoins=0;r.choiceTurboMs=0;r.turboUntil=0;
     if(r.modelId!=="fusquinha"){r.modelId="fusquinha";buildCar(r);}
   });
@@ -1493,10 +1510,11 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true){
   updateHud();
 }
 function startRace(){
-  phase="corrida";raceLeft=RACE_SECONDS;leaderUser=null;
+  phase="corrida";raceLeft=RACE_SECONDS;raceElapsed=0;leaderUser=null;
   document.body.classList.remove("escolha");
   positions().forEach((r,i)=>{
-    r.dist=-i*9;r.speed=9;r.pendingModel=null;r.choiceCoins=0;
+    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
+    r.speed=9;r.pendingModel=null;r.choiceCoins=0;
     if(r.choiceTurboMs){r.turboUntil=Date.now()+r.choiceTurboMs;r.choiceTurboMs=0;}
   });
   speak("Valendo! Começou a partida! Um minuto e meio de corrida! Comente acelera sem parar pra fazer seu carro voar!","game");
@@ -1843,7 +1861,7 @@ setInterval(()=>{if(!paused)speak(`Tap tap na tela, galera! Faltam ${fmt(Math.ma
 /* ================= loop principal ================= */
 const camPos=new THREE.Vector3(0,6,-14),camLook=new THREE.Vector3(0,1,10);
 let camInit=false,lastT=performance.now(),hudAt=0,petalAcc=0;
-const _v=new THREE.Vector3();
+const _v=new THREE.Vector3(),_look=new THREE.Vector3(),_gridPos=new THREE.Vector3(),_gridLook=new THREE.Vector3();
 let frameCount=0,frameMsAcc=0,frameMsN=0,lastDrawInfo=null;
 function animate(now){
   requestAnimationFrame(animate);
@@ -1869,7 +1887,7 @@ function animate(now){
       if(seg!==animate._escolhaSeg){animate._escolhaSeg=seg;$("escolhaSeg").textContent=seg;}
       if(phaseLeft<=0)startRace();
     }else if(phase==="corrida"){
-      raceLeft-=dt;
+      raceLeft-=dt;raceElapsed+=dt;
       if(raceLeft<=0&&!raceOver)endRace();
     }
   }
@@ -1915,7 +1933,7 @@ function animate(now){
     if(r.underGlow)r.underGlow.visible=detail;
     if(r.tailGlows)for(const sp of r.tailGlows)sp.visible=detail;
     const accel=dt>0?(r.speed-prevSpeed)/dt:0;
-    const lane=r.lane+Math.sin(r.dist*0.012+r.colorIdx)*0.55;
+    const lane=r.lane+(gridCamBlend()>0.4?0:Math.sin(r.dist*0.012+r.colorIdx)*0.55); /* no grid, fileiras retinhas */
     trackFrame(r.dist,lane,frame);
     /* curvatura da pista aqui: manda na inclinação e na direção das rodas */
     trackFrame(r.dist+8,lane,frame2);
@@ -1990,24 +2008,44 @@ function animate(now){
   for(const cl of clouds){cl.position.x+=cl.userData.v*dt;if(cl.position.x>720)cl.position.x=-720;}
 
   const focus=racers.get(focusUser);
+  const gBlend=gridCamBlend();
   if(focus)for(const r of racers.values()){
     const behind=focus.dist-r.dist;
-    r.group.visible=!(r!==focus&&behind>2.5&&behind<10.5);
+    /* no grid nenhum carro some: os 15 aparecem na largada */
+    r.group.visible=gBlend>0.4||!(r!==focus&&behind>2.5&&behind<10.5);
   }
   if(focus){
     trackFrame(focus.dist,focus.lane,frame);
     const back=VITRINE?10:10.8,up=VITRINE?4.4:5.1;
     _v.copy(frame.pos).addScaledVector(frame.tan,-back);_v.y=up;
+    _look.copy(frame.pos).addScaledVector(frame.tan,17);_look.y=1.0;
+    if(gBlend>0){
+      /* câmera aberta atrás do pelotão inteiro, mirando um pouco pra
+         direita do grid: assim os carros caem na área livre da tela,
+         à esquerda dos quadros NO JOGO/FILA e acima da faixa de baixo */
+      let maxDist=-Infinity,minDist=Infinity;
+      for(const r of racers.values()){maxDist=Math.max(maxDist,r.dist);minDist=Math.min(minDist,r.dist);}
+      const center=(maxDist+minDist)/2;
+      const spreadExtra=Math.max(0,(maxDist-minDist)-gridLength(racers.size));
+      /* na escolha o banner rosa ocupa o alto: câmera um pouco mais
+         longe e mirando mais pra frente, grid inteiro abaixo dele */
+      const esc=phase==="escolha"?1:0;
+      trackFrame(center,GRIDCAM.camLane,frame2);
+      _gridPos.copy(frame2.pos).addScaledVector(frame2.tan,-(GRIDCAM.back+esc*10+spreadExtra*0.55));
+      _gridPos.y=GRIDCAM.up+esc*3+spreadExtra*0.22;
+      trackFrame(center+GRIDCAM.lookAhead+esc*9,GRIDCAM.lookLane+esc*1.2,frame2);
+      _gridLook.copy(frame2.pos);_gridLook.y=0.6;
+      _v.lerp(_gridPos,gBlend);_look.lerp(_gridLook,gBlend);
+    }
     if(!camInit){camPos.copy(_v);}
-    camPos.lerp(_v,1-Math.exp(-dt*5.2));
+    camPos.lerp(_v,1-Math.exp(-dt*(gBlend>0?3.2:5.2)));
     camera.position.copy(camPos);
-    _v.copy(frame.pos).addScaledVector(frame.tan,17);_v.y=1.0;
-    if(!camInit){camLook.copy(_v);camInit=true;}
-    camLook.lerp(_v,1-Math.exp(-dt*7));
+    if(!camInit){camLook.copy(_look);camInit=true;}
+    camLook.lerp(_look,1-Math.exp(-dt*(gBlend>0?3.2:7)));
     camera.lookAt(camLook);
     skyMesh.position.set(camera.position.x,0,camera.position.z);
     camera.rotation.z+=(focus.roll||0)*0.32;      /* câmera inclina junto na curva */
-    const fovAlvo=58+(tNow<focus.turboUntil?7:0)+clamp(focus.speed-14,0,12)*0.35;
+    const fovAlvo=lerp(58+(tNow<focus.turboUntil?7:0)+clamp(focus.speed-14,0,12)*0.35,63,gBlend);
     if(Math.abs(camera.fov-fovAlvo)>0.05){
       camera.fov=lerp(camera.fov,fovAlvo,1-Math.exp(-dt*3.5));
       camera.updateProjectionMatrix();
@@ -2092,7 +2130,7 @@ window.__corrida3d={
   models:MODELS.map(m=>({id:m.id,nome:m.nome,potencia:m.potencia,custo:m.custo})),
   gallery:GALLERY.map(m=>({id:m.id,nome:m.nome,potencia:m.potencia,custo:m.custo,presente:m.presente?m.presente.nome:null})),
   gifts:GIFTS.map(g=>({model:g.model,nome:g.nome,moedas:g.moedas})),
-  get focus(){return focusUser;},
+  get focus(){return focusUser;},get gridCam(){return gridCamBlend();},gridCamCfg:GRIDCAM,get raceElapsed(){return raceElapsed;},
   get voiceQueue(){return voiceQ.map(q=>({text:q.text,kind:q.kind}));},
   get speaking(){return speaking;},
   get likes(){return{total:likesTotal,goal:likesGoal};},
