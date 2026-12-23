@@ -8,7 +8,7 @@
   CORRIDA 3D (novo jogo de carrinho, 2026-12-23, NO GATILHO — não subir sem o Cleiton mandar)
   Recriação do jogo do vídeo/print que ele mandou: corrida 3D vertical 9:16,
   câmera atrás do carro em destaque, pista sinuosa com zebras, estações
-  (Primavera rosa / Outono laranja) com portal sobre a pista, carros low-poly vivos (pintura com brilho, piloto, poeira, balanço nas curvas)
+  (trecho rosa / trecho laranja, sem nome de estação; portal rosa "Linha de chegada"), carros low-poly vivos (pintura com brilho, piloto, poeira, balanço nas curvas)
   vistos de trás com chama de turbo, sem quadradinho com nome sobre o carro
   (o nome já aparece nos rankings, a pedido do Cleiton),
   barra de progresso segmentada, top 3 em pílulas, os dois quadros
@@ -165,7 +165,7 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
 
 <div class="hud" id="topo">
   <div id="linhaTopo">
-    <div id="estacao">🌸 Primavera<small id="corridaNum">Corrida nº 1 · comente pra entrar na fila!</small><span id="likesPill">❤️ 0 / 500</span></div>
+    <div id="estacao">🏁 Corrida<small id="corridaNum">Corrida nº 1 · comente pra entrar na fila!</small><span id="likesPill">❤️ 0 / 500</span></div>
     <div id="timer">1:30<small>CORRIDA</small></div>
   </div>
   <div id="progresso"><div class="segs"></div><div class="fill" id="progFill"></div><div class="flag">🏁</div></div>
@@ -324,10 +324,10 @@ const curve=new THREE.CatmullRomCurve3(CTRL,true,"catmullrom",0.55);
 const TRACK_LEN=curve.getLength();
 const HALF_W=5.4;               /* meia largura do asfalto */
 const SEASONS=[
- {nome:"Primavera",emoji:"🌸",u0:0.00,u1:0.25,grama:new THREE.Color(0x8fd45e),arvores:[0xf6a8c9,0xf28bb4,0xfbc2d9,0x7ec850],portal:"#f7a8c4",texto:"#3a1030"},
- {nome:"Outono",emoji:"🍂",u0:0.25,u1:0.50,grama:new THREE.Color(0xd9a83c),arvores:[0xe86a17,0xf59e0b,0xd94f04,0xf2c14e],portal:"#f59e0b",texto:"#3a1c00"},
- {nome:"Primavera",emoji:"🌸",u0:0.50,u1:0.75,grama:new THREE.Color(0x8fd45e),arvores:[0xf6a8c9,0xf28bb4,0xfbc2d9,0x7ec850],portal:"#f7a8c4",texto:"#3a1030"},
- {nome:"Outono",emoji:"🍂",u0:0.75,u1:1.00,grama:new THREE.Color(0xd9a83c),arvores:[0xe86a17,0xf59e0b,0xd94f04,0xf2c14e],portal:"#f59e0b",texto:"#3a1c00"}
+ {nome:"rosa",portalTexto:"Linha de chegada",emoji:"🏁",u0:0.00,u1:0.25,grama:new THREE.Color(0x8fd45e),arvores:[0xf6a8c9,0xf28bb4,0xfbc2d9,0x7ec850],portal:"#f7a8c4",texto:"#3a1030"},
+ {nome:"laranja",portalTexto:"",emoji:"",u0:0.25,u1:0.50,grama:new THREE.Color(0xd9a83c),arvores:[0xe86a17,0xf59e0b,0xd94f04,0xf2c14e],portal:"#f59e0b",texto:"#3a1c00"},
+ {nome:"rosa",portalTexto:"Linha de chegada",emoji:"🏁",u0:0.50,u1:0.75,grama:new THREE.Color(0x8fd45e),arvores:[0xf6a8c9,0xf28bb4,0xfbc2d9,0x7ec850],portal:"#f7a8c4",texto:"#3a1030"},
+ {nome:"laranja",portalTexto:"",emoji:"",u0:0.75,u1:1.00,grama:new THREE.Color(0xd9a83c),arvores:[0xe86a17,0xf59e0b,0xd94f04,0xf2c14e],portal:"#f59e0b",texto:"#3a1c00"}
 ];
 const seasonAt=u=>SEASONS.find(s=>u>=s.u0&&u<s.u1)||SEASONS[0];
 
@@ -410,7 +410,7 @@ const zebraMat=new THREE.MeshLambertMaterial({map:zebraTexture()});
 ribbon(HALF_W,HALF_W+1.15,0.015,zebraMat,4.4);
 ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
 
-/* montanhas suaves ao fundo (como no print do Outono) */
+/* montanhas suaves ao fundo (como no print de referência) */
 {
   const hillMat=new THREE.MeshLambertMaterial({color:0xb98d63,fog:false});
   const hillMat2=new THREE.MeshLambertMaterial({color:0x7fae6d,fog:false});
@@ -497,17 +497,21 @@ ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
   scene.add(posts,caps);
 }
 
-/* portais de estação sobre a pista ("PRIMAVERA" / "OUTONO") */
+/* portais sobre a pista: o rosa diz "Linha de chegada" (literal, pedido do Cleiton);
+   o laranja fica sem nome nenhum */
 function portalTexture(s){
   const c=document.createElement("canvas");c.width=1024;c.height=190;
   const x=c.getContext("2d");
   x.fillStyle=s.portal;x.fillRect(0,0,1024,190);
   x.fillStyle="rgba(255,255,255,.35)";x.fillRect(0,0,1024,26);x.fillRect(0,164,1024,26);
-  x.font="900 118px 'Segoe UI',Arial,sans-serif";x.textAlign="center";x.textBaseline="middle";
-  x.lineWidth=14;x.strokeStyle="rgba(255,255,255,.9)";
-  const txt=s.nome.toUpperCase();
-  x.strokeText(txt,512,100);x.fillStyle=s.texto;x.fillText(txt,512,100);
-  x.font="64px Arial";x.fillText(s.emoji,84,100);x.fillText(s.emoji,940,100);
+  const txt=s.portalTexto||"";
+  if(txt){
+    /* "Linha de chegada" literal, sem caixa alta; fonte menor pra caber inteiro */
+    x.font="900 82px 'Segoe UI',Arial,sans-serif";x.textAlign="center";x.textBaseline="middle";
+    x.lineWidth=12;x.strokeStyle="rgba(255,255,255,.9)";
+    x.strokeText(txt,512,100);x.fillStyle=s.texto;x.fillText(txt,512,100);
+    x.font="58px Arial";x.fillText(s.emoji,72,100);x.fillText(s.emoji,952,100);
+  }
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
 {
@@ -1699,7 +1703,6 @@ function updateHud(){
   const sig=arr.slice(0,3).map(r=>r.user+(nowMs-r.giftedAt<20000?"g":"")).join(",")
     +"|"+arr.length+"|"+(focus?focus.user+":"+focus.pos:"")
     +"|"+arr.map(r=>r.user).join(",")
-    +"|"+(focus?seasonAt(((focus.dist/TRACK_LEN)%1+1)%1).nome:"")
     +"|"+(arr[0]?arr[0].user:"")
     +"|F:"+fila.map(q=>q.user).join(",");
   const leader=arr[0];
@@ -1732,10 +1735,7 @@ function updateHud(){
       `<div class="row ${r.user===focusUser?"destaque":""}"><span>${r.pos}°</span>${avatarHTML(r.pic,r.nick)}<span class="nm">${esc(String(r.nick||"").split(/[\s._-]+/)[0])}${r.pos===1?" 👑":""}</span></div>`
     ).join("");
   }
-  if(focus){
-    const u=((focus.dist/TRACK_LEN)%1+1)%1,s=seasonAt(u);
-    $("estacao").firstChild.textContent=`${s.emoji} ${s.nome}`;
-  }
+  /* topo sem nome de estação (pedido do Cleiton): fica "🏁 Corrida" fixo */
   /* fila de participantes no lado direito, na ordem que comentaram */
   const fb=$("fila");
   fb.querySelector("h3").textContent=`🎟️ FILA: ${fila.length}`;
@@ -2050,12 +2050,12 @@ function animate(now){
       camera.fov=lerp(camera.fov,fovAlvo,1-Math.exp(-dt*3.5));
       camera.updateProjectionMatrix();
     }
-    /* pétalas da primavera / folhas do outono voando perto do carro */
+    /* pétalas/folhas voando perto do carro, na cor do trecho */
     petalAcc+=dt*7*QUALITY[qLevel].particulas;
     while(petalAcc>=1){
       petalAcc-=1;
       const u=((focus.dist/TRACK_LEN)%1+1)%1;
-      const cor=seasonAt(u).nome==="Primavera"
+      const cor=seasonAt(u).nome==="rosa"
         ?[0xf6a8c9,0xfbc2d9,0xffffff][(Math.random()*3)|0]
         :[0xe86a17,0xf59e0b,0xf2c14e][(Math.random()*3)|0];
       spawnP(frame.pos.x+(Math.random()-0.5)*26,3.5+Math.random()*5,
@@ -2091,7 +2091,7 @@ if(VITRINE){
   setFocus("vitrine",true);
   $("vitrineNome").textContent=model.nome.toUpperCase();
   $("vitrineComo").textContent=model.presente?`Manda ${model.presente.nome} (${fmt(model.presente.moedas)} moedas) na janela de 25s pra escolher esse carro!`:`Carro padrão iniciante — todo mundo começa nele!`;
-  $("estacao").firstChild.textContent="🌸 Primavera";
+  $("estacao").firstChild.textContent="🏁 Corrida";
 }
 
 /* ================= demo: live cheia simulada ================= */
