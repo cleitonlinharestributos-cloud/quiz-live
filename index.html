@@ -611,6 +611,10 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <div><b>🧡 Logo da Boquenilce e Mainha</b><p style="margin:2px 0 0">No Caça-Palavras, elas aparecem lá em cima. Se desligar, fica só o nome Caça-Palavras lá em cima.</p></div>
     <button class="chipbtn" id="cfgLogoTrio" type="button" style="min-width:112px;font-weight:800">Ligada</button>
    </div>
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
+    <div><b>🌹 Metinha de presentes</b><p style="margin:2px 0 0">No Caça-Palavras, a narradora pede de tempos em tempos pro pessoal ajudar na metinha de presentes, sem cobrança.</p></div>
+    <button class="chipbtn" id="cfgCacaMetinha" type="button" style="min-width:112px;font-weight:800">Ligada</button>
+   </div>
    <div style="padding:10px 0;border-top:1px solid var(--line)">
     <div><b>🎨 Estilo de tema do Caça-Palavras</b><p style="margin:2px 0 8px">Escolha o visual do Caça-Palavras. Fica salvo neste aparelho.</p></div>
     <div id="cfgCacaTema" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -930,6 +934,18 @@ if($("cfgLogoTrio"))$("cfgLogoTrio").onclick=()=>{
   $("cfgMsg").textContent=ligada?"Logo da Boquenilce e Mainha ligada no Caça-Palavras.":"Sem a logo: no Caça-Palavras fica só o nome Caça-Palavras lá em cima.";
 };
 cfgLogoTrioPaint();
+function cfgCacaMetinhaPaint(){
+  const b=$("cfgCacaMetinha");if(!b)return;
+  const ligada=cfgGet("cfg_caca_metinha","1")!=="0";
+  b.textContent=ligada?"🌹 Ligada":"Desligada";
+}
+if($("cfgCacaMetinha"))$("cfgCacaMetinha").onclick=()=>{
+  const ligada=cfgGet("cfg_caca_metinha","1")==="0";
+  cfgSet("cfg_caca_metinha",ligada?"1":"0");
+  cfgCacaMetinhaPaint();
+  $("cfgMsg").textContent=ligada?"Metinha de presentes ligada: a narradora pede ajuda no Caça-Palavras.":"Metinha de presentes desligada: a narradora não pede no Caça-Palavras.";
+};
+cfgCacaMetinhaPaint();
 const CACA_TEMAS=[["selva","🌿 Selva de Letras"],["natal","🎄 Natal"],["oceano","🌊 Oceano"],["neon","💜 Roxo Neon"]];
 function cfgCacaTemaPaint(){
   const box=$("cfgCacaTema");if(!box)return;
@@ -952,7 +968,7 @@ function cacaQS(){
   const logo=cfgGet("cfg_logo_boquenilce_mainha","1")!=="0"?"1":"0";
   let tema=cfgGet("cfg_caca_tema_visual","selva");
   if(!CACA_TEMAS.some(([id])=>id===tema))tema="selva";
-  return "&logoTrio="+logo+"&temaVisual="+encodeURIComponent(tema);
+  return "&logoTrio="+logo+"&temaVisual="+encodeURIComponent(tema)+"&metinha="+(cfgGet("cfg_caca_metinha","1")!=="0"?"1":"0");
 }
 /* Escolha da voz do narrador (Cleiton 2026-12-20): 20 vozes gratuitas
    Edge pt-BR (3 vozes reais x variacoes de tom/ritmo), aqui na

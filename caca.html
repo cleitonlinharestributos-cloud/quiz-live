@@ -1756,6 +1756,42 @@ function tryGiftThanks(force){
 }
 setInterval(()=>{try{tryGiftThanks(false);}catch(_){}},5000);
 window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>tryGiftThanks(true)};
+/* METINHA DE PRESENTES (Cleiton 2026-12-24): a narradora pede, de
+   tempos em tempos, pro pessoal ajudar ela na metinha de presentes
+   (a do letreiro, 🌹 x/500). Convite pra quem quiser, SEM cobranca,
+   sem preco/Pix. Prioridade baixa (greet): so com a voz livre e a
+   fila vazia, nunca corta fala atual; presente e jogo vao primeiro.
+   Opcao nas configuracoes (cfg_caca_metinha / &metinha=0 desliga),
+   ligada por padrao. Ritmo: primeira entre 60-90s, depois a cada
+   180-270s sorteado; frases em rodizio sem repetir em seguida. */
+const METINHA_ON=(function(){try{if(P.get("metinha")==="0")return false;if(P.get("metinha")==="1")return true;return localStorage.getItem("cfg_caca_metinha")!=="0";}catch(_){return true;}})();
+function metinhaFaltam(){try{return Math.max(0,500-(Number(giftGoalCount)||0));}catch(_){return 500;}}
+function metinhaPhrases(){
+  const falta=metinhaFaltam();
+  return [
+   "Minha gente, me ajuda na minha metinha de presentes, viu? Faltam "+falta+" pra gente bater a metinha de quinhentos! Quem quiser ajudar, eu fico muito grata pelo carinho!",
+   "Olha a minha metinha ali em cima, pessoal! Faltam só "+falta+" presentes pra bater quinhentos. Quem estiver gostando e quiser ajudar, agradeço de coração!",
+   "Bora bater a minha metinha de presentes juntos, minha gente? Tá em "+(500-falta)+" de quinhentos, faltam "+falta+"! Sem obrigação nenhuma, viu? Quem quiser deixar um presentinho, ajuda demais!",
+   "Quem quiser me dar uma forcinha na metinha de presentes, eu agradeço muito, viu? Faltam "+falta+" pra quinhentos, e cada carinho conta!"];
+}
+const METINHA={idx:0,last:0,sent:[],nextAt:Date.now()+60000+Math.random()*30000};
+function tryMetinha(force){
+  const now=Date.now();
+  if(!METINHA_ON)return false;
+  if(!force&&now<METINHA.nextAt)return false;
+  if(typeof paused!=="undefined"&&paused)return false;
+  if(metinhaFaltam()<=0){if(!force)METINHA.nextAt=now+120000;return false;} /* metinha batida: nao pede mais */
+  if(!(voiceOn&&!speaking&&!speakQueue.length)){if(!force)METINHA.nextAt=now+15000;return false;} /* espera voz livre: presente/jogo primeiro */
+  if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)METINHA.nextAt=now+15000;return false;}
+  const phrases=metinhaPhrases();
+  const text=phrases[METINHA.idx++%phrases.length];
+  METINHA.last=now;METINHA.sent.push(text);
+  METINHA.nextAt=now+180000+Math.random()*90000;
+  speak(text,"greet");
+  return true;
+}
+setInterval(()=>{try{tryMetinha(false);}catch(_){}},5000);
+window.__metinhaTest={state:METINHA,on:METINHA_ON,phrases:metinhaPhrases,fire:()=>tryMetinha(true)};
 
 function handle(m){
   if(paused&&m.type!=="status")return; /* agradecimentos: jogo pausado, nada entra nem pontua */
