@@ -1070,8 +1070,78 @@ try { DECLARED_CONNECTOR = require("./package.json").dependencies["tiktok-live-c
 
 const rooms = new Map();
 
+// ---------- atualizacao sem derrubar quem esta em live ----------
+// Quem ja esta jogando continua na tela que abriu (nada recarrega sozinho);
+// quem abrir depois pega a versao nova (paginas sem cache + aviso injetado
+// pelo servidor em todo HTML). O aviso de atualizacao e ligado pelo Cleiton
+// na area admin (?admin) antes de subir a atualizacao.
+const APP_VERSION = String(process.env.APP_VERSION || process.env.RENDER_GIT_COMMIT || "2026-12-24-sem-derrubar").slice(0, 80);
+const APK_FILE = "live-interativa-ttk.apk";
+const APK_VERSION = "2026.12.24";
+function mensagemAtualizacao(msg) {
+  return String(msg || "Atualização rapidinha. Continue na live, não precisa sair.")
+    .replace(/manuten[cç][aã]o/gi, "atualização")
+    .slice(0, 220);
+}
+let manutencao = {
+  active: !!String(process.env.MAINTENANCE_MESSAGE || "").trim(),
+  message: mensagemAtualizacao(process.env.MAINTENANCE_MESSAGE),
+  until: 0,
+};
+function atualizacaoInfo() {
+  const active = manutencao.active && (!manutencao.until || manutencao.until > Date.now());
+  return { ok: true, version: APP_VERSION, apkVersion: APK_VERSION, apkUrl: "/baixar-apk",
+    maintenance: { active, message: active ? manutencao.message : "", until: active ? manutencao.until : 0 },
+    serverTime: Date.now() };
+}
+function avisarAtualizacao() {
+  try {
+    const data = JSON.stringify({ type: "atualizacao", ...atualizacaoInfo() });
+    for (const ws of wss.clients) if (ws.readyState === 1) ws.send(data);
+  } catch (_) {}
+}
+// Aviso injetado em toda pagina HTML servida (menu e todos os jogos, sem
+// precisar editar cada jogo): consulta a versao de tempos em tempos e so
+// MOSTRA o aviso — nunca recarrega a tela de quem esta em live.
+function avisoAtualizacaoHtml() {
+  return `<script>(function(){try{
+var minha=${JSON.stringify(APP_VERSION)},fechado="";
+var box=document.createElement("div");box.id="avisoAtualizacao";box.setAttribute("role","status");
+box.style.cssText="position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;max-width:min(94vw,560px);background:rgba(12,14,20,.96);color:#fff;border:1px solid rgba(255,214,0,.65);border-radius:14px;padding:10px 12px;font:700 14px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;text-align:left";
+box.innerHTML='<span style="flex:1"></span><button type="button" style="flex:none;border:0;border-radius:10px;padding:8px 11px;font:inherit;font-weight:800;background:#ffd600;color:#111;cursor:pointer"></button><button type="button" aria-label="Fechar aviso" style="flex:none;border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:2px 4px">×</button>';
+function monta(){if(document.body&&!box.parentNode)document.body.appendChild(box);}
+if(document.body)monta();else document.addEventListener("DOMContentLoaded",monta);
+var txt=box.children[0],btn=box.children[1],x=box.children[2];
+x.onclick=function(){fechado=txt.textContent;box.style.display="none";};
+function mostra(msg,rotulo,acao){if(fechado===msg)return;monta();txt.textContent=msg;
+ btn.textContent=rotulo||"";btn.style.display=rotulo?"":"none";btn.onclick=acao||null;
+ box.style.display="flex";}
+function aplica(d){if(!d)return;
+ if(d.maintenance&&d.maintenance.active){var min=d.maintenance.until?Math.max(1,Math.ceil((d.maintenance.until-Date.now())/60000)):0;
+  mostra("✨ "+(d.maintenance.message||"Atualização rapidinha. Continue na live, não precisa sair.")+(min?" (uns "+min+" min)":""),"",null);return;}
+ if(d.version&&d.version!==minha){mostra("✨ Atualização pronta! Continue jogando: ela entra sozinha quando você abrir de novo.","Atualizar agora",function(){location.reload();});return;}
+ box.style.display="none";}
+window.__avisoAtualizacao=aplica;
+var q=new URLSearchParams(location.search);
+if(q.get("aviso")==="atualizacao"||q.get("aviso")==="manutencao"){aplica({version:minha,maintenance:{active:true,until:Date.now()+5*60000,message:"Atualização rapidinha. Continue na live, não precisa sair."}});return;}
+if(q.get("aviso")==="nova"){aplica({version:"nova"});return;}
+function consulta(){fetch("/api/atualizacao",{cache:"no-store"}).then(function(r){return r.json();}).then(aplica).catch(function(){});}
+consulta();setInterval(consulta,30000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)consulta();});
+}catch(_){}})();</script>`;
+}
+function servirHtml(res, arquivo) {
+  fs.readFile(path.join(__dirname, arquivo), "utf8", (err, html) => {
+    if (err) { res.writeHead(404).end("not found"); return; }
+    const aviso = avisoAtualizacaoHtml();
+    const out = html.includes("</body>") ? html.replace("</body>", aviso + "</body>") : html + aviso;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate", "Pragma": "no-cache", "X-App-Version": APP_VERSION });
+    res.end(out);
+  });
+}
+
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/pipas": "pipas.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/lanchas": "lanchas.html", "/desenha-foto": "desenha-foto.html", "/mundo3d": "mundo3d.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
@@ -1083,7 +1153,7 @@ const server = http.createServer((req, res) => {
   if (p === "/sitemap.xml") {
     const base = "https://live-interativa-ttk.onrender.com";
     const hoje = new Date().toISOString().slice(0, 10);
-    const urls = [["/", "1.0"], ["/mundo3d", "0.9"], ["/desenha-foto", "0.9"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/pipas", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"], ["/lanchas", "0.7"]];
+    const urls = [["/", "1.0"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
       "\n</urlset>\n";
@@ -1099,9 +1169,17 @@ const server = http.createServer((req, res) => {
   if (p === "/auth/google") { handleGoogleStart(req, res); return; }
   if (p === "/auth/google/callback") { handleGoogleCallback(req, res); return; }
   if (p.startsWith("/api/")) { handleApi(req, res, p); return; }
+  if (p === "/baixar-apk" || p === "/" + APK_FILE) {
+    // APK atualizado: abre sempre a versao mais nova do site (WebView),
+    // entao nao fica desatualizado quando o site muda.
+    const apkPath = path.join(__dirname, APK_FILE);
+    if (!fs.existsSync(apkPath)) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); res.end("APK ainda nao publicado"); return; }
+    res.writeHead(200, { "Content-Type": "application/vnd.android.package-archive", "Content-Disposition": 'attachment; filename="' + APK_FILE + '"', "Content-Length": fs.statSync(apkPath).size, "Cache-Control": "no-cache, must-revalidate", "X-Apk-Version": APK_VERSION });
+    fs.createReadStream(apkPath).pipe(res);
+    return;
+  }
   if (pages[p]) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate", "Pragma": "no-cache" });
-    fs.createReadStream(path.join(__dirname, pages[p])).pipe(res);
+    servirHtml(res, pages[p]);
   } else if (p === "/logo.svg") {
     res.writeHead(200, { "Content-Type": "image/svg+xml; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "logo.svg")).pipe(res);
@@ -1124,7 +1202,7 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (/^\/card-(arena|bingo|caca|corrida|desenho|forca|pipas|quiz|stop|variados)\.jpg$/.test(p)) {
+  } else if (/^\/card-(arena|bingo|caca|corrida|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-fundo.jpg") {
@@ -1253,8 +1331,7 @@ const server = http.createServer((req, res) => {
   } else if (/^\/[a-z0-9_-]+\.html$/.test(p) && fs.existsSync(path.join(__dirname, p.slice(1)))) {
     // O servidor acha os endereços dos jogos sozinho: qualquer arquivo
     // .html da pasta abre na rota do mesmo nome, sem precisar editar o mapa.
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
+    servirHtml(res, p.slice(1));
   } else {
     res.writeHead(404).end("not found");
   }
@@ -1391,6 +1468,24 @@ async function handleApi(req, res, p) {
   }
   const token = authToken(req, body);
   const me = () => findUserByToken(token);
+
+  if (p === "/api/atualizacao" && method === "GET") {
+    res.setHeader("Cache-Control", "no-store");
+    return sendJson(res, 200, atualizacaoInfo());
+  }
+  if (p === "/api/atualizacao/manutencao" && method === "POST") {
+    const u = me();
+    const pode = (u && ehCriador(u)) || (ADMIN_KEY && adminOk(req, body));
+    if (!pode) return sendJson(res, 403, { ok: false, error: "So o Cleiton pode ligar o aviso de atualizacao." });
+    const minutos = Math.min(120, Math.max(1, Number(body.minutes) || 5));
+    manutencao = {
+      active: body.active !== false,
+      message: mensagemAtualizacao(body.message),
+      until: body.active === false ? 0 : Date.now() + minutos * 60000,
+    };
+    avisarAtualizacao();
+    return sendJson(res, 200, atualizacaoInfo());
+  }
 
   if (p === "/api/access/status") {
     const u = me();
@@ -1646,6 +1741,7 @@ wss.on("connection", (ws, req) => {
   clearTimeout(room.idleTimer);
   if (q.get("text") === "1") room.wantsText = true;   // jogos de digitar palpites
   room.clients.add(ws);
+  send(ws, { type: "atualizacao", ...atualizacaoInfo() });
   send(ws, { type: "status", state: room.status, message: room.statusMessage || undefined, retryIn: room.retryInSec || undefined });
   if (room.totalLikes > 0) send(ws, { type: "likes", totalLikeCount: room.totalLikes });
   // Tela nova (clicou Conectar / abriu o jogo) com a sala aguardando ou em
@@ -2312,9 +2408,23 @@ function broadcast(room, obj) {
 process.on("uncaughtException", (e) => console.error("erro não tratado:", e && e.message));
 process.on("unhandledRejection", (e) => console.error("promessa rejeitada:", e && e.message));
 process.on("SIGINT", () => { for (const r of rooms.values()) destroyRoom(r); process.exit(0); });
+// Atualizacao no Render: avisa quem esta em live, fecha a ligacao com codigo
+// de reinicio (os jogos reconectam sozinhos em segundos, sem recarregar a
+// tela) e encerra limpo. Quem abrir depois ja pega a versao nova.
+let encerrando = false;
+process.on("SIGTERM", () => {
+  if (encerrando) return; encerrando = true;
+  manutencao = { active: true, message: "Atualizando rapidinho por trás. Continue na live: a ligação volta sozinha em segundos.", until: Date.now() + 5 * 60000 };
+  avisarAtualizacao();
+  setTimeout(() => {
+    try { for (const ws of wss.clients) { try { ws.close(1012, "atualizando"); } catch (_) {} } } catch (_) {}
+    try { server.close(() => process.exit(0)); } catch (_) { process.exit(0); }
+    setTimeout(() => process.exit(0), 4000).unref();
+  }, 350);
+});
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Quiz rodando em http://localhost:${PORT}/`));
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, atualizacaoInfo, APP_VERSION, APK_VERSION, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };

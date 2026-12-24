@@ -29,6 +29,10 @@
   pelo valor em moedas (1 = 1), narrador com presente em prioridade
   máxima sem cortar a fala atual, meta de curtidas 500 em 500 pelo total real,
   Agradecimentos + microfone + musicazinha embaixo.
+  De início, sem ninguém, pilotos com nomes fakes completam o grid
+  de largada estilo Fórmula 1 (sem quadrado/banner na frente tampando
+  as pessoas); conforme gente de verdade comenta, um fake sai e a
+  pessoa real entra no lugar dele. Fake não pontua no ranking do dia.
   Todo mundo entra com o mesmo CARRO PADRÃO iniciante (Fusquinha,
   potência 1). Os 8 carros da galeria, fotos enquadradas no topo em
   5 + 3 com a foto do presente de verdade recortada da foto que o
@@ -80,10 +84,12 @@ button{pointer-events:auto;cursor:pointer;font-family:inherit}
 #galeria figcaption{position:absolute;left:0;right:0;bottom:0;padding:5px 1px 1px;text-align:center;font-weight:800;font-size:clamp(6px,1.5vw,9px);letter-spacing:-.2px;white-space:nowrap;line-height:1.1;background:linear-gradient(180deg,transparent,rgba(10,13,22,.88));text-shadow:0 1px 2px #000}
 #galeria figcaption small{display:block;color:#ffd94d;font-size:.82em;white-space:normal}
 /* ---------- janela de escolha de carro (25s antes da partida) ---------- */
-#escolha{display:none;margin-top:7px;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:14px;padding:7px 10px;text-align:center;font-weight:900;font-size:clamp(12px,3.8vw,20px);box-shadow:0 5px 16px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.45)}
-#escolha small{display:block;font-size:.72em;font-weight:800}
+/* faixa fininha de escolha: nada de quadrado grande na frente do grid
+   tampando as pessoas na largada (pedido do Cleiton) */
+#escolha{display:none;margin-top:6px;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:999px;padding:5px 10px;text-align:center;font-weight:900;font-size:clamp(11px,3.3vw,17px);line-height:1.15;box-shadow:0 5px 16px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.45)}
+#escolha small{display:inline;font-size:.78em;font-weight:800}
 body.escolha #escolha{display:block}
-body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 126px)}
+body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 66px)}
 body.escolha #fila .row:nth-child(n+4){display:none}
 body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s ease-in-out infinite alternate}
 @keyframes pulsaEscolha{from{box-shadow:0 0 0 0 rgba(255,217,77,.0)}to{box-shadow:0 0 14px 3px rgba(255,217,77,.95)}}
@@ -113,9 +119,7 @@ body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s eas
 #fila .fura{box-sizing:border-box;width:100%;margin:2px 0 5px;background:rgba(244,63,127,.92);border-radius:8px;padding:3px 4px 4px;text-align:center;font-weight:900;font-size:clamp(8px,2.3vw,11px);letter-spacing:-.4px;overflow:hidden}
 #fila .fura .furaTxt{display:block;width:100%;white-space:nowrap;line-height:1.15}
 /* ---------- chat + aviso verde ---------- */
-#avisoVerde{left:8px;top:calc(clamp(326px,35vh,510px) + 14px);width:min(76vw,430px);max-width:76vw;min-height:42px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,#22c55e,#16a34a);border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 12px 4px 5px;font-weight:900;font-size:clamp(11px,3.2vw,16px);line-height:1.12;box-shadow:0 5px 16px rgba(0,0,0,.35);z-index:6}
-body.escolha #escolha{margin-top:58px}
-body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 126px)}
+#avisoVerde{margin-top:6px;width:fit-content;max-width:calc(100% - 138px);min-height:38px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,#22c55e,#16a34a);border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 12px 4px 5px;font-weight:900;font-size:clamp(11px,3.2vw,16px);line-height:1.12;box-shadow:0 5px 16px rgba(0,0,0,.35)}
 #avisoVerde.on{display:flex}
 #avisoVerde .av{width:clamp(24px,7vw,34px);height:clamp(24px,7vw,34px);flex:none}
 #avisoVerde .txt{min-width:0}
@@ -185,7 +189,8 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
   <div id="top3"></div>
   <div id="galeriaWrap"><div id="escolhaLabel">ESCOLHA SEU CARRO</div><div id="galeria" aria-label="Modelos de carro: escolha por presente na janela de 25 segundos"></div></div>
   <div id="escolha">🏎️ ESCOLHA SEU CARRO! <span id="escolhaSeg">25</span>s
-    <small>Manda o presente da foto do carro · <span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila · Turbo só Rosa, não escolhe carro</small></div>
+    <small>· presente da foto · <span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila · Turbo só Rosa</small></div>
+  <div id="avisoVerde"></div>
 </div>
 
 <div class="hud" id="direita">
@@ -197,7 +202,6 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
   </div>
 </div>
 
-<div class="hud" id="avisoVerde"></div>
 <div id="statusConexao"></div>
 
 <div class="hud" id="controles">
@@ -425,13 +429,13 @@ ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
 
 /* montanhas suaves ao fundo (como no print de referência) */
 {
-  const hillMat=new THREE.MeshLambertMaterial({color:0xb98d63,fog:false});
-  const hillMat2=new THREE.MeshLambertMaterial({color:0x7fae6d,fog:false});
+  const hillMat=new THREE.MeshLambertMaterial({color:0xb98d63});
+  const hillMat2=new THREE.MeshLambertMaterial({color:0x7fae6d});
   for(let i=0;i<12;i++){
     const a=i/12*Math.PI*2+0.3,r=520+rnd()*160;
     const h=new THREE.Mesh(new THREE.SphereGeometry(90+rnd()*90,14,8),i%2?hillMat:hillMat2);
     h.scale.y=0.1+rnd()*0.07;
-    h.position.set(Math.cos(a)*r,-4,Math.sin(a)*r);
+    h.position.set(Math.cos(a)*r,-11,Math.sin(a)*r);
     scene.add(h);
   }
 }
@@ -1033,7 +1037,7 @@ const LANES=[-3.1,-1.05,1.05,3.1];
    bastante pra câmera aberta mostrar os 15 carros de uma vez, sem o
    último tampado pelos quadros da direita nem pela faixa de baixo */
 const GRID_LANES=[-2.5,2.5],GRID_ROW=7.0,GRID_STAGGER=3.5;
-const GRIDCAM={back:72,up:35,camLane:0.3,lookAhead:5,lookLane:10.5};
+const GRIDCAM={back:80,up:37,camLane:0.3,lookAhead:2,lookLane:12.5};
 const gridSlot=i=>({dist:-14-(Math.floor(i/2)*GRID_ROW+(i%2)*GRID_STAGGER),lane:GRID_LANES[i%2]}); /* grid antes do portal, banner não tampa os carros */
 const gridLength=n=>n>1?Math.floor((n-1)/2)*GRID_ROW+((n-1)%2)*GRID_STAGGER:0;
 /* 1 = câmera aberta do grid (escolha + largada), 0 = câmera no carro */
@@ -1059,12 +1063,13 @@ function savePts(){
   }catch(_){}
 }
 function addPts(map,user,nick,pic,pts){
+  if(String(user).startsWith("fake-"))return{nick,pic:pic||"",pts:0,seq:0}; /* fake não entra em ranking */
   const p=map[user]||(map[user]={nick,pic:"",pts:0,seq:0});
   p.nick=nick||p.nick;if(pic)p.pic=pic;p.pts+=pts;p.seq=Date.now()+Math.random();
   savePts();return p;
 }
 const sortedPts=map=>Object.entries(map).map(([user,p])=>({user,...p}))
-  .filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts||a.seq-b.seq);
+  .filter(p=>p.pts>0&&!String(p.user).startsWith("fake-")).sort((a,b)=>b.pts-a.pts||a.seq-b.seq);
 
 /* ================= voz do narrador =================
    Narra o jogo inteiro sem atropelar: UMA fala por vez, nunca corta
@@ -1443,10 +1448,10 @@ function ensureRacer(e,opts={}){
   const dists=[...racers.values()].map(x=>x.dist);
   const startDist=opts.dist!=null?opts.dist:(dists.length?Math.min(...dists)-6-rnd()*10:0);
   r={
-    user,nick:cleanName(e.nick||user),pic:e.pic||"",
+    user,nick:cleanName(e.nick||user),pic:e.pic||"",fake:!!opts.fake,
     modelId:opts.modelId||"fusquinha", /* carro padrão igual pra todos */
     colorIdx:opts.colorIdx!=null?opts.colorIdx:spawnSeq,
-    lane:LANES[spawnSeq%LANES.length],dist:startDist,speed:9,boost:0,
+    lane:opts.lane!=null?opts.lane:LANES[spawnSeq%LANES.length],dist:startDist,speed:opts.speed!=null?opts.speed:9,boost:0,
     turboUntil:0,flameScale:1,roundPts:0,pos:racers.size+1,pendingModel:null,choiceCoins:0,choiceTurboMs:0,
     lastSeen:Date.now(),lastOi:0,giftedAt:0,group:null,wheels:[],flame:null
   };
@@ -1502,9 +1507,55 @@ function removeRacer(r){
   racers.delete(r.user);
   if(focusUser===r.user){focusUser=null;camInit=false;}
 }
+/* ================= pilotos fakes de início =================
+   De início, como não tem ninguém, nomes fakes completam o grid de
+   largada estilo Fórmula 1 pra corrida já nascer cheia e viva.
+   Conforme gente de verdade comenta (ou manda presente), um fake
+   sai e a pessoa real entra no lugar dele: na escolha/largada ela
+   pega a vaga da frente do grid, na corrida entra pelo fundo.
+   Fake não pontua no ranking do dia, não vai pra fila e não é
+   vencedor: no fim da rodada ele sai e o grid se completa de novo
+   só nas vagas que sobrarem depois de quem esperava na fila. */
+const FAKE_NAMES=["Lucas Silva","Maria Clara","Pedro Henrique","Ana Beatriz","João Pedro",
+ "Mariana","Gabriel Santos","Julia","Rafael Costa","Beatriz","Thiago Almeida","Camila",
+ "Felipe Rocha","Larissa","Bruno Carvalho","Amanda","Diego","Fernanda Lima","Rodrigo",
+ "Patricia","Vinicius","Aline Souza","Carlos Eduardo","Vanessa","Andre Luiz","Tatiane",
+ "Marcos Paulo","Renata","Gustavo","Priscila"];
+let fakeSeq=0;
+const fakeRacers=()=>[...racers.values()].filter(r=>r.fake);
+function fillFakes(){
+  if(DEMO||VITRINE)return;
+  let guard=0;
+  while(racers.size<MAX_RACERS&&guard++<MAX_RACERS){
+    const idx=fakeSeq++;
+    const nick=FAKE_NAMES[idx%FAKE_NAMES.length];
+    const slotIdx=racers.size;
+    const slot=gridSlot(slotIdx);
+    const minDist=racers.size?Math.min(...[...racers.values()].map(r=>r.dist)):slot.dist;
+    const dist=racers.size?Math.min(slot.dist,minDist-7):slot.dist;
+    ensureRacer({user:`fake-${idx}`,nick},
+      {fake:true,dist,lane:slot.lane,colorIdx:slotIdx,speed:phase==="corrida"?11:0});
+  }
+  if(phase==="escolha")regrid();
+}
+function regrid(){
+  /* todo mundo no seu lugar do grid F1, na ordem atual, sem espalhar */
+  positions().forEach((r,i)=>{const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;});
+}
 function admitEntry(entry,opts={}){
   const i=queuePos(entry.user);if(i>=0)fila.splice(i,1);
-  const r=ensureRacer(entry,{colorIdx:entry.colorIdx}); /* entra no carro padrão */
+  let slotOpts={colorIdx:entry.colorIdx};
+  if(racers.size>=MAX_RACERS&&!String(entry.user).startsWith("fake-")){
+    /* gente de verdade chegou: um fake sai e ela entra no lugar dele */
+    const fakes=fakeRacers().sort((a,b)=>b.dist-a.dist);
+    const sai=phase==="escolha"?fakes[0]:fakes[fakes.length-1];
+    if(sai){
+      slotOpts={colorIdx:sai.colorIdx,dist:sai.dist,lane:sai.lane,
+        speed:phase==="corrida"?Math.max(9,sai.speed):0};
+      removeRacer(sai);
+    }
+  }
+  const r=ensureRacer(entry,slotOpts); /* entra no carro padrão */
   if(entry.pendingModel)r.pendingModel=entry.pendingModel;
   if(!r)return null;
   r.boost=Math.max(r.boost,7);
@@ -1522,20 +1573,23 @@ function admitEntry(entry,opts={}){
       ?`${resumo} entrou na corrida! Bora brincar: comente acelera para fazer seu carro voar. Turbo é somente com Rosa!`
       :`${resumo} entraram na corrida! Bora brincar: comentem acelera para fazer os carros voarem. Turbo é somente com Rosa!`,"queue");
   }
-  if(opts.focus)setFocus(r.user,true);
+  const focoAtual=racers.get(focusUser);
+  if(opts.focus||(!r.fake&&focoAtual&&focoAtual.fake))setFocus(r.user,true);
+  if(phase==="escolha"&&racers.size<=MAX_RACERS)regrid();
   updateHud();
   return r;
 }
 function tryAdmitQueue(opts={}){
   let admitted=null;
-  while(fila.length&&racers.size<MAX_RACERS){
+  /* com fake no grid, quem espera na fila entra no lugar do fake */
+  while(fila.length&&(racers.size<MAX_RACERS||fakeRacers().length)){
     admitted=admitEntry(fila[0],{focus:!focusUser,silent:!!opts.silent})||admitted;
   }
   return admitted;
 }
 function enqueue(e,opts={}){
   const user=String(e.user||e.nick||"").trim();
-  if(!user)return null;
+  if(!user||user.startsWith("fake-"))return null;
   if(racers.has(user))return{racer:racers.get(user),pos:0};
   let i=queuePos(user),entry;
   if(i>=0){
@@ -1569,10 +1623,11 @@ function enqueue(e,opts={}){
 /* vaga abre: quem sumiu há 3+ min sai e o primeiro da fila entra */
 setInterval(()=>{
   if(!fila.length||paused||VITRINE)return;
+  if(fakeRacers().length){tryAdmitQueue();return;}
   while(fila.length&&racers.size>=MAX_RACERS){
     let old=null;
     for(const r of racers.values())
-      if(r.user!==focusUser&&Date.now()-r.lastSeen>180000&&(!old||r.lastSeen<old.lastSeen))old=r;
+      if(!r.fake&&r.user!==focusUser&&Date.now()-r.lastSeen>180000&&(!old||r.lastSeen<old.lastSeen))old=r;
     if(!old)break;
     removeRacer(old);
     tryAdmitQueue();
@@ -1621,6 +1676,7 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true,transitionNames=n
   phase="escolha";phaseLeft=seconds;raceOver=false;
   choiceWarned10=choiceWarned5=false;
   document.body.classList.add("escolha");
+  fillFakes(); /* vaga que sobrou completa com fake, grid cheio */
   /* todo mundo volta pro carro padrão iniciante, no grid */
   positions().forEach((r,i)=>{
     const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
@@ -1671,6 +1727,7 @@ function onChat(e){
       updateHud();return;
     }
     r=q.racer;
+    if(model&&model.id!==r.modelId)commentModel(r,model);
   }else{
     if(e.nick)r.nick=cleanName(e.nick);
     if(e.pic)r.pic=e.pic;
@@ -1996,7 +2053,7 @@ function endRace(){
   voiceEpoch++;
   raceOver=true;paused=true;phase="fim";
   document.body.classList.remove("escolha");
-  const arr=positions(),winner=arr[0];
+  const arr=positions(),winner=arr.find(r=>!r.fake)||null;
   if(winner){
     addPts(diaPts,winner.user,winner.nick,winner.pic,100);
     showOverlay(`<div class="coroa">👑</div>
@@ -2004,7 +2061,8 @@ function endRace(){
       <h2>🏆 VENCEDOR DA CORRIDA 🏆</h2><div class="nome">${esc(winner.nick)}</div>
       <p>Parabéns! +100 pontos no ranking do dia! 🎉</p>
       <p>Já abre a janela de escolha de 25 segundos pra próxima corrida — comente pra entrar na fila!</p>`);
-    const podio=arr.slice(1,3).map((r,i)=>`${i+2}° ${spokenName(r.nick)}`).join(", ");
+    const podio=arr.filter(r=>!r.fake&&r!==winner).slice(0,2)
+      .map(r=>`${r.pos}° ${spokenName(r.nick)}`).join(", ");
     speak(`Fim da corrida de um minuto e trinta! O vencedor é ${spokenName(winner.nick)}! Parabéns! Mais cem pontos no ranking do dia!${podio?` Completando o pódio: ${podio}.`:""} Agora todos saem da pista e quem comentou entra para a próxima rodada!`,"game",{key:"vencedor",ttl:40000,carry:true});
   }
   if(!winner)
@@ -2018,12 +2076,13 @@ function endRace(){
          só volta se sobrar vaga. Depois abre a escolha de 25s e
          todo mundo recomeça igual no carro padrão Fusquinha 1⚡. */
       const esperando=fila.map(q=>q.nick);
-      const antes=positions().map(r=>({user:r.user,nick:r.nick,pic:r.pic,
+      const antes=positions().filter(r=>!r.fake).map(r=>({user:r.user,nick:r.nick,pic:r.pic,
         colorIdx:r.colorIdx,at:Date.now()}));
       for(const r of[...racers.values()])removeRacer(r);
       fila.push(...antes);
       tryAdmitQueue({silent:true});
-      const f=positions()[0];
+      fillFakes(); /* completa só as vagas que sobraram */
+      const f=positions().find(r=>!r.fake)||positions()[0];
       if(f)setFocus(f.user,true);
       startChoicePhase(CHOICE_SECONDS,true,esperando);
     }
@@ -2129,6 +2188,7 @@ function animate(now){
       if(phase==="corrida"||VITRINE){
         const pot=(MODELS.find(m=>m.id===r.modelId)||{}).potencia||1;
         const cruise=10+pot*0.45;            /* automático: mais forte anda mais */
+        if(r.fake&&Math.random()<dt*0.18)r.boost=Math.min(r.boost+1.5+Math.random()*3.5,7);
         const target=cruise+r.boost+(tNow<r.turboUntil?7:0);
         r.speed+=(target-r.speed)*Math.min(1,dt*1.6);
         r.boost*=Math.exp(-dt*0.55);         /* sem comentar, a velocidade cai */
@@ -2256,9 +2316,9 @@ function animate(now){
          longe e mirando mais pra frente, grid inteiro abaixo dele */
       const esc=phase==="escolha"?1:0;
       trackFrame(center,GRIDCAM.camLane,frame2);
-      _gridPos.copy(frame2.pos).addScaledVector(frame2.tan,-(GRIDCAM.back+esc*2+spreadExtra*0.55));
-      _gridPos.y=GRIDCAM.up+esc*1+spreadExtra*0.22;
-      trackFrame(center+GRIDCAM.lookAhead+esc*2,GRIDCAM.lookLane+esc*1.2,frame2);
+      _gridPos.copy(frame2.pos).addScaledVector(frame2.tan,-(GRIDCAM.back+esc*3+spreadExtra*0.55));
+      _gridPos.y=GRIDCAM.up+esc*2+spreadExtra*0.22;
+      trackFrame(center+GRIDCAM.lookAhead+esc*1,GRIDCAM.lookLane+esc*1.5,frame2);
       _gridLook.copy(frame2.pos);_gridLook.y=0.6;
       _v.lerp(_gridPos,gBlend);_look.lerp(_gridLook,gBlend);
     }
@@ -2276,8 +2336,8 @@ function animate(now){
     /* área livre da tela: desloca a cena pra esquerda/cima, longe dos
        quadros da direita e da faixa/botões de baixo, sem tampar carro */
     camera.setViewOffset(innerWidth,innerHeight,
-      innerWidth*lerp(-0.16,0.025,gBlend),
-      innerHeight*lerp(-0.01,-0.07,gBlend),
+      innerWidth*lerp(-0.16,-0.02,gBlend),
+      innerHeight*lerp(-0.01,-0.085,gBlend),
       innerWidth,innerHeight);
     /* pétalas/folhas voando perto do carro, na cor do trecho */
     petalAcc+=dt*7*QUALITY[qLevel].particulas;
@@ -2300,7 +2360,11 @@ function animate(now){
   lastDrawInfo={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 }
 requestAnimationFrame(animate);
-if(!DEMO&&!VITRINE){document.body.classList.add("escolha");
+if(!DEMO&&!VITRINE){
+  fillFakes(); /* de início, sem ninguém: nomes fakes no grid */
+  const primeiro=positions()[0];
+  if(primeiro)setFocus(primeiro.user,true);
+  document.body.classList.add("escolha");
   setTimeout(()=>speak("Escolha aberta: vinte e cinco segundos! Todos no Fusquinha um raio. Outro carro: presente da foto dele. Turbo só Rosa; cinco ou mais, Super Turbo; GG pula a fila!","game",{key:"escolha-aberta",ttl:30000}),1200);}
 updateHud();
 connect();
@@ -2352,6 +2416,7 @@ if(DEMO){
 /* gancho de teste local (não afeta o jogo) */
 window.__corrida3d={
   handle,racers,positions,setFocus,ensureRacer,speak,voiceLog,
+  get camera(){return camera;},get fakes(){return fakeRacers().map(r=>({user:r.user,nick:r.nick,dist:r.dist,lane:r.lane}));},fillFakes,
   maxRacers:MAX_RACERS,
   get queue(){return fila.map((q,i)=>({pos:i+1,user:q.user,nick:q.nick,pendingModel:q.pendingModel}));},
   get phase(){return phase;},get phaseLeft(){return phaseLeft;},

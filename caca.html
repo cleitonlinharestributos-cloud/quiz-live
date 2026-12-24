@@ -801,13 +801,17 @@ const norm=s=>String(s||"").toUpperCase().normalize("NFD").replace(/[\u0300-\u03
 const P=new URLSearchParams(location.search),room=P.get("room");
 const DEMO=!!P.get("demo");
 /* ---------- REGRAS DO CAÇA-PALAVRAS (ver relatório no fim do arquivo) ---------- */
-/* Modos (Cleiton 2026-12-22): 12x12 com 10 palavras ou modo menor
-   8x8 com 5 palavras. O 12x24 saiu: link antigo com grade=12x24
-   abre no 12x12. Sem parametro, 12x12. */
-let GRADE_MENOR=P.get("grade")==="8x8";
-let COLS=GRADE_MENOR?8:12,ROWS=COLS,WORD_COUNT=GRADE_MENOR?5:10;
-const SIZE=12;                 // compat: tamanho maximo da grade
-if(GRADE_MENOR)document.body.classList.add("menor");
+/* Modos (Cleiton 2026-12-24): 12x12 com 10 palavras ou modo maior
+   15x12 (15 de largura x 12 de altura) com 20 palavras. A grade maior
+   cresce pro LADO, nao pra baixo: a altura fica igual a do 12x12, os
+   quadradinhos continuam grandes e legiveis e nada desce pra tras dos
+   comentarios da live (o antigo 12x24 esticava pra baixo e as letras
+   ficavam pequenininhas). O 8x8 e o 12x24 sairam: link antigo com
+   grade=8x8 ou grade=12x24 abre no 12x12. Sem parametro, 12x12. */
+let GRADE_MAIOR=P.get("grade")==="15x12";
+let COLS=GRADE_MAIOR?15:12,ROWS=12,WORD_COUNT=GRADE_MAIOR?20:10;
+const SIZE=15;                 // compat: tamanho maximo da grade
+if(GRADE_MAIOR)document.body.classList.add("maior");
 let ROUND_MS=9*60*1000+27*1000; // 09:27 nos dois modos, como ja era no 12x12
 /* Banco de palavras: 13 temas (inclui NATAL), palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
@@ -832,7 +836,7 @@ const THEMES=[
  {name:"ESCOLA",say:"escola",words:"ESTUDANTE DIRETOR COORDENADOR BIBLIOTECA LOUSA CANETA LAPIS BORRACHA APONTADOR REGUA COMPASSO ESQUADRO CADERNO APOSTILA DICIONARIO GLOBO ESTOJO PAPEL CARTOLINA TINTA PINCEL MATEMATICA PORTUGUES HISTORIA GEOGRAFIA CIENCIAS FISICA QUIMICA BIOLOGIA INGLES ESPANHOL EDUCACAO FILOSOFIA SOCIOLOGIA LITERATURA REDACAO LEITURA ESCRITA CALIGRAFIA ORTOGRAFIA GRAMATICA VOCABULARIO PROVA BOLETIM DIPLOMA CERTIFICADO FORMATURA RECREIO INTERVALO MERENDA LANCHEIRA UNIFORME FARDAMENTO".split(" ")},
 ];
 const BANK_SIZE=THEMES.reduce((n,t)=>n+t.words.length,0);
-let WORDS=[];                  // as palavras da rodada atual (10 ou 20)
+let WORDS=[];                  // as palavras da rodada atual (10 no 12x12, 20 no 15x12)
 let currentTheme=null;         // tema da rodada atual
 function shuffled(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=b[i];b[i]=b[j];b[j]=t;}return b;}
 const BAG_KEY="caca_bag_v1_"+(room||"demo");
@@ -874,12 +878,12 @@ function drawRoundWords(){
   const themeName=st.themeOrder.shift();
   const theme=THEMES.find(t=>t.name===themeName)||THEMES[0];
   st.lastTheme=theme.name;
-  /* No 8x8 so entra palavra de ate 8 letras, senao nao cabe na grade.
-     As maiores ficam guardadas na bolsa pro modo 12x12. */
-  const cabe=theme.words.filter(w=>w.length<=COLS);
+  /* So entra palavra que cabe na grade (na maior dimensao: 15 na
+     horizontal do modo maior, 12 no 12x12). */
+  const cabe=theme.words.filter(w=>w.length<=Math.max(COLS,ROWS));
   const bagAll=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:shuffled(theme.words);
-  let bag=bagAll.filter(w=>w.length<=COLS);
-  const guardadas=bagAll.filter(w=>w.length>COLS);
+  let bag=bagAll.filter(w=>w.length<=Math.max(COLS,ROWS));
+  const guardadas=bagAll.filter(w=>w.length>Math.max(COLS,ROWS));
   const drawn=[];let tail=[];
   while(drawn.length<WORD_COUNT){
     if(bag.length)drawn.push(...bag.splice(0,Math.min(WORD_COUNT-drawn.length,bag.length)));
@@ -901,10 +905,10 @@ function drawRoundWords(){
 function drawReplacement(exclude){
   const st=loadBag();const theme=currentTheme;if(!theme)return null;
   const ex=new Set(exclude||WORDS);
-  const cabe=theme.words.filter(x=>x.length<=COLS);
+  const cabe=theme.words.filter(x=>x.length<=Math.max(COLS,ROWS));
   const bagAll=Array.isArray(st.bags[theme.name])?st.bags[theme.name]:[];
-  let bag=bagAll.filter(x=>x.length<=COLS);
-  const guardadas=bagAll.filter(x=>x.length>COLS);
+  let bag=bagAll.filter(x=>x.length<=Math.max(COLS,ROWS));
+  const guardadas=bagAll.filter(x=>x.length>Math.max(COLS,ROWS));
   const pickFrom=b=>{
     for(let i=b.length-1;i>=0;i--)if(!ex.has(b[i]))return b.splice(i,1)[0];
     return null;
@@ -1191,13 +1195,16 @@ function fillGridRandom(){
     if(!grid[r][c])grid[r][c]=letters[Math.floor(Math.random()*letters.length)];
 }
 /* Monta a grade SEM nunca quebrar: tenta de novo a grade inteira várias
-   vezes; se mesmo assim uma palavra não couber, troca a maior por outra
-   da bolsa do tema e tenta de novo. Último recurso garantido: uma
-   palavra por linha (5 ou 10 linhas, palavra do tamanho da grade — sempre cabe). */
+   vezes (no 15x12 sao 20 palavras, entao tenta bem mais); se mesmo assim
+   uma palavra não couber, troca a maior por outra da bolsa do tema e
+   tenta de novo. Último recurso: uma palavra por linha no 12x12; no
+   15x12, as 20 em duas passadas horizontais/verticais sem sobrescrever
+   palavra ja colocada (so entra onde couber inteira). */
 function buildGrid(){
+  const MAX_ATTEMPTS=GRADE_MAIOR?400:60;
   try{
-    for(let repl=0;repl<=6;repl++){
-      for(let attempt=1;attempt<=60;attempt++){
+    for(let repl=0;repl<=8;repl++){
+      for(let attempt=1;attempt<=MAX_ATTEMPTS;attempt++){
         lastBuildStats={attempts:attempt,replacements:repl,fallback:false};
         if(tryPlaceAll()){fillGridRandom();return grid;}
       }
@@ -1207,13 +1214,30 @@ function buildGrid(){
       WORDS[WORDS.indexOf(longest)]=repWord;
     }
   }catch(_){}
-  lastBuildStats={attempts:60,replacements:6,fallback:true};
+  lastBuildStats={attempts:MAX_ATTEMPTS,replacements:8,fallback:true};
   grid=Array.from({length:ROWS},()=>Array(COLS).fill(""));
   placed={};
   WORDS.forEach((w,i)=>{
-    const cells=[];
-    for(let k=0;k<w.length&&k<COLS;k++){grid[i][k]=w[k];cells.push([i,k]);}
-    placed[w]=cells;
+    if(i<ROWS){ /* uma por linha, sem sobrescrever outra palavra */
+      const cells=[];
+      for(let k=0;k<w.length&&k<COLS;k++){grid[i][k]=w[k];cells.push([i,k]);}
+      placed[w]=cells;
+    }
+  });
+  WORDS.forEach((w)=>{ /* 15x12: as que sobraram entram onde couberem inteiras */
+    if(placed[w])return;
+    const dirs=[[0,1],[1,0],[0,-1],[-1,0]];
+    outer:for(const d of dirs)for(let r0=0;r0<ROWS;r0++)for(let c0=0;c0<COLS;c0++){
+      const r1=r0+d[0]*(w.length-1),c1=c0+d[1]*(w.length-1);
+      if(r1<0||r1>=ROWS||c1<0||c1>=COLS)continue;
+      let good=true;
+      for(let k=0;k<w.length;k++){const cell=grid[r0+d[0]*k][c0+d[1]*k];
+        if(cell&&cell!==w[k]){good=false;break;}}
+      if(!good)continue;
+      const cells=[];
+      for(let k=0;k<w.length;k++){const r=r0+d[0]*k,c=c0+d[1]*k;grid[r][c]=w[k];cells.push([r,c]);}
+      placed[w]=cells;break outer;
+    }
   });
   fillGridRandom();
   return grid;
@@ -1252,7 +1276,10 @@ function drawWords(){
     if(f&&f.length)return '<div class="w found">✓ '+w+' <span class="n">('+w.length+')</span></div>';
     if(revealMiss)return '<div class="w miss">✗ '+w+' <span class="n">('+w.length+')</span></div>';
     if(hintWords[w])return '<div class="w hint">'+w+' <span class="n">('+w.length+')</span></div>';
-    return '<div class="w">'+w.split("").map(()=>" _").join("").replace(/^ /,"")+' <span class="n">('+w.length+')</span></div>';
+    /* 15x12: lista em 4 colunas, tracos juntos (sem espaco) pra caber
+       inteiros na coluna sem cortar; 12x12 mantem os tracos espacados. */
+    const tracos=GRADE_MAIOR?"_".repeat(w.length):w.split("").map(()=>" _").join("").replace(/^ /,"");
+    return '<div class="w">'+tracos+' <span class="n">('+w.length+')</span></div>';
   }).join("");
   $("foundCount").textContent=WORDS.filter(w=>foundBy[w]&&foundBy[w].length).length+"/"+WORDS.length;
 }
@@ -1548,9 +1575,9 @@ function endRound(allFound){
      $("msg").textContent=clean(lastFinder.nick)+" ACHOU A ÚLTIMA PALAVRA: "+lastFinder.word;
     speak(clean(lastFinder.nick)+" achou a última palavra, "+sayWord(lastFinder.word)+".");
   }else if(!allFound){
-    speak("Tempo esgotado! "+n+" de "+(WORD_COUNT===5?"cinco":"dez")+" palavras!");
+    speak("Tempo esgotado! "+n+" de "+(WORD_COUNT===20?"vinte":"dez")+" palavras!");
   }else{
-    speak("Todas as "+(WORD_COUNT===5?"cinco":"dez")+" palavras foram achadas!");
+    speak("Todas as "+(WORD_COUNT===20?"vinte":"dez")+" palavras foram achadas!");
   }
   endAfter(4500,()=>{if(phase==="end")celebrateRound(players,t=>speakQueued(t,"gift")) /* parabens do vencedor: prioridade, nao expira na virada */;});
   endAfter(12000,newRound);
@@ -1783,7 +1810,7 @@ if(P.get("clean")||P.get("demo"))document.body.classList.add("clean");
 async function keepAwake(){try{if(navigator.wakeLock)await navigator.wakeLock.request("screen");}catch(_){}}
 keepAwake();document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake();});
 /* Gancho de teste local (não afeta o jogo): */
-window.__cacaTest={get WORDS(){return WORDS;},SIZE,get COLS(){return COLS;},get ROWS(){return ROWS;},get WORD_COUNT(){return WORD_COUNT;},get GRADE_MENOR(){return GRADE_MENOR;},get ROUND_MS(){return ROUND_MS;},buildGrid,findWord,handle,onGift,onComment,matchWordInComment,onFollow,onShare,showGiftPanel,freezeThanks,unfreezeThanks,get paused(){return paused;},get shareDoneRound(){return shareDoneRound;},get followDone(){return followDone;},get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
+window.__cacaTest={get WORDS(){return WORDS;},SIZE,get COLS(){return COLS;},get ROWS(){return ROWS;},get WORD_COUNT(){return WORD_COUNT;},get GRADE_MAIOR(){return GRADE_MAIOR;},get GRADE_MENOR(){return false;},get ROUND_MS(){return ROUND_MS;},buildGrid,findWord,handle,onGift,onComment,matchWordInComment,onFollow,onShare,showGiftPanel,freezeThanks,unfreezeThanks,get paused(){return paused;},get shareDoneRound(){return shareDoneRound;},get followDone(){return followDone;},get grid(){return grid;},get placed(){return placed;},get foundBy(){return foundBy;},get hintWords(){return hintWords;},revealHintWord,get players(){return players;},get phase(){return phase;},newRound,weekKey,fmtTime,
  THEMES:THEMES,BANK:THEMES,bankSize:BANK_SIZE,themeCounts:Object.fromEntries(THEMES.map(t=>[t.name,t.words.length])),
  get theme(){return currentTheme?currentTheme.name:null;},get currentTheme(){return currentTheme;},
  get bagState(){return JSON.parse(JSON.stringify(loadBag()));},drawRoundWords,drawReplacement,
@@ -1831,7 +1858,7 @@ document.addEventListener("click",function(ev){
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   freezeThanks();
 },true);
-/* ---------- botao trocar de modo 12x12 / 8x8 (Cleiton 2026-12-22) ----------
+/* ---------- botao trocar de modo 12x12 / 15x12 (Cleiton 2026-12-24) ----------
    Do lado dos Agradecimentos, embaixo, mesmo estilo Natal. Apertou,
    escolhe ali mesmo sem sair do jogo: conexao com a live, rankings
    (rodada/dia/novos seguidores) e meta de curtidas ficam; so comeca
@@ -1846,18 +1873,18 @@ document.addEventListener("click",function(ev){
   document.head.appendChild(st);
   var btn=document.createElement("button");
   btn.type="button";btn.id="gradeModeBtn";
-  btn.setAttribute("aria-label","Trocar de modo: 12x12 ou 8x8");
+  btn.setAttribute("aria-label","Trocar de modo: 12x12 ou 15x12");
   function paintMode(){
-    btn.textContent="Modo "+(GRADE_MENOR?"8x8":"12x12");
+    btn.textContent="Modo "+(GRADE_MAIOR?"15x12":"12x12");
   }
-  function switchGradeMode(menor){
-    if(menor===GRADE_MENOR)return;
-    GRADE_MENOR=menor;
-    COLS=menor?8:12;ROWS=COLS;WORD_COUNT=menor?5:10;
-    document.body.classList.toggle("menor",menor);
+  function switchGradeMode(maior){
+    if(maior===GRADE_MAIOR)return;
+    GRADE_MAIOR=maior;
+    COLS=maior?15:12;ROWS=12;WORD_COUNT=maior?20:10;
+    document.body.classList.toggle("maior",maior);
     try{
       var u=new URL(location.href);
-      if(menor)u.searchParams.set("grade","8x8");else u.searchParams.delete("grade");
+      if(maior)u.searchParams.set("grade","15x12");else u.searchParams.delete("grade");
       history.replaceState(null,"",u.toString());
     }catch(_){}
     /* rodada nova no tamanho escolhido, sem perder ranking/meta/conexao.
@@ -1875,17 +1902,18 @@ document.addEventListener("click",function(ev){
     if(savedRoundBase)roundBase=savedRoundBase;
     comments=savedComments;$("cnum").textContent=comments;
     drawRank();
-    speak("Modo "+(menor?"oito por oito":"doze por doze")+"! Rodada nova, minha gente!","greet");
+    speak("Modo "+(maior?"quinze por doze, vinte palavras":"doze por doze, dez palavras")+"! Rodada nova, minha gente!","greet");
   }
   /* um botao so: mostra o modo atual, apertou troca pro outro */
   btn.addEventListener("click",function(ev){
     ev.stopPropagation();
-    switchGradeMode(!GRADE_MENOR);
+    switchGradeMode(!GRADE_MAIOR);
   });
   document.body.appendChild(btn);
   paintMode();
   window.__gradeMode={switchTo:switchGradeMode,
-    get menor(){return GRADE_MENOR;},get rows(){return ROWS;},get wordCount(){return WORD_COUNT;}};
+    get maior(){return GRADE_MAIOR;},get menor(){return false;},
+    get cols(){return COLS;},get rows(){return ROWS;},get wordCount(){return WORD_COUNT;}};
 })();
 
 
@@ -1900,7 +1928,7 @@ const joinQ=[];const joinSeen=new Map();let lastJoinSay=0,lastChatter=Date.now()
 function chatterLine(i){
   const tema=currentTheme?currentTheme.say:"palavras";
   const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
-   "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===5?"cinco":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
+   "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===20?"vinte":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
    "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
    "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Quem ainda não seguiu, segue aí, minha gente!",
    "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
@@ -2722,7 +2750,7 @@ html,body{background:#0b0b0f!important}
    Bebenilce na faixa, exatamente como nas referencias (recortes das
    imagens dele, sem redesenhar). SEM RANK na tela: ranking sai da tela,
    a narradora continua falando. Palavras/temas/regras como hoje:
-   12x12 com 10 palavras e 8x8 com 5 palavras (12x24 retirado). */
+   12x12 com 10 palavras e 15x12 com 20 palavras (8x8 e 12x24 retirados). */
 html,body{background:radial-gradient(ellipse 70% 34% at 12% 0,rgba(46,204,113,.5),transparent 70%),radial-gradient(ellipse 60% 30% at 90% 8%,rgba(255,210,62,.35),transparent 70%),radial-gradient(ellipse 80% 40% at 50% 108%,rgba(20,184,166,.45),transparent 70%),linear-gradient(170deg,#0b3d24,#06281a 45%,#04170f)!important}
 .stage{background:radial-gradient(ellipse 55% 30% at 8% 4%,rgba(74,222,128,.4),transparent 70%),radial-gradient(ellipse 50% 28% at 94% 20%,rgba(250,204,21,.28),transparent 70%),radial-gradient(ellipse 60% 34% at 50% 104%,rgba(45,212,191,.35),transparent 70%),linear-gradient(165deg,#0e4d2c,#07331e 50%,#041a10)!important}
 .stage::after{content:"🌿 🌺 🍃 🌿 🌺"!important;opacity:.35!important;letter-spacing:26px!important}
@@ -2905,7 +2933,7 @@ body.clean .theme{font-size:1.72cqh!important;padding:.22cqh 2cqw!important}
 body.clean .gridwrap{flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;margin:0!important;padding:5px!important}
 body.clean .grid{gap:2px!important}
 body.clean .cell{font-size:2.68cqh!important;line-height:.95!important}
-body.menor.clean .cell{font-size:4.1cqh!important} /* 8x8: celula grande, letra grande e inteira */
+body.maior.clean .cell{font-size:min(5cqw,6.2cqh)!important} /* 15x12: letra grande, limitada pela largura da celula */
 body.clean .words{padding:.45cqh 2.4cqw!important;gap:.26cqh .8cqw!important}
 body.clean .words .w{font-size:1.68cqh!important;line-height:1.12!important;padding:.08cqh 1.6cqw!important;height:2.15cqh!important;box-sizing:border-box!important}
 body.clean .msg{font-size:1.5cqh!important;min-height:1.9cqh!important;padding:.28cqh 2cqw!important}
@@ -2948,14 +2976,14 @@ body.clean .dual-rank.trio-rank,body .dual-rank.trio-rank{grid-template-columns:
 <style>
 /* ===== LETRAS INTEIRAS EM QUALQUER TELA + BANNER INTEIRO (2026-12-22) =====
    Conferencia no site em 864x1872: letras do 12x12 cortadas em cima e
-   embaixo e banner CAÇA-PALAVRAS cortado embaixo (8x8 estava inteiro).
+   embaixo e banner CAÇA-PALAVRAS cortado embaixo (o modo menor estava inteiro).
    Causa: a fonte da celula era fixa em cqh do jogo inteiro; quando a
    grade encolhia (tela alta, fora do modo clean, rankings cheios), a
    fonte ficava maior que a altura da celula e o overflow cortava.
    Correcao de verdade: a grade vira o container de referencia e a
    fonte da letra e dimensionada PELA PROPRIA GRADE (min entre largura
    e altura dela): a letra sempre cabe na celula com folga, em qualquer
-   proporcao de tela, clean ou nao, 12x12 ou 8x8.
+   proporcao de tela, clean ou nao, 12x12 ou 15x12.
    Banner: imagem inteira (contain, sem cortar PALAVRAS nem os rostos),
    um pouco mais alta, com fundo de selva nas laterais se sobrar espaco;
    espacamentos ao redor um tiquinho mais compactos pra grade nao perder.
@@ -2963,7 +2991,7 @@ body.clean .dual-rank.trio-rank,body .dual-rank.trio-rank{grid-template-columns:
    visivel, a pedido do Cleiton, sem apertar os outros rankings. */
 .gridwrap{container-type:size}
 body.clean .cell,.cell{font-size:min(6.2cqw,6.2cqh)!important;line-height:1!important}
-body.menor.clean .cell,body.menor .cell{font-size:min(9.3cqw,9.3cqh)!important}
+body.maior.clean .cell,body.maior .cell{font-size:min(5cqw,6.2cqh)!important}
 .trio-head{background:linear-gradient(90deg,#0b3d24,#14532d 18%,#14532d 82%,#0b3d24)}
 .trio-head img{height:13.6cqh!important;object-fit:contain!important;object-position:center!important}
 body.clean .game{padding-bottom:5.2dvh!important}
@@ -3158,11 +3186,110 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
 .trio-rank .podio{padding-top:.3cqh!important}
 .trio-rank .pp{grid-template-rows:1.45cqh 3.1cqh 1.5cqh 1fr!important}
 </style>
+<style>
+/* ===== MODO MAIOR 15x12 / 20 PALAVRAS (Cleiton 2026-12-24) =====
+   Grade 15 de largura x 12 de altura: cresce pro lado, a altura fica
+   igual a do 12x12 e os quadradinhos continuam grandes (celula quase
+   quadrada), sem esticar pra baixo atras dos comentarios da live.
+   A lista das 20 palavras vai em 4 colunas x 5 fileiras: ocupa a
+   MESMA altura da lista de 10 do 12x12 (2 colunas x 5), entao a grade
+   nao perde altura por causa da lista. */
+body.maior .words{grid-template-columns:repeat(4,1fr)!important;gap:.26cqh .6cqw!important;padding:.45cqh 1.6cqw!important}
+body.maior.clean .words .w,body.maior .words .w{font-size:min(1.22cqh,2.35cqw)!important;letter-spacing:.02em!important;padding:.08cqh .8cqw!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+body.maior .words .w .n{font-size:.95em!important;opacity:.85}
+body.maior .words .w:not(.found):not(.hint):not(.miss){letter-spacing:.07em!important}
+/* palavra ja revelada/achada: o tamanho entre parenteses sai (a palavra
+   inteira ja esta na tela) pra nao cortar na coluna estreita */
+body.maior .words .w.found .n,body.maior .words .w.hint .n,body.maior .words .w.miss .n{display:none!important}
+/* aviso de baixo em UMA linha com altura fixa: tema comprido nao
+   empurra nem encolhe a grade (quadradinhos sempre do mesmo tamanho) */
+.msg{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ height:3.1cqh!important;min-height:3.1cqh!important;max-height:3.1cqh!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}
+body.maior.clean .words .w.found,body.maior .words .w.found,
+body.maior.clean .words .w.hint,body.maior .words .w.hint,
+body.maior.clean .words .w.miss,body.maior .words .w.miss{font-size:min(1.05cqh,1.95cqw)!important}
+</style>
+
+<style id="cacaLogoTemasCss">
+/* Logo opcional + estilos de tema (Cleiton 2026-12-24): escolha nas
+   Configuracoes do site. Sem logo, fica so o nome Caca-Palavras. */
+.trio-head.sem-logo{display:flex;align-items:center;justify-content:center;min-height:7.2cqh;padding:.7cqh 3cqw;background:linear-gradient(180deg,rgba(4,47,32,.96),rgba(3,32,22,.96))}
+.caca-so-nome{font-size:4.4cqh;line-height:1;font-weight:950;letter-spacing:.04em;color:#ffe873;text-shadow:0 3px 0 rgba(0,0,0,.55),0 8px 22px rgba(0,0,0,.6);text-align:center}
+body[data-caca-tema="natal"]{background:radial-gradient(120% 55% at 50% -8%,rgba(142,31,47,.65),transparent 62%),radial-gradient(100% 50% at 50% 112%,rgba(20,83,45,.65),transparent 65%),linear-gradient(180deg,#18060b,#07140d 55%,#12060a)!important}
+body[data-caca-tema="natal"] .stage{background:radial-gradient(ellipse 70% 34% at 50% -6%,rgba(255,217,138,.30),transparent 70%),radial-gradient(ellipse 60% 42% at 6% 108%,rgba(20,83,45,.75),transparent 70%),radial-gradient(ellipse 60% 42% at 96% 104%,rgba(142,31,47,.70),transparent 70%),linear-gradient(168deg,#10261a,#07140d 46%,#18060b)!important}
+body[data-caca-tema="natal"] .game{background:linear-gradient(180deg,rgba(24,6,11,.82),rgba(7,20,13,.88))!important;border-color:#c9a45c!important}
+body[data-caca-tema="natal"] .grid{background:linear-gradient(180deg,#14532d,#0d3b21)!important;border-color:#c9a45c!important}
+body[data-caca-tema="natal"] .trio-banner{background:linear-gradient(180deg,#ffe19a,#c9a45c)!important;color:#3a2403!important;border-color:#fff3c4!important}
+body[data-caca-tema="natal"] .theme,body[data-caca-tema="natal"] .words{background:linear-gradient(180deg,rgba(24,6,11,.96),rgba(7,20,13,.97))!important;border-color:rgba(201,164,92,.85)!important}
+body[data-caca-tema="oceano"]{background:radial-gradient(120% 55% at 50% -8%,rgba(34,211,238,.45),transparent 62%),radial-gradient(100% 50% at 50% 112%,rgba(37,99,235,.55),transparent 65%),linear-gradient(180deg,#082f49,#041e33 55%,#020617)!important}
+body[data-caca-tema="oceano"] .stage{background:radial-gradient(ellipse 70% 34% at 50% -6%,rgba(103,232,249,.35),transparent 70%),radial-gradient(ellipse 60% 42% at 6% 108%,rgba(14,116,144,.75),transparent 70%),radial-gradient(ellipse 60% 42% at 96% 104%,rgba(37,99,235,.65),transparent 70%),linear-gradient(168deg,#0c4a6e,#082f49 46%,#020617)!important}
+body[data-caca-tema="oceano"] .game{background:linear-gradient(180deg,rgba(8,47,73,.82),rgba(2,6,23,.88))!important;border-color:#22d3ee!important;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 30px rgba(34,211,238,.40),inset 0 0 40px rgba(0,0,0,.35)!important}
+body[data-caca-tema="oceano"] .trio-head{background:linear-gradient(90deg,#082f49,#0e7490 18%,#0e7490 82%,#082f49)!important;border-color:rgba(103,232,249,.9)!important}
+body[data-caca-tema="oceano"] .caca-so-nome{color:#a5f3fc!important}
+body[data-caca-tema="oceano"] .trio-banner{background:linear-gradient(180deg,#a5f3fc,#22d3ee)!important;color:#082f49!important;border-color:#ecfeff!important}
+body[data-caca-tema="oceano"] .theme,body[data-caca-tema="oceano"] .words{background:linear-gradient(180deg,rgba(8,47,73,.96),rgba(2,6,23,.97))!important;border-color:rgba(103,232,249,.80)!important}
+body[data-caca-tema="oceano"] .theme b{color:#67e8f9!important}
+body[data-caca-tema="oceano"] .grid{background:linear-gradient(180deg,#0e7490,#164e63)!important;border-color:#67e8f9!important}
+body[data-caca-tema="oceano"] .cell{background:linear-gradient(180deg,#ecfeff,#cffafe)!important;color:#164e63!important;border-color:rgba(14,116,144,.40)!important}
+body[data-caca-tema="neon"]{background:radial-gradient(120% 55% at 50% -8%,rgba(217,70,239,.45),transparent 62%),radial-gradient(100% 50% at 50% 112%,rgba(34,211,238,.45),transparent 65%),linear-gradient(180deg,#2e1065,#170a33 55%,#070313)!important}
+body[data-caca-tema="neon"] .stage{background:radial-gradient(ellipse 70% 34% at 50% -6%,rgba(240,171,252,.32),transparent 70%),radial-gradient(ellipse 60% 42% at 6% 108%,rgba(124,58,237,.75),transparent 70%),radial-gradient(ellipse 60% 42% at 96% 104%,rgba(34,211,238,.55),transparent 70%),linear-gradient(168deg,#3b1166,#1b0b45 46%,#070313)!important}
+body[data-caca-tema="neon"] .game{background:linear-gradient(180deg,rgba(46,16,101,.82),rgba(7,3,19,.88))!important;border-color:#e879f9!important;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 30px rgba(217,70,239,.45),inset 0 0 40px rgba(0,0,0,.35)!important}
+body[data-caca-tema="neon"] .trio-head{background:linear-gradient(90deg,#2e1065,#7c3aed 18%,#7c3aed 82%,#2e1065)!important;border-color:rgba(240,171,252,.9)!important}
+body[data-caca-tema="neon"] .caca-so-nome{color:#f0abfc!important}
+body[data-caca-tema="neon"] .trio-banner{background:linear-gradient(180deg,#f0abfc,#d946ef)!important;color:#2e1065!important;border-color:#fae8ff!important}
+body[data-caca-tema="neon"] .theme,body[data-caca-tema="neon"] .words{background:linear-gradient(180deg,rgba(46,16,101,.96),rgba(7,3,19,.97))!important;border-color:rgba(240,171,252,.80)!important}
+body[data-caca-tema="neon"] .theme b{color:#67e8f9!important}
+body[data-caca-tema="neon"] .grid{background:linear-gradient(180deg,#6d28d9,#3b1166)!important;border-color:#e879f9!important}
+body[data-caca-tema="neon"] .cell{background:linear-gradient(180deg,#fae8ff,#f5d0fe)!important;color:#4a044e!important;border-color:rgba(168,85,247,.45)!important}
+
+body[data-caca-tema="natal"] .trio-rank .dr-col{background:linear-gradient(180deg,rgba(24,6,11,.95),rgba(7,20,13,.95))!important;border:1px solid rgba(201,164,92,.75)!important}
+body[data-caca-tema="natal"] .trio-rank .dr-rodada{background:radial-gradient(ellipse 90% 70% at 50% 0,rgba(201,164,92,.35),transparent 70%),linear-gradient(180deg,rgba(142,31,47,.95),rgba(20,83,45,.95))!important;border-color:#c9a45c!important}
+body[data-caca-tema="oceano"] .trio-rank .dr-col{background:linear-gradient(180deg,rgba(8,47,73,.95),rgba(2,6,23,.95))!important;border:1px solid rgba(103,232,249,.70)!important}
+body[data-caca-tema="oceano"] .trio-rank .dr-rodada{background:radial-gradient(ellipse 90% 70% at 50% 0,rgba(103,232,249,.35),transparent 70%),linear-gradient(180deg,rgba(14,116,144,.95),rgba(8,47,73,.95))!important;border-color:#67e8f9!important;box-shadow:0 8px 20px rgba(0,0,0,.6),0 0 20px rgba(34,211,238,.45),inset 0 2px 0 rgba(255,255,255,.35)!important}
+body[data-caca-tema="oceano"] .trio-rank .dr-title{color:#a5f3fc!important}
+body[data-caca-tema="oceano"] .trio-rank .dr-col:nth-child(2) .dr-title{color:#ecfeff!important}
+body[data-caca-tema="oceano"] .trio-rank .row{border-color:rgba(103,232,249,.45)!important}
+body[data-caca-tema="oceano"] .trio-rank .av,body[data-caca-tema="oceano"] .trio-rank .pav{border-color:#67e8f9!important}
+body[data-caca-tema="oceano"] .trio-rank .pt,body[data-caca-tema="oceano"] .trio-rank .ppts{color:#a5f3fc!important}
+body[data-caca-tema="neon"] .trio-rank .dr-col{background:linear-gradient(180deg,rgba(46,16,101,.95),rgba(7,3,19,.95))!important;border:1px solid rgba(240,171,252,.70)!important}
+body[data-caca-tema="neon"] .trio-rank .dr-rodada{background:radial-gradient(ellipse 90% 70% at 50% 0,rgba(240,171,252,.35),transparent 70%),linear-gradient(180deg,rgba(124,58,237,.95),rgba(46,16,101,.95))!important;border-color:#e879f9!important;box-shadow:0 8px 20px rgba(0,0,0,.6),0 0 20px rgba(217,70,239,.45),inset 0 2px 0 rgba(255,255,255,.35)!important}
+body[data-caca-tema="neon"] .trio-rank .dr-title{color:#f0abfc!important}
+body[data-caca-tema="neon"] .trio-rank .dr-col:nth-child(2) .dr-title{color:#67e8f9!important}
+body[data-caca-tema="neon"] .trio-rank .row{border-color:rgba(240,171,252,.45)!important}
+body[data-caca-tema="neon"] .trio-rank .av,body[data-caca-tema="neon"] .trio-rank .pav{border-color:#e879f9!important}
+body[data-caca-tema="neon"] .trio-rank .pt,body[data-caca-tema="neon"] .trio-rank .ppts{color:#f0abfc!important}
+</style>
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    function salvo(k){try{return localStorage.getItem(k);}catch(_){return null;}}
+    var logo=q.get("logoTrio");
+    if(logo===null)logo=salvo("cfg_logo_boquenilce_mainha");
+    var comLogo=logo!=="0";
+    var tema=q.get("temaVisual")||salvo("cfg_caca_tema_visual")||"selva";
+    if(["selva","natal","oceano","neon"].indexOf(tema)<0)tema="selva";
+    document.body.dataset.cacaTema=tema;
+    document.body.dataset.logoTrio=comLogo?"1":"0";
+    if(!comLogo){
+      var head=document.querySelector(".trio-head");
+      if(head){
+        head.classList.add("sem-logo");
+        head.innerHTML='<div class="caca-so-nome">Caça-Palavras</div>';
+      }
+    }
+    window.__cacaVisual={logoTrio:comLogo,temaVisual:tema};
+  }catch(_){}
+})();
+</script>
 </body>
 </html>
 <!--
 REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
-- GRADE 12x12 com as 10 palavras colocadas DE VERDADE: horizontal ou
+- GRADE 12x12 (10 palavras) ou 15x12 (15 de largura x 12 de altura,
+  20 palavras; cresce pro lado, sem descer atras dos comentarios),
+  palavras colocadas DE VERDADE: horizontal ou
   vertical, para frente ou para trás, podendo cruzar em letras iguais;
   o resto é preenchido com letras aleatórias. A montagem nunca quebra:
   maiores primeiro, tenta a grade inteira de novo, troca palavra que
@@ -3170,14 +3297,15 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
 - PALAVRAS: banco em 13 temas (inclui Natal) (animais, frutas,
   profissões, cidades e lugares, natureza, objetos, comidas, esportes,
   verbos difíceis, corpo humano, transporte, escola), maioria de 6 a
-  11 letras, sem acento. Cada rodada sorteia 10 de UM tema por
+  11 letras, sem acento. Cada rodada sorteia 10 (12x12) ou 20
+  (15x12) de UM tema por
   shuffle-bag sem repetir até o tema acabar; os temas rodam sem
   repetir até passarem todos. A bolsa restante fica salva no
   navegador (caca_bag_v1_<@>), então recarregar não repete.
   A lista mostra traços + tamanho enquanto a palavra não foi achada.
 - TEMPO: 09:27 por rodada (contagem regressiva). Acabou o tempo ou
-  achadas as 10 palavras, a rodada termina e uma NOVA GRADE começa
-  depois de 12s. Contador "0/10" no topo.
+  achadas todas as palavras, a rodada termina e uma NOVA GRADE começa
+  depois de 12s. Contador "0/10" ou "0/20" no topo.
 - ACERTO: quem comenta a palavra que achou ganha ponto — só o 1º a
   comentar a palavra ganha 5 pts; depois que ela foi achada, ninguém
   mais pontua nela. A palavra achada fica revelada em verde na lista
