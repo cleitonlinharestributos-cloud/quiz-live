@@ -32,6 +32,8 @@
   De início, sem ninguém, pilotos com nomes fakes completam o grid
   de largada estilo Fórmula 1 (sem quadrado/banner na frente tampando
   as pessoas); conforme gente de verdade comenta, um fake sai e a
+  Física nos carrinhos: peso por modelo, batida empurrando quem vai
+  na frente e ultrapassagem sempre pelo lado, nunca por dentro.
   pessoa real entra no lugar dele. Fake não pontua no ranking do dia.
   Todo mundo entra com o mesmo CARRO PADRÃO iniciante (Fusquinha,
   potência 1). Os 8 carros da galeria, fotos enquadradas no topo em
@@ -1049,6 +1051,244 @@ function gridCamBlend(){
   return 0;
 }
 
+/* ================= física dos carrinhos =================
+   Peso por modelo, batida empurrando e ultrapassagem SEMPRE pelo
+   lado, nunca por dentro (pedidos do Cleiton). Tudo nas coordenadas
+   da pista (dist = ao longo dela, lane = lateral), com subpassos
+   de no máximo 1/60s pra carro rápido não tunelar pelo da frente
+   nem em celular lento. Só 15 carros: pares vizinhos na ordem da
+   corrida, sem alocação pesada — não pesa no aparelho. */
+const CAR_PHYS={ /* largura, comprimento e peso de cada modelo */
+ fusquinha:{w:2.0,l:4.05,m:1.0},moto:{w:0.95,l:2.5,m:0.55},
+ van:{w:2.3,l:4.45,m:1.5},caminhao:{w:2.4,l:4.6,m:1.7},
+ picape:{w:2.2,l:4.5,m:1.3},jipe:{w:2.2,l:4.25,m:1.35},
+ trator:{w:2.45,l:4.25,m:1.9},policia:{w:2.2,l:4.45,m:1.15},
+ esportivo:{w:2.3,l:4.45,m:1.05},formula:{w:2.55,l:5.0,m:0.95}};
+const physOf=r=>CAR_PHYS[r.modelId]||CAR_PHYS.fusquinha;
+const laneLimit=r=>HALF_W-physOf(r).w/2-0.22; /* centro do carro dentro do asfalto */
+const physStats={hits:0,sideHits:0,rearHits:0,maxClosing:0};
+function resetPhysics(r){
+  r.laneVel=0;r.homeLane=r.lane;r.targetLane=r.lane;r.passSide=0;r.passing=null;
+  r.hitT=0;r.hitRollAmp=0;r.hitPitchAmp=0;r.hitYawAmp=0;r.hitBounceAmp=0;r.hitFx=0;
+  r.accel=0;r.hits=r.hits||0;
+}
+function maxOverlap(){ /* maior penetração entre qualquer par (0 = ninguém dentro de ninguém) */
+  const arr=positions();let worst=0;
+  for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){
+    const a=arr[i],b=arr[j],dd=a.dist-b.dist;
+    if(dd>6.5)break;
+    const pa=physOf(a),pb=physOf(b);
+    const penL=(pa.l+pb.l)/2-dd,penW=(pa.w+pb.w)/2-Math.abs(a.lane-b.lane);
+    if(penL>0&&penW>0)worst=Math.max(worst,Math.min(penL,penW));
+  }
+  return worst;
+}
+function registerHit(r,strength,roll,pitch,yaw){
+  const s=clamp(strength,0,1.6);
+  r.hitT=performance.now();r.hits=(r.hits||0)+1;
+  r.hitRollAmp=clamp((r.hitRollAmp||0)+roll*s,-0.3,0.3);
+  r.hitPitchAmp=clamp((r.hitPitchAmp||0)+pitch*s,-0.22,0.22);
+  r.hitYawAmp=clamp((r.hitYawAmp||0)+yaw*s,-0.35,0.35);
+  r.hitBounceAmp=Math.min(0.16,(r.hitBounceAmp||0)+0.07*s);
+  r.hitFx=Math.max(r.hitFx||0,s);
+}
+function resolveCollisions(arr){
+  for(let iter=0;iter<3;iter++){
+    for(let i=0;i<arr.length;i++){
+      const front=arr[i],pf=physOf(front);
+      for(let j=i+1;j<arr.length;j++){
+        const rear=arr[j],dd=front.dist-rear.dist;
+        if(dd>6.5)break;
+        const pr=physOf(rear);
+        const Hl=(pf.l+pr.l)/2+0.05,Hw=(pf.w+pr.w)/2+0.05;
+        const dl=front.lane-rear.lane;
+        if(dd>=Hl||Math.abs(dl)>=Hw)continue;
+        const penLong=Hl-dd,penLat=Hw-Math.abs(dl);
+        const invF=1/pf.m,invR=1/pr.m,invSum=invF+invR;
+        if(penLat<penLong*0.72){
+          /* raspão lateral: separa de lado e troca velocidade lateral */
+          const n=dl>=0?1:-1,sep=penLat+0.03;
+          const fLane0=front.lane,rLane0=rear.lane;
+          front.lane=clamp(front.lane+n*sep*invF/invSum,-laneLimit(front),laneLimit(front));
+          rear.lane=clamp(rear.lane-n*sep*invR/invSum,-laneLimit(rear),laneLimit(rear));
+          /* zebra limitou a separação lateral: o de trás cede no comprimento */
+          const falta=sep-(Math.abs(front.lane-fLane0)+Math.abs(rear.lane-rLane0));
+          if(falta>0.01)rear.dist-=falta*0.9;
+          const vn=(front.laneVel-rear.laneVel)*n;
+          if(vn<0){
+            const imp=-(1+0.25)*vn/invSum;
+            front.laneVel+=n*imp*invF;rear.laneVel-=n*imp*invR;
+            const scrub=1-Math.min(0.09,Math.abs(vn)*0.03);
+            front.speed*=scrub;rear.speed*=scrub;
+            if(Math.abs(vn)>0.55&&iter===0){
+              physStats.hits++;physStats.sideHits++;
+              registerHit(front,Math.abs(vn)*0.32,n*0.13,0,n*0.1);
+              registerHit(rear,Math.abs(vn)*0.32,-n*0.13,0,-n*0.1);
+            }
+          }
+          /* quem raspa procura o lado livre pra completar a passagem */
+          if(rear.dist<=front.dist&&!rear.passing){
+            rear.passSide=-n;rear.targetLane=clamp(front.lane-n*(Hw+0.45),-laneLimit(rear),laneLimit(rear));
+          }
+        }else{
+          /* batida atrás: separa, transfere impulso pelo peso — o da
+             frente é EMPURRADO pra frente e o de trás perde embalo */
+          const sep=penLong+0.03;
+          front.dist+=sep*invF/invSum;
+          rear.dist-=sep*invR/invSum;
+          const closing=rear.speed-front.speed;
+          if(closing>0){
+            physStats.maxClosing=Math.max(physStats.maxClosing,closing);
+            const imp=(1+0.14)*closing/invSum;
+            front.speed+=imp*invF*0.88;   /* empurrão */
+            rear.speed=Math.max(0,rear.speed-imp*invR);
+            rear.boost*=0.5;               /* perdeu o embalo na batida */
+            front.boost=Math.min(16,front.boost+Math.min(2.2,imp*0.16));
+            if(closing>1.1&&iter===0){
+              physStats.hits++;physStats.rearHits++;
+              registerHit(front,closing*0.13,(front.colorIdx%2?1:-1)*0.05,-0.11,(front.colorIdx%2?1:-1)*0.07);
+              registerHit(rear,closing*0.13,(rear.colorIdx%2?-1:1)*0.05,0.11,(rear.colorIdx%2?-1:1)*0.07);
+            }
+          }
+          /* depois do toque, desvia pro lado em vez de ficar empurrando */
+          if(!rear.passing||rear.passing!==front.user){
+            const side=front.lane>0.4?-1:front.lane<-0.4?1:(rear.colorIdx%2?1:-1);
+            rear.passSide=side;rear.passing=front.user;
+            rear.targetLane=clamp(front.lane+side*(Hw+0.45),-laneLimit(rear),laneLimit(rear));
+          }
+        }
+      }
+    }
+    arr.sort((a,b)=>b.dist-a.dist);
+  }
+}
+function steerAndDrive(arr,h,tNow){
+  for(const r of arr){
+    const pr=physOf(r),lim=laneLimit(r);
+    if(r.targetLane==null)resetPhysics(r);
+    /* carro da frente no caminho? (corredor lateral sobreposto) */
+    let blocker=null,blockGap=1e9,blockHw=0,blockHl=0;
+    for(const o of arr){
+      if(o===r)continue;
+      const dd=o.dist-r.dist;if(dd<=0)continue;
+      const po=physOf(o),Hw=(pr.w+po.w)/2,Hl=(pr.l+po.l)/2;
+      const closing=r.speed-o.speed;
+      const look=11+Math.max(0,closing)*1.7;
+      if(dd<look&&Math.abs(o.lane-r.lane)<Hw+0.55&&dd<blockGap){
+        blocker=o;blockGap=dd;blockHw=Hw;blockHl=Hl;
+      }
+    }
+    let capSpeed=Infinity;
+    if(blocker&&(r.speed>blocker.speed+0.35||blockGap<blockHl+2.6)){
+      /* ultrapassagem pelo lado: escolhe o lado com espaço de verdade */
+      let bestSide=0,bestLane=r.lane,bestScore=-1e9;
+      for(const side of[-1,1]){
+        const cand=clamp(blocker.lane+side*(blockHw+0.48),-lim,lim);
+        if(Math.abs(cand-blocker.lane)<blockHw+0.16)continue; /* sem caber desse lado */
+        let score=side===r.passSide?2.2:0;                     /* mantém o lado escolhido */
+        score-=Math.abs(cand-r.lane)*0.55;                     /* lado mais perto */
+        score+=(lim-Math.abs(cand))*0.35;                      /* folga pra zebra */
+        for(const o of arr){
+          if(o===r||o===blocker)continue;
+          const po=physOf(o),Hw=(pr.w+po.w)/2,Hl=(pr.l+po.l)/2;
+          const ddO=o.dist-r.dist;
+          if(Math.abs(ddO-(blockGap*0.55))<Hl+1.6&&Math.abs(o.lane-cand)<Hw+0.25)score-=14; /* ocupado */
+          else if(Math.abs((o.targetLane??o.lane)-cand)<1.25&&Math.abs(ddO)<9&&o.speed>=r.speed-1)score-=3.5; /* outro já indo pra lá */
+        }
+        if(score>bestScore){bestScore=score;bestSide=side;bestLane=cand;}
+      }
+      if(bestSide&&bestScore>-8){
+        r.passSide=bestSide;r.passing=blocker.user;r.targetLane=bestLane;
+      }else{
+        r.passing=null;r.targetLane=clamp(r.lane,-lim,lim); /* sem espaço: segue atrás */
+      }
+      /* freia suave se ainda não abriu lateral o bastante pra passar */
+      const lateralClear=Math.abs(r.lane-blocker.lane)>=blockHw+0.22;
+      if(!lateralClear){
+        const gap=blockGap-blockHl;
+        capSpeed=blocker.speed+Math.max(0,gap-0.55)*1.35+Math.abs(r.laneVel)*0.55;
+        if(gap<0.35)capSpeed=Math.min(capSpeed,blocker.speed*0.985);
+      }
+    }else{
+      if(r.passing){ /* passou: fica na faixa nova, sem voltar por cima de ninguém */
+        const alvo=racers.get(r.passing);
+        if(!alvo||r.dist>alvo.dist+blockHl+1.2){r.homeLane=r.targetLane;r.passing=null;r.passSide=0;}
+      }
+      if(!r.passing)r.targetLane=clamp(r.homeLane,-lim,lim);
+      /* quem vem rápido atrás: abre um pouquinho pro lado livre */
+      for(const o of arr){
+        if(o===r)continue;
+        const dd=r.dist-o.dist,po=physOf(o),Hw=(pr.w+po.w)/2;
+        if(dd>1.5&&dd<8.5&&o.speed>r.speed+2.2&&Math.abs(o.lane-r.lane)<Hw+0.3){
+          const away=r.lane>=o.lane?1:-1;
+          r.targetLane=clamp(r.lane+away*0.38,-lim,lim);
+          break;
+        }
+      }
+    }
+    /* vizinho do lado vira limite da faixa-alvo: mantém distância
+       lateral sem empurrar pra cima de um terceiro carro */
+    let laneMin=-lim,laneMax=lim;
+    for(const o of arr){
+      if(o===r)continue;
+      const po=physOf(o),Hw=(pr.w+po.w)/2,Hl=(pr.l+po.l)/2;
+      const dd=Math.abs(o.dist-r.dist),dl=r.lane-o.lane;
+      if(dd<Hl+0.7&&Math.abs(dl)<Hw+0.55){
+        if(dl>=0)laneMin=Math.max(laneMin,o.lane+Hw+0.42);
+        else laneMax=Math.min(laneMax,o.lane-Hw-0.42);
+      }
+    }
+    r.targetLane=laneMin<=laneMax?clamp(r.targetLane,laneMin,laneMax)
+                                  :clamp((laneMin+laneMax)/2,-lim,lim);
+    /* direção com peso: pesado muda de faixa mais devagar */
+    const maxLat=Math.min(3.6,(2.05+r.speed*0.055)/Math.sqrt(pr.m));
+    const desiredLatVel=clamp((r.targetLane-r.lane)*1.65,-maxLat,maxLat);
+    const latAccel=9.5/Math.pow(pr.m,0.7);
+    r.laneVel+=clamp(desiredLatVel-r.laneVel,-latAccel*h,latAccel*h);
+    r.lane+=r.laneVel*h;
+    if(r.lane>lim||r.lane<-lim){
+      const hitEdge=Math.abs(r.laneVel)>1.3;
+      r.lane=clamp(r.lane,-lim,lim);
+      if(hitEdge)registerHit(r,Math.abs(r.laneVel)*0.16,r.lane>0?-0.1:0.1,0,r.lane>0?0.08:-0.08);
+      r.laneVel*=-0.22;r.targetLane=r.lane;r.homeLane=r.lane;
+    }
+    /* motor/freio com peso + teto de velocidade atrás de quem bloqueia */
+    const pot=(MODELS.find(m=>m.id===r.modelId)||{}).potencia||1;
+    const cruise=10+pot*0.45;
+    if(r.fake&&Math.random()<h*0.18)r.boost=Math.min(r.boost+1.5+Math.random()*3.5,7);
+    let target=cruise+r.boost+(tNow<r.turboUntil?7:0);
+    if(VITRINE)target=13;
+    const rate=(target>=r.speed?1.75:2.7)/Math.pow(pr.m,0.35);
+    r.speed+=(target-r.speed)*(1-Math.exp(-h*rate));
+    if(r.speed>capSpeed){
+      const brake=15/Math.sqrt(pr.m);
+      r.speed=Math.max(capSpeed,r.speed-brake*h);
+    }
+    r.boost*=Math.exp(-h*0.55);
+    if(r.boost<0.02)r.boost=0;
+    r.dist+=r.speed*h;
+  }
+}
+function stepPhysics(dt,tNow){
+  if(dt<=0)return;
+  for(const r of racers.values())r._speedBefore=r.speed;
+  if(phase!=="corrida"&&!VITRINE){
+    for(const r of racers.values()){
+      r.speed+=(0-r.speed)*Math.min(1,dt*3); /* grid parado na escolha */
+      r.laneVel=0;r.accel=0;
+    }
+    return;
+  }
+  const steps=clamp(Math.ceil(dt/(1/60)),1,6),h=dt/steps;
+  for(let s=0;s<steps;s++){
+    const arr=positions();
+    steerAndDrive(arr,h,tNow);
+    resolveCollisions(arr);
+  }
+  for(const r of racers.values())
+    r.accel=lerp(r.accel||0,(r.speed-(r._speedBefore??r.speed))/dt,0.4);
+}
+
 /* pontos do dia + novos seguidores (persistem por sala, zeram à meia-noite) */
 const todayKey=new Date().toDateString();
 function loadPts(kind){
@@ -1453,8 +1693,11 @@ function ensureRacer(e,opts={}){
     colorIdx:opts.colorIdx!=null?opts.colorIdx:spawnSeq,
     lane:opts.lane!=null?opts.lane:LANES[spawnSeq%LANES.length],dist:startDist,speed:opts.speed!=null?opts.speed:9,boost:0,
     turboUntil:0,flameScale:1,roundPts:0,pos:racers.size+1,pendingModel:null,choiceCoins:0,choiceTurboMs:0,
-    lastSeen:Date.now(),lastOi:0,giftedAt:0,group:null,wheels:[],flame:null
+    lastSeen:Date.now(),lastOi:0,giftedAt:0,group:null,wheels:[],flame:null,
+    laneVel:0,homeLane:0,targetLane:0,passSide:0,passing:null,accel:0,hits:0,
+    hitT:0,hitRollAmp:0,hitPitchAmp:0,hitYawAmp:0,hitBounceAmp:0,hitFx:0
   };
+  resetPhysics(r);
   spawnSeq++;
   buildCar(r);
   racers.set(user,r);
@@ -1540,7 +1783,7 @@ function fillFakes(){
 }
 function regrid(){
   /* todo mundo no seu lugar do grid F1, na ordem atual, sem espalhar */
-  positions().forEach((r,i)=>{const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;});
+  positions().forEach((r,i)=>{const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;resetPhysics(r);});
 }
 function admitEntry(entry,opts={}){
   const i=queuePos(entry.user);if(i>=0)fila.splice(i,1);
@@ -1679,7 +1922,7 @@ function startChoicePhase(seconds=CHOICE_SECONDS,announce=true,transitionNames=n
   fillFakes(); /* vaga que sobrou completa com fake, grid cheio */
   /* todo mundo volta pro carro padrão iniciante, no grid */
   positions().forEach((r,i)=>{
-    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
+    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;resetPhysics(r);
     r.speed=0;r.boost=0;r.roundPts=0;
     r.pendingModel=null;r.choiceCoins=0;r.choiceTurboMs=0;r.turboUntil=0;
     if(r.modelId!=="fusquinha"){r.modelId="fusquinha";buildCar(r);}
@@ -1699,7 +1942,7 @@ function startRace(){
   prevPositions.clear();lastOvertakeSay=0;announcedLeaderUser=null;lastLeaderSay=0;
   document.body.classList.remove("escolha");
   positions().forEach((r,i)=>{
-    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;
+    const slot=gridSlot(i);r.dist=slot.dist;r.lane=slot.lane;resetPhysics(r);
     r.speed=9;r.pendingModel=null;r.choiceCoins=0;
     if(r.choiceTurboMs){r.turboUntil=Date.now()+r.choiceTurboMs;r.choiceTurboMs=0;}
   });
@@ -2180,24 +2423,12 @@ function animate(now){
       ?`${Math.max(0,Math.ceil(phaseLeft))}<small>ESCOLHA</small>`
       :`${cronometro}<small>CORRIDA</small>`;}
 
+  if(!paused){
+    if(VITRINE)for(const r of racers.values()){r.boost=11;r.turboUntil=tNow+900;r.flameScale=1.25;}
+    stepPhysics(dt,tNow); /* peso, desvio pelo lado, batida empurrando */
+  }
   const focusDist0=(racers.get(focusUser)||{}).dist||0;
   for(const r of racers.values()){
-    const prevSpeed=r.speed;
-    if(!paused){
-      if(VITRINE){r.boost=11;r.turboUntil=tNow+900;r.flameScale=1.25;}
-      if(phase==="corrida"||VITRINE){
-        const pot=(MODELS.find(m=>m.id===r.modelId)||{}).potencia||1;
-        const cruise=10+pot*0.45;            /* automático: mais forte anda mais */
-        if(r.fake&&Math.random()<dt*0.18)r.boost=Math.min(r.boost+1.5+Math.random()*3.5,7);
-        const target=cruise+r.boost+(tNow<r.turboUntil?7:0);
-        r.speed+=(target-r.speed)*Math.min(1,dt*1.6);
-        r.boost*=Math.exp(-dt*0.55);         /* sem comentar, a velocidade cai */
-        if(r.boost<0.02)r.boost=0;
-        r.dist+=r.speed*dt;
-      }else{
-        r.speed+=(0-r.speed)*Math.min(1,dt*3); /* grid parado na escolha */
-      }
-    }
     /* longe da câmera: só anda na conta, não desenha nem anima.
        Com 60 jogadores era desenhar todo mundo o tempo todo. */
     const relDist=r.dist-focusDist0;
@@ -2213,8 +2444,8 @@ function animate(now){
     const detail=Math.abs(relDist)<55;
     if(r.underGlow)r.underGlow.visible=detail;
     if(r.tailGlows)for(const sp of r.tailGlows)sp.visible=detail;
-    const accel=dt>0?(r.speed-prevSpeed)/dt:0;
-    const lane=r.lane+(gridCamBlend()>0.4?0:Math.sin(r.dist*0.012+r.colorIdx)*0.55); /* no grid, fileiras retinhas */
+    const accel=r.accel||0;
+    const lane=r.lane+(gridCamBlend()>0.4?0:Math.sin(r.dist*0.012+r.colorIdx)*0.035); /* balancinho mínimo: nunca atravessa no olho */
     trackFrame(r.dist,lane,frame);
     /* curvatura da pista aqui: manda na inclinação e na direção das rodas */
     trackFrame(r.dist+8,lane,frame2);
@@ -2223,16 +2454,23 @@ function animate(now){
     const curv=dh/8;
     const sf=clamp(r.speed/22,0,1.25);       /* fator de velocidade */
     const k=1-Math.exp(-dt*6);
-    r.roll=lerp(r.roll||0,clamp(curv*r.speed*1.15,-0.16,0.16),k);
-    r.steer=lerp(r.steer||0,clamp(curv*26,-0.5,0.5),k);
+    r.roll=lerp(r.roll||0,clamp(curv*r.speed*1.15+(r.laneVel||0)*0.028,-0.19,0.19),k);
+    r.steer=lerp(r.steer||0,clamp(curv*26-(r.laneVel||0)*0.1,-0.55,0.55),k);
     r.pitch=lerp(r.pitch||0,clamp(-accel*0.012,-0.05,0.045),1-Math.exp(-dt*4));
+    /* balanço da batida: mola amortecida a partir do toque */
+    const hitAge=r.hitT?(now-r.hitT)/1000:9;
+    const hitOsc=hitAge<1.4?Math.exp(-hitAge*4.2)*Math.sin(hitAge*23):0;
+    if(hitAge>=1.4){r.hitRollAmp=0;r.hitPitchAmp=0;r.hitYawAmp=0;r.hitBounceAmp=0;}
     r.group.position.copy(frame.pos);
-    r.group.rotation.y=frame.heading+clamp(curv*r.speed*0.55,-0.09,0.09); /* derrapadinha */
+    r.group.rotation.y=frame.heading+clamp(curv*r.speed*0.55,-0.09,0.09)
+      -Math.atan2(r.laneVel||0,Math.max(4,r.speed))*0.62   /* aponta pra onde desvia */
+      +(r.hitYawAmp||0)*hitOsc;
     const ph=r.colorIdx*1.7;
-    r.body.rotation.z=r.roll+Math.sin(now*0.011+ph)*0.012*sf;
-    r.body.rotation.x=r.pitch+Math.sin(r.dist*1.35+ph)*0.008*sf;
+    r.body.rotation.z=r.roll+Math.sin(now*0.011+ph)*0.012*sf+(r.hitRollAmp||0)*hitOsc;
+    r.body.rotation.x=r.pitch+Math.sin(r.dist*1.35+ph)*0.008*sf+(r.hitPitchAmp||0)*hitOsc;
     r.body.position.y=Math.abs(Math.sin(r.dist*1.5+ph))*0.05*sf
-                     +Math.sin(now*0.05+ph)*0.006;   /* suspensão + motor ligado */
+                     +Math.sin(now*0.05+ph)*0.006   /* suspensão + motor ligado */
+                     +Math.abs((r.hitBounceAmp||0)*hitOsc);
     if(r.pilot){                             /* piloto acompanha a curva */
       r.pilot.rotation.z=-r.roll*0.85+Math.sin(now*0.007+ph)*0.03;
       r.pilot.position.y=r.pilotY+Math.abs(Math.sin(r.dist*1.5+ph+0.6))*0.035*sf;
@@ -2262,6 +2500,17 @@ function animate(now){
     /* poeira das rodas + fumacinha do escape + faísca do turbo */
     const focusR=racers.get(focusUser);
     const near=!focusR||Math.abs(r.dist-focusR.dist)<60;
+    if(near&&!paused&&r.hitFx>0.25){
+      const fx=Math.sin(frame.heading),fz=Math.cos(frame.heading);
+      const nFx=Math.round((5+r.hitFx*7)*QUALITY[qLevel].particulas);
+      for(let iFx=0;iFx<nFx;iFx++)
+        spawnP(frame.pos.x+(Math.random()-0.5)*1.8,0.45+Math.random()*0.5,
+               frame.pos.z+(Math.random()-0.5)*2.6,
+               -fx*(2+Math.random()*4)+(Math.random()-0.5)*3.4,1+Math.random()*2,
+               -fz*(2+Math.random()*4)+(Math.random()-0.5)*3.4,
+               0.35+Math.random()*0.3,0.42,Math.random()<0.5?0xffc21f:0xd9c9a3,0.85,-1.2,-3);
+      r.hitFx=0;
+    }else if(r.hitFx>0)r.hitFx=Math.max(0,r.hitFx-dt*2);
     if(near&&!paused&&r.speed>6){
       const fx=Math.sin(frame.heading),fz=Math.cos(frame.heading);
       const rx=Math.cos(frame.heading),rz=-Math.sin(frame.heading);
@@ -2380,7 +2629,7 @@ if(VITRINE){
   const model=MODELS.find(m=>m.id===VITRINE)||modelByCmd(VITRINE)||MODELS[0];
   const idx=MODELS.indexOf(model);
   const r=ensureRacer({user:"vitrine",nick:model.nome},{modelId:model.id,colorIdx:idx,dist:TRACK_LEN*0.035});
-  r.lane=0;r.speed=13;
+  r.lane=0;r.homeLane=0;r.targetLane=0;r.speed=13;
   setFocus("vitrine",true);
   $("vitrineNome").textContent=model.nome.toUpperCase();
   $("vitrineComo").textContent=model.presente?`Manda ${model.presente.nome} (${fmt(model.presente.moedas)} moedas) na janela de 25s pra escolher esse carro!`:`Carro padrão iniciante — todo mundo começa nele!`;
@@ -2428,6 +2677,7 @@ window.__corrida3d={
   get voiceQueue(){return voiceQ.map(q=>({text:q.text,kind:q.kind,key:q.key}));},
   get voiceEpoch(){return voiceEpoch;},spokenName,summaryNames,stopVoice,
   get speaking(){return speaking;},
+  stepPhysics,physStats,maxOverlap,carPhys:CAR_PHYS,resetPhysics,
   get likes(){return{total:likesTotal,goal:likesGoal};},
   dia:()=>sortedPts(diaPts),seguidores:()=>sortedPts(segPts),
   trackLen:TRACK_LEN,

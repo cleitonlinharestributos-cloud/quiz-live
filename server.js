@@ -1090,9 +1090,9 @@ let manutencao = {
 };
 function atualizacaoInfo() {
   const active = manutencao.active && (!manutencao.until || manutencao.until > Date.now());
-  return { ok: true, version: APP_VERSION, apkVersion: APK_VERSION, apkUrl: "/baixar-apk",
+  return { ok: true, version: versaoAtual(), baseVersion: APP_VERSION, apkVersion: APK_VERSION, apkUrl: "/baixar-apk",
     maintenance: { active, message: active ? manutencao.message : "", until: active ? manutencao.until : 0 },
-    serverTime: Date.now() };
+    subida: subidaResumo(), serverTime: Date.now() };
 }
 function avisarAtualizacao() {
   try {
@@ -1105,7 +1105,7 @@ function avisarAtualizacao() {
 // MOSTRA o aviso — nunca recarrega a tela de quem esta em live.
 function avisoAtualizacaoHtml() {
   return `<script>(function(){try{
-var minha=${JSON.stringify(APP_VERSION)},fechado="";
+var minha=${JSON.stringify(versaoAtual())},fechado="";
 var box=document.createElement("div");box.id="avisoAtualizacao";box.setAttribute("role","status");
 box.style.cssText="position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;max-width:min(94vw,560px);background:rgba(12,14,20,.96);color:#fff;border:1px solid rgba(255,214,0,.65);border-radius:14px;padding:10px 12px;font:700 14px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none;align-items:center;gap:10px;text-align:left";
 box.innerHTML='<span style="flex:1"></span><button type="button" style="flex:none;border:0;border-radius:10px;padding:8px 11px;font:inherit;font-weight:800;background:#ffd600;color:#111;cursor:pointer"></button><button type="button" aria-label="Fechar aviso" style="flex:none;border:0;background:transparent;color:#fff;font-size:18px;cursor:pointer;padding:2px 4px">×</button>';
@@ -1130,18 +1130,161 @@ consulta();setInterval(consulta,30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)consulta();});
 }catch(_){}})();</script>`;
 }
-function servirHtml(res, arquivo) {
+// ---------- subir por outro site (site de subida + previa + troca) ----------
+// Pedido do Cleiton (2026-12-24): "Vamos implementar tambem a parte de subir
+// por outro site" "Da forma que falamos" = trocar por tras sem derrubar
+// quem esta em live; quem abrir depois pega o novo.
+// Como funciona: o Cleiton abre o endereco separado /subida (so a conta de
+// criador), envia os arquivos HTML novos, confere na previa /novo (ninguem
+// em live ve a previa) e toca em "Trocar agora". A troca e instantanea e
+// NAO reinicia o servidor: as salas/ligacoes com o TikTok nem percebem,
+// quem ja esta jogando continua na tela que abriu (so recebe o aviso
+// "Atualizacao pronta", sem recarregar) e quem abrir depois ja pega os
+// arquivos novos. Da pra voltar pra versao anterior com um toque.
+// Ressalva honesta: a troca vive neste servidor (arquivo subida-estado.json);
+// se o Render reiniciar antes de os arquivos entrarem no repo, volta a
+// versao do repo. Por isso, depois de trocar e aprovar, os mesmos arquivos
+// entram no repo na proxima subida calma pra ficar permanente. Mudanca no
+// proprio server.js continua precisando de deploy (com o aviso de sempre).
+const SUBIDA_ARQUIVOS = { "index.html": "/", "jogo.html": "/jogo", "desenho.html": "/desenho",
+  "arena.html": "/arena", "caca.html": "/caca", "forca.html": "/forca",
+  "stop.html": "/stop", "corrida.html": "/corrida" };
+const SUBIDA_ESTADO = path.join(__dirname, "subida-estado.json");
+let subidaPrevia = null;   // { version, files:{arquivo:html}, at } aguardando troca
+let subidaAtiva = null;    // { version, files, at } ja valendo pra quem abrir
+let subidaAnterior = null; // pra voltar com um toque
+function subidaValida(x) {
+  if (!x || typeof x !== "object" || !x.files || typeof x.files !== "object") return null;
+  const files = {};
+  for (const [nome, html] of Object.entries(x.files)) {
+    if (SUBIDA_ARQUIVOS[nome] && typeof html === "string" && html.length > 50 && html.length < 3000000) files[nome] = html;
+  }
+  if (!Object.keys(files).length) return null;
+  return { version: String(x.version || "subida").slice(0, 80), files, at: Number(x.at) || Date.now() };
+}
+try {
+  const salvo = JSON.parse(fs.readFileSync(SUBIDA_ESTADO, "utf8"));
+  subidaPrevia = subidaValida(salvo.previa);
+  subidaAtiva = subidaValida(salvo.ativa);
+  subidaAnterior = subidaValida(salvo.anterior);
+} catch (_) {}
+function subidaSalvar() {
+  try { fs.writeFileSync(SUBIDA_ESTADO, JSON.stringify({ previa: subidaPrevia, ativa: subidaAtiva, anterior: subidaAnterior })); } catch (_) {}
+}
+function versaoAtual() { return subidaAtiva ? subidaAtiva.version : APP_VERSION; }
+function subidaResumo() {
+  return { ativa: subidaAtiva ? subidaAtiva.version : null,
+    previa: subidaPrevia ? { version: subidaPrevia.version, arquivos: Object.keys(subidaPrevia.files), at: subidaPrevia.at } : null,
+    anterior: subidaAnterior ? subidaAnterior.version : null, urlSubida: "/subida", urlPrevia: "/novo" };
+}
+function podeSubir(req, body) {
+  const u = findUserByToken(authToken(req, body || {}));
+  return !!((u && ehCriador(u)) || (ADMIN_KEY && adminOk(req, body || {})));
+}
+function previaBannerHtml() {
+  return `<div id="previaBanner" style="position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;max-width:94vw;background:#7a1020;color:#fff;border:1px solid #ff5a6e;border-radius:12px;padding:8px 14px;font:800 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)">👀 PRÉVIA do site novo — ninguém em live está vendo isto</div>`
+    + `<script>(function(){try{var rotas=${JSON.stringify(Object.values(SUBIDA_ARQUIVOS))};`
+    + `document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;`
+    + `try{var u=new URL(a.href,location.href);if(u.origin===location.origin&&rotas.indexOf(u.pathname)>=0){e.preventDefault();location.href="/novo"+(u.pathname==="/"?"":u.pathname)+u.search;}}catch(_){}},true);}catch(_){}})();</script>`;
+}
+function paginaSubidaHtml() {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Subir atualização — Live Interativa TTK</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0b10;color:#fff;font:16px/1.45 system-ui,-apple-system,sans-serif;padding:18px 14px 40px}
+.wrap{max-width:560px;margin:0 auto}h1{font-size:26px;margin:6px 0 4px}.sub{color:#c9c9d4;margin:0 0 18px}
+.card{background:#15151e;border:1px solid #2b2b3a;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.passo{display:inline-block;background:#c81e2b;color:#fff;font-weight:900;border-radius:999px;padding:2px 11px;font-size:13px;margin-bottom:8px}
+h2{font-size:19px;margin:0 0 6px}p{margin:6px 0;color:#d8d8e2}small{color:#a8a8b8}
+input[type=file],input[type=text]{width:100%;margin:10px 0;padding:12px;border-radius:12px;border:1px solid #3a3a4d;background:#0f0f16;color:#fff;font:inherit}
+button,.btn{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:15px;font:800 17px system-ui,sans-serif;cursor:pointer;text-decoration:none;margin:10px 0}
+.vermelho{background:#c81e2b;color:#fff}.verde{background:#128a43;color:#fff}.escuro{background:#262633;color:#fff}.dourado{background:#ffd600;color:#111}
+button:disabled{opacity:.45;cursor:default}#status{white-space:pre-wrap;background:#0f0f16;border:1px solid #2b2b3a;border-radius:12px;padding:12px;min-height:52px}
+.ok{color:#5ee38d}.erro{color:#ff7b8a}.arquivos{color:#ffd600;font-weight:700;word-break:break-word}</style></head>
+<body><div class="wrap">
+<h1>⬆️ Subir atualização</h1>
+<p class="sub">Pelo site de subida, sem derrubar quem está em live. Quem já está jogando continua; quem abrir depois pega o novo.</p>
+<div class="card"><span class="passo">PASSO 1</span><h2>Enviar os arquivos novos</h2>
+<p>Escolha os arquivos <b>.html</b> novos (site e/ou jogos). Eles vão só para a prévia — ninguém em live vê ainda.</p>
+<label class="btn escuro" for="arquivos">📁 Escolher arquivos .html</label><input type="file" id="arquivos" accept=".html,text/html" multiple style="display:none"><p id="escolhidos"><small>Nenhum arquivo escolhido ainda.</small></p>
+<input type="text" id="versao" placeholder="Nome da versão (opcional, ex.: caca-tema-novo)" maxlength="60">
+<button class="vermelho" id="enviar" type="button">Enviar para o site novo</button>
+<small>Arquivos aceitos: index.html, jogo.html, desenho.html, arena.html, caca.html, forca.html, stop.html, corrida.html.</small></div>
+<div class="card"><span class="passo">PASSO 2</span><h2>Conferir na prévia</h2>
+<p>Abra o site novo do jeitinho que ele vai ficar, sem mexer no que está no ar.</p>
+<a class="btn escuro" href="/novo" target="_blank" rel="noopener">👀 Abrir a prévia (/novo)</a>
+<p id="previaInfo"><small>Nenhuma prévia enviada ainda.</small></p></div>
+<div class="card"><span class="passo">PASSO 3</span><h2>Trocar por trás</h2>
+<p>A troca é na hora e <b>não reinicia nada</b>: quem está em live continua jogando e só recebe o aviso de atualização pronta; quem abrir depois já entra no novo.</p>
+<button class="verde" id="trocar" type="button" disabled>✅ Trocar agora</button>
+<button class="dourado" id="voltar" type="button" disabled>↩️ Voltar para a versão anterior</button>
+<button class="escuro" id="descartar" type="button" disabled>Descartar a prévia</button></div>
+<div class="card"><h2>Como está agora</h2><div id="status">Carregando…</div>
+<p><small>Só a conta de criador consegue subir. Se aparecer erro de permissão, entre com sua conta no site principal neste aparelho e volte aqui. Depois de trocar e aprovar, os mesmos arquivos entram no repositório na próxima subida calma para ficar permanente se o servidor reiniciar.</small></p></div>
+</div><script>
+var token="";try{token=localStorage.getItem("quiz_account_token")||"";}catch(_){}
+var $=function(id){return document.getElementById(id);};
+function mostra(msg,classe){var s=$("status");s.textContent=msg;s.className=classe||"";}
+function api(rota,body){body=body||{};body.token=token;
+ return fetch(rota,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.error||("Erro "+r.status));return j;});});}
+function pinta(st){
+ var linhas=["Versão valendo pra quem abrir: "+st.version];
+ if(st.subida&&st.subida.ativa)linhas.push("Troca ativa pelo site de subida: "+st.subida.ativa);
+ if(st.subida&&st.subida.previa){linhas.push("Prévia aguardando troca: "+st.subida.previa.version+" ("+st.subida.previa.arquivos.join(", ")+")");
+  $("previaInfo").innerHTML="Prévia pronta: <span class='arquivos'>"+st.subida.previa.arquivos.join(", ")+"</span>";}
+ else{$("previaInfo").innerHTML="<small>Nenhuma prévia enviada ainda.</small>";}
+ if(st.subida&&st.subida.anterior)linhas.push("Versão anterior guardada: "+st.subida.anterior);
+ mostra(linhas.join("\\n"),"ok");
+ $("trocar").disabled=!(st.subida&&st.subida.previa);
+ $("descartar").disabled=!(st.subida&&st.subida.previa);
+ $("voltar").disabled=!(st.subida&&(st.subida.anterior||st.subida.ativa));
+}
+function carrega(){api("/api/subida/status").then(pinta).catch(function(e){mostra("⚠️ "+e.message,"erro");});}
+$("enviar").onclick=function(){
+ var lista=$("arquivos").files;if(!lista||!lista.length){mostra("Escolha pelo menos um arquivo .html primeiro.","erro");return;}
+ mostra("Enviando para a prévia…");var files={},pendentes=lista.length;
+ Array.prototype.forEach.call(lista,function(f){var r=new FileReader();
+  r.onload=function(){files[f.name]=String(r.result||"");if(--pendentes===0){
+   api("/api/subida/enviar",{version:$("versao").value,files:files}).then(function(st){
+    pinta(st);mostra("✅ Enviado para a prévia! Confira no Passo 2 e depois toque em Trocar agora.\\n\\n"+$("status").textContent,"ok");
+   }).catch(function(e){mostra("⚠️ "+e.message,"erro");});}};
+  r.onerror=function(){mostra("Não consegui ler o arquivo "+f.name,"erro");};
+  r.readAsText(f);});};
+$("trocar").onclick=function(){if(!confirm("Trocar agora? Quem está em live continua jogando; quem abrir depois pega o novo."))return;
+ mostra("Trocando por trás…");api("/api/subida/trocar").then(function(st){pinta(st);
+  mostra("🎉 Trocado! Quem abrir agora já pega a versão nova. Quem está em live continua sem cair.\\n\\n"+$("status").textContent,"ok");
+ }).catch(function(e){mostra("⚠️ "+e.message,"erro");});};
+$("voltar").onclick=function(){if(!confirm("Voltar para a versão anterior? Quem está em live continua jogando."))return;
+ api("/api/subida/voltar").then(function(st){pinta(st);mostra("↩️ Voltou para a versão anterior.\\n\\n"+$("status").textContent,"ok");})
+ .catch(function(e){mostra("⚠️ "+e.message,"erro");});};
+$("descartar").onclick=function(){api("/api/subida/descartar").then(function(st){pinta(st);mostra("Prévia descartada. O site no ar não mudou.\\n\\n"+$("status").textContent,"ok");})
+ .catch(function(e){mostra("⚠️ "+e.message,"erro");});};
+$("arquivos").onchange=function(){var n=[];Array.prototype.forEach.call(this.files,function(f){n.push(f.name);});$("escolhidos").innerHTML=n.length?"Escolhidos: <span class='arquivos'>"+n.join(", ")+"</span>":"<small>Nenhum arquivo escolhido ainda.</small>";};
+carrega();
+</script></body></html>`;
+}
+function servirHtml(res, arquivo, fonte) {
+  const doMapa = fonte === "novo" ? (subidaPrevia && subidaPrevia.files[arquivo])
+    : fonte === "ativo" ? (subidaAtiva && subidaAtiva.files[arquivo]) : null;
+  const entrega = (html) => {
+    let out = html;
+    const extra = avisoAtualizacaoHtml() + (fonte === "novo" ? previaBannerHtml() : "");
+    out = out.includes("</body>") ? out.replace("</body>", extra + "</body>") : out + extra;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate", "Pragma": "no-cache",
+      "X-App-Version": fonte === "novo" && subidaPrevia ? subidaPrevia.version : versaoAtual(),
+      "X-Site-Fonte": fonte === "novo" ? "previa" : (doMapa ? "subida" : "repo") });
+    res.end(out);
+  };
+  if (doMapa) return entrega(doMapa);
   fs.readFile(path.join(__dirname, arquivo), "utf8", (err, html) => {
     if (err) { res.writeHead(404).end("not found"); return; }
-    const aviso = avisoAtualizacaoHtml();
-    const out = html.includes("</body>") ? html.replace("</body>", aviso + "</body>") : html + aviso;
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate", "Pragma": "no-cache", "X-App-Version": APP_VERSION });
-    res.end(out);
+    entrega(html);
   });
 }
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/bingo": "bingo.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
@@ -1153,7 +1296,7 @@ const server = http.createServer((req, res) => {
   if (p === "/sitemap.xml") {
     const base = "https://live-interativa-ttk.onrender.com";
     const hoje = new Date().toISOString().slice(0, 10);
-    const urls = [["/", "1.0"], ["/jogo", "0.8"], ["/bingo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/caca", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
+    const urls = [["/", "1.0"], ["/caca", "0.9"], ["/jogo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/corrida", "0.7"]];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
       "\n</urlset>\n";
@@ -1178,8 +1321,17 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(apkPath).pipe(res);
     return;
   }
+  if (p === "/subida" || p === "/subida/") {
+    // Site de subida: endereco separado, so pra conta de criador enviar,
+    // conferir na previa e trocar por tras sem derrubar quem esta em live.
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+    res.end(paginaSubidaHtml());
+    return;
+  }
+  if (p === "/novo" || p === "/novo/") { servirHtml(res, "index.html", "novo"); return; }
+  if (p.startsWith("/novo/") && pages[p.slice(5)]) { servirHtml(res, pages[p.slice(5)], "novo"); return; }
   if (pages[p]) {
-    servirHtml(res, pages[p]);
+    servirHtml(res, pages[p], "ativo");
   } else if (p === "/logo.svg") {
     res.writeHead(200, { "Content-Type": "image/svg+xml; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "logo.svg")).pipe(res);
@@ -1202,7 +1354,7 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (/^\/card-(arena|bingo|caca|corrida|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
+  } else if (/^\/card-(arena|caca|corrida|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-fundo.jpg") {
@@ -1399,9 +1551,71 @@ async function handleFoto(req, res) {
 }
 
 // ---------- API de contas, acesso e Pix direto ----------
+function readJsonGrande(req, teto) {
+  return new Promise((resolve) => {
+    let buf = "", estourou = false;
+    req.on("data", (c) => { buf += c; if (buf.length > teto) { estourou = true; req.destroy(); } });
+    req.on("end", () => { if (estourou) return resolve(null); try { resolve(buf ? JSON.parse(buf) : {}); } catch (_) { resolve(null); } });
+    req.on("error", () => resolve(null));
+  });
+}
 async function handleApi(req, res, p) {
   const method = req.method || "GET";
-  const body = method === "POST" ? await readJson(req) : {};
+  const body = method === "POST" ? (p.startsWith("/api/subida/") ? await readJsonGrande(req, 14 * 1024 * 1024) : await readJson(req)) : {};
+  if (p.startsWith("/api/subida/")) {
+    if (!body) return sendJson(res, 413, { ok: false, error: "Arquivos grandes demais ou envio invalido. Envie so os .html do site/jogos." });
+    if (!podeSubir(req, body)) return sendJson(res, 403, { ok: false, error: "So a conta de criador pode subir atualizacao. Entre com sua conta no site principal neste aparelho e volte aqui." });
+    if (p === "/api/subida/status") return sendJson(res, 200, atualizacaoInfo());
+    if (p === "/api/subida/enviar") {
+      const files = {};
+      let total = 0;
+      for (const [nome, html] of Object.entries(body.files || {})) {
+        if (!SUBIDA_ARQUIVOS[nome]) return sendJson(res, 400, { ok: false, error: "Arquivo nao aceito: " + nome + ". Aceitos: " + Object.keys(SUBIDA_ARQUIVOS).join(", ") });
+        if (typeof html !== "string" || html.length < 50 || !/<(!doctype|html)[\s>]/i.test(html.slice(0, 500)))
+          return sendJson(res, 400, { ok: false, error: "O arquivo " + nome + " nao parece uma pagina HTML completa." });
+        total += html.length;
+        if (html.length > 3000000 || total > 10000000) return sendJson(res, 413, { ok: false, error: "Arquivo grande demais: " + nome });
+        files[nome] = html;
+      }
+      if (!Object.keys(files).length) return sendJson(res, 400, { ok: false, error: "Nenhum arquivo enviado." });
+      let version = String(body.version || "").trim().replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 60);
+      if (!version) version = "subida-" + new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14);
+      if (version === versaoAtual()) version += "-" + Date.now().toString(36);
+      subidaPrevia = { version, files, at: Date.now() };
+      subidaSalvar();
+      console.log("[subida] previa enviada:", version, Object.keys(files).join(","));
+      return sendJson(res, 200, atualizacaoInfo());
+    }
+    if (p === "/api/subida/trocar") {
+      if (!subidaPrevia) return sendJson(res, 400, { ok: false, error: "Nenhuma previa enviada pra trocar. Envie os arquivos primeiro." });
+      // Troca por tras: sem reiniciar, sem fechar sala/ligacao. Quem ja
+      // esta jogando continua na tela aberta (so recebe o aviso); quem
+      // abrir depois ja recebe os arquivos novos.
+      subidaAnterior = subidaAtiva;
+      subidaAtiva = subidaPrevia;
+      subidaPrevia = null;
+      subidaSalvar();
+      console.log("[subida] trocado por tras para:", subidaAtiva.version);
+      avisarAtualizacao();
+      return sendJson(res, 200, atualizacaoInfo());
+    }
+    if (p === "/api/subida/voltar") {
+      if (!subidaAtiva && !subidaAnterior) return sendJson(res, 400, { ok: false, error: "Nao ha versao anterior guardada." });
+      const atual = subidaAtiva;
+      subidaAtiva = subidaAnterior;
+      subidaAnterior = atual;
+      subidaSalvar();
+      console.log("[subida] voltou para:", versaoAtual());
+      avisarAtualizacao();
+      return sendJson(res, 200, atualizacaoInfo());
+    }
+    if (p === "/api/subida/descartar") {
+      subidaPrevia = null;
+      subidaSalvar();
+      return sendJson(res, 200, atualizacaoInfo());
+    }
+    return sendJson(res, 404, { ok: false, error: "Rota de subida nao encontrada." });
+  }
   if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
   if (p === "/api/avatar-ia") return handleAvatarIa(req, res, method, body); // cérebro IA do avatar (sem login; limite por IP)
   if (p === "/api/foto") return handleFoto(req, res); // proxy da foto de perfil (Desenha sua foto; sem login)
@@ -2295,8 +2509,7 @@ function onJoin(room, d) {
 
 // Presente: é repassado a TODAS as telas da sala (o mesmo evento
 // {type:"gift"} chega em todos os jogos abertos da live), então cada
-// jogo aplica a sua vantagem — Quiz +10s, Desenho +1 pt, Bingo bola
-// extra, Arena +50/CRIT — e a voz agradece na hora.
+// jogo aplica a sua vantagem — Quiz +10s, Desenho +1 pt, Arena +50/CRIT — e a voz agradece na hora.
 // ETAPA 6 (Mundo 3D): o repasse agora inclui a IDENTIFICAÇÃO do presente
 // (giftId numérico e giftName como vem do TikTok), porque o mundo3d
 // precisa saber QUAL presente foi enviado para escolher a animação.
@@ -2427,4 +2640,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, atualizacaoInfo, APP_VERSION, APK_VERSION, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, atualizacaoInfo, versaoAtual, subidaResumo, APP_VERSION, APK_VERSION, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
