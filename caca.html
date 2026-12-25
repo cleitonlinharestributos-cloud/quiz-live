@@ -698,7 +698,6 @@ try{
     corta o jogo). Frase informativa, sem pedir presente. */
  var GIFT_LINES=[
   "Lembrando as regras, minha gente: a primeira palavra achada da rodada vale cinco pontos, as demais valem três!",
-  "Presente aqui é muito bem-vindo, minha gente! Quem manda presente ganha pontuação: uma rosa equivale a dois pontos, porque uma moeda vale o dobro dela em pontuação!",
   "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Bora seguir e compartilhar, minha gente!",
   "Tap tap na tela revela uma palavra quando a gente bate a meta! Vamos bater essa meta, pessoal!"];
  var giftLineIdx=0;
@@ -1743,8 +1742,6 @@ window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kin
    fala entre 100-160s, depois a cada 150-240s (sorteado), frases em
    saquinho embaralhado (nenhuma repete ate o saquinho esvaziar). */
 const GIFT_THANKS_PHRASES=[
- "Minha gente, presente aqui é muito bem-vindo, viu? E quem manda presente ganha pontuação: uma rosa equivale a dois pontos, porque uma moeda vale o dobro dela em pontuação!",
- "Quem manda presente sobe no ranking de presentes, minha gente! Uma moedinha vale dois pontos, cinco moedas valem dez pontos, vinte moedas valem quarenta pontos!",
  "Seguir a live ganha cinco pontos e compartilhar ganha dois pontos por rodada, minha gente! Bora seguir e compartilhar pra subir no ranking!",
  "Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!",
  "Se você tá se divertindo com a gente e quiser apoiar, um presente ajuda demais a manter essa live de pé. Obrigado de coração a quem já deixou o seu!",
@@ -1752,7 +1749,6 @@ const GIFT_THANKS_PHRASES=[
  "A live só acontece por causa de vocês, minha gente. Quem estiver gostando e quiser ajudar com um presente, a gente agradece de coração!",
  "Sem obrigação nenhuma, viu, pessoal? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!",
  "Vocês fazem essa live acontecer. Quem quiser deixar um presente pelo carinho, a gente recebe com muita gratidão, e ajuda a manter o canal!",
- "Tá gostando da brincadeira? Quem quiser ajudar o canal com um presente, pode deixar, viu? Obrigado pelo carinho de todo mundo!",
  "De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato. Quem tá só assistindo e brincando também é muito bem-vindo!"
 ];
 const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+100000+Math.random()*60000};
@@ -2012,7 +2008,7 @@ function chatterLine(i){
    "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
    "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Quem ainda não seguiu, segue aí, minha gente!",
    "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
-   "Presente aqui é muito bem-vindo, viu? Quem manda presente ganha pontuação: uma rosa equivale a dois pontos, uma moeda vale o dobro dela em pontuação!",
+   "Presente aqui é muito bem-vindo, viu? Quem manda presente ganha pontuação: 1 moeda é equivalente a 2 pontos.",
    "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!"];
   return lines[i%lines.length];
 }
