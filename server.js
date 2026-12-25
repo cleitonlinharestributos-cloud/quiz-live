@@ -1181,6 +1181,120 @@ function podeSubir(req, body) {
   const u = findUserByToken(authToken(req, body || {}));
   return !!((u && ehCriador(u)) || (ADMIN_KEY && adminOk(req, body || {})));
 }
+
+// ---------- controle remoto da narradora (Cleiton 2026-12-25) ----------
+// Pagina separada /controle, so conta de criador: ele digita (ou toca numa
+// frase pronta) em outro aparelho/aba, o servidor repassa pra sala do jogo
+// aberto e a narradora fala na live, prioridade alta sem cortar a fala
+// atual. Nada muda na tela do jogo. Sem microfone.
+let controleUltimoEnvio = 0;
+let controlePresenteSeq = 0;
+const controlePresentes = []; // {id,room,user,nick,pic,giftName,count,coins,at,agradecido}
+function controleRegistrarPresente(room, w, giftName, count, coins) {
+  controlePresentes.unshift({ id: ++controlePresenteSeq, room: room.name, user: w.id, nick: w.nick || w.id, pic: w.pic || "", giftName: giftName || "", count, coins: Number.isFinite(coins) ? coins : null, at: Date.now(), agradecido: false });
+  if (controlePresentes.length > 80) controlePresentes.length = 80;
+}
+function controleSalas() {
+  return [...rooms.values()].map((r) => ({ room: r.name, status: r.status, telas: r.clients.size }));
+}
+function paginaControleHtml() {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Controle da narradora — Live Interativa TTK</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;font:16px/1.45 system-ui,-apple-system,sans-serif;padding:18px 14px 40px;background:radial-gradient(900px 500px at 50% -10%,#3b1470 0%,#141b3d 45%,#05060f 100%)}
+.wrap{max-width:560px;margin:0 auto}h1{font-size:26px;margin:6px 0 4px;text-shadow:0 0 18px rgba(190,90,255,.8)}.sub{color:#cfd2ff;margin:0 0 18px}
+.card{background:linear-gradient(165deg,rgba(38,28,86,.92),rgba(13,17,40,.95));border:1px solid rgba(170,110,255,.55);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 0 24px rgba(130,60,255,.35),0 12px 30px rgba(0,0,0,.45)}
+label{display:block;font-weight:800;font-size:13px;letter-spacing:.06em;color:#d9c8ff;margin:10px 0 6px}
+input[type=text],textarea{width:100%;padding:13px;border-radius:12px;border:1px solid rgba(170,110,255,.5);background:rgba(8,10,26,.85);color:#fff;font:inherit;outline:none}
+textarea{min-height:86px;resize:vertical}input:focus,textarea:focus{border-color:#ff5ad2;box-shadow:0 0 0 3px rgba(255,90,210,.25)}
+button{border:0;border-radius:14px;padding:15px;font:800 17px system-ui,sans-serif;cursor:pointer}
+#falar{display:block;width:100%;margin:12px 0 4px;color:#fff;background:linear-gradient(90deg,#ff7a18,#ff2e88,#8b3dff);box-shadow:0 0 22px rgba(255,46,136,.55)}
+.frases{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.frase{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:700}
+.frase:active{background:rgba(255,90,210,.4)}
+#status{white-space:pre-wrap;background:rgba(8,10,26,.85);border:1px solid rgba(170,110,255,.4);border-radius:12px;padding:12px;min-height:52px}
+.ok{color:#5ee38d}.erro{color:#ff8fa3}small{color:#b9bce0}
+.presente{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0;color:#fff;background:linear-gradient(90deg,rgba(255,122,24,.25),rgba(255,46,136,.25),rgba(139,61,255,.25));border:1px solid rgba(255,255,255,.35)}
+.presente img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#222;flex:0 0 auto}
+.presente .pn{font-size:18px;font-weight:900}.presente .pg{font-size:14px;color:#ffd6ea;font-weight:700}
+.presente.agradecido{opacity:.45}.presente:active{transform:scale(.98)}</style></head>
+<body><div class="wrap">
+<h1>🎙️ Controle da narradora</h1>
+<p class="sub">Responda o pessoal sem microfone e sem atrapalhar o jogo: digite aqui, em outro aparelho ou aba, e a narradora fala na live.</p>
+<div class="card">
+<label for="sala">SALA DA LIVE (SEU @ DO TIKTOK)</label>
+<input type="text" id="sala" value="boquenilceoficial.com" autocomplete="off" autocapitalize="none">
+<label for="texto">O QUE A NARRADORA VAI FALAR</label>
+<textarea id="texto" maxlength="200" placeholder="Digita aqui que a narradora fala na live..."></textarea>
+<button id="falar" type="button">🗣️ Falar na live</button>
+<label>FRASES PRONTAS (TOCOU, FALOU)</label>
+<div class="frases" id="frases"></div>
+</div>
+<div class="card">
+<label>🎁 QUEM MANDOU PRESENTE (APERTE NO NOME PRA AGRADECER)</label>
+<div id="presentes"><small>Nenhum presente ainda. Quando alguém mandar, o nome aparece aqui sozinho.</small></div>
+</div>
+<div class="card"><div id="status">Conferindo o jogo aberto…</div>
+<p><small>Só a conta de criador consegue usar. Se aparecer erro de permissão, entre com sua conta no site principal neste aparelho e volte aqui. A fala entra com prioridade, logo que a fala atual da narradora terminar — ela não corta ninguém no meio.</small></p></div>
+</div><script>
+var FRASES=["Oi, minha gente!","Obrigado pelo carinho!","Bora brincar, minha gente!",
+ "Já volto, minha gente!","Quem chegou agora, seja bem-vindo!",
+ "Comenta a palavra no chat, minha gente!","Tap tap na tela, minha gente!"];
+var token="";try{token=localStorage.getItem("quiz_account_token")||"";}catch(_){}
+var $=function(id){return document.getElementById(id);};
+try{var salaSalva=localStorage.getItem("controle_sala");if(salaSalva)$("sala").value=salaSalva;}catch(_){}
+var mostraAte=0;
+function mostra(msg,classe){var s=$("status");s.textContent=msg;s.className=classe||"";mostraAte=Date.now()+6000;}
+function api(rota,body){body=body||{};body.token=token;
+ return fetch(rota,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+  .then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.error||("Erro "+r.status));return j;});});}
+function sala(){return $("sala").value.trim().replace(/^@/,"").toLowerCase();}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function renderPresentes(lista){
+ var box=$("presentes");
+ if(!lista||!lista.length){box.innerHTML="<small>Nenhum presente ainda. Quando alguém mandar, o nome aparece aqui sozinho.</small>";return;}
+ box.innerHTML="";
+ lista.forEach(function(p){
+  var b=document.createElement("button");b.type="button";b.className="presente"+(p.agradecido?" agradecido":"");
+  var gift=p.giftName?((p.count>1?p.count+"x ":"")+p.giftName):(p.count>1?p.count+" presentes":"presente");
+  b.innerHTML=(p.pic?'<img src="'+esc(p.pic)+'" alt="">':"🎁")+'<span><span class="pn">'+esc(p.nick)+'</span><br><span class="pg">🎁 '+esc(gift)+(p.agradecido?" · agradecido ✅":" · aperte pra agradecer")+"</span></span>";
+  b.onclick=function(){agradecer(p);};
+  box.appendChild(b);
+ });
+}
+function agradecer(p){
+ api("/api/controle/agradecer",{room:sala(),id:p.id}).then(function(st){
+  mostra("🗣️ A narradora vai agradecer: "+st.texto,"ok");carrega();
+ }).catch(function(e){mostra("⚠️ "+e.message,"erro");});
+}
+function carrega(){
+ api("/api/controle/status",{room:sala()}).then(function(st){
+  renderPresentes(st.presentes||[]);
+  if(Date.now()<mostraAte)return;
+  var abertas=(st.salas||[]).filter(function(r){return r.telas>0;});
+  if(!abertas.length){mostra("Nenhum jogo aberto agora. Abra o Caça-Palavras na live e volte aqui.","erro");return;}
+  var minha=abertas.filter(function(r){return r.room===sala();})[0];
+  mostra(minha?("✅ Jogo aberto na sala @"+minha.room+" ("+minha.telas+" tela). Pode falar!")
+    :("Jogo aberto em: "+abertas.map(function(r){return "@"+r.room;}).join(", ")+". Confira a sala acima."),minha?"ok":"erro");
+ }).catch(function(e){mostra("⚠️ "+e.message,"erro");});
+}
+function falar(texto){
+ texto=String(texto||"").trim().slice(0,200);
+ if(!texto){mostra("Digite alguma coisa primeiro.","erro");return;}
+ try{localStorage.setItem("controle_sala",sala());}catch(_){}
+ mostra("Mandando pra narradora…");
+ api("/api/controle/falar",{room:sala(),texto:texto}).then(function(st){
+  mostra("🗣️ A narradora vai falar: "+texto,"ok");$("texto").value="";
+ }).catch(function(e){mostra("⚠️ "+e.message,"erro");});
+}
+FRASES.forEach(function(f){var b=document.createElement("button");b.type="button";b.className="frase";b.textContent=f;
+ b.onclick=function(){falar(f);};$("frases").appendChild(b);});
+$("falar").onclick=function(){falar($("texto").value);};
+$("texto").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();falar($("texto").value);}});
+$("sala").addEventListener("change",carrega);
+carrega();setInterval(carrega,3000);
+</script></body></html>`;
+}
 function previaBannerHtml() {
   return `<div id="previaBanner" style="position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;max-width:94vw;background:#7a1020;color:#fff;border:1px solid #ff5a6e;border-radius:12px;padding:8px 14px;font:800 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)">👀 PRÉVIA do site novo — ninguém em live está vendo isto</div>`
     + `<script>(function(){try{var rotas=${JSON.stringify(Object.values(SUBIDA_ARQUIVOS))};`
@@ -1290,7 +1404,7 @@ const server = http.createServer((req, res) => {
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
   if (p === "/robots.txt") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
-    res.end("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /diag\nDisallow: /test\n\nSitemap: https://live-interativa-ttk.onrender.com/sitemap.xml\n");
+    res.end("User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /diag\nDisallow: /test\nDisallow: /controle\nDisallow: /subida\n\nSitemap: https://live-interativa-ttk.onrender.com/sitemap.xml\n");
     return;
   }
   if (p === "/sitemap.xml") {
@@ -1326,6 +1440,12 @@ const server = http.createServer((req, res) => {
     // conferir na previa e trocar por tras sem derrubar quem esta em live.
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
     res.end(paginaSubidaHtml());
+    return;
+  }
+  if (p === "/controle" || p === "/controle/") {
+    // Controle remoto da narradora: endereco separado, so conta de criador.
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
+    res.end(paginaControleHtml());
     return;
   }
   if (p === "/novo" || p === "/novo/") { servirHtml(res, "index.html", "novo"); return; }
@@ -1562,6 +1682,48 @@ function readJsonGrande(req, teto) {
 async function handleApi(req, res, p) {
   const method = req.method || "GET";
   const body = method === "POST" ? (p.startsWith("/api/subida/") ? await readJsonGrande(req, 14 * 1024 * 1024) : await readJson(req)) : {};
+  if (p.startsWith("/api/controle/")) {
+    if (!podeSubir(req, body)) return sendJson(res, 403, { ok: false, error: "So a conta de criador pode usar o controle. Entre com sua conta no site principal neste aparelho e volte aqui." });
+    if (p === "/api/controle/status") {
+      const roomName = String(body.room || "").replace(/^@/, "").toLowerCase();
+      const presentes = controlePresentes.filter((x) => !roomName || x.room === roomName).slice(0, 30);
+      return sendJson(res, 200, { ok: true, salas: controleSalas(), presentes });
+    }
+    if (p === "/api/controle/agradecer") {
+      const roomName = String(body.room || "").replace(/^@/, "").toLowerCase();
+      const item = controlePresentes.find((x) => x.id === Number(body.id) && x.room === roomName);
+      if (!item) return sendJson(res, 404, { ok: false, error: "Esse presente nao esta mais na lista." });
+      const room = rooms.get(roomName);
+      if (!room || room.clients.size === 0)
+        return sendJson(res, 404, { ok: false, error: "Nenhum jogo aberto na sala @" + roomName + " agora." });
+      const agora = Date.now();
+      if (agora - controleUltimoEnvio < 700)
+        return sendJson(res, 429, { ok: false, error: "Calma, uma fala de cada vez. Espera um segundinho." });
+      controleUltimoEnvio = agora;
+      item.agradecido = true;
+      const giftTxt = item.giftName ? (item.count > 1 ? item.count + " presentes " + item.giftName : "um presente " + item.giftName) : (item.count > 1 ? item.count + " presentes" : "um presente");
+      const texto = "Obrigado, " + item.nick + "! Você mandou " + giftTxt + ", muito bem-vindo! A gente agradece de coração pelo carinho!";
+      broadcast(room, { type: "controle", texto });
+      return sendJson(res, 200, { ok: true, room: roomName, texto, presente: item });
+    }
+    if (p === "/api/controle/falar") {
+      const roomName = String(body.room || "").replace(/^@/, "").toLowerCase();
+      const texto = String(body.texto || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      if (!NAME_RE.test(roomName)) return sendJson(res, 400, { ok: false, error: "Sala invalida. Confira o @ da live." });
+      if (!texto) return sendJson(res, 400, { ok: false, error: "Digite alguma coisa primeiro." });
+      const room = rooms.get(roomName);
+      if (!room || room.clients.size === 0)
+        return sendJson(res, 404, { ok: false, error: "Nenhum jogo aberto na sala @" + roomName + " agora. Abra o jogo na live e tente de novo." });
+      const agora = Date.now();
+      if (agora - controleUltimoEnvio < 700)
+        return sendJson(res, 429, { ok: false, error: "Calma, uma fala de cada vez. Espera um segundinho." });
+      controleUltimoEnvio = agora;
+      broadcast(room, { type: "controle", texto });
+      console.log("[controle] narradora fala na sala", roomName + ":", texto.slice(0, 80));
+      return sendJson(res, 200, { ok: true, room: roomName, telas: room.clients.size, texto });
+    }
+    return sendJson(res, 404, { ok: false, error: "Rota de controle nao encontrada." });
+  }
   if (p.startsWith("/api/subida/")) {
     if (!body) return sendJson(res, 413, { ok: false, error: "Arquivos grandes demais ou envio invalido. Envie so os .html do site/jogos." });
     if (!podeSubir(req, body)) return sendJson(res, 403, { ok: false, error: "So a conta de criador pode subir atualizacao. Entre com sua conta no site principal neste aparelho e volte aqui." });
@@ -2553,6 +2715,7 @@ function onGift(room, d) {
   // Quantidade da sequencia (ex.: 5 rosas = repeatCount 5 no evento
   // final): repassa para o jogo somar/revelar por unidade.
   const count = Math.max(1, Math.floor(repeatCount) || 1);
+  controleRegistrarPresente(room, w, giftName, count, coins);
   broadcast(room, { type: "gift", user: w.id, nick: w.nick, pic: w.pic, pics: w.pics, count, repeatCount: count, ...(Number.isFinite(giftId) ? { giftId } : {}), ...(giftName ? { giftName } : {}), ...(Number.isFinite(coins) ? { coins } : {}) });
 }
 
@@ -2640,4 +2803,4 @@ if (require.main === module) {
 }
 // Exportado só para teste local (o teste injeta eventos de chat simulados
 // e confere o repasse); rodando com `node server.js` o servidor sobe normal.
-module.exports = { server, rooms, atualizacaoInfo, versaoAtual, subidaResumo, APP_VERSION, APK_VERSION, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken };
+module.exports = { server, rooms, atualizacaoInfo, versaoAtual, subidaResumo, APP_VERSION, APK_VERSION, armSilentCheck, REAL_EVENT_METHODS, onChat, onJoin, onGift, onLike, onSocial, extractLikeTotal, classifyError, errText, testConnection, probeLive, probeSummary, CONNECTOR_VERSION, DECLARED_CONNECTOR, PLANS, TRIAL_SECONDS, buildPixBRCode, accessStatus, mundoAccess, planTier, findUserByToken, controleSalas, controlePresentes };

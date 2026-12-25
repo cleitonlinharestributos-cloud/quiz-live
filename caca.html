@@ -981,7 +981,7 @@ let speaking=false,speakingKind="";
 const audioPrimed=(function(){try{return P.get("audio")==="1"||!!sessionStorage.getItem("audio_unlocked");}catch(_){return P.get("audio")==="1";}})();
 let audioUnlocked=false,gestureUnlocked=false,pendingSpeak=null;
 const SILENT_WAV="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-const SPEAK_RANK={greet:1,game:2,gift:3};
+const SPEAK_RANK={greet:1,game:2,gift:3,manual:4};
 function queuePending(t,kind){
   try{voiceRecent.delete(voiceNorm(t));}catch(_){} /* barrada nao foi ouvida: pode repetir no destrave */
   if(!pendingSpeak||(SPEAK_RANK[kind]||2)>=(SPEAK_RANK[pendingSpeak.kind]||2))pendingSpeak={t:t,kind:kind};
@@ -1043,7 +1043,7 @@ function ttsFetch(text){ /* Laboratório de Vozes: síntese compartilhada, fila 
   return fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({texto:String(text).slice(0,200),speaker:"narrador"})}).then(r=>{if(!r.ok)throw new Error("voz "+r.status);return r.blob();});
 }
 function ttsPrefetch(text){try{const p=ttsFetch(text);if(p&&p.catch)p.catch(()=>{});}catch(_){}}
-function voiceRank(k){return k==="gift"?3:k==="hit"?2.5:k==="greet"?1:2;}
+function voiceRank(k){return k==="manual"?4:k==="gift"?3:k==="hit"?2.5:k==="greet"?1:2;}
 function voiceCutCurrent(){
   speakToken++;speaking=false;speakingKind="";speakingText="";speakAudibleAt=0;
   narratorStop();
@@ -1051,6 +1051,7 @@ function voiceCutCurrent(){
 function voiceShouldCut(kind){
   if(!speaking||speakingKind==="gift")return false;
   const now=Date.now(),age=now-speakStartedAt;
+  if(kind==="manual")return false; /* resposta do Cleiton NAO corta a fala atual: fura a fila e sai logo que ela termina */
   if(kind==="gift")return false; /* presente NAO corta a fala atual: fura a fila e sai logo que ela termina */
   if(speakingKind==="greet")return true; /* so saudacao/convite e interrompido por fala do jogo */
   if(!speakAudibleAt)return age>4200; /* fetch velho nao vira som atrasado, sem deixar mudo se o servidor estiver lento */
@@ -1087,15 +1088,19 @@ let speakQueue=[];
    agradecimento de presente e parabens do vencedor ficam) e
    o narrador pula direto pro que esta acontecendo agora. */
 let voiceGen=0;
-function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift");try{if(pendingSpeak&&pendingSpeak.kind!=="gift")pendingSpeak=null;}catch(_){}if(speaking&&speakingKind!=="gift")voiceCutCurrent();}
+function voiceNewRound(){voiceGen++;speakQueue=speakQueue.filter(q=>q.kind==="gift"||q.kind==="manual");try{if(pendingSpeak&&pendingSpeak.kind!=="gift"&&pendingSpeak.kind!=="manual")pendingSpeak=null;}catch(_){}if(speaking&&speakingKind!=="gift")voiceCutCurrent();}
 function speakEnqueue(t,kind){
   if(kind==="greet")return;
-  if(voiceNorm(t)===voiceNorm(speakingText))return;
-  if(speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
+  if(kind!=="manual"&&voiceNorm(t)===voiceNorm(speakingText))return;
+  if(kind!=="manual"&&speakQueue.some(q=>voiceNorm(q.t)===voiceNorm(t)))return;
   const nowQ=Date.now();
-  speakQueue=speakQueue.filter(q=>nowQ-q.at<=((q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen));
+  speakQueue=speakQueue.filter(q=>nowQ-q.at<=(q.kind==="manual"?60000:(q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.kind==="manual"||q.gen===voiceGen));
   const item={t:t,kind:kind,at:nowQ,gen:voiceGen};ttsPrefetch(t);
-  if(kind==="gift"){
+  if(kind==="manual"){
+    /* Resposta digitada pelo Cleiton: prioridade alta, entra na frente
+       da fila (atras so de outra resposta dele), sem cortar a atual. */
+    let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="manual")i++;speakQueue.splice(i,0,item);
+  }else if(kind==="gift"){
     if(speakQueue.filter(q=>q.kind==="gift").length>=2)return; /* excesso de presente: so visual, nao vira lista falada */
     let i=0;while(i<speakQueue.length&&speakQueue[i].kind==="gift")i++;speakQueue.splice(i,0,item);
   }else if(kind==="hit"){
@@ -1114,7 +1119,7 @@ function speakEnqueue(t,kind){
 function speakNext(){
   if(speaking||!voiceOn)return;
   const now=Date.now();
-  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=((q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala */ /* velha nao fala */
+  speakQueue=speakQueue.filter(q=>now-(q.at||now)<=(q.kind==="manual"?60000:(q.kind==="gift"||q.kind==="hit")?10000:5000)&&(q.kind==="gift"||q.kind==="manual"||q.gen===voiceGen)); /* velha ou de rodada passada nao fala (resposta do Cleiton fica) */ /* velha nao fala */
   if(!speakQueue.length)return;
   const n=speakQueue.shift();speak(n.t,n.kind,true);
 }
@@ -1136,7 +1141,7 @@ function speak(t,kind,force){
   }
   try{
     if(speaking){if(kind==="greet")return;if(voiceShouldCut(kind)){if(kind!=="gift")speakQueue=speakQueue.filter(q=>q.kind==="gift");voiceCutCurrent();}else{speakEnqueue(t,kind);return;}}
-    if(!force&&voiceDupe(t,kind==="gift"?8000:18000))return;
+    if(!force&&kind!=="manual"&&voiceDupe(t,kind==="gift"?8000:18000))return; /* resposta do Cleiton pode repetir */
     voiceMark(t);speakingText=t;
     speaking=true;speakingKind=kind;speakStartedAt=Date.now();speakAudibleAt=0;
     const tok=++speakToken;
@@ -1451,19 +1456,31 @@ function giftRankAdd(e,p,coins,pts){
   g.nick=p.nick||g.nick;if(p.pic)g.pic=p.pic;g.coins+=coins;g.pts+=pts;g.at=Date.now();
   try{localStorage.setItem(GIFT_RANK_KEY,JSON.stringify(giftRank));}catch(_){}
 }
-/* Meta de presentes (Cleiton 2026-12-22): "Presentes, metas de
-   presentes coloque 🌹 0/500". Conta cada rosa/presente recebido
-   (quantidade do evento) ate 500, persistido por sala+dia igual ao
-   ranking de presentes. Passa no letreiro junto com o aviso. */
+/* Metinha de presentes (Cleiton 2026-12-25): comeca em 5 presentes,
+   depois vai pra 10, 15, subindo de 5 em 5. Conta cada presente
+   recebido (quantidade do evento), persistido por sala+dia igual ao
+   ranking de presentes. Letreiro: 🌹 contagem/meta atual. Bateu a
+   meta, a proxima ja e +5 e a narradora comemora/pede a nova em
+   prioridade baixa (fila __metinhaPending, ver METINHA abaixo). */
 const GIFT_GOAL_KEY="caca_meta_presentes_"+RK_ROOM+"_"+new Date().toISOString().slice(0,10);
-let giftGoalCount=(function(){try{return Math.max(0,Math.min(500,Number(localStorage.getItem(GIFT_GOAL_KEY))||0));}catch(_){return 0;}})();
+let giftGoalCount=(function(){try{return Math.max(0,Math.min(999999,Math.floor(Number(localStorage.getItem(GIFT_GOAL_KEY)))||0));}catch(_){return 0;}})();
+function giftGoalTarget(count){const c=Math.max(0,Math.floor(Number(count)||0));return (Math.floor(c/5)+1)*5;}
+window.__metinhaPending=[];
 function giftGoalAdd(qty){
-  giftGoalCount=Math.max(0,Math.min(500,giftGoalCount+(Number(qty)||0)));
+  const antes=giftGoalCount;
+  giftGoalCount=Math.max(0,Math.min(999999,giftGoalCount+Math.max(0,Math.floor(Number(qty)||0))));
   try{localStorage.setItem(GIFT_GOAL_KEY,String(giftGoalCount));}catch(_){}
+  const metaAntes=giftGoalTarget(antes);
+  if(giftGoalCount>=metaAntes){
+    const batida=Math.floor(giftGoalCount/5)*5;
+    window.__metinhaPending.push({hit:batida,next:giftGoalTarget(giftGoalCount),count:giftGoalCount});
+  }
   return giftGoalCount;
 }
-window.__giftGoalText=function(){return "\uD83C\uDF39 "+giftGoalCount+"/500";};
+window.__giftGoalText=function(){return "\uD83C\uDF39 "+giftGoalCount+"/"+giftGoalTarget(giftGoalCount);};
 window.__giftGoal=function(){return giftGoalCount;};
+window.__giftGoalTarget=function(){return giftGoalTarget(giftGoalCount);};
+window.__giftGoalAdd=giftGoalAdd;
 window.__giftRankList=function(){
   return Object.keys(giftRank).map(u=>({user:u,nick:giftRank[u].nick||u,pic:giftRank[u].pic||"",coins:giftRank[u].coins||0,pts:giftRank[u].pts||0,at:giftRank[u].at||0}))
    .filter(x=>x.coins>0&&!/^dm\d+$/.test(x.user))
@@ -1481,9 +1498,16 @@ window.__roundFollowersList=function(){
   }).filter(x=>!/^dm\d+$/.test(x.user))
    .sort((a,b)=>b.pts-a.pts||a.at-b.at||String(a.nick).localeCompare(String(b.nick)));
 };
+function giftDisplayName(e){
+  let n=String((e&&(e.giftName||e.gift_name||e.giftDetails?.giftName||e.gift?.giftName||e.gift?.name))||"").trim();
+  if(!n)return "";
+  const known={rose:"rosa",gg:"GG","finger heart":"Finger Heart","banana peel":"Casca de Banana",perfume:"Perfume",donut:"Donut",confetti:"Confetti",corgi:"Corgi","tiktok money gun":"TikTok Money Gun",galaxy:"Galaxy"};
+  return known[n.toLowerCase()]||n.slice(0,60);
+}
 function onGift(e){
   if(paused)return;
   const p=info(e);p.gift=true;
+  const giftName=giftDisplayName(e);
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
   const gInfo=giftPtsInfo(e);const totalPts=gInfo.pts; /* presente vale o dobro: 1 moeda = 2 pontos */
   p.pts+=totalPts;markReached(p);giftRankAdd(e,p,gInfo.coins,totalPts);giftGoalAdd(qty);
@@ -1496,19 +1520,17 @@ function onGift(e){
     if(!claimWord(e,p,word))break;
     revealed.push(word);
   }
+  const giftWhat=giftName?(qty>1?qty+" presentes "+giftName:"um presente "+giftName):(qty>1?qty+" presentes":"um presente");
+  const giftThanks="Obrigado, "+clean(p.nick)+"! Você mandou "+giftWhat+", muito bem-vindo! ";
   if(revealed.length){
-     $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" = "+revealed.length+(revealed.length===1?" PALAVRA":" PALAVRAS")+" +"+totalPts+" PTS";
-    speakQueued(qty===1
-      ?"Obrigado, "+clean(p.nick)+"! Presente muito bem-vindo! Ganhou "+totalPts+" pontos, o dobro das moedas, e revelou a palavra "+sayWord(revealed[0])+"!"
-      :"Obrigado, "+clean(p.nick)+"! Presentes muito bem-vindos! Ganhou "+totalPts+" pontos, o dobro das moedas, e revelou "+revealed.length+(revealed.length===1?" palavra":" palavras")+"!","gift");
+     $("msg").textContent=clean(p.nick)+": "+qty+" "+(giftName?giftName.toUpperCase():(qty===1?"PRESENTE":"PRESENTES"))+" = "+revealed.length+(revealed.length===1?" PALAVRA":" PALAVRAS")+" +"+totalPts+" PTS";
+    speakQueued(giftThanks+"Ganhou "+totalPts+" pontos, o dobro das moedas, e revelou "+(revealed.length===1?"a palavra "+sayWord(revealed[0]):revealed.length+" palavras")+"!","gift");
     showGiftPanel(p,totalPts,revealed);
     drawGrid();drawWords();drawRank();
     if(foundCount()===WORDS.length){endRound(true);return;}
   }else{
-     $("msg").textContent=clean(p.nick)+": "+qty+(qty===1?" ROSA":" ROSAS")+" +"+totalPts+" PTS";
-    speakQueued(qty===1
-      ?"Obrigado, "+clean(p.nick)+"! Presente muito bem-vindo! "+totalPts+" pontos pra você, o dobro das moedas!"
-      :"Obrigado, "+clean(p.nick)+"! Presentes muito bem-vindos! "+totalPts+" pontos pra você, o dobro das moedas!","gift");
+     $("msg").textContent=clean(p.nick)+": "+qty+" "+(giftName?giftName.toUpperCase():(qty===1?"PRESENTE":"PRESENTES"))+" +"+totalPts+" PTS";
+    speakQueued(giftThanks+totalPts+" pontos pra você, o dobro das moedas!","gift");
     showGiftPanel(p,totalPts,revealed);
     drawRank();
   }
@@ -1756,23 +1778,31 @@ function tryGiftThanks(force){
 }
 setInterval(()=>{try{tryGiftThanks(false);}catch(_){}},5000);
 window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>tryGiftThanks(true)};
-/* METINHA DE PRESENTES (Cleiton 2026-12-24): a narradora pede, de
-   tempos em tempos, pro pessoal ajudar ela na metinha de presentes
-   (a do letreiro, 🌹 x/500). Convite pra quem quiser, SEM cobranca,
+/* METINHA DE PRESENTES (Cleiton 2026-12-24; metas 2026-12-25): a
+   narradora pede, de tempos em tempos, pro pessoal ajudar ela na
+   metinha de presentes (a do letreiro, 🌹 contagem/meta: 5, 10, 15,
+   subindo de 5 em 5). Bateu, ela comemora e pede a nova. Convite
+   pra quem quiser, SEM cobranca,
    sem preco/Pix. Prioridade baixa (greet): so com a voz livre e a
    fila vazia, nunca corta fala atual; presente e jogo vao primeiro.
    Opcao nas configuracoes (cfg_caca_metinha / &metinha=0 desliga),
    ligada por padrao. Ritmo: primeira entre 60-90s, depois a cada
    180-270s sorteado; frases em rodizio sem repetir em seguida. */
 const METINHA_ON=(function(){try{if(P.get("metinha")==="0")return false;if(P.get("metinha")==="1")return true;return localStorage.getItem("cfg_caca_metinha")!=="0";}catch(_){return true;}})();
-function metinhaFaltam(){try{return Math.max(0,500-(Number(giftGoalCount)||0));}catch(_){return 500;}}
+function metinhaMeta(){try{return giftGoalTarget(giftGoalCount);}catch(_){return 5;}}
+function metinhaFaltam(){try{return Math.max(0,metinhaMeta()-(Number(giftGoalCount)||0));}catch(_){return 5;}}
 function metinhaPhrases(){
-  const falta=metinhaFaltam();
+  const falta=metinhaFaltam(),meta=metinhaMeta(),atual=Number(giftGoalCount)||0;
+  const faltamTxt=falta===1?"Falta só 1 presente":"Faltam "+falta+" presentes";
   return [
-   "Minha gente, me ajuda na minha metinha de presentes, viu? Faltam "+falta+" pra gente bater a metinha de quinhentos! Quem quiser ajudar, eu fico muito grata pelo carinho!",
-   "Olha a minha metinha ali em cima, pessoal! Faltam só "+falta+" presentes pra bater quinhentos. Quem estiver gostando e quiser ajudar, agradeço de coração!",
-   "Bora bater a minha metinha de presentes juntos, minha gente? Tá em "+(500-falta)+" de quinhentos, faltam "+falta+"! Sem obrigação nenhuma, viu? Quem quiser deixar um presentinho, ajuda demais!",
-   "Quem quiser me dar uma forcinha na metinha de presentes, eu agradeço muito, viu? Faltam "+falta+" pra quinhentos, e cada carinho conta!"];
+   "Minha gente, me ajuda na minha metinha de presentes, viu? "+faltamTxt+" pra gente bater a metinha de "+meta+"! Quem quiser ajudar, eu fico muito grata pelo carinho!",
+   "Olha a minha metinha ali em cima, pessoal! Tá em "+atual+" de "+meta+", "+faltamTxt.toLowerCase()+" pra bater. Quem estiver gostando e quiser ajudar, agradeço de coração!",
+   "Bora bater a minha metinha de "+meta+" presentes juntos, minha gente? "+faltamTxt+"! Sem obrigação nenhuma, viu? Quem quiser deixar um presentinho, ajuda demais!",
+   "Quem quiser me dar uma forcinha na metinha de presentes, eu agradeço muito, viu? "+faltamTxt+" pra "+meta+", e cada carinho conta!"];
+}
+function metinhaCelebrationText(ev){
+  const falta=Math.max(0,ev.next-(Number(giftGoalCount)||0));
+  return "Batemos a metinha de "+ev.hit+" presentes, minha gente! Muito obrigada pelo carinho! Agora a nova metinha é de "+ev.next+" presentes"+(falta>0?", faltam "+falta+" pra bater de novo":"")+". Quem quiser continuar ajudando, eu fico muito grata, sem obrigação nenhuma, viu?";
 }
 const METINHA={idx:0,last:0,sent:[],nextAt:Date.now()+60000+Math.random()*30000};
 function tryMetinha(force){
@@ -1780,9 +1810,16 @@ function tryMetinha(force){
   if(!METINHA_ON)return false;
   if(!force&&now<METINHA.nextAt)return false;
   if(typeof paused!=="undefined"&&paused)return false;
-  if(metinhaFaltam()<=0){if(!force)METINHA.nextAt=now+120000;return false;} /* metinha batida: nao pede mais */
   if(!(voiceOn&&!speaking&&!speakQueue.length)){if(!force)METINHA.nextAt=now+15000;return false;} /* espera voz livre: presente/jogo primeiro */
-  if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)METINHA.nextAt=now+15000;return false;}
+  if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000&&!(window.__metinhaPending&&window.__metinhaPending.length)){if(!force)METINHA.nextAt=now+15000;return false;}
+  if(window.__metinhaPending&&window.__metinhaPending.length){
+    const ev=window.__metinhaPending.shift();
+    const text=metinhaCelebrationText(ev);
+    METINHA.last=now;METINHA.sent.push(text);
+    METINHA.nextAt=now+180000+Math.random()*90000;
+    speak(text,"greet");
+    return true;
+  }
   const phrases=metinhaPhrases();
   const text=phrases[METINHA.idx++%phrases.length];
   METINHA.last=now;METINHA.sent.push(text);
@@ -1791,9 +1828,16 @@ function tryMetinha(force){
   return true;
 }
 setInterval(()=>{try{tryMetinha(false);}catch(_){}},5000);
-window.__metinhaTest={state:METINHA,on:METINHA_ON,phrases:metinhaPhrases,fire:()=>tryMetinha(true)};
+window.__metinhaTest={state:METINHA,on:METINHA_ON,phrases:metinhaPhrases,fire:()=>tryMetinha(true),meta:metinhaMeta,faltam:metinhaFaltam,pending:()=>window.__metinhaPending};
 
 function handle(m){
+  if(m.type==="controle"){ /* controle remoto do Cleiton (/controle): narradora fala, prioridade alta sem cortar a atual; nada muda na tela */
+    const texto=String(m.texto||"").trim().slice(0,200);if(!texto)return;
+    try{if(typeof setVoice==="function")setVoice(true);
+      const nb=document.getElementById("narratorBtn");if(nb){nb.textContent="🎙️";nb.style.opacity="1";}
+      localStorage.setItem("cfg_narrador","1");localStorage.setItem("cfg_voz","1");}catch(_){}
+    (window.__controleTest=window.__controleTest||{received:[]}).received.push(texto);
+    speakQueued(texto,"manual");return;}
   if(paused&&m.type!=="status")return; /* agradecimentos: jogo pausado, nada entra nem pontua */
   if(m.type==="status")return status(m);
   if(m.type==="chat"){diagChat++;updDiag();onComment(m);noteChatTalk(m);return;}
@@ -3319,6 +3363,7 @@ body[data-caca-tema="neon"] .trio-rank .pt,body[data-caca-tema="neon"] .trio-ran
   }catch(_){}
 })();
 </script>
+
 </body>
 </html>
 <!--
