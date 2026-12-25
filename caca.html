@@ -2334,6 +2334,64 @@ function reconcile(){var maySeed=true;try{for(var i=0;i<localStorage.length;i++)
  });
 }
 reconcile();save();
+/* RANK DA SEMANA (Cleiton 2026-12-25): podio central roda
+   RODADA -> DIA -> SEMANA a cada 30s. Semana ISO (zera segunda),
+   persistida por sala; semente = pontos ja carregados da semana
+   (rk_caca_<sala>_<ano-Wsemana> em players), depois soma o ganho
+   da sessao. Dia continua no ledger dual_dia2 (zera meia-noite). */
+function wkIso(d){try{return weekKey(d);}catch(_){d=d||new Date();return d.getFullYear()+"-W01";}}
+var curSemana=wkIso(),SKEY="dual_semana_"+GAME+"_"+roomKey+"_"+curSemana;
+function loadSemana(sem){
+ var out={},seen={};
+ [roomKey,"@"+roomKey,String((typeof room!=="undefined"&&room)?room:"demo")].forEach(function(rv){
+  var k="dual_semana_"+GAME+"_"+rv+"_"+sem;if(seen[k])return;seen[k]=1;
+  var old={};try{old=JSON.parse(localStorage.getItem(k)||"{}")||{};}catch(_){return;}
+  Object.keys(old).forEach(function(rawU){var u=canon(rawU),o=old[rawU];if(!o||!u)return;var L=out[u];
+   if(!L||(Number(o.pts)||0)>(Number(L.pts)||0))out[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};});
+ });
+ return out;
+}
+var semanaLedger=loadSemana(curSemana),semBase={},semStart={};
+function saveSemana(){try{localStorage.setItem(SKEY,JSON.stringify(semanaLedger));}catch(_){}}
+function reconcileSemana(seedFromPlayers){
+ entries().forEach(function(en){var u=canon(en[0]),pl=en[1];if(!pl)return;
+  var cur=Number(pl.pts)||0,L=semanaLedger[u];
+  if(!L)L=semanaLedger[u]={nick:pl.nick||u,pic:pl.pic||"",pts:0,reachedAt:0,reachedSeq:0};
+  if(pl.nick)L.nick=pl.nick;if(pl.pic)L.pic=pl.pic;
+  if(seedFromPlayers&&cur>(Number(L.pts)||0))L.pts=cur;
+  semBase[u]=cur;semStart[u]=Number(L.pts)||0;});
+ Object.keys(semanaLedger).forEach(function(u){if(!(u in semBase)){semBase[u]=0;semStart[u]=Number(semanaLedger[u].pts)||0;}});
+}
+reconcileSemana(true);saveSemana();
+function rolloverSemana(){
+ var sem=wkIso();if(sem===curSemana)return false;
+ curSemana=sem;SKEY="dual_semana_"+GAME+"_"+roomKey+"_"+curSemana;
+ semanaLedger=loadSemana(curSemana);semBase={};semStart={};
+ reconcileSemana(false);saveSemana();return true;
+}
+function semanaPts(u,cur){u=canon(u);
+ if(!(u in semBase)){semBase[u]=0;semStart[u]=semanaLedger[u]?(Number(semanaLedger[u].pts)||0):0;}
+ var gain=(Number(cur)||0)-semBase[u];if(gain<0)gain=0;
+ return semStart[u]+gain;
+}
+function syncSemana(){
+ rolloverSemana();var changed=false;
+ entries().forEach(function(en){var u=canon(en[0]),pl=en[1];if(!pl)return;
+  var cur=Number(pl.pts)||0,L=semanaLedger[u];
+  if(!L){L=semanaLedger[u]={nick:pl.nick||u,pic:pl.pic||"",pts:0,reachedAt:0,reachedSeq:0};
+   if(!(u in semBase)){semBase[u]=0;semStart[u]=0;}changed=true;} /* entrou na sessao: ganho inteiro conta na semana */
+  if(pl.nick&&L.nick!==pl.nick){L.nick=pl.nick;changed=true;}
+  if(pl.pic&&L.pic!==pl.pic){L.pic=pl.pic;changed=true;}
+  var wp=Math.max(semanaPts(u,cur),Number(L.pts)||0);
+  if(wp!==(Number(L.pts)||0)){if(wp>(Number(L.pts)||0)){L.reachedAt=Number(pl.reachedAt)||Date.now();L.reachedSeq=Number(pl.reachedSeq)||0;}L.pts=wp;changed=true;}
+ });
+ if(changed)saveSemana();
+}
+var podioForce=null;
+function podioMode(){return podioForce!==null?podioForce:(Math.floor(Date.now()/30000)%3);}
+window.__podioRodizio={mode:podioMode,intervalMs:30000,
+ setMode:function(m){podioForce=(m===null||m===undefined)?null:((Number(m)%3)+3)%3;render();return podioMode();},
+ titles:["RANK DA RODADA","RANK DO DIA","RANK DA SEMANA"]};
 if(typeof roundBase!=="undefined"&&!roundBase&&typeof roundSnapshot==="function")roundSnapshot(src());
 function rolloverIfNeeded(){
  var w=wk();if(w===curWeek)return false;
@@ -2356,7 +2414,7 @@ function weekPts(u,cur){u=canon(u);
 }
 window.__dualWeekPts=function(u,cur){rolloverIfNeeded();return weekPts(u,cur);};
 function sync(){
- rolloverIfNeeded();
+ rolloverIfNeeded();syncSemana();
  var changed=false;
  entries().forEach(function(en){var u=canon(en[0]),p=en[1];if(!p)return;
   var cur=Number(p.pts)||0,L=ledger[u];
@@ -2397,12 +2455,21 @@ function render(){
   .filter(function(p){return p.pts>0&&!/^dm\d+$/.test(p.user);}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
  var segArr=(typeof window.__roundFollowersList==="function")?window.__roundFollowersList():[];
  var giftArr=(typeof window.__giftRankList==="function")?window.__giftRankList():[];
- var html='<div class="dual-rank quad-rank trio-rank">'+col("SEGUIDORES",segArr,"Siga e apareça aqui!")+col("RODADA",roundArr,"Pontue nesta rodada!",true)+col("PRESENTES",giftArr,"Top presentes aqui!")+'</div>';
+ var semanaArr=Object.keys(semanaLedger).map(function(u){var L=semanaLedger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
+  .filter(function(p){return p.pts>0&&!/^dm\d+$/.test(p.user);}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));});
+ /* Podio SEMPRE no meio (Cleiton 2026-12-25), trocando a cada 30s:
+    0=Rodada, 1=Dia, 2=Semana. Titulo diz qual esta mostrando, com
+    pontinhos do rodizio. Seguidores e Presentes ficam nas laterais. */
+ var pm=podioMode();
+ var podioTitles=["RANK DA RODADA","RANK DO DIA","RANK DA SEMANA"];
+ var podioArrs=[roundArr,weekArr,semanaArr];
+ var dots=[0,1,2].map(function(i){return i===pm?"\u25CF":"\u25CB";}).join(" ");
+ var html='<div class="dual-rank quad-rank trio-rank">'+col("SEGUIDORES",segArr,"Siga e apareça aqui!")+col(podioTitles[pm]+' <span class="podio-dots">'+dots+'</span>',podioArrs[pm],"Pontue e apareça aqui!",true)+col("PRESENTES",giftArr,"Top presentes aqui!")+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
  if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='RANKINGS <span id="rcount" style="display:none"></span>';}
- window.__dualRank={round:roundArr,week:weekArr,seguidores:segArr,presentes:giftArr,render:render,weekKey:curWeek,ledger:ledger};
+ window.__dualRank={round:roundArr,day:weekArr,week:semanaArr,semana:semanaArr,seguidores:segArr,presentes:giftArr,render:render,weekKey:curWeek,dayKey:curWeek,semanaKey:curSemana,podioMode:pm,podioTitle:podioTitles[pm],ledger:ledger,semanaLedger:semanaLedger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();
@@ -2416,6 +2483,8 @@ if(typeof updateHud==="function"){var _uh=updateHud;updateHud=function(){_uh();r
 render();setInterval(render,700);
  window.__semanaSync=function(){try{fetch("/api/semana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:GAME+"_"+roomKey+"_"+curWeek,ledger:ledger})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ledger){Object.keys(j.ledger).forEach(function(u){var o=j.ledger[u],L=ledger[u];if(!L)ledger[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,last:0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||L.reachedAt||0;if(!(u in base)){base[u]=0;}start[u]=Math.max(start[u]||0,L.pts);}if(!(u in start))start[u]=Number(ledger[u].pts)||0;if(!(u in base))base[u]=0;});save();render();}}).catch(function(){});}catch(_){}};
  window.__semanaSync();setInterval(window.__semanaSync,5000);
+ window.__semanaRankSync=function(){try{fetch("/api/semana",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:GAME+"_semana_"+roomKey+"_"+curSemana,ledger:semanaLedger})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ledger){Object.keys(j.ledger).forEach(function(u){var o=j.ledger[u],L=semanaLedger[u];if(!L)semanaLedger[u]={nick:o.nick||u,pic:o.pic||"",pts:Number(o.pts)||0,reachedAt:Number(o.reachedAt)||0,reachedSeq:Number(o.reachedSeq)||0};else if((Number(o.pts)||0)>(Number(L.pts)||0)){L.pts=Number(o.pts)||0;if(o.nick)L.nick=o.nick;if(o.pic)L.pic=o.pic;L.reachedAt=Number(o.reachedAt)||L.reachedAt||0;semStart[u]=Math.max(semStart[u]||0,L.pts);}if(!(u in semStart))semStart[u]=Number(semanaLedger[u].pts)||0;if(!(u in semBase))semBase[u]=0;});saveSemana();render();}}).catch(function(){});}catch(_){}};
+ window.__semanaRankSync();setInterval(window.__semanaRankSync,5000);
  try{var _el=document.getElementById("rank");if(_el&&window.MutationObserver)new MutationObserver(function(){if(_el.innerHTML.indexOf("dual-rank")<0)render();}).observe(_el,{childList:true});}catch(_){}
 })();
 </script>
@@ -3360,6 +3429,7 @@ body[data-caca-tema="neon"] .trio-rank .pt,body[data-caca-tema="neon"] .trio-ran
 })();
 </script>
 
+<style>.podio-dots{font-size:.62em;letter-spacing:.18em;color:#ffe873;vertical-align:middle}</style>
 </body>
 </html>
 <!--
