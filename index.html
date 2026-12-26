@@ -25,6 +25,7 @@
 <meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/icon-512.png">
 <meta name="twitter:image:alt" content="Live Interativa TTK — jogos interativos para live">
 <script src="/vozes.js?v=20261226b"></script>
+<script src="/radio.js?v=20261226" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://live-interativa-ttk.onrender.com/#website","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","alternateName":"LIVE INTERATIVA TTK","inLanguage":"pt-BR","description":"Jogos interativos para live no TikTok em que o chat joga pelos comentários."},
@@ -456,7 +457,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 .gate-logo img,.brand img{display:none!important}
 .gate-logo::after,.brand::after{content:"LIVE INTERATIVA TTK";display:block;text-align:center;font-weight:1000;letter-spacing:.06em;font-size:26px;padding:14px 6px;color:#fff;text-shadow:0 0 18px rgba(139,43,255,.85)}
 #cardCaca .thumb{background-image:linear-gradient(135deg,#14532d,#0e7490)!important}
-#cfgMetinhaRow[hidden],#cfgDuracaoRow[hidden]{display:none!important}
+#cfgMetinhaRow[hidden],#cfgDuracaoRow[hidden],#controleLive[hidden]{display:none!important}
 
 .pix-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,4,18,.78);backdrop-filter:blur(6px)}
 .pix-modal[hidden]{display:none}
@@ -697,6 +698,11 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
    <span style="font-size:30px;line-height:1" aria-hidden="true">⬇️</span>
    <span style="flex:1;text-align:left"><b style="display:block;font-size:19px;line-height:1.15">Baixar APK atualizado</b><small style="display:block;font-size:13px;opacity:.92;margin-top:3px">Android · abre sempre a versão mais nova dos jogos</small></span>
    <span style="flex:none;background:#fff;color:#14532d;font-weight:900;border-radius:999px;padding:8px 12px;font-size:13px">APK</span>
+  </a>
+  <a id="controleLive" href="/controle" hidden style="display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:15px 16px;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;text-decoration:none;box-shadow:0 10px 26px rgba(168,85,247,.35);border:1px solid rgba(255,255,255,.25)">
+   <span style="font-size:30px;line-height:1" aria-hidden="true">🎙️</span>
+   <span style="flex:1;text-align:left"><b style="display:block;font-size:19px;line-height:1.15">Controle de live</b><small style="display:block;font-size:13px;opacity:.92;margin-top:3px">Responder na live sem microfone · só você</small></span>
+   <span style="flex:none;background:#fff;color:#6d28d9;font-weight:900;border-radius:999px;padding:8px 12px;font-size:13px">ABRIR</span>
   </a>
    <div class="pf-card">
     <div class="pf-row"><b>🎁 Plano gratuito</b><b id="pfFreeTxt">30 / 30 min</b></div>
@@ -981,7 +987,7 @@ function cfgCacaTemaPaint(){
 }
 cfgCacaTemaPaint();
 let __ehCriador=false;
-function aplicarCriador(v){__ehCriador=!!v;document.body.classList.toggle("criador",__ehCriador);const mr=$("cfgMetinhaRow");if(mr)mr.hidden=!__ehCriador;const dr=$("cfgDuracaoRow");if(dr)dr.hidden=!__ehCriador;try{localStorage.removeItem("cfg_logo_boquenilce_mainha");}catch(_){}try{showHero(heroIdx);}catch(_){}try{cfgVozesPaint();}catch(_){}}
+function aplicarCriador(v){__ehCriador=!!v;document.body.classList.toggle("criador",__ehCriador);const mr=$("cfgMetinhaRow");if(mr)mr.hidden=!__ehCriador;const dr=$("cfgDuracaoRow");if(dr)dr.hidden=!__ehCriador;const cl=$("controleLive");if(cl)cl.hidden=!__ehCriador;try{localStorage.removeItem("cfg_logo_boquenilce_mainha");}catch(_){}try{showHero(heroIdx);}catch(_){}try{cfgVozesPaint();}catch(_){}}
 function cacaQS(){
   try{if(localStorage.getItem("cfg_caca_tema_padrao_20261226")!=="1"){localStorage.setItem("cfg_caca_tema_visual","selva");localStorage.setItem("cfg_caca_tema_padrao_20261226","1");localStorage.removeItem("cfg_logo_boquenilce_mainha");}}catch(_){}
   const logo="0";
