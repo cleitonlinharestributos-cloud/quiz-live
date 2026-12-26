@@ -3,165 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script>
-/* ===== AGRADECIMENTOS PAUSA O JOGO (Cleiton 2026-12-20) =====
-   Apertou Agradecimentos: o jogo PAUSA de verdade — timers, relogio
-   (Date.now/performance.now), animacao (requestAnimationFrame, CSS e
-   video) e eventos do chat (WebSocket/postMessage) congelam; nada
-   pontua e o tempo nao corre por tras. A narradora fala a mensagem
-   de encerramento (ranking do DIA). "Voltar ao jogo" retoma de onde
-   parou, com o relogio compensado pelo tempo pausado.
-   Camada instalada no inicio da pagina, antes do jogo, pra segurar
-   todos os timers/animacoes/eventos dele. */
-(function(){
-  if(window.__thanksPause)return;
-  var MSG="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!";
-  var nSetTimeout=window.setTimeout.bind(window),nClearTimeout=window.clearTimeout.bind(window);
-  var nSetInterval=window.setInterval.bind(window),nClearInterval=window.clearInterval.bind(window);
-  var nRaf=window.requestAnimationFrame?window.requestAnimationFrame.bind(window):null;
-  var nCaf=window.cancelAnimationFrame?window.cancelAnimationFrame.bind(window):null;
-  var nDateNow=Date.now.bind(Date);
-  var nPerfNow=(window.performance&&performance.now)?performance.now.bind(performance):null;
-  var paused=false,offset=0,pauseStartReal=0,frozenNow=0,frozenPerf=0,exemptTimers=false;
-  function vnow(){return paused?frozenNow:nDateNow()-offset;}
-  Date.now=function(){return vnow();};
-  if(nPerfNow){try{performance.now=function(){return paused?frozenPerf:nPerfNow()-offset;};}catch(_){}}
-  /* timers virtuais: pausados guardam o tempo que faltava */
-  var timers=new Map(),nextTimerId=1;
-  function scheduleTimer(t){
-    var left=Math.max(0,t.due-vnow());
-    t.nativeId=nSetTimeout(function(){
-      if(paused)return;
-      if(t.interval){t.due=vnow()+t.delay;scheduleTimer(t);}
-      else timers.delete(t.id);
-      t.fn.apply(null,t.args);
-    },left);
-  }
-  function makeTimer(fn,delay,args,interval){
-    if(typeof fn!=="function"||exemptTimers){
-      return interval?nSetInterval(fn,delay):nSetTimeout(fn,delay);
-    }
-    delay=Math.max(0,Number(delay)||0);
-    var t={id:nextTimerId++,fn:fn,args:args,delay:delay,interval:interval,due:vnow()+delay,nativeId:null};
-    timers.set(t.id,t);
-    if(!paused)scheduleTimer(t);
-    return t.id;
-  }
-  window.setTimeout=function(fn,delay){return makeTimer(fn,delay,[].slice.call(arguments,2),false);};
-  window.setInterval=function(fn,delay){return makeTimer(fn,delay,[].slice.call(arguments,2),true);};
-  function clearTimer(id){
-    var t=timers.get(id);
-    if(t){timers.delete(id);if(t.nativeId!=null)nClearTimeout(t.nativeId);}
-    else{nClearTimeout(id);nClearInterval(id);}
-  }
-  window.clearTimeout=clearTimer;window.clearInterval=clearTimer;
-  /* animacao: callbacks segurados enquanto pausado, relogio compensado */
-  var rafHeld=[],rafSeq=1,rafCancelled={};
-  if(nRaf){
-    window.requestAnimationFrame=function(cb){
-      var id=rafSeq++;
-      if(paused){rafHeld.push({id:id,cb:cb});return id;}
-      return nRaf(function(ts){if(!rafCancelled[id])cb(ts-offset);});
-    };
-    window.cancelAnimationFrame=function(id){rafCancelled[id]=true;if(nCaf)try{nCaf(id);}catch(_){}};
-  }
-  /* chat: evento que chega pausado nao entra no jogo (nao pontua) */
-  var NativeWS=window.WebSocket;
-  if(NativeWS){
-    var WrappedWS=function(url,protocols){
-      var ws=protocols?new NativeWS(url,protocols):new NativeWS(url);
-      var origAdd=ws.addEventListener.bind(ws),handler=null;
-      origAdd("message",function(ev){if(!paused&&handler)handler.call(ws,ev);});
-      ws.addEventListener=function(type,fn,opts){
-        if(type==="message"&&typeof fn==="function")
-          return origAdd(type,function(ev){if(!paused)fn.call(ws,ev);},opts);
-        return origAdd(type,fn,opts);
-      };
-      try{Object.defineProperty(ws,"onmessage",{
-        get:function(){return handler;},
-        set:function(fn){handler=fn;},configurable:true});}catch(_){}
-      return ws;
-    };
-    WrappedWS.prototype=NativeWS.prototype;
-    ["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(k){WrappedWS[k]=NativeWS[k];});
-    window.WebSocket=WrappedWS;
-  }
-  window.addEventListener("message",function(ev){
-    if(paused){ev.stopImmediatePropagation();ev.stopPropagation();}
-  },true);
-  /* tela de agradecimentos + voltar */
-  var overlay=null,pausedVideos=[];
-  function ensureOverlay(){
-    if(overlay)return overlay;
-    var st=document.createElement("style");
-    st.textContent=
-      "html.thanks-paused *,html.thanks-paused *::before,html.thanks-paused *::after{animation-play-state:paused!important}"+
-      "#thanksPauseOverlay{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 40%,rgba(230,207,154,.22),rgba(7,20,13,.82) 74%);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"+
-      "#thanksPauseOverlay.show{display:flex}"+
-      "#thanksPauseOverlay .th-card{text-align:center;max-width:520px;background:linear-gradient(165deg,#0d3b21,#18060b 58%,#241b0e);border:1px solid #e8c877;border-radius:22px;padding:34px 30px;color:#f7f1df;box-shadow:0 24px 70px rgba(0,0,0,.65)}"+
-      "#thanksPauseOverlay .th-star{font-size:36px;color:#e6cf9a;line-height:1}"+
-      "#thanksPauseOverlay .th-title{font-size:15px;font-weight:900;letter-spacing:.32em;color:#e6cf9a;margin:10px 0 14px}"+
-      "#thanksPauseOverlay .th-msg{font-size:21px;font-weight:750;line-height:1.45}"+
-      "#thanksPauseBack{margin-top:22px;padding:8px 20px;border-radius:999px;background:rgba(10,13,22,.72);color:#e6cf9a;border:1px solid rgba(201,164,92,.7);font:600 13px system-ui,sans-serif;cursor:pointer}";
-    (document.head||document.documentElement).appendChild(st);
-    overlay=document.createElement("div");overlay.id="thanksPauseOverlay";
-    overlay.innerHTML='<div class="th-card"><div class="th-star">★</div><div class="th-title">AGRADECIMENTOS</div><div class="th-msg"></div><button id="thanksPauseBack" type="button">Voltar ao jogo</button></div>';
-    overlay.querySelector(".th-msg").textContent=MSG;
-    overlay.querySelector("#thanksPauseBack").addEventListener("click",function(){unfreeze();});
-    document.body.appendChild(overlay);
-    return overlay;
-  }
-  function speakThanks(){
-    exemptTimers=true;
-    try{
-      var mic=document.getElementById("narratorBtn");
-      var micOff=!!(mic&&/🔇/.test(mic.textContent||""));
-      if(micOff&&window.Vozes&&Vozes.tocarTeste){Vozes.tocarTeste(MSG,"narrador");return;}
-      if(typeof window.sayGift==="function"){window.sayGift(MSG);return;}
-      if(typeof window.speak==="function"){window.speak(MSG,"gift");return;}
-      if(window.Vozes&&Vozes.falarAgradecimentos){Vozes.falarAgradecimentos();return;}
-      if(window.Vozes&&Vozes.tocarTeste){Vozes.tocarTeste(MSG,"narrador");}
-    }catch(_){}
-    finally{exemptTimers=false;}
-  }
-  function freeze(){
-    if(paused)return;paused=true;
-    pauseStartReal=nDateNow();frozenNow=pauseStartReal-offset;
-    if(nPerfNow)frozenPerf=nPerfNow()-offset;
-    timers.forEach(function(t){if(t.nativeId!=null){nClearTimeout(t.nativeId);t.nativeId=null;}});
-    pausedVideos=[];
-    try{document.querySelectorAll("video").forEach(function(v){
-      if(!v.paused){pausedVideos.push(v);v.pause();}
-    });}catch(_){}
-    document.documentElement.classList.add("thanks-paused");
-    ensureOverlay().classList.add("show");
-    speakThanks();
-  }
-  function unfreeze(){
-    if(!paused)return;
-    offset+=nDateNow()-pauseStartReal;paused=false;
-    document.documentElement.classList.remove("thanks-paused");
-    if(overlay)overlay.classList.remove("show");
-    timers.forEach(function(t){if(t.nativeId==null)scheduleTimer(t);});
-    var held=rafHeld;rafHeld=[];
-    held.forEach(function(h){
-      if(rafCancelled[h.id]||!nRaf)return;
-      nRaf(function(ts){if(!rafCancelled[h.id])h.cb(ts-offset);});
-    });
-    pausedVideos.forEach(function(v){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(_){}});
-    pausedVideos=[];
-  }
-  document.addEventListener("click",function(ev){
-    var b=ev.target&&ev.target.closest?ev.target.closest("#agradecimentosBtn,#btnThanks"):null;
-    if(!b)return;
-    ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-    freeze();
-  },true);
-  window.__thanksPause={freeze:freeze,unfreeze:unfreeze,MSG:MSG,realNow:nDateNow,
-    get paused(){return paused;}};
-})();
-</script>
-
 <title>Quiz dos Pontos · Live</title>
 <style>:root{--gold:#ff2e88;--gold2:#a855f7;--ok:#1fb85a;--bad:#e53935;color-scheme:dark}
 *{box-sizing:border-box}
@@ -531,70 +372,10 @@ body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!importa
 body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
 #agradecimentosBtn{left:10px!important;bottom:14px!important}
 </style>
-
 </head>
 <body>
-<script>
-/* ===== RANKING SEGUIDORES (Cleiton 2026-12-20) =====
-   Quem segue durante a live entra no ranking SEGUIDORES (terceiro,
-   ao lado de Rodada e Dia, lista igual a da rodada: posicao, foto
-   redonda, nome, pontos). Ordem: maior pontuador do dia entre quem
-   seguiu primeiro; empate fica quem seguiu primeiro (regra dele).
-   Persistido por jogo+sala+dia (zera a meia-noite). Sem demo/teste.
-   Trocar a ordem depois: ORDEM_SEGUIDORES = "pontos" | "chegada". */
-(function(){
-var ORDEM_SEGUIDORES="pontos";
-var P=new URLSearchParams(location.search);
-var roomSeg=(P.get("room")||"demo").replace(/^@/,"").toLowerCase();
-var gameSeg=(location.pathname.split("/").pop()||"jogo").replace(/\.html$/,"")||"jogo";
-function hoje(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-var KEY="seguidores_"+gameSeg+"_"+roomSeg+"_"+hoje();
-var seg={};try{seg=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(_){}
-function canon(u){return String(u||"").trim().toLowerCase().replace(/^@/,"");}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(seg));}catch(_){}}
-function add(user,nick,pic){
- var u=canon(user);if(!u||/^dm\d+$/.test(u))return false;
- if(seg[u]){if(nick)seg[u].nick=nick;if(pic)seg[u].pic=pic;save();return false;}
- seg[u]={nick:nick||u,pic:pic||"",at:Date.now()};save();
- try{if(window.__dualRank&&window.__dualRank.render)window.__dualRank.render();}catch(_){}
- try{if(typeof renderRanks==="function")renderRanks();}catch(_){}
- return true;
-}
-function list(ptsOf){
- return Object.keys(seg).map(function(u){
-  var pts=0;try{pts=Number(ptsOf?ptsOf(u):0)||0;}catch(_){}
-  return {user:u,nick:seg[u].nick||u,pic:seg[u].pic||"",pts:pts,at:seg[u].at||0};
- }).sort(function(a,b){
-  if(ORDEM_SEGUIDORES==="chegada")return a.at-b.at;
-  return b.pts-a.pts||a.at-b.at||String(a.nick).localeCompare(String(b.nick));
- });
-}
-window.__seguidores={add:add,list:list,get all(){return seg;},key:KEY};
-/* Captura o evento follow do mesmo WebSocket dos jogos, sem mexer
-   no tratamento de cada jogo (Caça mantem +5 na primeira vez). */
-try{
- var WS=window.WebSocket;
- if(WS&&!WS.__segHook){
-  var Hooked=function(url,protocols){
-   var ws=protocols?new WS(url,protocols):new WS(url);
-   ws.addEventListener("message",function(ev){
-    try{var m=JSON.parse(ev.data);
-     if(m&&(m.type==="follow"||(m.type==="social"&&String(m.kind||m.action||"").toLowerCase().indexOf("follow")>=0)))
-      add(m.user,m.nick,m.pic);
-    }catch(_){}
-   });
-   return ws;
-  };
-  Hooked.prototype=WS.prototype;Hooked.__segHook=true;
-  ["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(k){Hooked[k]=WS[k];});
-  window.WebSocket=Hooked;
- }
-}catch(_){}
-})();
-</script>
-
 <!--LIKES-GOAL-START-->
-<script src="/vozes.js?v=20261220n"></script>
+<script src="/vozes.js?v=20261215i"></script>
 <script>
 /* Meta de curtidas (todos os jogos): conta as curtidas reais da live
    (evento "like" do servidor), mostra progresso, comemora ao bater e
@@ -1236,17 +1017,77 @@ window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kin
    atual; jogo e agradecimento de presente vao primeiro. Ritmo: primeira
    fala entre 100-160s, depois a cada 150-240s (sorteado), frases em
    saquinho embaralhado (nenhuma repete ate o saquinho esvaziar). */
-const GIFT_THANKS_PHRASES=[
- "Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!",
- "Se você tá se divertindo com a gente e quiser apoiar, um presente ajuda demais a manter essa live de pé. Obrigado de coração a quem já deixou o seu!",
- "Quem quiser deixar um presente pra ajudar o canal, fica à vontade, viu? Cada carinho desses ajuda a gente a continuar. Muito obrigado!",
- "A live só acontece por causa de vocês, minha gente. Quem estiver gostando e quiser ajudar com um presente, a gente agradece de coração!",
- "Sem obrigação nenhuma, viu, pessoal? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!",
- "Vocês fazem essa live acontecer. Quem quiser deixar um presente pelo carinho, a gente recebe com muita gratidão, e ajuda a manter o canal!",
- "Tá gostando da brincadeira? Quem quiser ajudar o canal com um presente, pode deixar, viu? Obrigado pelo carinho de todo mundo!",
- "De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato. Quem tá só assistindo e brincando também é muito bem-vindo!"
+
+/* EQUILIBRIO DAS FALAS (Cleiton 2026-12-25): ~80% jogo, ~15%
+   agradecimentos a quem enviou, ~5% mencoes ocasionais ao apoio
+   voluntario. Nunca pedir repetidamente nem duas vezes seguidas:
+   portao unico de 10 min, intervalos longos, frases em saquinho.
+   Pontuacao sem pressao, sem anunciar vantagem exclusiva e presente
+   nao e condicao pra participar/destaque. Agradecer quem assiste. */
+window.__apoioGate={lastAt:0,lastKind:"",minGapMs:600000,
+ can:function(now){return (now||Date.now())-this.lastAt>=this.minGapMs;},
+ mark:function(kind,now){this.lastKind=kind;this.lastAt=now||Date.now();}};
+const LOCUTOR_C=[
+ "Minha gente, quem acompanha nossa brincadeira já faz parte dessa diversão!",
+ "Sejam todos bem-vindos! Aqui todo mundo pode participar e se divertir!",
+ "E quem gosta de apoiar nossas lives também pode mandar um presente, se desejar. Nosso muito obrigado!",
+ "Cada demonstração de carinho é recebida com muita gratidão!",
+ "O importante é participar, brincar e se divertir com a gente!",
+ "Nosso cantinho fica mais animado com vocês por aqui!",
+ "Quem acompanha, comenta e participa já faz parte da nossa comunidade!",
+ "Muito obrigado a todos que fortalecem nossa comunidade de alguma forma!"
 ];
-const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+100000+Math.random()*60000};
+const LOCUTOR_A=[
+ "Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Você ganhou [número] pontos!",
+ "Eita, chegou presente! Obrigado, [nome]! Seu carinho vale [número] pontos no nosso jogo!",
+ "Olha só quem apareceu por aqui! Obrigado, [nome]! Seus pontos já foram adicionados!",
+ "Que alegria receber seu carinho, [nome]! Muito obrigado pela participação!",
+ "Aí sim! [nome] chegou junto com um presente! Muito obrigado!",
+ "Obrigado pelo carinho, [nome]! Você acaba de somar [número] pontos!",
+ "Oxente, presente recebido! Gratidão, [nome]!",
+ "Nosso agradecimento especial vai para [nome]! Muito obrigado pela lembrança!"
+];
+const LOCUTOR_E=[
+ "Eita, [nome] está participando com a gente! Muito obrigado por tanto carinho!",
+ "Uma sequência de presentes por aqui! Gratidão, [nome]!",
+ "Que participação animada! Obrigado por fortalecer nossa brincadeira!",
+ "[nome] marcou presença novamente! Nosso muito obrigado!",
+ "Olha a animação! Agradecemos muito sua participação!"
+];
+const LOCUTOR_F=[
+ "Obrigado pelo carinho, [nome]!",
+ "Gratidão pela participação!",
+ "Presente recebido com alegria!",
+ "Valeu demais, [nome]!",
+ "Mais uma participação especial!",
+ "Muito obrigado por estar aqui!",
+ "Seu carinho é muito bem-vindo!",
+ "Obrigado por fazer parte da nossa live!",
+ "Que bom ter você com a gente!"
+];
+const LOCUTOR={bags:{},last:"",sent:[],senders:{},simple:0};
+function locutorPick(cat,nome,numero){
+  const list={A:LOCUTOR_A,E:LOCUTOR_E,F:LOCUTOR_F,C:LOCUTOR_C}[cat]||LOCUTOR_F;
+  if(!LOCUTOR.bags[cat]||!LOCUTOR.bags[cat].length){
+    LOCUTOR.bags[cat]=list.map((_,i)=>i);
+    for(let i=LOCUTOR.bags[cat].length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[LOCUTOR.bags[cat][i],LOCUTOR.bags[cat][j]]=[LOCUTOR.bags[cat][j],LOCUTOR.bags[cat][i]];}
+    if(list.length>1&&list[LOCUTOR.bags[cat][0]]===LOCUTOR.last)LOCUTOR.bags[cat].push(LOCUTOR.bags[cat].shift());
+  }
+  let idx=LOCUTOR.bags[cat].shift();
+  if(list.length>1&&list[idx]===LOCUTOR.last&&LOCUTOR.bags[cat].length){LOCUTOR.bags[cat].push(idx);idx=LOCUTOR.bags[cat].shift();}
+  LOCUTOR.last=list[idx];
+  const t=list[idx].replace("[nome]",nome||"").replace("[número]",String(numero??""));
+  LOCUTOR.sent.push(t);return t;
+}
+function locutorGiftThanks(nome,pts,userKey){
+  const now=Date.now(),k=String(userKey||nome||"");
+  const repeat=!!(LOCUTOR.senders[k]&&now-LOCUTOR.senders[k]<180000);
+  LOCUTOR.senders[k]=now;LOCUTOR.simple++;
+  return repeat?locutorPick("E",nome,pts):(LOCUTOR.simple%4===0?locutorPick("F",nome,pts):locutorPick("A",nome,pts));
+}
+window.__locutorTest={state:LOCUTOR,pick:locutorPick,giftThanks:locutorGiftThanks,C:LOCUTOR_C};
+const GIFT_THANKS_PHRASES=LOCUTOR_C;
+const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+300000+Math.random()*180000};
 function giftThanksPhrase(){
   if(!GIFT_THANKS.bag.length){
     GIFT_THANKS.bag=GIFT_THANKS_PHRASES.map((_,i)=>i);
@@ -1259,11 +1100,12 @@ function giftThanksPhrase(){
 function tryGiftThanks(force){
   const now=Date.now();
   if(!force&&now<GIFT_THANKS.nextAt)return false;
+  if(!force&&window.__apoioGate&&!window.__apoioGate.can(now)){GIFT_THANKS.nextAt=now+60000;return false;}
   if(!(voiceOn&&!voiceActive&&!voicePending.length)){if(!force)GIFT_THANKS.nextAt=now+15000;return false;} /* espera espaco livre */
   if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)GIFT_THANKS.nextAt=now+15000;return false;}
-  const text=giftThanksPhrase();
+  const text=giftThanksPhrase();window.__apoioGate.mark("gratidao",now);
   GIFT_THANKS.last=now;GIFT_THANKS.sent.push(text);
-  GIFT_THANKS.nextAt=now+150000+Math.random()*90000;
+  GIFT_THANKS.nextAt=now+480000+Math.random()*240000; /* 8-12 min */
   lastGreetVoice=Date.now();voiceSpeakNow(text,"greet",null,0);
   return true;
 }
@@ -1314,7 +1156,7 @@ function onGift(e){
   if(phase==="vote"||phase==="reading"){t+=10;tmax=Math.max(tmax,t);setT();$("msg").textContent="🎁 +10 SEGUNDOS! +"+giftPts+" PTS";}
   else{$("msg").textContent="🎁 "+clean(p.nick)+" mandou presente! +"+giftPts+(giftPts===1?" ponto":" pontos")+"!";}
   drawRank();
-  sayGift("Obrigado pelo presente, "+clean(p.nick)+"! Mais "+giftPts+(giftPts===1?" ponto":" pontos")+" e mais dez segundos!");
+  sayGift(locutorGiftThanks(clean(p.nick),giftPts,e.user));
 }
 window.handleTikTokEvent=handle;
 window.parseVote=parseVote;
@@ -1494,7 +1336,7 @@ function musTick(){
     musNext+=MUS_BEAT*4;
   }
 }
-function musStart(){return;/* tocador assume */
+function musStart(){
   if(!musOn)return;
   try{
     if(!musCtx){
@@ -1526,7 +1368,7 @@ $("musicBtn").addEventListener("click",e=>{
   e.stopPropagation();
   musOn=!musOn;
   try{localStorage.setItem("quiz_musica",musOn?"1":"0");}catch(_){}
-  musPaintBtn();try{window.__ttkFalando=function(){return !!speaking}}catch(_){}
+  musPaintBtn();
   if(musOn)musStart();else musStop();
 });
 musPaintBtn();
@@ -1778,13 +1620,12 @@ function render(){
  }).filter(function(p){return p&&p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate: quem chegou primeiro fica em 1o */
  var weekArr=Object.keys(ledger).map(function(u){var L=ledger[u];return{user:u,nick:L.nick||u,pic:L.pic||"",pts:Number(L.pts)||0,reachedAt:Number(L.reachedAt)||0,reachedSeq:Number(L.reachedSeq)||0};})
   .filter(function(p){return p.pts>0;}).sort(function(a,b){return b.pts-a.pts||(a.reachedAt||0)-(b.reachedAt||0)||(a.reachedSeq||0)-(b.reachedSeq||0)||String(a.nick).localeCompare(String(b.nick));}); /* empate na semana: primeiro a chegar fica em 1o */
- var segArr=(window.__seguidores?window.__seguidores.list(function(u){return ledger[u]?(Number(ledger[u].pts)||0):0;}):[]);
- var html='<div class="dual-rank">'+col("RODADA",roundArr,"Pontue nesta rodada!",true)+col("DIA",weekArr,"Pontue hoje!",false)+col("NOVOS SEGUIDORES",segArr,"Siga a live e apareça aqui!",true)+'</div>';
+ var html='<div class="dual-rank">'+col("🏆 DESTAQUE DA RODADA",roundArr,"Pontue nesta rodada!",true)+col("📅 DESTAQUE DO DIA",weekArr,"Pontue hoje!",false)+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
  if(h&&!h.dataset.dual){h.dataset.dual="1";h.innerHTML='🏆 RANKINGS <span id="rcount" style="display:none"></span>';}
- window.__dualRank={round:roundArr,week:weekArr,seguidores:segArr,render:render,weekKey:curWeek,ledger:ledger};
+ window.__dualRank={round:roundArr,week:weekArr,render:render,weekKey:curWeek,ledger:ledger};
  var topUser=roundArr.length?roundArr[0].user:null;
  if(topUser&&window.__dualTopUser&&window.__dualTopUser!==topUser&&Date.now()-(window.__dualTopSay||0)>25000){
    window.__dualTopSay=Date.now();
@@ -1836,343 +1677,5 @@ render();setInterval(render,700);
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
 })();
 </script>
-<style>
-/* 3 rankings organizados (Cleiton 2026-12-20): Rodada | Dia | Seguidores */
-body.clean .dual-rank,body .dual-rank{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.05fr)!important}
-.dual-rank .dr-col{padding:0 1.1cqw!important}
-.dual-rank .dr-title{font-size:1.28cqh!important;letter-spacing:.06em!important}
-.dual-rank .row{grid-template-columns:2cqw 2.7cqh minmax(0,1fr) minmax(5cqw,auto)!important;column-gap:.9cqw!important;min-height:3.2cqh!important;padding:.12cqh .6cqw!important}
-.dual-rank .pos{font-size:1.5cqh!important}
-.dual-rank .av{width:2.7cqh!important;height:2.7cqh!important;font-size:1.2cqh!important}
-.dual-rank .nm,.dual-rank .pt{font-size:1.5cqh!important}
-.dual-rank .pt{min-width:5cqw!important}
-.dual-rank .empty{min-height:9.6cqh!important;font-size:1.3cqh!important}
-.dual-rank .podio{gap:.6cqw!important}
-.dual-rank .ppts{font-size:1.25cqh!important}
-.dual-rank .pnm{font-size:1.15cqh!important}
-</style>
-<!-- ===== TEMA NATAL + TOCADOR (preparado no gatilho 2026-12-20) =====
-     Reversível: troque TEMA_NATAL para false (ou remova este bloco) e volta o visual anterior.
-     Não mexe em plano, preço, acesso nem pagamento: só visual + música. -->
-<style id="temaNatalCss">
-:root{
-  --gold:#e6cf9a;--champ:#e6cf9a;--pink:#c9a45c;--ora:#c9a45c;--cyan:#9db8d2;
-  --natal-vermelho:#8e1f2f;--natal-verde:#14532d;--natal-dourado:#c9a45c;
-}
-body{background:
-  radial-gradient(120% 60% at 50% -10%,rgba(142,31,47,.45),transparent 60%),
-  radial-gradient(100% 55% at 50% 115%,rgba(20,83,45,.50),transparent 60%),
-  linear-gradient(180deg,#0b1220,#07140d 55%,#12060a)!important}
-#natalNeve{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.5}
-#natalLuzes{position:fixed;top:0;left:0;right:0;height:14px;pointer-events:none;z-index:4;
-  background:
-   radial-gradient(circle 3px at 4% 7px,#ffd98a 98%,transparent),
-   radial-gradient(circle 3px at 12% 10px,#ff8a8a 98%,transparent),
-   radial-gradient(circle 3px at 20% 6px,#9fe8b0 98%,transparent),
-   radial-gradient(circle 3px at 28% 10px,#ffd98a 98%,transparent),
-   radial-gradient(circle 3px at 36% 7px,#ff8a8a 98%,transparent),
-   radial-gradient(circle 3px at 44% 10px,#9fe8b0 98%,transparent),
-   radial-gradient(circle 3px at 52% 6px,#ffd98a 98%,transparent),
-   radial-gradient(circle 3px at 60% 10px,#ff8a8a 98%,transparent),
-   radial-gradient(circle 3px at 68% 7px,#9fe8b0 98%,transparent),
-   radial-gradient(circle 3px at 76% 10px,#ffd98a 98%,transparent),
-   radial-gradient(circle 3px at 84% 6px,#ff8a8a 98%,transparent),
-   radial-gradient(circle 3px at 92% 10px,#9fe8b0 98%,transparent),
-   radial-gradient(circle 3px at 98% 7px,#ffd98a 98%,transparent);
-  filter:drop-shadow(0 0 5px rgba(255,217,138,.8))}
-.card,.panel,.rank,.glass,[class*="card"]{border-color:rgba(201,164,92,.45)!important}
-button{border-color:rgba(201,164,92,.5)}
-/* tocador */
-#ttkPlayer{position:fixed;left:10px;right:10px;bottom:64px;z-index:2147483646;max-width:520px;margin:0 auto;
-  background:linear-gradient(165deg,rgba(20,32,24,.96),rgba(24,8,12,.96));border:1px solid rgba(201,164,92,.65);
-  border-radius:18px;color:#f4efe4;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.65);backdrop-filter:blur(10px);
-  font-family:Manrope,system-ui,sans-serif;display:none}
-#ttkPlayer.aberto{display:block}
-#ttkPlayer h3{margin:0 0 2px;font-size:16px;letter-spacing:.06em;color:#e6cf9a}
-#ttkPlayer .sub{font-size:12px;opacity:.85;margin-bottom:10px}
-#ttkPlayer .faixa{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);
-  border:1px solid rgba(201,164,92,.25);border-radius:12px;color:#f4efe4;padding:9px 11px;margin:6px 0;cursor:pointer;font-size:14px}
-#ttkPlayer .faixa.tocando{border-color:#c9a45c;background:rgba(142,31,47,.35)}
-#ttkPlayer .faixa .nome{flex:1}
-#ttkPlayer .selo{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.35);opacity:.85;white-space:nowrap}
-#ttkPlayer .selo.ok{background:rgba(20,83,45,.85);border-color:#3f9d74;opacity:1}
-#ttkPlayer .controles{display:flex;align-items:center;gap:12px;margin-top:12px}
-#ttkPlayer .controles button{width:46px;height:46px;border-radius:50%;background:rgba(10,13,22,.85);color:#e6cf9a;
-  border:1px solid rgba(201,164,92,.7);font-size:18px;cursor:pointer}
-#ttkPlayer #ttkPlay{width:56px;height:56px;font-size:22px;background:linear-gradient(160deg,#8e1f2f,#5c1220)}
-#ttkPlayer input[type=range]{flex:1;accent-color:#c9a45c}
-#ttkPlayer .rodape{display:flex;gap:10px;margin-top:12px}
-#ttkPlayer .rodape button{flex:1;padding:10px;border-radius:12px;background:rgba(20,83,45,.8);color:#fff;
-  border:1px solid rgba(201,164,92,.6);cursor:pointer;font-size:13px}
-#ttkPlayer .rodape button.fechar{background:rgba(255,255,255,.08)}
-#ttkMusBtn{position:fixed;right:64px;bottom:10px;z-index:2147483645;width:44px;height:44px;border-radius:50%;
-  background:rgba(10,13,22,.85);color:#e6cf9a;border:1px solid rgba(201,164,92,.7);font-size:19px;cursor:pointer}
-</style>
-<script>
-(function(){
-"use strict";
-var TEMA_NATAL=true; /* chave reversível do tema */
-window.TEMA_NATAL=TEMA_NATAL;
-if(TEMA_NATAL){
-  var luz=document.createElement("div");luz.id="natalLuzes";document.body.appendChild(luz);
-  var cv=document.createElement("canvas");cv.id="natalNeve";document.body.appendChild(cv);
-  var ctx=cv.getContext("2d"),flocos=[];
-  function dim(){cv.width=innerWidth;cv.height=innerHeight}
-  dim();addEventListener("resize",dim);
-  for(var i=0;i<70;i++)flocos.push({x:Math.random(),y:Math.random(),r:.8+Math.random()*2.2,v:.0006+Math.random()*.0016,o:Math.random()*6.28});
-  (function neve(t){
-    ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle="rgba(255,255,255,.9)";
-    flocos.forEach(function(f){
-      f.y+=f.v;if(f.y>1.02){f.y=-.02;f.x=Math.random()}
-      var x=(f.x+Math.sin(t/1600+f.o)*.008)*cv.width,y=f.y*cv.height;
-      ctx.beginPath();ctx.arc(x,y,f.r,0,6.29);ctx.fill();
-    });
-    requestAnimationFrame(neve);
-  })(0);
-}
-/* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
-var FAIXAS=[
- {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
- {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
- {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
- {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
- {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
- {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
- {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
- {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
- {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
- {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
- {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
- {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
- {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
- {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
-];
-var CACHE="ttk-musicas-v3";
-var audio=new Audio();audio.loop=true;audio.preload="auto";
-var atual=0,vol=.7;
-try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
-    var salvo=localStorage.getItem("ttk_mus_faixa");
-    FAIXAS.forEach(function(f,i){if(f.id===salvo)atual=i});}catch(_){}
-audio.volume=vol;
-var painel=document.createElement("div");painel.id="ttkPlayer";
-painel.innerHTML="<h3>MÚSICAS DO APP</h3><div class='sub'>Baixadas no celular — tocam sem internet depois de baixar uma vez.</div>"
- +"<div id='ttkLista'></div>"
- +"<div class='controles'><button id='ttkPrev' title='Anterior'>⏮</button>"
- +"<button id='ttkPlay' title='Tocar/Pausar'>▶</button>"
- +"<button id='ttkNext' title='Próxima'>⏭</button>"
- +"<span>♪</span><input id='ttkVol' type='range' min='0' max='100' value='"+Math.round(vol*100)+"'></div>"
- +"<div class='rodape'><button id='ttkBaixar'>Baixar todas no celular</button>"
- +"<button class='fechar' id='ttkFechar'>Fechar</button></div>";
-document.body.appendChild(painel);
-var lista=painel.querySelector("#ttkLista");
-FAIXAS.forEach(function(f,i){
-  var b=document.createElement("button");b.className="faixa";b.dataset.i=i;
-  b.innerHTML="<span class='nome'>"+f.nome+"</span><span class='selo'>baixando…</span>";
-  b.onclick=function(){tocar(i)};
-  lista.appendChild(b);
-});
-function selos(){
-  var bs=lista.querySelectorAll(".faixa");
-  bs.forEach(function(b,i){
-    b.classList.toggle("tocando",i===atual&&!audio.paused);
-    var s=b.querySelector(".selo");
-    if(!("caches" in window)){s.textContent="no app";s.classList.add("ok");return}
-    caches.open(CACHE).then(function(c){return c.match(FAIXAS[i].arq)}).then(function(r){
-      if(r){s.textContent="✓ baixado";s.classList.add("ok")}
-      else{s.textContent="não baixado";s.classList.remove("ok")}
-    }).catch(function(){s.textContent="no app";s.classList.add("ok")});
-  });
-  painel.querySelector("#ttkPlay").textContent=audio.paused?"▶":"⏸";
-}
-function baixarTodas(){
-  if(!("caches" in window))return Promise.resolve();
-  return caches.open(CACHE).then(function(c){
-    return Promise.all(FAIXAS.map(function(f){
-      return c.match(f.arq).then(function(r){if(!r)return c.add(f.arq)});
-    }));
-  }).then(selos).catch(selos);
-}
-function tocar(i){
-  atual=(i+FAIXAS.length)%FAIXAS.length;
-  try{localStorage.setItem("ttk_mus_faixa",FAIXAS[atual].id)}catch(_){}
-  baixarTodas();
-  /* toca do cache do aparelho quando já baixado; senão do arquivo do app */
-  var fonte=Promise.resolve(FAIXAS[atual].arq);
-  if("caches" in window)fonte=caches.open(CACHE).then(function(c){return c.match(FAIXAS[atual].arq)})
-    .then(function(r){return r?r.blob().then(function(bl){return URL.createObjectURL(bl)}):FAIXAS[atual].arq})
-    .catch(function(){return FAIXAS[atual].arq});
-  fonte.then(function(src){
-    if(audio.dataset.faixa!==FAIXAS[atual].id){audio.src=src;audio.dataset.faixa=FAIXAS[atual].id}
-    audio.play().catch(function(){});selos();
-  });
-}
-painel.querySelector("#ttkPlay").onclick=function(){
-  if(audio.paused)tocar(atual);else{audio.pause();selos()}
-};
-painel.querySelector("#ttkNext").onclick=function(){tocar(atual+1)};
-painel.querySelector("#ttkPrev").onclick=function(){tocar(atual-1)};
-painel.querySelector("#ttkVol").oninput=function(e){
-  vol=e.target.value/100;audio.volume=vol;
-  try{localStorage.setItem("ttk_mus_vol",String(vol))}catch(_){}
-};
-painel.querySelector("#ttkBaixar").onclick=function(){baixarTodas()};
-painel.querySelector("#ttkFechar").onclick=function(){painel.classList.remove("aberto")};
-audio.addEventListener("play",selos);audio.addEventListener("pause",selos);
-/* abaixa a música quando o narrador fala (voz do aparelho ou áudio da página) */
-setInterval(function(){
-  var falando=false;
-  try{falando=!!(window.__ttkFalando&&window.__ttkFalando())}catch(_){}
-  if(!falando&&"speechSynthesis" in window)falando=speechSynthesis.speaking;
-  if(!falando)document.querySelectorAll("audio").forEach(function(a){
-    if(a!==audio&&!a.paused&&a.currentTime>0)falando=true});
-  audio.volume=falando?vol*.28:vol;
-},350);
-/* botão ♪ que já existe abre o tocador; sem botão, cria um */
-function abrir(e){if(e){e.preventDefault();e.stopPropagation()}
-  painel.classList.toggle("aberto");selos()}
-var existente=document.getElementById("musicBtn");
-if(existente){existente.addEventListener("click",abrir,true)}
-else{
-  var b=document.createElement("button");b.id="ttkMusBtn";b.type="button";
-  b.title="Músicas do app";b.textContent="♪";b.onclick=abrir;
-  document.body.appendChild(b);
-}
-/* baixa o pacote no aparelho ao abrir o app (uma vez; depois é do cache) */
-if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
-  navigator.serviceWorker.register("sw.js").catch(function(){});
-}
-baixarTodas();selos();
-window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
-  baixarTodas:baixarTodas,faixas:FAIXAS,audio:audio};
-})();
-</script>
-
-<script>
-/* Cronometro de ao vivo (Cleiton 2026-12-20): pequeno e discreto,
-   embaixo no meio, contando desde que entrou na live (guardado na
-   sessao por sala: trocar de jogo nao zera). Nao e o tempo da rodada.
-   Duracao da live opcional (configuracao "Configure o jogo aqui"):
-   cfg_live_duracao_min = 0 sem limite, 60, 90, 120, 180. Com limite,
-   mostra quanto falta, avisa faltando 5 minutos e, ao bater o tempo,
-   encerra com Agradecimentos: jogo pausa e a narradora fala. */
-(function(){
-  if(document.getElementById("liveTimer"))return;
-  var room="";try{room=new URLSearchParams(location.search).get("room")||"";}catch(_){}
-  var key="ttk_live_start_"+(room||"demo"),start=0;
-  var realNow=(window.__thanksPause&&window.__thanksPause.realNow)?window.__thanksPause.realNow:Date.now;
-  try{
-    start=Number(sessionStorage.getItem(key))||0;
-    if(!start||start>realNow()){start=realNow();sessionStorage.setItem(key,String(start));}
-  }catch(_){start=realNow();}
-  var limitSec=0;
-  try{
-    limitSec=Number(localStorage.getItem("cfg_live_duracao_seg"))||0; /* teste curto */
-    if(!limitSec)limitSec=(Number(localStorage.getItem("cfg_live_duracao_min"))||0)*60;
-  }catch(_){}
-  var el=document.createElement("div");el.id="liveTimer";
-  el.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:46px;z-index:2147483644;"+
-    "padding:3px 10px;border-radius:999px;background:rgba(10,20,13,.72);color:#f7f1df;"+
-    "border:1px solid rgba(201,164,92,.55);font:700 11px/1.3 system-ui,sans-serif;letter-spacing:.08em;"+
-    "pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap";
-  el.innerHTML='<span style="color:#ff4d5e">●</span> AO VIVO <span id="liveTimerT">00:00:00</span>';
-  document.body.appendChild(el);
-  var tEl=el.querySelector("#liveTimerT"),warned=false,ended=false;
-  function fmt(s){
-    s=Math.max(0,Math.floor(s));
-    return String(Math.floor(s/3600)).padStart(2,"0")+":"+
-           String(Math.floor(s%3600/60)).padStart(2,"0")+":"+
-           String(s%60).padStart(2,"0");
-  }
-  function speakWarn(){
-    var msg="Minha gente, faltam cinco minutos pra nossa live acabar! Aproveita pra brincar e chamar os amigos!";
-    try{
-      if(typeof window.sayGift==="function"){window.sayGift(msg);return;}
-      if(typeof window.speak==="function"){window.speak(msg,"gift");return;}
-      if(window.Vozes&&Vozes.tocarTeste)Vozes.tocarTeste(msg,"narrador");
-    }catch(_){}
-  }
-  function endLive(){
-    if(ended)return;ended=true;
-    var b=document.getElementById("agradecimentosBtn")||document.getElementById("btnThanks");
-    if(b)b.click(); /* Agradecimentos: pausa o jogo e a narradora fala */
-  }
-  function tick(){
-    var elapsed=(realNow()-start)/1000;
-    if(limitSec>0){
-      var left=limitSec-elapsed;
-      tEl.textContent=fmt(elapsed)+" · falta "+fmt(left);
-      var warnAt=limitSec>300?300:Math.max(5,limitSec*0.2);
-      if(!warned&&left<=warnAt&&left>0){warned=true;speakWarn();}
-      if(left<=0)endLive();
-    }else{
-      tEl.textContent=fmt(elapsed);
-    }
-  }
-  tick();setInterval(tick,1000);
-  window.__liveTimer={get start(){return start;},get limitSec(){return limitSec;},
-    get ended(){return ended;},text:function(){return el.textContent;}};
-})();
-</script>
-
-<!-- ===== MODELO 2 NATALINO (escolhido pelo Cleiton 2026-12-21) =====
-     Streaming de games: preto cinematografico + vermelho de play, banner
-     gigante e fileiras na inicial, com clima de Natal premium por cima:
-     luzinhas discretas, neve leve, verde pinheiro e dourado.
-     So camada visual: rankings, meta, tocador, modos, cronometro,
-     narrador, regras e pontos intactos. -->
-<style id="modelo2NatalCss">
-:root{--m2-bg:#0b0b0f;--m2-panel:#16161c;--m2-panel2:#1c1c22;--m2-line:#2b2b34;
- --m2-red:#e50914;--m2-red2:#ff4d55;--m2-pine:#14532d;--m2-pine2:#1d6b3c;--m2-gold:#c9a45c;--m2-gold2:#e6cf9a;
- --gold:#e6cf9a;--champ:#e6cf9a;--pink:#ff4d55;--ora:#ff4d55;--cyan:#9db8d2;--mut:#9a9aa5;--card:#16161c;--line:#2b2b34}
-html{background:var(--m2-bg)}
-body{background:radial-gradient(120% 42% at 50% -6%,#3d0a0e,var(--m2-bg) 62%),
- radial-gradient(90% 34% at 50% 112%,rgba(20,83,45,.34),transparent 65%),var(--m2-bg)!important;
- color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important}
-#natalLuzes{z-index:60!important;opacity:.95}
-#natalNeve{z-index:59!important;opacity:.38}
-/* paineis genericos dos jogos */
-.dual-rank .dr-col{background:var(--m2-panel)!important;border:1px solid var(--m2-line)!important;border-radius:10px!important;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.dual-rank .dr-title{color:var(--m2-red2)!important;letter-spacing:.1em!important}
-.dual-rank .dr-col+.dr-col{border-left:1px solid var(--m2-line)!important}
-.dual-rank .pos{background:var(--m2-red)!important;color:#fff!important;border-radius:50%!important}
-.dual-rank .dr-top{background:linear-gradient(90deg,rgba(229,9,20,.34),rgba(229,9,20,.06))!important;outline:1px solid rgba(255,77,85,.75)!important}
-.dual-rank .dr-week-top{background:linear-gradient(90deg,rgba(29,107,60,.36),rgba(29,107,60,.07))!important;outline:1px solid rgba(63,157,116,.65)!important}
-#likesGoal{background:var(--m2-panel2)!important;border:1px solid #33333d!important;border-radius:99px!important;color:#fff!important;
- box-shadow:none!important;letter-spacing:.08em}
-#likesGoal b{color:var(--m2-red2)!important}
-#likesGoal .lg-track{background:rgba(255,255,255,.14)!important}
-#likesGoal .lg-fill,#lgFill,.lg-fill{background:linear-gradient(90deg,var(--m2-red),var(--m2-gold))!important}
-.gift-strip{background:var(--m2-panel2)!important;border:1px solid #33333d!important;border-radius:99px!important;color:#fff!important;box-shadow:none!important}
-.gift-strip b{color:var(--m2-red2)!important}
-.topbar{background:var(--m2-panel)!important;border:1px solid var(--m2-line)!important;border-radius:10px!important;box-shadow:none!important}
-.topbar .ttl .achadas{color:var(--m2-gold2)!important}
-.topbar .side small{color:#9a9aa5!important}
-.topbar .side b{color:#fff!important}
-#liveTimer{color:var(--m2-red2)!important;font-weight:900!important;letter-spacing:.03em}
-#musicBtn,#narratorBtn,#ttkMusBtn{background:var(--m2-panel)!important;color:#fff!important;border:2px solid #45454f!important}
-#musicBtn:active,#narratorBtn:active{border-color:var(--m2-red)!important}
-/* tocador no modelo 2 natalino */
-#ttkPlayer{background:linear-gradient(165deg,rgba(22,22,28,.98),rgba(16,32,22,.97))!important;
- border:1px solid rgba(201,164,92,.55)!important;color:#fff!important}
-#ttkPlayer h3{color:#fff!important}#ttkPlayer .sub{color:#c9c9d2!important}
-#ttkPlayer .faixa{background:rgba(255,255,255,.05)!important;border:1px solid #33333d!important;color:#fff!important}
-#ttkPlayer .faixa.tocando{border-color:var(--m2-red)!important;background:rgba(229,9,20,.18)!important}
-#ttkPlayer .controles button{background:var(--m2-panel2)!important;color:#fff!important;border:1px solid #45454f!important}
-#ttkPlayer #ttkPlay{background:var(--m2-red)!important}
-#ttkPlayer input[type=range]{accent-color:var(--m2-red)!important}
-#ttkPlayer .rodape button{background:var(--m2-pine)!important;border:1px solid rgba(201,164,92,.5)!important;color:#fff!important}
-#ttkPlayer .rodape button.fechar{background:rgba(255,255,255,.08)!important}
-/* botoes de baixo dos jogos: Agradecimentos / modos */
-.thanks-btn,#thanksBtn,#btnThanks,#gradeModeBtn,.mode-btn{
- background:#26262e!important;color:#fff!important;border:0!important;border-radius:8px!important;font-weight:800!important}
-#msg,.msg{background:transparent}
-</style>
-
-<style id="modelo2StageCss">
-.stage{background:radial-gradient(120% 42% at 50% -6%,#3d0a0e,#0b0b0f 62%),radial-gradient(80% 30% at 50% 112%,rgba(20,83,45,.38),transparent 65%),#0b0b0f!important}
-.stage::before,.stage::after{opacity:.35}
-.rank,.rank-panel{background:transparent!important;border:0!important;box-shadow:none!important}
-</style>
 </body>
 </html>

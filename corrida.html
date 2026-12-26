@@ -2029,7 +2029,7 @@ function onGift(e){
       addPts(diaPts,user,nick,e.pic||"",coins);
       chatFeed(nick,e.pic||"",`mandou Rosa! ${tt.tier} +${coins} pts 🌹 Rosa não escolhe carro nem pula a fila — GG pula a fila!`);
       showGiftGreen({nick,pic:e.pic||""},gift,tt.tier);
-      speak(`Obrigado pela Rosa, ${spokenName(nick)}! Turbo é somente com Rosa, e o seu fica guardado para a sua entrada! ${fmt(coins)} ${coins===1?"ponto":"pontos"}! Rosa não pula a fila nem escolhe carro; para pular a fila, manda GG!`,"gift",{carry:true,important:true});
+      speak(`Obrigado pela Rosa, ${spokenName(nick)}! Turbo é somente com Rosa, e o seu fica guardado para a sua entrada! ${fmt(coins)} ${coins===1?"ponto":"pontos"}!`,"gift",{carry:true,important:true});
       updateHud();return;
     }
   }
@@ -2068,16 +2068,16 @@ function onGift(e){
     falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente} e escolheu o carro ${escolheu.nome}, potência ${escolheu.potencia}! ${tierTxt?`E ainda ganhou ${tierTxt}! `:""}${pontosTxt}! Vai correr de ${escolheu.nome}!`;
   }else if(gift&&gift.especial==="gg"){
     falaPresente=jaCorria
-      ?`Obrigado pelo GG, ${quem}! ${pontosTxt}! O GG é para pular a fila; turbo é somente com Rosa, e cinco moedas ou mais é Super Turbo!`
-      :`Obrigado pelo GG, ${quem}! Você pulou a fila e entrou na corrida na frente! ${pontosTxt}! GG não escolhe carro nem dá turbo; turbo é somente com Rosa!`;
+      ?`Obrigado pelo GG, ${quem}! ${pontosTxt}!`
+      :`Obrigado pelo GG, ${quem}! Você pulou a fila e entrou na corrida na frente! ${pontosTxt}!`;
   }else if(gift&&gift.especial==="rosa"){
-    falaPresente=`Obrigado pela Rosa, ${quem}! Turbo é somente com Rosa, e você ganhou TURBO! ${pontosTxt}! Rosa não pula a fila nem escolhe carro; para pular a fila, manda GG!`;
+    falaPresente=`Obrigado pela Rosa, ${quem}! Turbo é somente com Rosa, e você ganhou TURBO! ${pontosTxt}!`;
   }else if(tier){
     const troca=phase!=="escolha"&&gift&&gift.model
       ?` Para escolher esse carro, manda esse presente na janela de escolha de vinte e cinco segundos antes da próxima largada!`:"";
     falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente} e ganhou ${tierTxt}! ${pontosTxt}!${troca}`;
   }else{
-    falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente}! ${pontosTxt}! Turbo é somente com Rosa; cinco moedas ou mais é Super Turbo, e GG pula a fila!`;
+    falaPresente=`Obrigado, ${quem}! Você mandou ${nomePresente}! ${pontosTxt}!`;
   }
   speak(falaPresente,"gift",{carry:true,important:!!escolheu||!!(gift&&(gift.especial==="gg"||gift.especial==="rosa")),
     giftName:quem,giftPart:`${quem} mandou ${nomePresente}${tierTxt?" e ganhou "+tierTxt:""}`});
@@ -2354,19 +2354,96 @@ setInterval(()=>{
   else $("faixaTxt").innerHTML=`💨 Líder a <span class="lider" id="liderKmh">${leader?Math.round(leader.speed*7):0} KM/H</span>`;
 },5200);
 /* narrador chama pra brincar + gratidão espaçada + tap tap (baixa prioridade) */
-const INVITES=[
- "Minha gente, comente para entrar na fila da corrida! Quem comenta, participa. Para pular a fila e entrar na frente, manda GG!",
- "Para escolher outro carro: na janela de escolha de vinte e cinco segundos antes da largada, manda o presente da foto do carro que você quer. Quanto maior a potência, mais forte ele anda!",
- "Turbo é somente com Rosa! Cinco moedas ou mais é Super Turbo, e cem ou mais é Foguete!",
- "Todos começam igual no Fusquinha um raio. Comente acelera para manter seu carro voando, e GG pula a fila!"
+
+/* EQUILIBRIO DAS FALAS (Cleiton 2026-12-25): ~80% jogo, ~15%
+   agradecimentos a quem enviou, ~5% mencoes ocasionais ao apoio
+   voluntario. Nunca pedir repetidamente nem duas vezes seguidas:
+   portao unico de 10 min, intervalos longos, frases em saquinho.
+   Pontuacao sem pressao, sem anunciar vantagem exclusiva e presente
+   nao e condicao pra participar/destaque. Agradecer quem assiste. */
+window.__apoioGate={lastAt:0,lastKind:"",minGapMs:600000,
+ can:function(now){return (now||Date.now())-this.lastAt>=this.minGapMs;},
+ mark:function(kind,now){this.lastKind=kind;this.lastAt=now||Date.now();}};
+const LOCUTOR_C=[
+ "Minha gente, quem acompanha nossa brincadeira já faz parte dessa diversão!",
+ "Sejam todos bem-vindos! Aqui todo mundo pode participar e se divertir!",
+ "E quem gosta de apoiar nossas lives também pode mandar um presente, se desejar. Nosso muito obrigado!",
+ "Cada demonstração de carinho é recebida com muita gratidão!",
+ "O importante é participar, brincar e se divertir com a gente!",
+ "Nosso cantinho fica mais animado com vocês por aqui!",
+ "Quem acompanha, comenta e participa já faz parte da nossa comunidade!",
+ "Muito obrigado a todos que fortalecem nossa comunidade de alguma forma!"
 ];
+const LOCUTOR_A=[
+ "Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Você ganhou [número] pontos!",
+ "Eita, chegou presente! Obrigado, [nome]! Seu carinho vale [número] pontos no nosso jogo!",
+ "Olha só quem apareceu por aqui! Obrigado, [nome]! Seus pontos já foram adicionados!",
+ "Que alegria receber seu carinho, [nome]! Muito obrigado pela participação!",
+ "Aí sim! [nome] chegou junto com um presente! Muito obrigado!",
+ "Obrigado pelo carinho, [nome]! Você acaba de somar [número] pontos!",
+ "Oxente, presente recebido! Gratidão, [nome]!",
+ "Nosso agradecimento especial vai para [nome]! Muito obrigado pela lembrança!"
+];
+const LOCUTOR_E=[
+ "Eita, [nome] está participando com a gente! Muito obrigado por tanto carinho!",
+ "Uma sequência de presentes por aqui! Gratidão, [nome]!",
+ "Que participação animada! Obrigado por fortalecer nossa brincadeira!",
+ "[nome] marcou presença novamente! Nosso muito obrigado!",
+ "Olha a animação! Agradecemos muito sua participação!"
+];
+const LOCUTOR_F=[
+ "Obrigado pelo carinho, [nome]!",
+ "Gratidão pela participação!",
+ "Presente recebido com alegria!",
+ "Valeu demais, [nome]!",
+ "Mais uma participação especial!",
+ "Muito obrigado por estar aqui!",
+ "Seu carinho é muito bem-vindo!",
+ "Obrigado por fazer parte da nossa live!",
+ "Que bom ter você com a gente!"
+];
+const LOCUTOR={bags:{},last:"",sent:[],senders:{},simple:0};
+function locutorPick(cat,nome,numero){
+  const list={A:LOCUTOR_A,E:LOCUTOR_E,F:LOCUTOR_F,C:LOCUTOR_C}[cat]||LOCUTOR_F;
+  if(!LOCUTOR.bags[cat]||!LOCUTOR.bags[cat].length){
+    LOCUTOR.bags[cat]=list.map((_,i)=>i);
+    for(let i=LOCUTOR.bags[cat].length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[LOCUTOR.bags[cat][i],LOCUTOR.bags[cat][j]]=[LOCUTOR.bags[cat][j],LOCUTOR.bags[cat][i]];}
+    if(list.length>1&&list[LOCUTOR.bags[cat][0]]===LOCUTOR.last)LOCUTOR.bags[cat].push(LOCUTOR.bags[cat].shift());
+  }
+  let idx=LOCUTOR.bags[cat].shift();
+  if(list.length>1&&list[idx]===LOCUTOR.last&&LOCUTOR.bags[cat].length){LOCUTOR.bags[cat].push(idx);idx=LOCUTOR.bags[cat].shift();}
+  LOCUTOR.last=list[idx];
+  const t=list[idx].replace("[nome]",nome||"").replace("[número]",String(numero??""));
+  LOCUTOR.sent.push(t);return t;
+}
+function locutorGiftThanks(nome,pts,userKey){
+  const now=Date.now(),k=String(userKey||nome||"");
+  const repeat=!!(LOCUTOR.senders[k]&&now-LOCUTOR.senders[k]<180000);
+  LOCUTOR.senders[k]=now;LOCUTOR.simple++;
+  return repeat?locutorPick("E",nome,pts):(LOCUTOR.simple%4===0?locutorPick("F",nome,pts):locutorPick("A",nome,pts));
+}
+window.__locutorTest={state:LOCUTOR,pick:locutorPick,giftThanks:locutorGiftThanks,C:LOCUTOR_C};
+const INVITES=[
+ "Minha gente, comente para entrar na fila da corrida! Quem comenta, participa!",
+ "Todos começam igual no Fusquinha um raio. Comente acelera para manter seu carro voando!",
+ "Bora brincar, minha gente! Quem tá assistindo também faz parte da diversão!",
+ "Olha a corrida, pessoal! Comenta acelera e torce pelo seu carro!"
+];
+const CORRIDA_GRATIDAO={nextAt:Date.now()+300000+Math.random()*180000,sent:[]};
+setInterval(()=>{const now=Date.now();
+  if(paused||speaking||voiceQ.length||now<CORRIDA_GRATIDAO.nextAt)return;
+  if(window.__apoioGate&&!window.__apoioGate.can(now)){CORRIDA_GRATIDAO.nextAt=now+60000;return;}
+  const t=locutorPick("C","","");CORRIDA_GRATIDAO.sent.push(t);
+  CORRIDA_GRATIDAO.nextAt=now+480000+Math.random()*240000; /* 8-12 min */
+  window.__apoioGate.mark("gratidao",now);speak(t,"greet");
+},5000);
+window.__corridaGratidaoTest=CORRIDA_GRATIDAO;
 let inviteIdx=0;
 setInterval(()=>{
   const finalzinho=(phase==="escolha"&&phaseLeft<9)||(phase==="corrida"&&raceLeft<14);
   if(!paused&&!finalzinho&&!speaking&&!voiceQ.length)
     speak(INVITES[inviteIdx++%INVITES.length],"greet",{key:"convite"});
 },42000);
-setTimeout(()=>speak("Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!","greet"),130000);
 setInterval(()=>{if(!paused&&!speaking&&!voiceQ.length)speak(`Tap tap na tela, galera! Faltam ${fmt(Math.max(0,likesGoal-likesTotal))} curtidas para a meta de ${fmt(likesGoal)}!`,"greet",{key:"tap-tap"});},75000);
 
 /* ================= loop principal ================= */

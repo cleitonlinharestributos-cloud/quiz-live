@@ -1497,6 +1497,82 @@ window.__roundFollowersList=function(){
   }).filter(x=>!/^dm\d+$/.test(x.user))
    .sort((a,b)=>b.pts-a.pts||a.at-b.at||String(a.nick).localeCompare(String(b.nick)));
 };
+
+/* LOCUTOR BOQUENILCE (Cleiton 2026-12-25): 44 falas exatas.
+   Agradecer quem enviou, pontuacao sem pressao, meta so ocasional
+   (portao de 10 min e intervalos longos abaixo), agradecer quem
+   assiste. Presente nao e condicao pra participar nem destaque:
+   todo mundo joga comentando a palavra. Revelar palavra e so
+   registrado quando acontece, sem anunciar como vantagem exclusiva
+   nem condicao. Nunca a mesma frase seguida, alterna categorias e
+   o mesmo evento nao agradece duas vezes. */
+const LOCUTOR_FALAS={
+A:[
+"Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Você ganhou [número] pontos!",
+"Eita, chegou presente! Obrigado, [nome]! Seu carinho vale [número] pontos no nosso jogo!",
+"Olha só quem apareceu por aqui! Obrigado, [nome]! Seus pontos já foram adicionados!",
+"Que alegria receber seu carinho, [nome]! Muito obrigado pela participação!",
+"Aí sim! [nome] chegou junto com um presente! Muito obrigado!",
+"Obrigado pelo carinho, [nome]! Você acaba de somar [número] pontos!",
+"Oxente, presente recebido! Gratidão, [nome]!",
+"Nosso agradecimento especial vai para [nome]! Muito obrigado pela lembrança!"],
+B1:[
+"Atenção, minha gente! [nome] mandou um presente e revelou a palavra [palavra]!",
+"Que participação arretada! [nome] revelou uma palavra e ganhou [número] pontos!",
+"Palavra descoberta! Obrigado, [nome], pela participação!",
+"Eita! Mais uma palavra revelada por aqui! Valeu, [nome]!",
+"[nome] chegou participando e ainda ajudou a movimentar nosso jogo!"],
+B2:["Olha a surpresa! O presente de [nome] revelou [número] palavras!"],
+C:[
+"Minha gente, quem acompanha nossa brincadeira já faz parte dessa diversão!",
+"Sejam todos bem-vindos! Aqui todo mundo pode participar e se divertir!",
+"E quem gosta de apoiar nossas lives também pode mandar um presente, se desejar. Nosso muito obrigado!",
+"Cada demonstração de carinho é recebida com muita gratidão!",
+"O importante é participar, brincar e se divertir com a gente!",
+"Nosso cantinho fica mais animado com vocês por aqui!",
+"Quem acompanha, comenta e participa já faz parte da nossa comunidade!",
+"Muito obrigado a todos que fortalecem nossa comunidade de alguma forma!"],
+D:[
+"Minha gente, estamos chegando perto da nossa meta! Obrigado a todos que estão participando!",
+"Olha como nossa meta está avançando! Cada apoio é recebido com muita gratidão!",
+"Estamos construindo essa conquista juntos! Muito obrigado pelo carinho!",
+"Nossa meta está ali na tela! Quem quiser contribuir, será muito bem-vindo!",
+"Eita, estamos avançando! Obrigado a todos que estão fazendo parte dessa caminhada!"],
+Dmeta:[
+"Meta alcançada! Que alegria, minha gente! Muito obrigado a todos!",
+"Uma conquista da nossa comunidade! Vocês são especiais para essa live!",
+"Começamos uma nova meta! Vamos continuar nossa brincadeira com muita alegria!"],
+E:[
+"Eita, [nome] está participando com a gente! Muito obrigado por tanto carinho!",
+"Uma sequência de presentes por aqui! Gratidão, [nome]!",
+"Que participação animada! Obrigado por fortalecer nossa brincadeira!",
+"[nome] marcou presença novamente! Nosso muito obrigado!",
+"Olha a animação! Agradecemos muito sua participação!"],
+F:[
+"Obrigado pelo carinho, [nome]!",
+"Gratidão pela participação!",
+"Presente recebido com alegria!",
+"Valeu demais, [nome]!",
+"Mais uma participação especial!",
+"Muito obrigado por estar aqui!",
+"Seu carinho é muito bem-vindo!",
+"Obrigado por fazer parte da nossa live!",
+"Que bom ter você com a gente!"]};
+const LOCUTOR={bags:{},last:"",lastCat:"",sent:[],giftEvents:new Set(),giftSenders:{},simpleCount:0};
+function locutorPick(cat,vars){
+  const list=LOCUTOR_FALAS[cat]||LOCUTOR_FALAS.F;
+  if(!LOCUTOR.bags[cat]||!LOCUTOR.bags[cat].length){
+    LOCUTOR.bags[cat]=list.map((_,i)=>i);
+    for(let i=LOCUTOR.bags[cat].length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[LOCUTOR.bags[cat][i],LOCUTOR.bags[cat][j]]=[LOCUTOR.bags[cat][j],LOCUTOR.bags[cat][i]];}
+    if(list.length>1&&list[LOCUTOR.bags[cat][0]]===LOCUTOR.last)LOCUTOR.bags[cat].push(LOCUTOR.bags[cat].shift());
+  }
+  let idx=LOCUTOR.bags[cat].shift();
+  if(list.length>1&&list[idx]===LOCUTOR.last&&LOCUTOR.bags[cat].length){LOCUTOR.bags[cat].push(idx);idx=LOCUTOR.bags[cat].shift();}
+  const raw=list[idx];LOCUTOR.last=raw;LOCUTOR.lastCat=cat;
+  const text=raw.replace("[nome]",vars.nome||"").replace("[número]",String(vars.numero??"")).replace("[palavra]",vars.palavra||"");
+  LOCUTOR.sent.push(text);return text;
+}
+window.__locutorTest={falas:LOCUTOR_FALAS,state:LOCUTOR,pick:locutorPick};
 function giftDisplayName(e){
   let n=String((e&&(e.giftName||e.gift_name||e.giftDetails?.giftName||e.gift?.giftName||e.gift?.name))||"").trim();
   if(!n)return "";
@@ -1505,6 +1581,8 @@ function giftDisplayName(e){
 }
 function onGift(e){
   if(paused)return;
+  const evId=e&&(e.id??e.eventId??e.msgId??e.messageId);
+  if(evId!==undefined&&evId!==null&&evId!==""){const k=String(evId);if(LOCUTOR.giftEvents.has(k))return;LOCUTOR.giftEvents.add(k);if(LOCUTOR.giftEvents.size>300)LOCUTOR.giftEvents.delete(LOCUTOR.giftEvents.values().next().value);}
   const p=info(e);p.gift=true;
   const giftName=giftDisplayName(e);
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
@@ -1520,16 +1598,19 @@ function onGift(e){
     revealed.push(word);
   }
   const giftWhat=giftName?(qty>1?qty+" presentes "+giftName:"um presente "+giftName):(qty>1?qty+" presentes":"um presente");
-  const giftThanks="Obrigado, "+clean(p.nick)+"! Você mandou "+giftWhat+", muito bem-vindo! ";
+  const senderKey=String(e.user||clean(p.nick));const nowGift=Date.now();
+  const repeatSender=!!(LOCUTOR.giftSenders[senderKey]&&nowGift-LOCUTOR.giftSenders[senderKey]<180000);
+  LOCUTOR.giftSenders[senderKey]=nowGift;
   if(revealed.length){
      $("msg").textContent=clean(p.nick)+": "+qty+" "+(giftName?giftName.toUpperCase():(qty===1?"PRESENTE":"PRESENTES"))+" = "+revealed.length+(revealed.length===1?" PALAVRA":" PALAVRAS")+" +"+totalPts+" PTS";
-    speakQueued(giftThanks+"Ganhou "+totalPts+" pontos, o dobro das moedas, e revelou "+(revealed.length===1?"a palavra "+sayWord(revealed[0]):revealed.length+" palavras")+"!","gift");
+    speakQueued(revealed.length>1?locutorPick("B2",{nome:clean(p.nick),numero:revealed.length}):locutorPick("B1",{nome:clean(p.nick),numero:totalPts,palavra:sayWord(revealed[0])}),"gift");
     showGiftPanel(p,totalPts,revealed);
     drawGrid();drawWords();drawRank();
     if(foundCount()===WORDS.length){endRound(true);return;}
   }else{
      $("msg").textContent=clean(p.nick)+": "+qty+" "+(giftName?giftName.toUpperCase():(qty===1?"PRESENTE":"PRESENTES"))+" +"+totalPts+" PTS";
-    speakQueued(giftThanks+totalPts+" pontos pra você, o dobro das moedas!","gift");
+    LOCUTOR.simpleCount++;
+    speakQueued((qty>1||repeatSender)?locutorPick("E",{nome:clean(p.nick)}):(LOCUTOR.simpleCount%4===0?locutorPick("F",{nome:clean(p.nick)}):locutorPick("A",{nome:clean(p.nick),numero:totalPts})),"gift");
     showGiftPanel(p,totalPts,revealed);
     drawRank();
   }
@@ -1732,26 +1813,20 @@ function noteChatTalk(e){
   }
 }
 window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kind:chatTalkKind};
-/* FALA DE GRATIDAO / CONVITE A PRESENTE (Cleiton 2026-12-20): de tempos
-   em tempos o narrador fala, com variacao e sem loop mecanico, que quem
-   estiver gostando da live e quiser ajudar pode deixar um presente, e
-   que ficamos muito gratos pelo carinho e pela ajuda a manter o canal.
-   Convite pra quem quiser, NUNCA ordem nem cobranca, sem preco/moeda na
-   fala. Prioridade baixa: so entra com a voz livre, sem cortar fala
-   atual; jogo e agradecimento de presente vao primeiro. Ritmo: primeira
-   fala entre 100-160s, depois a cada 150-240s (sorteado), frases em
-   saquinho embaralhado (nenhuma repete ate o saquinho esvaziar). */
-const GIFT_THANKS_PHRASES=[
- "Seguir a live ganha cinco pontos e compartilhar ganha dois pontos por rodada, minha gente! Bora seguir e compartilhar pra subir no ranking!",
- "Minha gente, quem estiver gostando da live e quiser ajudar o canal, pode deixar um presente, viu? A gente fica muito grato pelo carinho e pela ajuda a manter o canal!",
- "Se você tá se divertindo com a gente e quiser apoiar, um presente ajuda demais a manter essa live de pé. Obrigado de coração a quem já deixou o seu!",
- "Quem quiser deixar um presente pra ajudar o canal, fica à vontade, viu? Cada carinho desses ajuda a gente a continuar. Muito obrigado!",
- "A live só acontece por causa de vocês, minha gente. Quem estiver gostando e quiser ajudar com um presente, a gente agradece de coração!",
- "Sem obrigação nenhuma, viu, pessoal? Mas quem quiser apoiar o canal com um presente, ajuda muito a manter tudo isso aqui. Gratidão a quem já ajudou!",
- "Vocês fazem essa live acontecer. Quem quiser deixar um presente pelo carinho, a gente recebe com muita gratidão, e ajuda a manter o canal!",
- "De coração, minha gente: quem deixa um presente ajuda a manter o canal, e a gente fica muito grato. Quem tá só assistindo e brincando também é muito bem-vindo!"
-];
-const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+100000+Math.random()*60000};
+/* EQUILIBRIO DAS FALAS (Cleiton 2026-12-25, recomendacao anti-restricao):
+   ~80% jogo/diversao, ~15% agradecimentos espontaneos a quem enviou,
+   ~5% mencoes gerais e ocasionais ao apoio voluntario. Pedido de
+   presente NUNCA repetido nem duas vezes seguidas: um portao unico
+   (10 min) separa qualquer mencao a apoio/metinha/regra de presente,
+   frases variam em saquinho e os intervalos sao longos. Presente nao
+   e condicao pra participar nem pra ter destaque: todo mundo joga
+   comentando a palavra. Agradecer quem assiste entra nas falas
+   espacadas abaixo. */
+window.__apoioGate={lastAt:0,lastKind:"",minGapMs:600000,
+ can:function(now){return (now||Date.now())-this.lastAt>=this.minGapMs;},
+ mark:function(kind,now){this.lastKind=kind;this.lastAt=now||Date.now();}};
+const GIFT_THANKS_PHRASES=LOCUTOR_FALAS.C;
+const GIFT_THANKS={bag:[],last:0,sent:[],nextAt:Date.now()+300000+Math.random()*180000};
 function giftThanksPhrase(){
   if(!GIFT_THANKS.bag.length){
     GIFT_THANKS.bag=GIFT_THANKS_PHRASES.map((_,i)=>i);
@@ -1764,11 +1839,13 @@ function giftThanksPhrase(){
 function tryGiftThanks(force){
   const now=Date.now();
   if(!force&&now<GIFT_THANKS.nextAt)return false;
+  if(!force&&window.__apoioGate&&!window.__apoioGate.can(now)){GIFT_THANKS.nextAt=now+60000;return false;}
   if(!(voiceOn&&!speaking&&!speakQueue.length)){if(!force)GIFT_THANKS.nextAt=now+15000;return false;} /* espera espaco livre */
   if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000){if(!force)GIFT_THANKS.nextAt=now+15000;return false;}
   const text=giftThanksPhrase();
   GIFT_THANKS.last=now;GIFT_THANKS.sent.push(text);
-  GIFT_THANKS.nextAt=now+150000+Math.random()*90000;
+  GIFT_THANKS.nextAt=now+480000+Math.random()*240000; /* 8-12 min: bem espacado */
+  window.__apoioGate.mark("gratidao",now);
   speak(text,"greet");
   return true;
 }
@@ -1787,20 +1864,9 @@ window.__giftThanksTest={state:GIFT_THANKS,phrases:GIFT_THANKS_PHRASES,fire:()=>
 const METINHA_ON=(function(){try{if(P.get("metinha")==="0")return false;if(P.get("metinha")==="1")return true;return localStorage.getItem("cfg_caca_metinha")!=="0";}catch(_){return true;}})();
 function metinhaMeta(){try{return giftGoalTarget(giftGoalCount);}catch(_){return 5;}}
 function metinhaFaltam(){try{return Math.max(0,metinhaMeta()-(Number(giftGoalCount)||0));}catch(_){return 5;}}
-function metinhaPhrases(){
-  const falta=metinhaFaltam(),meta=metinhaMeta(),atual=Number(giftGoalCount)||0;
-  const faltamTxt=falta===1?"Falta só 1 presente":"Faltam "+falta+" presentes";
-  return [
-   "Minha gente, me ajuda na minha metinha de presentes, viu? "+faltamTxt+" pra gente bater a metinha de "+meta+"! Quem quiser ajudar, eu fico muito grata pelo carinho!",
-   "Olha a minha metinha ali em cima, pessoal! Tá em "+atual+" de "+meta+", "+faltamTxt.toLowerCase()+" pra bater. Quem estiver gostando e quiser ajudar, agradeço de coração!",
-   "Bora bater a minha metinha de "+meta+" presentes juntos, minha gente? "+faltamTxt+"! Sem obrigação nenhuma, viu? Quem quiser deixar um presentinho, ajuda demais!",
-   "Quem quiser me dar uma forcinha na metinha de presentes, eu agradeço muito, viu? "+faltamTxt+" pra "+meta+", e cada carinho conta!"];
-}
-function metinhaCelebrationText(ev){
-  const falta=Math.max(0,ev.next-(Number(giftGoalCount)||0));
-  return "Batemos a metinha de "+ev.hit+" presentes, minha gente! Muito obrigada pelo carinho! Agora a nova metinha é de "+ev.next+" presentes"+(falta>0?", faltam "+falta+" pra bater de novo":"")+". Quem quiser continuar ajudando, eu fico muito grata, sem obrigação nenhuma, viu?";
-}
-const METINHA={idx:0,last:0,sent:[],nextAt:Date.now()+60000+Math.random()*30000};
+function metinhaPhrases(){return LOCUTOR_FALAS.D;}
+function metinhaCelebrationText(ev){return locutorPick("Dmeta",{});}
+const METINHA={idx:0,last:0,sent:[],nextAt:Date.now()+900000+Math.random()*300000}; /* primeira mencao so depois de 15-20 min */
 function tryMetinha(force){
   const now=Date.now();
   if(!METINHA_ON)return false;
@@ -1808,18 +1874,22 @@ function tryMetinha(force){
   if(typeof paused!=="undefined"&&paused)return false;
   if(!(voiceOn&&!speaking&&!speakQueue.length)){if(!force)METINHA.nextAt=now+15000;return false;} /* espera voz livre: presente/jogo primeiro */
   if(typeof CHAT_TALK!=="undefined"&&now-CHAT_TALK.lastSay<30000&&!(window.__metinhaPending&&window.__metinhaPending.length)){if(!force)METINHA.nextAt=now+15000;return false;}
+  if(window.__apoioGate&&!window.__apoioGate.can(now)){if(!force)METINHA.nextAt=now+60000;return false;} /* nunca duas mencoes seguidas/perto */
   if(window.__metinhaPending&&window.__metinhaPending.length){
-    const ev=window.__metinhaPending.shift();
+    const ev=window.__metinhaPending[window.__metinhaPending.length-1];
+    window.__metinhaPending.length=0; /* varias metas juntas viram um agradecimento so */
     const text=metinhaCelebrationText(ev);
     METINHA.last=now;METINHA.sent.push(text);
-    METINHA.nextAt=now+180000+Math.random()*90000;
+    METINHA.nextAt=now+1200000+Math.random()*600000; /* 20-30 min */
+    window.__apoioGate.mark("metinha",now);
     speak(text,"greet");
     return true;
   }
   const phrases=metinhaPhrases();
   const text=phrases[METINHA.idx++%phrases.length];
   METINHA.last=now;METINHA.sent.push(text);
-  METINHA.nextAt=now+180000+Math.random()*90000;
+  METINHA.nextAt=now+1200000+Math.random()*600000; /* 20-30 min: bem raro */
+  window.__apoioGate.mark("metinha",now);
   speak(text,"greet");
   return true;
 }
@@ -2009,7 +2079,12 @@ function chatterLine(i){
    "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Quem ainda não seguiu, segue aí, minha gente!",
    "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
    "Presente aqui é muito bem-vindo, viu? Quem manda presente ganha pontuação: 1 moeda é equivalente a 2 pontos.",
-   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!"];
+   "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!",
+   "Obrigado a todo mundo que tá assistindo, minha gente! Quem achar uma palavra, comenta aí!",
+   "Olha bem a grade, pessoal! Tem palavra escondidinha aí esperando vocês!",
+   "Valeu pela companhia, minha gente! Bora brincar, comentar a palavra é o jeito de participar!",
+   "Quem tá chegando agora, seja bem-vindo! O tema é "+tema+", comenta a palavra que você achar!",
+   "Bora, galera! Linha por linha a gente acha essas palavras de "+tema+"!"];
   return lines[i%lines.length];
 }
 function queueJoin(e){
@@ -2046,7 +2121,11 @@ setInterval(()=>{
     const now=Date.now();
     if(now-lastChatter<60000||now-lastJoinSay<30000)return; /* convite tambem e baixa prioridade e espacado */
     lastChatter=now;
-    const t=chatterLine(chatterIdx);chatterIdx++;
+    let t=chatterLine(chatterIdx);chatterIdx++;
+    if(t.indexOf("Presente aqui é muito bem-vindo")===0){
+      if(window.__apoioGate&&!window.__apoioGate.can(now))t=chatterLine(chatterIdx++); /* regra de presente nao repete perto de outra mencao */
+      else if(window.__apoioGate)window.__apoioGate.mark("regra-presente",now);
+    }
     speak(t,"greet");
   }catch(_){}
 },4000);
@@ -3204,9 +3283,9 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
        passando la na encima nao". Letreiro SO com as mensagens dele
        em rodizio: convite e informando dos presentes (texto literal
        dele), sem a fala do narrador escrita. */
-    var idle=(Date.now()-idleSince)%17000;
-    if(idle<7000)show(DEFAULT);
-    else if(idle<12000)show(GIFT);
+    var idle=(Date.now()-idleSince)%120000;
+    if(idle<100000)show(DEFAULT);
+    else if(idle<110000)show(GIFT);
     else{var goal="";try{goal=window.__giftGoalText?window.__giftGoalText():"";}catch(_){}
       show(goal||GIFT);}
   }
