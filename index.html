@@ -25,7 +25,6 @@
 <meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/icon-512.png">
 <meta name="twitter:image:alt" content="Live Interativa TTK — jogos interativos para live">
 <script src="/vozes.js?v=20261226b"></script>
-<script src="/radio.js?v=20261226" defer></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://live-interativa-ttk.onrender.com/#website","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","alternateName":"LIVE INTERATIVA TTK","inLanguage":"pt-BR","description":"Jogos interativos para live no TikTok em que o chat joga pelos comentários."},
@@ -534,7 +533,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
   <div class="grid" id="grid">
    <div class="card" data-c="caca" data-n="caca palavras grade letras verbos">
     <button class="card" id="cardCaca">
-     <div class="thumb" style="background-image:linear-gradient(135deg,#14532d,#0e7490);display:grid;place-items:center;font-size:64px"><span>🔤</span><span class="tag">CAÇA</span></div>
+     <div class="thumb" style="background-image:url(/card-caca-generico.jpg);background-size:138% auto;background-position:center 16%"><span class="tag">CAÇA</span></div>
      <div class="name"><b>Caça-Palavras</b><small>Ache a palavra na grade</small></div>
     </button>
     <button class="test" id="cardCacaTest">▶ Ver teste</button>
@@ -1330,7 +1329,7 @@ function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 7 jogos jogáveis ---------- */
 const HERO=[
- {img:"",badge:"CAÇA",title:"Caça-Palavras do Chat",desc:"Grade 12×12 com 10 palavras ou 15×12 com 20. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#101827,#241b0e 60%,#0d111c)",play:playCaca,test:testCaca},
+ {img:"/card-caca-generico.jpg",badge:"CAÇA",title:"Caça-Palavras do Chat",desc:"Grade 12×12 com 10 palavras ou 15×12 com 20. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#101827,#241b0e 60%,#0d111c)",play:playCaca,test:testCaca},
  {img:"/card-quiz.jpg",badge:"QUIZ",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(230,207,154,.4),transparent 45%),linear-gradient(135deg,#1b2438,#0d111c 70%)",play:playQuiz,test:testQuiz},
  {img:"/card-desenho.jpg",badge:"DESENHO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#241b0e,#171e2e 55%,#0d111c)",play:playDraw,test:testDraw},
  {img:"/card-arena.jpg",badge:"ARENA",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#171e2e,#241b0e 55%,#0d111c)",play:playArena,test:testArena},
@@ -1739,7 +1738,120 @@ if(TEMA_NATAL){
     requestAnimationFrame(neve);
   })(0);
 }
-/* tocador de musicas removido a pedido do Cleiton (2026-12-26); narrador e musica de fundo preservados */
+/* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
+var FAIXAS=[
+ {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
+ {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
+ {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
+ {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
+ {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
+ {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
+ {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
+ {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
+ {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
+ {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
+ {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
+ {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
+ {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
+ {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
+];
+var CACHE="ttk-musicas-v3";
+var audio=new Audio();audio.loop=true;audio.preload="auto";
+var atual=0,vol=.7;
+try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
+    var salvo=localStorage.getItem("ttk_mus_faixa");
+    FAIXAS.forEach(function(f,i){if(f.id===salvo)atual=i});}catch(_){}
+audio.volume=vol;
+var painel=document.createElement("div");painel.id="ttkPlayer";
+painel.innerHTML="<h3>MÚSICAS DO APP</h3><div class='sub'>Baixadas no celular — tocam sem internet depois de baixar uma vez.</div>"
+ +"<div id='ttkLista'></div>"
+ +"<div class='controles'><button id='ttkPrev' title='Anterior'>⏮</button>"
+ +"<button id='ttkPlay' title='Tocar/Pausar'>▶</button>"
+ +"<button id='ttkNext' title='Próxima'>⏭</button>"
+ +"<span>♪</span><input id='ttkVol' type='range' min='0' max='100' value='"+Math.round(vol*100)+"'></div>"
+ +"<div class='rodape'><button id='ttkBaixar'>Baixar todas no celular</button>"
+ +"<button class='fechar' id='ttkFechar'>Fechar</button></div>";
+document.body.appendChild(painel);
+var lista=painel.querySelector("#ttkLista");
+FAIXAS.forEach(function(f,i){
+  var b=document.createElement("button");b.className="faixa";b.dataset.i=i;
+  b.innerHTML="<span class='nome'>"+f.nome+"</span><span class='selo'>baixando…</span>";
+  b.onclick=function(){tocar(i)};
+  lista.appendChild(b);
+});
+function selos(){
+  var bs=lista.querySelectorAll(".faixa");
+  bs.forEach(function(b,i){
+    b.classList.toggle("tocando",i===atual&&!audio.paused);
+    var s=b.querySelector(".selo");
+    if(!("caches" in window)){s.textContent="no app";s.classList.add("ok");return}
+    caches.open(CACHE).then(function(c){return c.match(FAIXAS[i].arq)}).then(function(r){
+      if(r){s.textContent="✓ baixado";s.classList.add("ok")}
+      else{s.textContent="não baixado";s.classList.remove("ok")}
+    }).catch(function(){s.textContent="no app";s.classList.add("ok")});
+  });
+  painel.querySelector("#ttkPlay").textContent=audio.paused?"▶":"⏸";
+}
+function baixarTodas(){
+  if(!("caches" in window))return Promise.resolve();
+  return caches.open(CACHE).then(function(c){
+    return Promise.all(FAIXAS.map(function(f){
+      return c.match(f.arq).then(function(r){if(!r)return c.add(f.arq)});
+    }));
+  }).then(selos).catch(selos);
+}
+function tocar(i){
+  atual=(i+FAIXAS.length)%FAIXAS.length;
+  try{localStorage.setItem("ttk_mus_faixa",FAIXAS[atual].id)}catch(_){}
+  baixarTodas();
+  /* toca do cache do aparelho quando já baixado; senão do arquivo do app */
+  var fonte=Promise.resolve(FAIXAS[atual].arq);
+  if("caches" in window)fonte=caches.open(CACHE).then(function(c){return c.match(FAIXAS[atual].arq)})
+    .then(function(r){return r?r.blob().then(function(bl){return URL.createObjectURL(bl)}):FAIXAS[atual].arq})
+    .catch(function(){return FAIXAS[atual].arq});
+  fonte.then(function(src){
+    if(audio.dataset.faixa!==FAIXAS[atual].id){audio.src=src;audio.dataset.faixa=FAIXAS[atual].id}
+    audio.play().catch(function(){});selos();
+  });
+}
+painel.querySelector("#ttkPlay").onclick=function(){
+  if(audio.paused)tocar(atual);else{audio.pause();selos()}
+};
+painel.querySelector("#ttkNext").onclick=function(){tocar(atual+1)};
+painel.querySelector("#ttkPrev").onclick=function(){tocar(atual-1)};
+painel.querySelector("#ttkVol").oninput=function(e){
+  vol=e.target.value/100;audio.volume=vol;
+  try{localStorage.setItem("ttk_mus_vol",String(vol))}catch(_){}
+};
+painel.querySelector("#ttkBaixar").onclick=function(){baixarTodas()};
+painel.querySelector("#ttkFechar").onclick=function(){painel.classList.remove("aberto")};
+audio.addEventListener("play",selos);audio.addEventListener("pause",selos);
+/* abaixa a música quando o narrador fala (voz do aparelho ou áudio da página) */
+setInterval(function(){
+  var falando=false;
+  try{falando=!!(window.__ttkFalando&&window.__ttkFalando())}catch(_){}
+  if(!falando&&"speechSynthesis" in window)falando=speechSynthesis.speaking;
+  if(!falando)document.querySelectorAll("audio").forEach(function(a){
+    if(a!==audio&&!a.paused&&a.currentTime>0)falando=true});
+  audio.volume=falando?vol*.28:vol;
+},350);
+/* botão ♪ que já existe abre o tocador; sem botão, cria um */
+function abrir(e){if(e){e.preventDefault();e.stopPropagation()}
+  painel.classList.toggle("aberto");selos()}
+var existente=document.getElementById("musicBtn");
+if(existente){existente.addEventListener("click",abrir,true)}
+else{
+  var b=document.createElement("button");b.id="ttkMusBtn";b.type="button";
+  b.title="Músicas do app";b.textContent="♪";b.onclick=abrir;
+  document.body.appendChild(b);
+}
+/* baixa o pacote no aparelho ao abrir o app (uma vez; depois é do cache) */
+if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
+  navigator.serviceWorker.register("sw.js").catch(function(){});
+}
+baixarTodas();selos();
+window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
+  baixarTodas:baixarTodas,faixas:FAIXAS,audio:audio};
 })();
 </script>
 

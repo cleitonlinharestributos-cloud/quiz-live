@@ -1473,11 +1473,7 @@ const server = http.createServer((req, res) => {
     fs.createReadStream(path.join(__dirname, "logo.svg")).pipe(res);
   } else if (p === "/manifest.json") {
     res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });
-    fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);
-  } else if (p === "/radio.js") {
-    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
-    fs.createReadStream(path.join(__dirname, "radio.js")).pipe(res);
-  } else if (p === "/vozes.js") {
+    fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);  } else if (p === "/vozes.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
     fs.createReadStream(path.join(__dirname, "vozes.js")).pipe(res);
   } else if (/^\/voz-amostras\/[a-z0-9._-]+\.wav$/i.test(p)) {
@@ -1493,7 +1489,7 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (/^\/card-(arena|caca|corrida|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
+  } else if (/^\/card-(arena|caca|caca-generico|corrida|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-fundo.jpg") {
