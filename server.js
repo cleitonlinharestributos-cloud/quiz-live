@@ -359,7 +359,7 @@ function newSession(user) {
   return token;
 }
 function publicUser(u) {
-  return { id: u.id, name: u.name, contact: u.contact, contactType: u.contactType, createdAt: u.createdAt, freeUsedSec: u.freeUsedSec || 0, paidUntil: u.paidUntil || 0, plan: u.plan || null, tiktokRoom: u.tiktokRoom || "" };
+  return { id: u.id, name: u.name, contact: u.contact, contactType: u.contactType, createdAt: u.createdAt, freeUsedSec: u.freeUsedSec || 0, paidUntil: u.paidUntil || 0, plan: u.plan || null, tiktokRoom: u.tiktokRoom || "", criador: ehCriador(u) };
 }
 function todayBR() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -377,15 +377,15 @@ function ehCriador(u) {
 function accessStatus(u) {
   ensureFreeDay(u);
   const rem = Math.max(0, TRIAL_SECONDS - (u.freeUsedSec || 0));
-  if (ehCriador(u)) return { status: "paid", tier: "premium", mundoAllowed: true, paidUntil: Date.now() + 3650 * 86400000, plan: "criador", freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  if (ehCriador(u)) return { status: "paid", tier: "premium", mundoAllowed: true, paidUntil: Date.now() + 3650 * 86400000, plan: "criador", criador: true, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
   const now = Date.now();
   if (u.paidUntil && u.paidUntil > now) {
     const tier = planTier(u.plan);
     // Plus usa o Mundo 3D so dentro dos 30 min gratis do dia.
-    return { status: "paid", tier, mundoAllowed: tier === "premium" || rem > 0, paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+    return { status: "paid", criador: false, tier, mundoAllowed: tier === "premium" || rem > 0, paidUntil: u.paidUntil, plan: u.plan || null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
   }
-  if (rem > 0) return { status: "trial", tier: "free", mundoAllowed: true, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
-  return { status: "expired", tier: "free", mundoAllowed: false, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
+  if (rem > 0) return { status: "trial", criador: false, tier: "free", mundoAllowed: true, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: rem };
+  return { status: "expired", criador: false, tier: "free", mundoAllowed: false, paidUntil: 0, plan: null, freeUsedSec: u.freeUsedSec || 0, freeRemainingSec: 0 };
 }
 const MUNDO_PREMIUM_MSG = "Seu Plano Plus libera os jogos 2D; o Mundo 3D entra nos 30 minutos grátis do dia.";
 function mundoAccess(u) {
@@ -536,6 +536,9 @@ const VOZ_PERFIS = {
   "piper-faber": { local: true }, "piper-edresson": { local: true },
   "coqui-ptcv": { local: true }, "espeak-ptbr": { local: true }, "espeak-f3": { local: true },
 };
+// Demais acessos: somente as 4 nomeadas; criador: todas acima.
+const MIGRACAO_VOZ_PUBLICA = { "edge-animada":"edge-francisca-rapida","edge-francisca":"edge-francisca-rapida","edge-francisca-calma":"edge-thalita-grave","edge-francisca-grave":"edge-thalita-grave","edge-francisca-alegre":"edge-francisca-rapida","edge-francisca-suave":"edge-thalita-grave","edge-thalita":"edge-thalita-grave","edge-thalita-animada":"edge-francisca-rapida","edge-thalita-calma":"edge-thalita-grave","edge-thalita-jovem":"edge-francisca-rapida","edge-antonio":"edge-antonio-animado","edge-locutor":"edge-antonio-rapido","edge-antonio-calmo":"edge-antonio-animado","edge-antonio-grave":"edge-antonio-rapido","edge-antonio-suave":"edge-antonio-animado","edge-antonio-radio":"edge-antonio-rapido","piper-faber":"edge-antonio-animado","piper-edresson":"edge-antonio-animado","coqui-ptcv":"edge-antonio-animado","espeak-f3":"edge-thalita-grave" };
+const VOZ_PERFIS_PUBLICOS = ["edge-francisca-rapida","edge-thalita-grave","edge-antonio-rapido","edge-antonio-animado"];
 let vozesLocal = null;
 try { vozesLocal = require("./vozes-local"); } catch (e) { console.error("[voz] vozes-local indisponivel:", e && e.message); }
 function vozCacheGet(key) {
@@ -879,14 +882,18 @@ function vozAzure(speaker, texto, cfgOverride) {
   });
 }
 async function handleVoz(req, res, method, body) {
-  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: vozConfigurada("boquenilce"), mainhaConfigurada: vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true, edgeGratis: true, azureConfigurada: azureConfig().ok, perfis: Object.keys(VOZ_PERFIS), local: vozesLocal ? vozesLocal.statusLocal() : null });
+  if (method === "GET") return sendJson(res, 200, { ok: true, configurada: !!(findUserByToken(authToken(req, null)) && ehCriador(findUserByToken(authToken(req, null)))) && vozConfigurada("boquenilce"), mainhaConfigurada: !!(findUserByToken(authToken(req, null)) && ehCriador(findUserByToken(authToken(req, null)))) && vozConfigurada("mainha"), pintorConfigurada: vozConfigurada("pintor"), fallbackGratis: true, edgeGratis: true, azureConfigurada: azureConfig().ok, perfis: (findUserByToken(authToken(req, null)) && ehCriador(findUserByToken(authToken(req, null)))) ? Object.keys(VOZ_PERFIS) : VOZ_PERFIS_PUBLICOS.slice(), local: vozesLocal ? vozesLocal.statusLocal() : null });
   if (method !== "POST") return sendJson(res, 405, { ok: false, error: "Metodo nao permitido." });
-  const texto = String((body && body.texto) || "").trim();
+  let texto = String((body && body.texto) || "").trim();
   const spk = String((body && body.speaker) || "").trim().toLowerCase();
-  const speaker = spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce";
+  const _uVoz = findUserByToken(authToken(req, body));
+  const _criadorVoz = !!(_uVoz && ehCriador(_uVoz));
+  if (!_criadorVoz) texto = texto.replace(/\bBoquenilce\b/gi, "a narradora").replace(/\bMainha\b/gi, "a narradora").replace(/\bBebenilce\b/gi, "a narradora").replace(/\bOxente\b/gi, "Eita").replace(/\bÔ derrota\b/gi, "Eita");
+  const speaker = _criadorVoz ? (spk === "mainha" || spk === "pintor" || spk === "narrador" ? spk : "boquenilce") : "narrador";
   if (!texto || texto.length > 200) return sendJson(res, 400, { ok: false, error: "Texto invalido (1 a 200 caracteres)." });
-  const perfilId = String((body && body.perfil) || "").trim().toLowerCase();
-  const perfil = (speaker==="narrador"||speaker==="pintor")&&VOZ_PERFIS[perfilId] ? perfilId : ""; // allowlist; Boquenilce/Mainha sempre na voz propria
+  const perfilPedido = String((body && body.perfil) || "").trim().toLowerCase();
+  const perfilId = _criadorVoz ? perfilPedido : (MIGRACAO_VOZ_PUBLICA[perfilPedido] || perfilPedido);
+  const perfil = (speaker==="narrador"||speaker==="pintor")&&VOZ_PERFIS[perfilId]&&(_criadorVoz||VOZ_PERFIS_PUBLICOS.includes(perfilId)||perfilId==="espeak-ptbr") ? perfilId : ""; // criador: todas; demais: 4 nomeadas (+ eSpeak so reserva interna); Boquenilce/Mainha sempre na voz propria
   const cfgPerfil = perfil && VOZ_PERFIS[perfil].edge ? VOZ_PERFIS[perfil].edge : null;
 
   // Cache e pedido igual ja em andamento NAO contam no limite: em live
@@ -1401,6 +1408,15 @@ function servirHtml(res, arquivo, fonte) {
 const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/corrida": "corrida.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
+  // Logo Boquenilce/Mainha fora pra TODOS (Cleiton 2026-12-26).
+  if (p === "/logo.png" || p === "/card-caca.jpg") { res.writeHead(404).end("not found"); return; }
+  // Resto da Boquenilce/Mainha (fotos, modelos 3D) so no acesso do
+  // Cleiton: sem token de conta criadora, 404.
+  const arquivoDoCriador = /^\/(boquenilce|mainha)[a-z0-9._-]*$/i.test(p);
+  if (arquivoDoCriador) {
+    const _uc = findUserByToken(authToken(req, null));
+    if (!(_uc && ehCriador(_uc))) { res.writeHead(404).end("not found"); return; }
+  }
   // SEO: robots.txt e sitemap.xml para o Google achar e indexar o site.
   if (p === "/robots.txt") {
     res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" });
@@ -1458,6 +1474,9 @@ const server = http.createServer((req, res) => {
   } else if (p === "/manifest.json") {
     res.writeHead(200, { "Content-Type": "application/manifest+json; charset=utf-8" });
     fs.createReadStream(path.join(__dirname, "manifest.json")).pipe(res);
+  } else if (p === "/radio.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
+    fs.createReadStream(path.join(__dirname, "radio.js")).pipe(res);
   } else if (p === "/vozes.js") {
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
     fs.createReadStream(path.join(__dirname, "vozes.js")).pipe(res);
@@ -1779,7 +1798,7 @@ async function handleApi(req, res, p) {
     return sendJson(res, 404, { ok: false, error: "Rota de subida nao encontrada." });
   }
   if (p === "/api/voz") return handleVoz(req, res, method, body); // voz da Boquenilce (sem login; limite por IP)
-  if (p === "/api/avatar-ia") return handleAvatarIa(req, res, method, body); // cérebro IA do avatar (sem login; limite por IP)
+  if (p === "/api/avatar-ia") { const _ua = findUserByToken(authToken(req, body)); if (!(_ua && ehCriador(_ua))) return sendJson(res, 403, { ok: false, error: "Recurso do criador." }); return handleAvatarIa(req, res, method, body); } // avatar-ia so criador // cérebro IA do avatar (sem login; limite por IP)
   if (p === "/api/foto") return handleFoto(req, res); // proxy da foto de perfil (Desenha sua foto; sem login)
   if (p === "/api/semana") { // ranking da semana compartilhado (todos aparelhos)
     const q = new URL(req.url, "http://x").searchParams;

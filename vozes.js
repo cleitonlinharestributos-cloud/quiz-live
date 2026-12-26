@@ -36,7 +36,7 @@ var PERFIS=[
  {id:"edge-locutor",nome:"Antônio Locutor",motor:"Edge grátis",genero:"Masculina",estilo:"Animada de locutor",desc:"Locutor de jogo, ritmo forte."},
  {id:"edge-antonio-calmo",nome:"Antônio Calmo",motor:"Edge grátis",genero:"Masculina",estilo:"Calmo",desc:"Calmo e firme."},
  {id:"edge-antonio-grave",nome:"Antônio Grave Forte",motor:"Edge grátis",genero:"Masculina",estilo:"Grave",desc:"Grave forte, voz de impacto."},
- {id:"edge-antonio-animado",nome:"Antônio Animado",motor:"Edge grátis",genero:"Masculina",estilo:"Animado",desc:"Animado e rápido."},
+ {id:"edge-antonio-animado",nome:"Antônio Animada",motor:"Edge grátis",genero:"Masculina",estilo:"Animado",desc:"Animado e rápido."},
  {id:"edge-antonio-rapido",nome:"Antônio Rápido",motor:"Edge grátis",genero:"Masculina",estilo:"Rápido",desc:"Bem rápido, pra live cheia."},
  {id:"edge-antonio-suave",nome:"Antônio Suave",motor:"Edge grátis",genero:"Masculina",estilo:"Suave",desc:"Suave e devagar."},
  {id:"edge-antonio-radio",nome:"Antônio Voz de Rádio",motor:"Edge grátis",genero:"Masculina",estilo:"Grave de rádio",desc:"Vozão grave de rádio."},
@@ -46,19 +46,43 @@ var PERFIS=[
  {id:"espeak-ptbr",nome:"eSpeak NG pt-br",motor:"eSpeak NG local",genero:"Masculina",estilo:"Emergência",desc:"Instantâneo e leve, voz robótica. Reserva.",local:true},
  {id:"espeak-f3",nome:"eSpeak NG pt-br f3",motor:"eSpeak NG local",genero:"Feminina",estilo:"Emergência",desc:"Variante feminina do eSpeak, reserva leve.",local:true}
 ];
+/* Demais acessos: somente as 4 nomeadas pelo Cleiton (2026-12-26).
+   No acesso dele, todas as vozes acima continuam disponiveis. */
+var PERFIS_PUBLICOS=["edge-francisca-rapida","edge-thalita-grave","edge-antonio-rapido","edge-antonio-animado"];
 var cache=new Map(),flight=new Map();
+var MIGRACAO_VOZ={"edge-animada":"edge-francisca-rapida","edge-francisca":"edge-francisca-rapida","edge-francisca-calma":"edge-thalita-grave","edge-francisca-grave":"edge-thalita-grave","edge-francisca-alegre":"edge-francisca-rapida","edge-francisca-suave":"edge-thalita-grave","edge-thalita":"edge-thalita-grave","edge-thalita-animada":"edge-francisca-rapida","edge-thalita-calma":"edge-thalita-grave","edge-thalita-jovem":"edge-francisca-rapida","edge-antonio":"edge-antonio-animado","edge-locutor":"edge-antonio-rapido","edge-antonio-calmo":"edge-antonio-animado","edge-antonio-grave":"edge-antonio-rapido","edge-antonio-suave":"edge-antonio-animado","edge-antonio-radio":"edge-antonio-rapido","piper-faber":"edge-antonio-animado","piper-edresson":"edge-antonio-animado","coqui-ptcv":"edge-antonio-animado","espeak-ptbr":"edge-antonio-animado","espeak-f3":"edge-thalita-grave"};
+var _ehCriador=false,_criadorVerificado=false,_criadorPromise=null;
 function config(){
  var c={perfil:"edge-animada",velocidade:1,volume:1,aplicarPersonagens:false};
  try{Object.assign(c,JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}"));}catch(_){}
- /* Perfil salvo invalido/antigo nunca pode deixar o jogo mudo. */
- if(!PERFIS.some(function(p){return p.id===c.perfil;}))c.perfil="edge-animada";
+ /* Criador: todas as vozes, escolha salva intacta. Demais: somente
+    Francisca Locutora Rapida, Thalita Grave, Antonio Rapido e
+    Antonio Animada; escolha antiga migra e fica salva migrada.
+    Antes da confirmacao do servidor, a migracao e so efetiva (nao
+    apaga a escolha salva do Cleiton). */
+ if(!_ehCriador&&MIGRACAO_VOZ[c.perfil]){
+  c.perfil=MIGRACAO_VOZ[c.perfil];
+  if(_criadorVerificado&&!_ehCriador){try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}}
+ }
+ if(!PERFIS.some(function(p){return p.id===c.perfil;}))c.perfil=_ehCriador?"edge-animada":"edge-francisca-rapida";
  c.velocidade=Math.min(1.6,Math.max(0.6,Number(c.velocidade)||1));
  c.volume=Math.min(1,Math.max(0,Number(c.volume)));
  if(!isFinite(c.volume))c.volume=1;
  c.aplicarPersonagens=!!c.aplicarPersonagens;
  return c;
 }
-function salvar(patch){var c=Object.assign(config(),patch||{});try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}return c;}
+function perfisDisponiveis(){
+ if(_ehCriador)return PERFIS.slice();
+ return PERFIS_PUBLICOS.map(function(id){return PERFIS.find(function(p){return p.id===id;});}).filter(Boolean);
+}
+function salvar(patch){
+ var bruto=null;try{bruto=JSON.parse(localStorage.getItem("cfg_vozes_v1")||"{}");}catch(_){}
+ var c=Object.assign(config(),patch||{});
+ if(patch&&patch.perfil&&_criadorVerificado&&!_ehCriador&&MIGRACAO_VOZ[c.perfil])c.perfil=MIGRACAO_VOZ[c.perfil];
+ else if((!patch||!patch.perfil)&&!_criadorVerificado&&bruto&&bruto.perfil)c.perfil=bruto.perfil;
+ try{localStorage.setItem("cfg_vozes_v1",JSON.stringify(c));}catch(_){}
+ return config();
+}
 function perfilPara(speaker){
  var c=config();
  if(speaker==="narrador")return c.perfil;
@@ -66,9 +90,9 @@ function perfilPara(speaker){
   /* pintor sempre com voz masculina so dele: se a escolhida for
      feminina, ele fica com o Antonio Locutor */
   var p=PERFIS.find(function(x){return x.id===c.perfil;});
-  return (p&&p.genero==="Masculina")?c.perfil:"edge-locutor";
+  return (p&&p.genero==="Masculina")?c.perfil:(_ehCriador?"edge-locutor":"edge-antonio-rapido");
  }
- return ""; /* Boquenilce/Mainha mantem a voz propria (cearense so dela) */
+ return _ehCriador?"":c.perfil; /* personagem so no acesso do Cleiton; demais: narrador generico */
 }
 /* Valida magic bytes: resposta HTML/JSON/truncada ou MP3 sem o sync
    FF Fx (bug do corte +2 no servidor) NUNCA vai pro decode/play —
@@ -82,13 +106,36 @@ function tipoAudio(buf){
  return "";
 }
 function magicHex(buf){var b=new Uint8Array(buf.slice(0,4)),s="";for(var i=0;i<b.length;i++)s+=("0"+b[i].toString(16)).slice(-2);return s;}
+/* Boquenilce so no acesso do Cleiton (2026-12-26): padrao GENERICO ate
+   o servidor confirmar conta criadora pelo token salvo. Sem confirmacao,
+   nome/bordao dela nao e falado e speaker de personagem vira narrador. */
+function tokenConta(){try{return localStorage.getItem("quiz_account_token")||"";}catch(_){return "";}}
+function verificarCriador(){
+ if(_criadorPromise)return _criadorPromise;
+ var tok=tokenConta();
+ if(!tok){_ehCriador=false;_criadorVerificado=true;_criadorPromise=Promise.resolve(false);return _criadorPromise;}
+ _criadorPromise=fetch("/api/access/status?token="+encodeURIComponent(tok)).then(function(r){return r.json();}).then(function(d){
+  _ehCriador=!!(d&&d.ok&&d.loggedIn&&(d.plan==="criador"||d.criador===true||(d.user&&d.user.criador===true)));_criadorVerificado=true;config();
+  try{window.__ehCriador=_ehCriador;window.dispatchEvent(new CustomEvent("criador-verificado",{detail:{criador:_ehCriador}}));}catch(_){}
+  return _ehCriador;
+ }).catch(function(){_ehCriador=false;_criadorVerificado=true;config();return false;});
+ return _criadorPromise;
+}
+function ehCriador(){return _ehCriador;}
+function criadorVerificado(){return _criadorVerificado;}
+function textoGenerico(texto){
+ var s=String(texto==null?"":texto);
+ if(_ehCriador)return s;
+ return s.replace(/\bBoquenilce\b/gi,"a narradora").replace(/\bMainha\b/gi,"a narradora").replace(/\bBebenilce\b/gi,"a narradora").replace(/\bOxente\b/gi,"Eita").replace(/\bÔ derrota\b/gi,"Eita");
+}
+try{window.__ehCriador=false;verificarCriador();}catch(_){}
 async function buscarAudio(texto,speaker,perfil,timeoutMs,semCache){
  var ctrl=null,timer=0;
  try{ctrl=new AbortController();timer=setTimeout(function(){try{ctrl.abort();}catch(_){}},timeoutMs||9000);}catch(_){}
  try{
   var r=await fetch("/api/voz",{method:"POST",headers:{"Content-Type":"application/json"},
    cache:semCache?"no-store":"default",
-   body:JSON.stringify({texto:String(texto).slice(0,200),speaker:speaker,perfil:perfil||undefined}),
+   body:JSON.stringify({texto:textoGenerico(texto).slice(0,200),speaker:_ehCriador?speaker:"narrador",perfil:perfil||undefined,token:tokenConta()||undefined}),
    signal:ctrl?ctrl.signal:undefined});
   var ct=r.headers.get("content-type")||"";
   if(!r.ok)throw new Error("HTTP "+r.status+" "+ct);
@@ -101,6 +148,7 @@ async function buscarAudio(texto,speaker,perfil,timeoutMs,semCache){
 function fetchBlob(texto,opts){
  opts=opts||{};var speaker=opts.speaker||"narrador";
  var perfil=opts.perfil!==undefined?opts.perfil:perfilPara(speaker);
+ texto=textoGenerico(texto);if(!_ehCriador)speaker="narrador";
  var key=speaker+":"+perfil+":"+String(texto).slice(0,200);
  if(cache.has(key))return Promise.resolve(cache.get(key));
  if(flight.has(key))return flight.get(key);
@@ -111,7 +159,7 @@ function fetchBlob(texto,opts){
      por perfil, dentro do prazo, 429 nao vira tempestade de retry. */
   var prazo=Date.now()+(opts.timeoutMs||9000);
   var perfis=[],vistos={};
-  [perfil,"edge-animada","espeak-ptbr"].forEach(function(p){if(p!==undefined&&!vistos[p]){vistos[p]=1;perfis.push(p);}});
+  [perfil,_ehCriador?"edge-animada":"edge-francisca-rapida","espeak-ptbr"].forEach(function(p){if(p!==undefined&&!vistos[p]){vistos[p]=1;perfis.push(p);}});
   var ultimoErro=null;
   for(var pi=0;pi<perfis.length;pi++){
    var restante=prazo-Date.now();
@@ -143,7 +191,7 @@ function prefetch(texto,opts){try{var p=fetchBlob(texto,opts);if(p&&p.catch)p.ca
    rejeitava calado. Agora: frase pre-carregada na abertura, clique
    cria/retoma AudioContext SINCRONO, toca via WebAudio
    decodeAudioData e, em paralelo como rede, Audio blob. Fallback de
-   rede: perfil -> edge-animada -> edge-francisca -> espeak-ptbr
+   rede: perfil -> reserva do acesso -> espeak-ptbr
    (WAV do servidor). Diagnostico SOMENTE interno: nunca aparece na
    tela/live (Cleiton 2026-12-16: a letrazinha vermelha "voz falhou"
    estava em todos os jogos). Erro real continua registrado em
@@ -183,7 +231,7 @@ async function fetchPerfil(texto,perfil,timeoutMs){
 }
 async function fetchVozRobusto(texto,perfilTeste){
  var c=config(),ordem=[],vistos={};
- [perfilTeste||c.perfil,"edge-animada","edge-francisca","espeak-ptbr"].forEach(function(p){if(p&&!vistos[p]){vistos[p]=1;ordem.push(p);}});
+ [perfilTeste||c.perfil,_ehCriador?"edge-animada":"edge-francisca-rapida",_ehCriador?"edge-thalita":"edge-thalita-grave","espeak-ptbr"].forEach(function(p){if(p&&!vistos[p]){vistos[p]=1;ordem.push(p);}});
  var erros=[];
  for(var i=0;i<ordem.length;i++){
   try{return await fetchPerfil(texto,ordem[i],i<2?7000:9000);}
@@ -484,5 +532,5 @@ Fila.prototype._pump=async function(){
 Fila.prototype.pausar=function(){this.pausada=true;try{this.audio.pause();}catch(_){}this._avisa();};
 Fila.prototype.retomar=function(){this.pausada=false;if(this.atual&&this.audio.src){this.audio.play().catch(function(){});}else this._pump();this._avisa();};
 Fila.prototype.limpar=function(){this.itens=[];this._avisa();};
-window.Vozes={FRASE:FRASE,FRASE_AGRADECIMENTOS:FRASE_AGRADECIMENTOS,falarAgradecimentos:falarAgradecimentos,diag:diag,prepararAtivar:prepararAtivar,PERFIS:PERFIS,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
+window.Vozes={ehCriador:ehCriador,criadorVerificado:criadorVerificado,verificarCriador:verificarCriador,textoGenerico:textoGenerico,FRASE:FRASE,FRASE_AGRADECIMENTOS:FRASE_AGRADECIMENTOS,falarAgradecimentos:falarAgradecimentos,diag:diag,prepararAtivar:prepararAtivar,PERFIS:PERFIS,PERFIS_PUBLICOS:PERFIS_PUBLICOS,perfisDisponiveis:perfisDisponiveis,config:config,salvar:salvar,perfilPara:perfilPara,fetchBlob:fetchBlob,prefetch:prefetch,tocarTeste:tocarTeste,Fila:Fila,ativarSom:ativarSom,aguardarGesto:aguardarGesto,get somDesbloqueado(){return somDesbloqueado;}};
 })();

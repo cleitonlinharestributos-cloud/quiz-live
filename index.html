@@ -14,7 +14,7 @@
 <meta property="og:title" content="Live Interativa TTK — Jogos interativos para live no TikTok">
 <meta property="og:description" content="Caça-Palavras, Quiz, Arena e Corrida: o chat da sua live joga pelos comentários. 30 minutos grátis todo dia.">
 <meta property="og:url" content="https://live-interativa-ttk.onrender.com/">
-<meta property="og:image" content="https://live-interativa-ttk.onrender.com/logo.png">
+<meta property="og:image" content="https://live-interativa-ttk.onrender.com/icon-512.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="900">
 <meta property="og:image:height" content="600">
@@ -22,13 +22,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Live Interativa TTK — Jogos interativos para live no TikTok">
 <meta name="twitter:description" content="O chat da sua live joga pelos comentários: Caça-Palavras, Quiz, Arena e Corrida.">
-<meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/logo.png">
+<meta name="twitter:image" content="https://live-interativa-ttk.onrender.com/icon-512.png">
 <meta name="twitter:image:alt" content="Live Interativa TTK — jogos interativos para live">
-<script src="/vozes.js?v=20261220n"></script>
+<script src="/vozes.js?v=20261226b"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://live-interativa-ttk.onrender.com/#website","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","alternateName":"LIVE INTERATIVA TTK","inLanguage":"pt-BR","description":"Jogos interativos para live no TikTok em que o chat joga pelos comentários."},
-{"@type":"WebApplication","@id":"https://live-interativa-ttk.onrender.com/#app","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","applicationCategory":"GameApplication","operatingSystem":"Web","browserRequirements":"Requer um navegador moderno com JavaScript","inLanguage":"pt-BR","image":"https://live-interativa-ttk.onrender.com/logo.png","description":"Jogos interativos para live no TikTok: Caça-Palavras, Quiz, Arena da Treta e Corrida, com o chat jogando pelos comentários.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL","description":"30 minutos grátis todo dia"}},
+{"@type":"WebApplication","@id":"https://live-interativa-ttk.onrender.com/#app","url":"https://live-interativa-ttk.onrender.com/","name":"Live Interativa TTK","applicationCategory":"GameApplication","operatingSystem":"Web","browserRequirements":"Requer um navegador moderno com JavaScript","inLanguage":"pt-BR","image":"https://live-interativa-ttk.onrender.com/icon-512.png","description":"Jogos interativos para live no TikTok: Caça-Palavras, Quiz, Arena da Treta e Corrida, com o chat jogando pelos comentários.","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL","description":"30 minutos grátis todo dia"}},
 {"@type":"ItemList","name":"Jogos da Live Interativa TTK","itemListElement":[
 {"@type":"ListItem","position":1,"name":"Caça-Palavras do Chat","url":"https://live-interativa-ttk.onrender.com/caca"},
 {"@type":"ListItem","position":2,"name":"Quiz dos Pontos","url":"https://live-interativa-ttk.onrender.com/jogo"},
@@ -41,7 +41,7 @@
 ]}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="/logo.png">
+<link rel="icon" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0b0b0f">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -451,13 +451,29 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
  transform:translateX(-50%);background:linear-gradient(90deg,var(--gold2),var(--gold4));box-shadow:0 0 10px rgba(230,207,154,.8)}
 @media(max-width:400px){nav{left:8px;right:8px}nav .nav-ic{width:48px;height:38px}}
 @media(prefers-reduced-motion:reduce){.hero .big{animation:none}*{transition:none!important}}
+/* Logo Boquenilce/Mainha fora pra TODOS (Cleiton 2026-12-26),
+   inclusive no acesso dele; fica marca em texto. */
+.gate-logo img,.brand img{display:none!important}
+.gate-logo::after,.brand::after{content:"LIVE INTERATIVA TTK";display:block;text-align:center;font-weight:1000;letter-spacing:.06em;font-size:26px;padding:14px 6px;color:#fff;text-shadow:0 0 18px rgba(139,43,255,.85)}
+#cardCaca .thumb{background-image:linear-gradient(135deg,#14532d,#0e7490)!important}
+#cfgMetinhaRow[hidden],#cfgDuracaoRow[hidden]{display:none!important}
+
+.pix-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,4,18,.78);backdrop-filter:blur(6px)}
+.pix-modal[hidden]{display:none}
+.pix-card{max-width:430px;width:100%;text-align:center;padding:28px 24px;border-radius:24px;color:#fff;background:linear-gradient(160deg,#1b1040,#0a1030 60%,#160a33);border:2px solid #b26bff;box-shadow:0 0 34px rgba(168,85,247,.55),0 0 70px rgba(59,130,246,.3)}
+.pix-card .pix-ic{font-size:44px;line-height:1}
+.pix-card h3{margin:10px 0 14px;font-size:24px;letter-spacing:.5px;color:#ffd94d;text-shadow:0 0 14px rgba(255,190,0,.6)}
+.pix-card p{margin:10px 0;font-size:16px;line-height:1.55;color:#e8e4ff}
+.pix-card .pix-nome{display:block;margin:14px 0;padding:14px 10px;border-radius:14px;font-size:19px;font-weight:900;letter-spacing:.4px;color:#fff;background:linear-gradient(90deg,rgba(255,45,120,.25),rgba(124,58,237,.3),rgba(37,99,235,.25));border:1px solid rgba(255,217,77,.7)}
+.pix-card .pix-btn{width:100%;margin-top:16px;padding:15px;border:0;border-radius:16px;font-size:18px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,#ff2d78,#a855f7,#2563eb);box-shadow:0 0 22px rgba(217,70,239,.55)}
+.pix-card .pix-voltar{margin-top:10px;background:none;border:0;color:#bdb4e8;font-size:15px;cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body class="locked">
 
 <!-- Tela de login na entrada: aparece primeiro; só depois de entrar a pessoa vê os jogos -->
 <section id="loginGate">
- <div class="gate-logo"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
+ <div class="gate-logo" aria-label="LIVE INTERATIVA TTK"></div>
  <div class="gate-card">
   <h1>Entre para jogar 🎮</h1>
   <p>Faça login com o seu e-mail ou celular, ou entre com o Google (Gmail). Depois de entrar, você vê os 7 jogos. Quem já entrou antes entra direto, sem pedir login de novo.</p>
@@ -479,7 +495,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 </section>
 
 <div class="top">
- <img class="logo-m2" src="/logo.png" alt="LIVE INTERATIVA TTK">
+ <div class="logo-m2" aria-label="LIVE INTERATIVA TTK" style="font-weight:1000;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px rgba(139,43,255,.85)">LIVE INTERATIVA TTK</div>
  <div class="sess"><i class="dot" id="dot"></i><span id="sess">Nenhuma sessão ativa</span></div>
  <div style="display:flex;gap:8px;flex:none">
   <button class="chipbtn" id="linkbtn">Conectar</button>
@@ -488,9 +504,9 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 
 <main>
  <section id="tab-games">
-  <div class="brand"><img src="/logo.png" alt="LIVE INTERATIVA TTK"></div>
+  <div class="brand" aria-label="LIVE INTERATIVA TTK"></div>
   <div class="hero" id="hero">
-   <div class="big" id="heroBig"><img src="/card-caca.jpg" alt=""></div>
+   <div class="big" id="heroBig"></div>
    <div class="badge" id="heroBadge">CAÇA</div>
    <h2 id="heroTitle">Caça-Palavras do Chat</h2>
    <p id="heroDesc">Grade 12×12 com 10 palavras ou 15×12 com 20. Comente a palavra que achou e ganhe pontos.</p>
@@ -517,7 +533,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
   <div class="grid" id="grid">
    <div class="card" data-c="caca" data-n="caca palavras grade letras verbos">
     <button class="card" id="cardCaca">
-     <div class="thumb" style="background-image:url(/card-caca.jpg);background-size:138% auto;background-position:center 16%"><span class="tag">CAÇA</span></div>
+     <div class="thumb" style="background-image:linear-gradient(135deg,#14532d,#0e7490);display:grid;place-items:center;font-size:64px"><span>🔤</span><span class="tag">CAÇA</span></div>
      <div class="name"><b>Caça-Palavras</b><small>Ache a palavra na grade</small></div>
     </button>
     <button class="test" id="cardCacaTest">▶ Ver teste</button>
@@ -603,15 +619,11 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <button class="chipbtn" id="cfgNarrador" type="button" style="min-width:96px;font-weight:800">Desligado</button>
    </div>
    <div style="padding:10px 0;border-top:1px solid var(--line)">
-    <div><b>🎙️ Voz do narrador</b><p style="margin:2px 0 8px">Escolha uma das 20 vozes gratuitas, ouça o teste e deixe a que você gostar. Vale para todos os jogos e fica salva neste aparelho. A voz da narradora do Caça-Palavras continua a dela.</p></div>
+    <div><b>🎙️ Voz do narrador</b><p style="margin:2px 0 8px"><span id="cfgVozesIntro">Escolha uma das 4 vozes gratuitas: Francisca Locutora Rápida, Thalita Grave, Antônio Rápido e Antônio Animada. Ouça o teste e deixe a que você gostar.</span> Vale para todos os jogos e fica salva neste aparelho.</p></div>
     <div id="cfgVozAtual" style="margin:0 0 10px;font-weight:800"></div>
     <button class="go" id="cfgAbrirVozes" type="button" style="background:linear-gradient(135deg,#e50914,#8f060d);color:#fff;border:1px solid rgba(255,255,255,.28)">🎙️ Escolher vozes</button>
    </div>
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
-    <div><b>🧡 Logo da Boquenilce e Mainha</b><p style="margin:2px 0 0">No Caça-Palavras, elas aparecem lá em cima. Se desligar, fica só o nome Caça-Palavras lá em cima.</p></div>
-    <button class="chipbtn" id="cfgLogoTrio" type="button" style="min-width:112px;font-weight:800">Ligada</button>
-   </div>
-   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
+   <div id="cfgMetinhaRow" hidden style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
     <div><b>🌹 Metinha de presentes</b><p style="margin:2px 0 0">No Caça-Palavras, a narradora pede de tempos em tempos pro pessoal ajudar na metinha de presentes, sem cobrança.</p></div>
     <button class="chipbtn" id="cfgCacaMetinha" type="button" style="min-width:112px;font-weight:800">Ligada</button>
    </div>
@@ -619,7 +631,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <div><b>🎨 Estilo de tema do Caça-Palavras</b><p style="margin:2px 0 8px">Escolha o visual do Caça-Palavras. Fica salvo neste aparelho.</p></div>
     <div id="cfgCacaTema" style="display:flex;flex-wrap:wrap;gap:8px"></div>
    </div>
-   <div style="padding:10px 0;border-top:1px solid var(--line)">
+   <div id="cfgDuracaoRow" hidden style="padding:10px 0;border-top:1px solid var(--line)">
     <div><b>⏱️ Duração da live</b><p style="margin:2px 0 8px">Escolha quanto tempo a live dura. O cronômetro pequeno na tela do jogo mostra o tempo de live e quanto falta; faltando 5 minutos a narradora avisa, e ao bater o tempo a live encerra com os Agradecimentos, jogo pausado e narradora falando.</p></div>
     <div id="cfgLiveDuracao" style="display:flex;flex-wrap:wrap;gap:8px"></div>
    </div>
@@ -779,6 +791,21 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
    <div class="userline" id="usersList"></div>
   </div>
  </section>
+
+<div class="pix-modal" id="pixAviso" hidden role="dialog" aria-modal="true" aria-labelledby="pixAvisoTitulo">
+ <div class="pix-card">
+  <div class="pix-ic">⚠️💠</div>
+  <h3 id="pixAvisoTitulo">AVISO IMPORTANTE</h3>
+  <p>Antes de continuar, confira com atenção:</p>
+  <p>O nome da chave Pix é</p>
+  <span class="pix-nome">FRANCISCO CLEITON LINHARES DA SILVA</span>
+  <p>Ele é o desenvolvedor do site <b>LIVE INTERATIVA TTK</b>.</p>
+  <p>Confirme esse nome no seu banco antes de realizar o pagamento.</p>
+  <p>Agradecemos a sua compreensão! 💜</p>
+  <button class="pix-btn" id="pixContinuar" type="button">Continuar para o pagamento ➜</button>
+  <button class="pix-voltar" id="pixVoltar" type="button">Voltar</button>
+ </div>
+</div>
 </main>
 
 <nav aria-label="Navegação principal">
@@ -922,18 +949,6 @@ function cfgLiveDuracaoPaint(){
   });
 }
 cfgLiveDuracaoPaint();
-function cfgLogoTrioPaint(){
-  const b=$("cfgLogoTrio");if(!b)return;
-  const ligada=cfgGet("cfg_logo_boquenilce_mainha","1")!=="0";
-  b.textContent=ligada?"🧡 Ligada":"Só o nome";
-}
-if($("cfgLogoTrio"))$("cfgLogoTrio").onclick=()=>{
-  const ligada=cfgGet("cfg_logo_boquenilce_mainha","1")==="0";
-  cfgSet("cfg_logo_boquenilce_mainha",ligada?"1":"0");
-  cfgLogoTrioPaint();
-  $("cfgMsg").textContent=ligada?"Logo da Boquenilce e Mainha ligada no Caça-Palavras.":"Sem a logo: no Caça-Palavras fica só o nome Caça-Palavras lá em cima.";
-};
-cfgLogoTrioPaint();
 function cfgCacaMetinhaPaint(){
   const b=$("cfgCacaMetinha");if(!b)return;
   const ligada=cfgGet("cfg_caca_metinha","1")!=="0";
@@ -949,6 +964,7 @@ cfgCacaMetinhaPaint();
 const CACA_TEMAS=[["selva","🌿 Selva de Letras"],["natal","🎄 Natal"],["oceano","🌊 Oceano"],["neon","💜 Roxo Neon"]];
 function cfgCacaTemaPaint(){
   const box=$("cfgCacaTema");if(!box)return;
+  try{if(localStorage.getItem("cfg_caca_tema_padrao_20261226")!=="1"){localStorage.setItem("cfg_caca_tema_visual","selva");localStorage.setItem("cfg_caca_tema_padrao_20261226","1");}}catch(_){}
   const atual=cfgGet("cfg_caca_tema_visual","selva");
   box.innerHTML="";
   CACA_TEMAS.forEach(([id,nome])=>{
@@ -964,21 +980,25 @@ function cfgCacaTemaPaint(){
   });
 }
 cfgCacaTemaPaint();
+let __ehCriador=false;
+function aplicarCriador(v){__ehCriador=!!v;document.body.classList.toggle("criador",__ehCriador);const mr=$("cfgMetinhaRow");if(mr)mr.hidden=!__ehCriador;const dr=$("cfgDuracaoRow");if(dr)dr.hidden=!__ehCriador;try{localStorage.removeItem("cfg_logo_boquenilce_mainha");}catch(_){}try{showHero(heroIdx);}catch(_){}try{cfgVozesPaint();}catch(_){}}
 function cacaQS(){
-  const logo=cfgGet("cfg_logo_boquenilce_mainha","1")!=="0"?"1":"0";
+  try{if(localStorage.getItem("cfg_caca_tema_padrao_20261226")!=="1"){localStorage.setItem("cfg_caca_tema_visual","selva");localStorage.setItem("cfg_caca_tema_padrao_20261226","1");localStorage.removeItem("cfg_logo_boquenilce_mainha");}}catch(_){}
+  const logo="0";
   let tema=cfgGet("cfg_caca_tema_visual","selva");
   if(!CACA_TEMAS.some(([id])=>id===tema))tema="selva";
-  return "&logoTrio="+logo+"&temaVisual="+encodeURIComponent(tema)+"&metinha="+(cfgGet("cfg_caca_metinha","1")!=="0"?"1":"0");
+  return "&logoTrio="+logo+"&temaVisual="+encodeURIComponent(tema)+"&metinha="+(__ehCriador&&cfgGet("cfg_caca_metinha","1")!=="0"?"1":"0");
 }
-/* Escolha da voz do narrador (Cleiton 2026-12-20): 20 vozes gratuitas
+/* Escolha da voz: criador todas; demais 4 nomeadas (Cleiton 2026-12-26)
    Edge pt-BR (3 vozes reais x variacoes de tom/ritmo), aqui na
    configuracao. Escolheu, salva no aparelho (cfg_vozes_v1) e vale
    pros narradores de todos os jogos. Personagens e pintor
    mantem as vozes deles. */
 function cfgVozesPaint(){
   const box=$("cfgVozesLista");if(!box)return;
-  const perfis=(window.Vozes&&Vozes.PERFIS?Vozes.PERFIS:[]).filter(p=>p.motor==="Edge grátis");
-  const atual=window.Vozes?Vozes.config().perfil:"edge-animada";
+  const perfis=(window.Vozes&&Vozes.perfisDisponiveis?Vozes.perfisDisponiveis():(window.Vozes?Vozes.PERFIS:[])).filter(p=>p.motor==="Edge grátis");
+  const intro=$("cfgVozesIntro");if(intro)intro.textContent=__ehCriador?"Escolha entre todas as vozes gratuitas, ouça o teste e deixe a que você gostar.":"Escolha uma das 4 vozes gratuitas: Francisca Locutora Rápida, Thalita Grave, Antônio Rápido e Antônio Animada. Ouça o teste e deixe a que você gostar.";
+  const atual=window.Vozes?Vozes.config().perfil:"edge-francisca-rapida";
   const atualInfo=perfis.find(p=>p.id===atual);
   const resumo=$("cfgVozAtual");
   if(resumo)resumo.textContent=atualInfo?("Voz atual: "+atualInfo.nome+" · "+atualInfo.genero+" · "+atualInfo.estilo):"";
@@ -1304,7 +1324,7 @@ function testStop(){want=false;primeAudio();location.href="/stop?demo=1&audio=1"
 function testCorrida(){want=false;primeAudio();location.href="/corrida?demo=1&audio=1"+voiceQS();}
 /* ---------- herói rotativo: troca a cada 4s entre os 7 jogos jogáveis ---------- */
 const HERO=[
- {img:"/card-caca.jpg",badge:"CAÇA",title:"Caça-Palavras do Chat",desc:"Grade 12×12 com 10 palavras ou 15×12 com 20. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#101827,#241b0e 60%,#0d111c)",play:playCaca,test:testCaca},
+ {img:"",badge:"CAÇA",title:"Caça-Palavras do Chat",desc:"Grade 12×12 com 10 palavras ou 15×12 com 20. Comente a palavra que achou e ganhe pontos.",bg:"linear-gradient(135deg,#101827,#241b0e 60%,#0d111c)",play:playCaca,test:testCaca},
  {img:"/card-quiz.jpg",badge:"QUIZ",title:"Quiz dos Pontos",desc:"Perguntas brasileiras. Seu chat vota com A, B, C ou D e o apresentador narra tudo.",bg:"radial-gradient(circle at 85% 20%,rgba(230,207,154,.4),transparent 45%),linear-gradient(135deg,#1b2438,#0d111c 70%)",play:playQuiz,test:testQuiz},
  {img:"/card-desenho.jpg",badge:"DESENHO",title:"Adivinha o Desenho",desc:"O lápis desenha na tela e o chat digita o palpite. Quem acertar primeiro ganha mais pontos.",bg:"linear-gradient(135deg,#241b0e,#171e2e 55%,#0d111c)",play:playDraw,test:testDraw},
  {img:"/card-arena.jpg",badge:"ARENA",title:"Arena da Treta",desc:"Quem comenta entra na treta! Sua foto vira lutador, esbarra nos outros e tira os pontos deles.",bg:"linear-gradient(135deg,#171e2e,#241b0e 55%,#0d111c)",play:playArena,test:testArena},
@@ -1315,7 +1335,7 @@ const HERO=[
 let heroIdx=0,heroTimer=null;
 function showHero(i){
   heroIdx=i;const h=HERO[i];
-  $("heroBig").innerHTML=h.img?'<img src="'+h.img+'" alt="">':"";$("heroBadge").textContent=h.badge;
+  $("heroBig").innerHTML=h.img?'<img src="'+h.img+'" alt="">':'<div style="width:100%;height:100%;display:grid;place-items:center;font-size:96px;background:linear-gradient(135deg,#14532d,#0e7490)">🔤</div>';$("heroBadge").textContent=h.badge;
   $("heroTitle").textContent=h.title;$("heroDesc").textContent=h.desc;
   $("hero").classList.remove("claro");
   document.querySelectorAll("#heroDots i").forEach((d,k)=>d.classList.toggle("on",k===i));
@@ -1360,10 +1380,12 @@ async function accMe(){
   }catch(_){return null;}
 }
 function showLoggedOut(){
+  aplicarCriador(false);
   $("authBox").hidden=false;$("loggedBox").hidden=true;
   $("accStatus").textContent="Faça login para ver seu tempo grátis e seus planos.";
 }
 function showLoggedIn(d){
+  aplicarCriador(!!(d&&(d.plan==="criador"||d.criador===true||(d.user&&d.user.criador===true))));
   $("authBox").hidden=true;$("loggedBox").hidden=false;
   $("accHello").textContent=d.user.name;
   $("accInfo").textContent="Nome: "+d.user.name+(d.user.tiktokRoom?"\nTikTok: @"+d.user.tiktokRoom:"\nTikTok: ainda não vinculado")+"\nConta criada em: "+fmtDate(d.user.createdAt);
@@ -1413,7 +1435,7 @@ function refreshAccessText(d){
 }
 async function refreshAccess(){
   const t=accToken();if(!t){refreshAccessText(null);return;}
-  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);refreshAccessText(d);fillPerfil(d);}}catch(_){}
+  try{const d=await apiJson("/api/access/status?token="+encodeURIComponent(t));if(d.ok&&d.loggedIn){if(d.token)accSetToken(d.token);aplicarCriador(!!(d.plan==="criador"||d.criador===true||(d.user&&d.user.criador===true)));refreshAccessText(d);fillPerfil(d);}}catch(_){}
 }
 async function linkAccessRoom(){
   const t=accToken(),sv=savedUser();if(!t||!sv)return;
@@ -1482,9 +1504,16 @@ $("lgGoogle").onclick=async()=>{
 };
 /* ---------- pagamento Pix direto ---------- */
 let curPay=null,payTimer=null;
-document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
+let pixPlanoPendente=null;
+$("pixVoltar").onclick=()=>{$("pixAviso").hidden=true;pixPlanoPendente=null;};
+$("pixContinuar").onclick=()=>{const b=pixPlanoPendente;$("pixAviso").hidden=true;pixPlanoPendente=null;if(b)gerarPix(b);};
+document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{
   const t=accToken();
   if(!t){show("plans");$("accMsg").textContent="Faça login primeiro para pagar um plano.";$("accMsg").scrollIntoView({behavior:"smooth",block:"center"});return;}
+  pixPlanoPendente=b;$("pixAviso").hidden=false;$("pixContinuar").focus();
+});
+async function gerarPix(b){
+  const t=accToken();
   $("planMsg").textContent="Gerando o Pix...";$("payBox").hidden=true;
   $("planMsg").scrollIntoView({behavior:"smooth",block:"center"});
   try{
@@ -1506,7 +1535,7 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
     clearInterval(payTimer);
     payTimer=setInterval(checkPay,6000);
   }catch(_){$("planMsg").textContent="Não consegui falar com o servidor.";}
-});
+}
 /* Volta do checkout InfinitePay: confirma com os dados da URL, sem depender so do webhook */
 (async()=>{try{
   const q=new URLSearchParams(location.search);
@@ -1704,120 +1733,7 @@ if(TEMA_NATAL){
     requestAnimationFrame(neve);
   })(0);
 }
-/* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
-var FAIXAS=[
- {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
- {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
- {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
- {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
- {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
- {id:"calma-fundo",nome:"Calma de Fundo",arq:"musicas/calma-fundo.mp3"},
- {id:"eletronica-animada",nome:"Eletrônica Animada",arq:"musicas/eletronica-animada.mp3"},
- {id:"batida-da-live",nome:"Batida da Live",arq:"musicas/batida-da-live.mp3"},
- {id:"festa-eletronica",nome:"Festa Eletrônica",arq:"musicas/festa-eletronica.mp3"},
- {id:"turbo-eletronico",nome:"Turbo Eletrônico",arq:"musicas/turbo-eletronico.mp3"},
- {id:"forro-animado",nome:"Forró Animado",arq:"musicas/forro-animado.mp3"},
- {id:"xote-da-live",nome:"Xote da Live",arq:"musicas/xote-da-live.mp3"},
- {id:"forro-pe-de-serra",nome:"Forró Pé de Serra",arq:"musicas/forro-pe-de-serra.mp3"},
- {id:"pisadinha-do-jogo",nome:"Pisadinha do Jogo",arq:"musicas/pisadinha-do-jogo.mp3"}
-];
-var CACHE="ttk-musicas-v3";
-var audio=new Audio();audio.loop=true;audio.preload="auto";
-var atual=0,vol=.7;
-try{vol=parseFloat(localStorage.getItem("ttk_mus_vol")||".7");if(isNaN(vol))vol=.7;
-    var salvo=localStorage.getItem("ttk_mus_faixa");
-    FAIXAS.forEach(function(f,i){if(f.id===salvo)atual=i});}catch(_){}
-audio.volume=vol;
-var painel=document.createElement("div");painel.id="ttkPlayer";
-painel.innerHTML="<h3>MÚSICAS DO APP</h3><div class='sub'>Baixadas no celular — tocam sem internet depois de baixar uma vez.</div>"
- +"<div id='ttkLista'></div>"
- +"<div class='controles'><button id='ttkPrev' title='Anterior'>⏮</button>"
- +"<button id='ttkPlay' title='Tocar/Pausar'>▶</button>"
- +"<button id='ttkNext' title='Próxima'>⏭</button>"
- +"<span>♪</span><input id='ttkVol' type='range' min='0' max='100' value='"+Math.round(vol*100)+"'></div>"
- +"<div class='rodape'><button id='ttkBaixar'>Baixar todas no celular</button>"
- +"<button class='fechar' id='ttkFechar'>Fechar</button></div>";
-document.body.appendChild(painel);
-var lista=painel.querySelector("#ttkLista");
-FAIXAS.forEach(function(f,i){
-  var b=document.createElement("button");b.className="faixa";b.dataset.i=i;
-  b.innerHTML="<span class='nome'>"+f.nome+"</span><span class='selo'>baixando…</span>";
-  b.onclick=function(){tocar(i)};
-  lista.appendChild(b);
-});
-function selos(){
-  var bs=lista.querySelectorAll(".faixa");
-  bs.forEach(function(b,i){
-    b.classList.toggle("tocando",i===atual&&!audio.paused);
-    var s=b.querySelector(".selo");
-    if(!("caches" in window)){s.textContent="no app";s.classList.add("ok");return}
-    caches.open(CACHE).then(function(c){return c.match(FAIXAS[i].arq)}).then(function(r){
-      if(r){s.textContent="✓ baixado";s.classList.add("ok")}
-      else{s.textContent="não baixado";s.classList.remove("ok")}
-    }).catch(function(){s.textContent="no app";s.classList.add("ok")});
-  });
-  painel.querySelector("#ttkPlay").textContent=audio.paused?"▶":"⏸";
-}
-function baixarTodas(){
-  if(!("caches" in window))return Promise.resolve();
-  return caches.open(CACHE).then(function(c){
-    return Promise.all(FAIXAS.map(function(f){
-      return c.match(f.arq).then(function(r){if(!r)return c.add(f.arq)});
-    }));
-  }).then(selos).catch(selos);
-}
-function tocar(i){
-  atual=(i+FAIXAS.length)%FAIXAS.length;
-  try{localStorage.setItem("ttk_mus_faixa",FAIXAS[atual].id)}catch(_){}
-  baixarTodas();
-  /* toca do cache do aparelho quando já baixado; senão do arquivo do app */
-  var fonte=Promise.resolve(FAIXAS[atual].arq);
-  if("caches" in window)fonte=caches.open(CACHE).then(function(c){return c.match(FAIXAS[atual].arq)})
-    .then(function(r){return r?r.blob().then(function(bl){return URL.createObjectURL(bl)}):FAIXAS[atual].arq})
-    .catch(function(){return FAIXAS[atual].arq});
-  fonte.then(function(src){
-    if(audio.dataset.faixa!==FAIXAS[atual].id){audio.src=src;audio.dataset.faixa=FAIXAS[atual].id}
-    audio.play().catch(function(){});selos();
-  });
-}
-painel.querySelector("#ttkPlay").onclick=function(){
-  if(audio.paused)tocar(atual);else{audio.pause();selos()}
-};
-painel.querySelector("#ttkNext").onclick=function(){tocar(atual+1)};
-painel.querySelector("#ttkPrev").onclick=function(){tocar(atual-1)};
-painel.querySelector("#ttkVol").oninput=function(e){
-  vol=e.target.value/100;audio.volume=vol;
-  try{localStorage.setItem("ttk_mus_vol",String(vol))}catch(_){}
-};
-painel.querySelector("#ttkBaixar").onclick=function(){baixarTodas()};
-painel.querySelector("#ttkFechar").onclick=function(){painel.classList.remove("aberto")};
-audio.addEventListener("play",selos);audio.addEventListener("pause",selos);
-/* abaixa a música quando o narrador fala (voz do aparelho ou áudio da página) */
-setInterval(function(){
-  var falando=false;
-  try{falando=!!(window.__ttkFalando&&window.__ttkFalando())}catch(_){}
-  if(!falando&&"speechSynthesis" in window)falando=speechSynthesis.speaking;
-  if(!falando)document.querySelectorAll("audio").forEach(function(a){
-    if(a!==audio&&!a.paused&&a.currentTime>0)falando=true});
-  audio.volume=falando?vol*.28:vol;
-},350);
-/* botão ♪ que já existe abre o tocador; sem botão, cria um */
-function abrir(e){if(e){e.preventDefault();e.stopPropagation()}
-  painel.classList.toggle("aberto");selos()}
-var existente=document.getElementById("musicBtn");
-if(existente){existente.addEventListener("click",abrir,true)}
-else{
-  var b=document.createElement("button");b.id="ttkMusBtn";b.type="button";
-  b.title="Músicas do app";b.textContent="♪";b.onclick=abrir;
-  document.body.appendChild(b);
-}
-/* baixa o pacote no aparelho ao abrir o app (uma vez; depois é do cache) */
-if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
-  navigator.serviceWorker.register("sw.js").catch(function(){});
-}
-baixarTodas();selos();
-window.__ttkPlayer={tocar:tocar,pausar:function(){audio.pause();selos()},
-  baixarTodas:baixarTodas,faixas:FAIXAS,audio:audio};
+/* tocador de musicas removido a pedido do Cleiton (2026-12-26); narrador e musica de fundo preservados */
 })();
 </script>
 
