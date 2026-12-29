@@ -47,6 +47,15 @@
   antes de cada partida. Rosa NÃO escolhe carro e NÃO pula a fila
   (só turbo e pontos); GG pula a fila e também não escolhe carro.
   Mesmo WebSocket dos outros jogos: /?room=@&text=1
+  2026-12-29 (NO GATILHO): 12 dicas 3D do Cleiton aplicadas com
+  qualidade automática — ruído procedural, normal map, rugosidade,
+  oclusão de ambiente, sombra suave, dispersão interna (sheen/thickness),
+  refração no vidro, cáustica animada, luz de contorno, vapor
+  volumétrico leve, bloom (só qualidade alta) e tone mapping ACES.
+  Média/baixa desligam o pesado pra não travar no celular.
+  2026-12-29 (NO GATILHO): HUD reorganizado a pedido do Cleiton
+  ("tá desorganizado tudo") — galeria alinhada com legenda legível,
+  NO JOGO/FILA sem nome cortado nem botão por cima, faixa de baixo limpa.
 -->
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,42 +65,42 @@ html,body{width:100%;height:100%;overflow:hidden;background:#cfe8ef;font-family:
 .hud{position:fixed;z-index:5;pointer-events:none}
 button{pointer-events:auto;cursor:pointer;font-family:inherit}
 /* ---------- topo ---------- */
-#topo{top:0;left:0;right:0;padding:8px 10px 0}
+#topo{top:0;left:0;right:0;padding:7px 10px 0}
 #linhaTopo{display:flex;justify-content:space-between;align-items:flex-start}
-#estacao{font-weight:900;font-size:clamp(15px,4.6vw,26px);text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.35);letter-spacing:.5px}
+#estacao{font-weight:900;font-size:clamp(15px,4.4vw,24px);text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.35);letter-spacing:.5px}
 #estacao small{display:block;font-size:clamp(10px,3vw,14px);font-weight:700;opacity:.95}
-#timer{text-align:right;font-weight:900;font-size:clamp(20px,6.4vw,38px);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#timer{text-align:right;font-weight:900;font-size:clamp(20px,6vw,34px);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #timer small{display:block;font-size:clamp(9px,2.6vw,13px);font-weight:800;letter-spacing:2px}
 #likesPill{display:inline-block;margin-top:4px;background:rgba(20,24,38,.72);border-radius:999px;padding:3px 10px;font-size:clamp(10px,3vw,14px);font-weight:800}
-#progresso{margin-top:6px;height:clamp(9px,2.6vw,14px);border-radius:999px;background:rgba(20,24,38,.35);position:relative;overflow:visible}
+#progresso{margin-top:5px;height:clamp(8px,2.2vw,12px);border-radius:999px;background:rgba(20,24,38,.35);position:relative;overflow:visible}
 #progresso .segs{position:absolute;inset:0;border-radius:999px;overflow:hidden;display:flex}
 #progresso .segs i{flex:1}
 #progresso .fill{position:absolute;inset:0 auto 0 0;width:0%;border-radius:999px;background:rgba(255,255,255,.0);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85)}
 #progresso .flag{position:absolute;right:-4px;top:-14px;font-size:clamp(15px,4.4vw,24px);filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
-#top3{display:flex;gap:6px;margin-top:8px}
-.pill3{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:rgba(38,42,58,.88);border-radius:999px;padding:4px 10px 4px 5px;font-weight:800;font-size:clamp(11px,3.4vw,17px);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#top3{display:flex;gap:6px;margin-top:7px}
+.pill3{flex:1;min-width:0;display:flex;align-items:center;gap:5px;background:rgba(38,42,58,.9);border-radius:999px;padding:3px 9px 3px 4px;font-weight:800;font-size:clamp(11px,3.2vw,16px);box-shadow:0 3px 8px rgba(0,0,0,.25)}
 .pill3.ouro{background:linear-gradient(180deg,#ffd94d,#f5b301);color:#3a2a00}
 .pill3 .pos{font-size:1.05em;font-weight:900}
-.pill3 .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill3 .nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden}
 .pill3 .gift{font-size:.95em}
-.av{width:clamp(22px,6.4vw,34px);height:clamp(22px,6.4vw,34px);border-radius:50%;background:#22262e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;overflow:hidden;flex:none;border:2px solid rgba(255,255,255,.75)}
+.av{width:clamp(20px,5.8vw,30px);height:clamp(20px,5.8vw,30px);border-radius:50%;background:#22262e;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:900;overflow:hidden;flex:none;border:2px solid rgba(255,255,255,.75)}
 .av img{width:100%;height:100%;object-fit:cover}
 /* ---------- galeria dos carrinhos no topo (5 + 3), foto do presente em cada um ---------- */
-#galeriaWrap{display:flex;gap:6px;margin-top:7px;align-items:stretch}
-#escolhaLabel{flex:none;width:34px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:12px;color:#fff;font-weight:900;font-size:clamp(10px,2.5vw,13px);line-height:1;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 3px 10px rgba(0,0,0,.35);padding:6px 0;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-#galeria{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-#galeria figure{position:relative;border:2px solid rgba(255,255,255,.9);border-radius:10px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.35);background:#223}
-#galeria img.car{display:block;width:100%;aspect-ratio:14/10;object-fit:cover}
+#galeriaWrap{display:flex;gap:5px;margin:6px auto 0;align-items:stretch;width:88%}
+#escolhaLabel{flex:none;width:28px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:12px;color:#fff;font-weight:900;font-size:clamp(10px,2.5vw,13px);line-height:1;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.5);box-shadow:0 3px 10px rgba(0,0,0,.35);padding:6px 0;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+#galeria{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#galeria figure{position:relative;border:2px solid rgba(255,255,255,.9);border-radius:10px;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.35);background:rgba(20,24,38,.94);display:flex;flex-direction:column}
+#galeria img.car{display:block;width:100%;aspect-ratio:2/1;object-fit:cover}
 #galeria img.presenteFoto{position:absolute;top:2px;right:2px;width:25%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:1px solid #ffd94d;box-shadow:0 1px 4px rgba(0,0,0,.45);background:#101a4d}
-#galeria figcaption{position:absolute;left:0;right:0;bottom:0;padding:5px 1px 1px;text-align:center;font-weight:800;font-size:clamp(6px,1.5vw,9px);letter-spacing:-.2px;white-space:nowrap;line-height:1.1;background:linear-gradient(180deg,transparent,rgba(10,13,22,.88));text-shadow:0 1px 2px #000}
-#galeria figcaption small{display:block;color:#ffd94d;font-size:.82em;white-space:normal}
+#galeria figcaption{padding:2px 1px 3px;text-align:center;font-weight:800;font-size:clamp(6.5px,1.75vw,9.5px);letter-spacing:-.4px;white-space:nowrap;line-height:1.15}
+#galeria figcaption small{display:block;color:#ffd94d;font-size:.78em;letter-spacing:-.5px;white-space:nowrap;overflow:hidden}
 /* ---------- janela de escolha de carro (25s antes da partida) ---------- */
 /* faixa fininha de escolha: nada de quadrado grande na frente do grid
    tampando as pessoas na largada (pedido do Cleiton) */
 #escolha{display:none;margin-top:6px;background:linear-gradient(180deg,#f43f7f,#d81b60);border:2px solid #ffd94d;border-radius:999px;padding:5px 10px;text-align:center;font-weight:900;font-size:clamp(11px,3.3vw,17px);line-height:1.15;box-shadow:0 5px 16px rgba(0,0,0,.4);text-shadow:0 1px 3px rgba(0,0,0,.45)}
 #escolha small{display:inline;font-size:.78em;font-weight:800}
 body.escolha #escolha{display:block}
-body.escolha #direita{top:calc(clamp(326px,35vh,510px) + 66px)}
+body.escolha #direita{top:calc(clamp(322px,34vh,500px) + 34px)}
 body.escolha #fila .row:nth-child(n+4){display:none}
 body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s ease-in-out infinite alternate}
 @keyframes pulsaEscolha{from{box-shadow:0 0 0 0 rgba(255,217,77,.0)}to{box-shadow:0 0 14px 3px rgba(255,217,77,.95)}}
@@ -101,40 +110,40 @@ body.escolha #galeria figure{border-color:#ffd94d;animation:pulsaEscolha .8s eas
 #faixa .ggIcon{height:18px;width:27px;vertical-align:-5px;margin-right:1px}
 #avisoVerde .ggIcon{height:26px;width:38px;vertical-align:-8px}#avisoVerde .giftIcon{height:26px;width:auto;vertical-align:-8px;border-radius:50%}
 /* ---------- direita: os dois quadros encostados na direita ---------- */
-#nojogo{background:rgba(52,58,76,.88);border-radius:10px;padding:3px 4px;width:19.5vw;max-width:112px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
-#nojogo h3{color:#ffd94d;font-size:clamp(7.5px,2.05vw,10.5px);font-weight:900;letter-spacing:0;margin-bottom:2px;white-space:nowrap;text-align:center}
-#nojogo .row{display:flex;gap:2px;align-items:center;font-weight:800;font-size:clamp(8px,2.15vw,10.5px);line-height:1.12;padding:0 2px;border-radius:5px;white-space:nowrap;overflow:hidden}
+#nojogo{background:rgba(52,58,76,.92);border-radius:10px;padding:4px 5px;width:24vw;max-width:132px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#nojogo h3{color:#ffd94d;font-size:clamp(8px,2.2vw,11px);font-weight:900;letter-spacing:0;margin-bottom:2px;white-space:nowrap;text-align:center}
+#nojogo .row{display:flex;gap:3px;align-items:center;font-weight:800;font-size:clamp(8.5px,2.3vw,11px);line-height:1.25;padding:0 2px;border-radius:5px;white-space:nowrap;overflow:hidden}
 #nojogo .row .av{width:clamp(10px,2.9vw,13px);height:clamp(10px,2.9vw,13px);font-size:.64em;border-width:1px}
-#nojogo .row .nm{overflow:hidden;text-overflow:ellipsis}
+#nojogo .row .nm{overflow:hidden;white-space:nowrap}
 #nojogo .row.destaque{background:#ffd21f;color:#222}
 #nojogo .vazio{font-size:clamp(9px,2.7vw,12px);font-weight:700;opacity:.9;line-height:1.3}
-#direita{right:6px;top:clamp(326px,35vh,510px);display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+#direita{right:6px;top:clamp(322px,34vh,500px);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 /* ---------- direita: fila de participantes ---------- */
-#fila{width:22vw;max-width:126px;background:rgba(52,58,76,.9);border-radius:12px;padding:5px 6px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#fila{width:24vw;max-width:132px;background:rgba(52,58,76,.92);border-radius:12px;padding:5px 6px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #fila h3{color:#ffd94d;font-size:clamp(10px,3vw,14px);font-weight:900;letter-spacing:.3px;margin-bottom:3px;white-space:nowrap}
-#fila .row{display:flex;gap:3px;align-items:center;font-weight:800;font-size:clamp(9px,2.7vw,12.5px);padding:1px 3px;border-radius:7px;white-space:nowrap;overflow:hidden}
-#fila .row .av{width:clamp(15px,4.2vw,20px);height:clamp(15px,4.2vw,20px);font-size:.72em;border-width:1.5px}
-#fila .row .nm{overflow:hidden;text-overflow:ellipsis}
+#fila .row{display:flex;gap:3px;align-items:center;font-weight:800;font-size:clamp(9px,2.5vw,12px);line-height:1.3;padding:1px 3px;border-radius:7px;white-space:nowrap;overflow:hidden}
+#fila .row .av{width:clamp(14px,3.8vw,18px);height:clamp(14px,3.8vw,18px);font-size:.72em;border-width:1.5px}
+#fila .row .nm{overflow:hidden;white-space:nowrap}
 #fila .row.proximo{background:#ffd21f;color:#222}
 #fila .mais{font-weight:800;font-size:clamp(9px,2.8vw,13px);opacity:.92;padding:1px 4px}
 #fila .vazia{font-weight:700;font-size:clamp(9.5px,2.9vw,13.5px);line-height:1.3;opacity:.95}
 #fila .fura{box-sizing:border-box;width:100%;margin:2px 0 5px;background:rgba(244,63,127,.92);border-radius:8px;padding:3px 4px 4px;text-align:center;font-weight:900;font-size:clamp(8px,2.3vw,11px);letter-spacing:-.4px;overflow:hidden}
 #fila .fura .furaTxt{display:block;width:100%;white-space:nowrap;line-height:1.15}
 /* ---------- chat + aviso verde ---------- */
-#avisoVerde{margin-top:6px;width:fit-content;max-width:calc(100% - 138px);min-height:38px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,#22c55e,#16a34a);border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 12px 4px 5px;font-weight:900;font-size:clamp(11px,3.2vw,16px);line-height:1.12;box-shadow:0 5px 16px rgba(0,0,0,.35)}
+#avisoVerde{margin-top:6px;width:fit-content;max-width:calc(100% - 150px);min-height:38px;display:none;align-items:center;gap:7px;background:linear-gradient(180deg,#22c55e,#16a34a);border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:4px 12px 4px 5px;font-weight:900;font-size:clamp(11px,3.2vw,16px);line-height:1.12;box-shadow:0 5px 16px rgba(0,0,0,.35)}
 #avisoVerde.on{display:flex}
 #avisoVerde .av{width:clamp(24px,7vw,34px);height:clamp(24px,7vw,34px);flex:none}
 #avisoVerde .txt{min-width:0}
 /* ---------- faixa amarela de baixo ---------- */
-#faixa{left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd21f,#f5b301);color:#2a2000;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:5px;font-weight:900;font-size:clamp(8px,2.15vw,15px);box-shadow:0 -3px 14px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
-#faixaTxt{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#faixa{left:0;right:0;bottom:0;background:linear-gradient(180deg,#ffd21f,#f5b301);color:#2a2000;padding:7px 10px calc(7px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:900;font-size:clamp(9px,2.5vw,14px);box-shadow:0 -3px 14px rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+#faixaTxt{white-space:nowrap;flex:none}
 #faixa .lider{background:#1c1f28;color:#ffd21f;border-radius:10px;padding:3px 10px;white-space:nowrap}
-#faixa .presentes{display:flex;gap:3px;white-space:nowrap;font-size:.9em;flex:none}
+#faixa .presentes{display:flex;gap:7px;white-space:nowrap;font-size:.86em;flex:none;margin-left:auto}
 /* ---------- botões de baixo (padrão dos jogos) ---------- */
-#controles{left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;padding:0 10px}
-#btnAgrad{background:rgba(20,24,38,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 14px;font-weight:900;font-size:clamp(11px,3.4vw,16px)}
+#controles{left:10px;bottom:calc(50px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px}
+#btnAgrad{background:rgba(20,24,38,.88);color:#fff;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 13px;font-weight:900;font-size:clamp(11px,3.2vw,15px);white-space:nowrap}
 #controles .dir{display:flex;gap:8px}
-.round{width:clamp(40px,11vw,52px);height:clamp(40px,11vw,52px);border-radius:50%;background:rgba(20,24,38,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);font-size:clamp(17px,5vw,23px)}
+.round{width:clamp(38px,10vw,48px);height:clamp(38px,10vw,48px);border-radius:50%;background:rgba(20,24,38,.85);color:#fff;border:1.5px solid rgba(255,255,255,.5);font-size:clamp(17px,5vw,23px)}
 .round.off{opacity:.45}
 /* ---------- painel Nomes ---------- */
 #painel{position:fixed;inset:0;z-index:20;background:rgba(10,13,22,.55);display:none;align-items:flex-end;justify-content:center}
@@ -172,6 +181,8 @@ body.vitrine #vitrine{display:block}
 body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #controles,body.vitrine #avisoVerde{display:none!important}
 #vitrine .nomeModelo{display:inline-block;background:rgba(20,24,38,.88);border:2.5px solid #ffd94d;border-radius:18px;padding:10px 30px;font-weight:900;font-size:clamp(26px,8.4vw,46px);letter-spacing:1px}
 #vitrine .como{margin-top:8px;font-weight:900;font-size:clamp(13px,4.2vw,20px);text-shadow:0 2px 4px rgba(0,0,0,.7)}
+#agradecimentosBtn{display:none!important}
+#ativarSomBtn{right:auto!important;left:10px!important;bottom:calc(104px + env(safe-area-inset-bottom))!important}
 #statusConexao{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(108px + env(safe-area-inset-bottom));background:rgba(20,24,38,.8);border-radius:999px;padding:5px 14px;font-weight:800;font-size:clamp(10px,3.2vw,14px);display:none;white-space:nowrap}
 </style>
 <script type="importmap">
@@ -188,8 +199,8 @@ body.vitrine #direita,body.vitrine #top3,body.vitrine #galeria,body.vitrine #con
     <div id="timer">1:30<small>CORRIDA</small></div>
   </div>
   <div id="progresso"><div class="segs"></div><div class="fill" id="progFill"></div><div class="flag">🏁</div></div>
-  <div id="top3"></div>
   <div id="galeriaWrap"><div id="escolhaLabel">ESCOLHA SEU CARRO</div><div id="galeria" aria-label="Modelos de carro: escolha por presente na janela de 25 segundos"></div></div>
+  <div id="top3"></div>
   <div id="escolha">🏎️ ESCOLHA SEU CARRO! <span id="escolhaSeg">25</span>s
     <small>· presente da foto · <span class="ggIcon" role="img" aria-label="Presente GG"></span> GG pula a fila · Turbo só Rosa</small></div>
   <div id="avisoVerde"></div>
@@ -257,17 +268,23 @@ const VITRINE=norm(P.get("modelo")||"");
 
 /* ================= cena ================= */
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+/* 12) Tone mapping de cinema (ACES) + saída sRGB */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.14;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap; /* sombra leve, sem o custo do soft */
+/* 5) Sombra suave (PCFSoft) na alta/média; baixa desliga a sombra */
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;        /* sombra redesenha 1 frame sim, 1 não */
+/* efeitos pesados declarados antes pra qualidade automática ligar/desligar */
+let composer=null,bloomPass=null,causticMesh=null,vaporSprites=[],sunRef=null,rimLight=null;
+const FX={glass:null,paint:new Set(),lastLevel:-1};let ENV_TEX=null;
 /* Qualidade automática: mede o tempo de frame e ajusta resolução,
    sombra e partículas pro aparelho — bonito sem travar. */
 const QUALITY=[
- {nome:"alta", pr:1.6, sombra:true,  particulas:1,   nuvens:14},
- {nome:"media",pr:1.3, sombra:true,  particulas:0.65,nuvens:10},
- {nome:"baixa",pr:1.0, sombra:false, particulas:0.4, nuvens:6}
+ {nome:"alta", pr:1.6, sombra:true,  sombraPx:1024,particulas:1,   nuvens:14,bloom:true, caustica:0.5,vapor:14,refracao:0.55},
+ {nome:"media",pr:1.3, sombra:true,  sombraPx:512, particulas:0.65,nuvens:10,bloom:true, caustica:0.38,vapor:10,refracao:0.25},
+ {nome:"baixa",pr:1.0, sombra:false, sombraPx:512, particulas:0.4, nuvens:6, bloom:false,caustica:0,   vapor:3, refracao:0}
 ];
 let qLevel=((navigator.hardwareConcurrency||8)<=4||(devicePixelRatio||1)>2.4)?1:0;
 const qForced={alta:0,media:1,baixa:2}[norm(new URLSearchParams(location.search).get("qualidade")||"")];
@@ -278,8 +295,35 @@ function applyQuality(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=q.sombra;
+  renderer.shadowMap.type=qLevel<2?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+  if(sunRef&&sunRef.shadow.mapSize.x!==q.sombraPx){
+    sunRef.shadow.mapSize.set(q.sombraPx,q.sombraPx);
+    if(sunRef.shadow.map){sunRef.shadow.map.dispose();sunRef.shadow.map=null;}
+  }
   renderer.shadowMap.needsUpdate=true;
   if(typeof clouds!=="undefined")clouds.forEach((c,i)=>c.visible=i<q.nuvens);
+  /* 8) cáustica e 10) vapor somem/reduzem conforme o aparelho */
+  if(causticMesh){causticMesh.visible=q.caustica>0;
+    causticMesh.material.uniforms.uOpacity.value=q.caustica;}
+  vaporSprites.forEach((sp,i)=>sp.visible=i<q.vapor);
+  /* 7) refração do vidro só onde o celular aguenta */
+  if(FX.glass){FX.glass.transmission=q.refracao;
+    FX.glass.opacity=q.refracao>0?0.72:0.58;FX.glass.needsUpdate=true;}
+  /* pintura: verniz+sheen+reflexo só na alta; média/baixa recompila
+     shader leve (é o que salva o celular fraco de verdade) */
+  if(FX.lastLevel!==qLevel){
+    FX.lastLevel=qLevel;
+    for(const m of FX.paint){
+      m.clearcoat=qLevel===0?m.userData.clearcoat:(qLevel===1?m.userData.clearcoat*0.6:0);
+      m.sheen=qLevel===0?0.7:(qLevel===1?0.45:0);
+      m.envMap=qLevel<2?ENV_TEX:null;
+      m.needsUpdate=true;
+    }
+  }
+  if(composer){composer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));
+    composer.setSize(innerWidth,innerHeight);}
+  /* com bloom a cena passa pelo OutputPass: exposição menor pra não lavar */
+  renderer.toneMappingExposure=(q.bloom&&composer)?0.95:1.05;
 }
 $("gl").appendChild(renderer.domElement);
 
@@ -288,15 +332,36 @@ scene.background=new THREE.Color(0xdceef2);
 scene.fog=new THREE.Fog(0xe6f0ee,70,320);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,1100);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x9db98a,1.05));
+scene.add(new THREE.HemisphereLight(0xffffff,0x9db98a,0.8));
 const fill=new THREE.DirectionalLight(0xbfe3ff,0.5);fill.position.set(-40,30,-60);scene.add(fill);
-const sun=new THREE.DirectionalLight(0xfff2d8,2.1);
+/* 9) Luz de contorno: separa carro/piloto do fundo (segue o foco) */
+rimLight=new THREE.DirectionalLight(0xa8dcff,1.5);
+rimLight.position.set(-30,26,-46);scene.add(rimLight);scene.add(rimLight.target);
+/* reflexo de ambiente barato: céu/grama/sol desenhados, sem arquivo */
+{
+  const c=document.createElement("canvas");c.width=512;c.height=256;
+  const x=c.getContext("2d"),g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,"#7ec3ee");g.addColorStop(0.48,"#eaf6f2");
+  g.addColorStop(0.55,"#9ccb6d");g.addColorStop(1,"#5d8a43");
+  x.fillStyle=g;x.fillRect(0,0,512,256);
+  const sg=x.createRadialGradient(368,62,2,368,62,64);
+  sg.addColorStop(0,"rgba(255,250,220,1)");sg.addColorStop(1,"rgba(255,250,220,0)");
+  x.fillStyle=sg;x.fillRect(280,0,200,160);
+  const envTex=new THREE.CanvasTexture(c);
+  envTex.mapping=THREE.EquirectangularReflectionMapping;
+  envTex.colorSpace=THREE.SRGBColorSpace;
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  /* env só nos carros (pintura/vidro/cromo): IBL na cena toda pesa */
+  ENV_TEX=pmrem.fromEquirectangular(envTex).texture;
+  envTex.dispose();pmrem.dispose();
+}
+const sun=new THREE.DirectionalLight(0xfff2d8,1.55);sunRef=sun;
 sun.castShadow=true;
 sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left=-30;sun.shadow.camera.right=30;
 sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;
 sun.shadow.camera.near=1;sun.shadow.camera.far=130;
-sun.shadow.bias=-0.0006;
+sun.shadow.bias=-0.0006;sun.shadow.radius=4;sun.shadow.normalBias=0.03;
 scene.add(sun);scene.add(sun.target);
 
 addEventListener("resize",()=>{
@@ -333,6 +398,25 @@ for(let i=0;i<14;i++){
 
 applyQuality();
 
+/* 11) Bloom de verdade (UnrealBloom) só na qualidade alta.
+   Import dinâmico: se o addon falhar, o jogo segue sem bloom. */
+Promise.all([
+  import('three/addons/postprocessing/EffectComposer.js'),
+  import('three/addons/postprocessing/RenderPass.js'),
+  import('three/addons/postprocessing/UnrealBloomPass.js'),
+  import('three/addons/postprocessing/OutputPass.js')
+]).then(([ec,rp,ub,op])=>{
+  /* UnsignedByte: HalfFloat escurecia a cena inteira em GPU fraca/software */
+  composer=new ec.EffectComposer(renderer,
+    new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType}));
+  composer.addPass(new rp.RenderPass(scene,camera));
+  bloomPass=new ub.UnrealBloomPass(
+    new THREE.Vector2(innerWidth,innerHeight),0.38,0.5,0.88);
+  composer.addPass(bloomPass);
+  composer.addPass(new op.OutputPass());
+  applyQuality();
+}).catch(()=>{composer=null;bloomPass=null;});
+
 /* ================= pista sinuosa (circuito fechado) ================= */
 const CTRL=[
  [0,-330],[70,-270],[86,-190],[30,-130],[-46,-96],[-84,-30],[-58,44],
@@ -361,11 +445,81 @@ function trackFrame(dist,lane,out){
   return out;
 }
 
+/* 1) Ruído procedural (value noise com wrap = sem emenda) gerando
+   2) normal map, 3) mapa de rugosidade e 4) oclusão de ambiente
+   da mesma altura — textura rica sem baixar arquivo nenhum. */
+function noiseHeight(size,seedBase,octaves){
+  const h=new Float32Array(size*size);
+  for(let o=0;o<octaves;o++){
+    const cells=4<<o,amp=1/(1<<o),grid=[];
+    let sd=seedBase+o*7919;
+    const rr=()=>{sd=(sd*1103515245+12345)%2147483648;return sd/2147483648;};
+    for(let i=0;i<cells*cells;i++)grid.push(rr());
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const fx=x/size*cells,fy=y/size*cells;
+      const ix=Math.floor(fx),iy=Math.floor(fy);
+      const tx=fx-ix,ty=fy-iy,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+      const g=(a,b)=>grid[((b%cells+cells)%cells)*cells+((a%cells+cells)%cells)];
+      const v=lerp(lerp(g(ix,iy),g(ix+1,iy),sx),lerp(g(ix,iy+1),g(ix+1,iy+1),sx),sy);
+      h[y*size+x]+=v*amp;
+    }
+  }
+  let mn=1e9,mx=-1e9;for(const v of h){if(v<mn)mn=v;if(v>mx)mx=v;}
+  for(let i=0;i<h.length;i++)h[i]=(h[i]-mn)/(mx-mn||1);
+  return h;
+}
+function canvasTex(c,srgb){
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;
+  if(srgb)t.colorSpace=THREE.SRGBColorSpace;
+  return t;
+}
+function pbrMaps(size,seedBase,opts={}){
+  const h=noiseHeight(size,seedBase,opts.octaves||4);
+  const at=(x,y)=>h[((y%size+size)%size)*size+((x%size+size)%size)];
+  const mk=fn=>{
+    const c=document.createElement("canvas");c.width=c.height=size;
+    const x=c.getContext("2d"),img=x.createImageData(size,size);
+    for(let y=0;y<size;y++)for(let xx=0;xx<size;xx++){
+      const i=(y*size+xx)*4,[r,g,b]=fn(xx,y,at(xx,y));
+      img.data[i]=r;img.data[i+1]=g;img.data[i+2]=b;img.data[i+3]=255;
+    }
+    x.putImageData(img,0,0);return c;
+  };
+  const strength=opts.normalStrength||2.2;
+  const normal=canvasTex(mk((x,y)=>{
+    const dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength;
+    const inv=1/Math.hypot(dx,dy,1);
+    return [(-dx*inv*0.5+0.5)*255,(dy*inv*0.5+0.5)*255,(inv*0.5+0.5)*255];
+  }));
+  const rBase=opts.roughBase??200,rVar=opts.roughVar??45;
+  const roughness=canvasTex(mk((x,y,v)=>{
+    const r=clamp(rBase+(v-0.5)*2*rVar,0,255);return [r,r,r];
+  }));
+  const aoAmt=opts.aoAmount??0.55;
+  const ao=canvasTex(mk((x,y,v)=>{
+    const a=clamp(255-(1-v)*aoAmt*255,0,255);return [a,a,a];
+  }));
+  return {normal,roughness,ao,height:h};
+}
+const ASPHALT_PBR=pbrMaps(256,4242,{normalStrength:2.6,roughBase:218,roughVar:34,aoAmount:0.5});
+const GRASS_PBR=pbrMaps(256,9182,{normalStrength:1.7,roughBase:232,roughVar:20,aoAmount:0.62});
+const PAINT_PBR=pbrMaps(128,5150,{octaves:5,normalStrength:0.55,roughBase:74,roughVar:26,aoAmount:0.18});
+const TIRE_PBR=pbrMaps(128,7331,{normalStrength:2.0,roughBase:242,roughVar:12,aoAmount:0.4});
+
 /* textura do asfalto: faixas tracejadas + marcas de pneu */
 function asphaltTexture(){
   const c=document.createElement("canvas");c.width=512;c.height=512;
   const x=c.getContext("2d");
-  x.fillStyle="#5b5f66";x.fillRect(0,0,512,512);
+  x.fillStyle="#41454d";x.fillRect(0,0,512,512);
+  /* variação procedural larga: mancha clara/escura sem repetir igual */
+  for(let i=0;i<260;i++){
+    const gx=rnd()*512,gy=rnd()*512,gr=18+rnd()*70;
+    const gg=x.createRadialGradient(gx,gy,2,gx,gy,gr);
+    gg.addColorStop(0,rnd()<0.5?"rgba(255,255,255,.10)":"rgba(0,0,0,.14)");
+    gg.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gg;
+    x.beginPath();x.arc(gx,gy,gr,0,7);x.fill();
+  }
   for(let i=0;i<5200;i++){x.fillStyle=`rgba(${140+rnd()*60|0},${140+rnd()*60|0},${145+rnd()*60|0},.16)`;x.fillRect(rnd()*512,rnd()*512,2.4,2.4);}
   /* marcas de pneu escuras e onduladas */
   x.strokeStyle="rgba(38,40,46,.17)";x.lineCap="round";
@@ -408,6 +562,7 @@ function ribbon(offA,offB,y,mat,vScale,vertexColorFn){
   const g=new THREE.BufferGeometry();
   g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute("uv1",new THREE.Float32BufferAttribute(uv,2)); /* canal do aoMap */
   if(vertexColorFn)g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
   g.setIndex(idx);g.computeVertexNormals();
   const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);return m;
@@ -418,21 +573,54 @@ function grassColor(u){
   const t=clamp((u-(s.u1-0.012))/0.012,0,1);
   return s.grama.clone().lerp(next.grama,t);
 }
-const grassMat=new THREE.MeshLambertMaterial({vertexColors:true});
+const grassMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.96,metalness:0,
+  normalMap:GRASS_PBR.normal,normalScale:new THREE.Vector2(0.9,0.9),
+  roughnessMap:GRASS_PBR.roughness,aoMap:GRASS_PBR.ao,aoMapIntensity:1.0});
 ribbon(HALF_W+1.15,HALF_W+48,-0.06,grassMat,10,grassColor);
 ribbon(-HALF_W-48,-HALF_W-1.15,-0.06,grassMat,10,grassColor);
-const base=new THREE.Mesh(new THREE.CircleGeometry(560,40),new THREE.MeshLambertMaterial({color:0xa9c96a}));
+const base=new THREE.Mesh(new THREE.CircleGeometry(560,40),new THREE.MeshStandardMaterial({color:0xa9c96a,roughness:1,
+  normalMap:GRASS_PBR.normal,normalScale:new THREE.Vector2(0.25,0.25)}));
 base.rotation.x=-Math.PI/2;base.position.y=-0.35;scene.add(base);
 
-ribbon(-HALF_W,HALF_W,0,new THREE.MeshLambertMaterial({map:asphaltTexture()}),13);
-const zebraMat=new THREE.MeshLambertMaterial({map:zebraTexture()});
+ribbon(-HALF_W,HALF_W,0,new THREE.MeshStandardMaterial({map:asphaltTexture(),roughness:0.94,metalness:0.02,
+  normalMap:ASPHALT_PBR.normal,normalScale:new THREE.Vector2(1.5,1.5),
+  roughnessMap:ASPHALT_PBR.roughness,aoMap:ASPHALT_PBR.ao,aoMapIntensity:1.0,
+  }),13);
+const zebraMat=new THREE.MeshStandardMaterial({map:zebraTexture(),roughness:0.82,metalness:0,
+  normalMap:ASPHALT_PBR.normal,normalScale:new THREE.Vector2(0.35,0.35),
+  roughnessMap:ASPHALT_PBR.roughness,aoMap:ASPHALT_PBR.ao,aoMapIntensity:0.6});
 ribbon(HALF_W,HALF_W+1.15,0.015,zebraMat,4.4);
 ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
 
+/* 8) Cáustica: rede de luz animada sobre o asfalto (shader leve,
+   1 draw call, some na qualidade baixa) */
+causticMesh=ribbon(-HALF_W,HALF_W,0.02,new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  uniforms:{uTime:{value:0},uOpacity:{value:QUALITY[qLevel].caustica}},
+  vertexShader:"varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+  fragmentShader:[
+    "varying vec2 vUv;uniform float uTime;uniform float uOpacity;",
+    "float caust(vec2 p,float t){",
+    " vec2 i=p;float c=1.0;float inten=.005;",
+    " for(int n=0;n<3;n++){float tt=t*(1.0-(3.5/float(n+1)));",
+    "  i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));",
+    "  c+=1.0/length(vec2(p.x/(sin(i.x+tt)/inten),p.y/(cos(i.y+tt)/inten)));}",
+    " c/=3.0;c=1.17-pow(c,1.4);return smoothstep(0.92,1.16,abs(c));}",
+    "void main(){vec2 p=vec2(vUv.x*4.0,vUv.y*0.55);",
+    " float c=caust(p,uTime*0.55)+0.6*caust(p*1.7+3.1,uTime*0.4);",
+    " float edge=smoothstep(0.0,0.14,vUv.x)*smoothstep(1.0,0.86,vUv.x);",
+    " gl_FragColor=vec4(vec3(0.75,0.9,1.0),c*uOpacity*edge);}"
+  ].join("\n")
+}),13);
+causticMesh.receiveShadow=false;causticMesh.renderOrder=2;
+causticMesh.visible=QUALITY[qLevel].caustica>0;
+
 /* montanhas suaves ao fundo (como no print de referência) */
 {
-  const hillMat=new THREE.MeshLambertMaterial({color:0xb98d63});
-  const hillMat2=new THREE.MeshLambertMaterial({color:0x7fae6d});
+  const hillMat=new THREE.MeshStandardMaterial({color:0xb98d63,roughness:1,flatShading:true,
+    normalMap:GRASS_PBR.normal,normalScale:new THREE.Vector2(0.3,0.3)});
+  const hillMat2=new THREE.MeshStandardMaterial({color:0x7fae6d,roughness:1,flatShading:true,
+    normalMap:GRASS_PBR.normal,normalScale:new THREE.Vector2(0.3,0.3)});
   for(let i=0;i<12;i++){
     const a=i/12*Math.PI*2+0.3,r=520+rnd()*160;
     const h=new THREE.Mesh(new THREE.SphereGeometry(90+rnd()*90,14,8),i%2?hillMat:hillMat2);
@@ -455,9 +643,11 @@ ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
   ];
   const COUNT=1900;
   const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.26,1.7,5),
-    new THREE.MeshLambertMaterial({color:0x6b4423}),COUNT);
+    new THREE.MeshStandardMaterial({color:0x6b4423,roughness:0.95,
+    normalMap:TIRE_PBR.normal,normalScale:new THREE.Vector2(0.45,0.45)}),COUNT);
   const canopy=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.35,0),
-    new THREE.MeshLambertMaterial({}),COUNT); /* copa barata: cor por instância */
+    new THREE.MeshStandardMaterial({roughness:0.92,flatShading:true,
+    normalMap:GRASS_PBR.normal,normalScale:new THREE.Vector2(0.5,0.5)}),COUNT); /* copa: cor por instância */
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();
   const pt=new THREE.Vector3(),tg=new THREE.Vector3(),col=new THREE.Color();
   /* amostras da pista pra não plantar em cima de outro trecho dela */
@@ -491,7 +681,8 @@ ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
   scene.add(trunk,canopy);
 
   const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.8,0),
-    new THREE.MeshLambertMaterial({color:0x9aa0a6}),42);
+    new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.9,flatShading:true,
+    normalMap:ASPHALT_PBR.normal,normalScale:new THREE.Vector2(0.7,0.7)}),42);
   for(let i=0;i<42;i++){
     const u=rnd();curve.getPointAt(u,pt);curve.getTangentAt(u,tg);
     const off=(rnd()<0.5?-1:1)*(8.5+rnd()*22),s=0.5+rnd()*1.3;
@@ -503,9 +694,9 @@ ribbon(-HALF_W-1.15,-HALF_W,0.015,zebraMat,4.4);
 
   /* postinhos brancos/vermelhos na beira, como no vídeo */
   const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07,0.07,0.85,6),
-    new THREE.MeshLambertMaterial({color:0xf4f6f8}),160);
+    new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:0.55}),160);
   const caps=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075,0.075,0.22,6),
-    new THREE.MeshLambertMaterial({color:0xe5322d}),160);
+    new THREE.MeshStandardMaterial({color:0xe5322d,roughness:0.5}),160);
   for(let i=0;i<160;i++){
     const u=i/160;curve.getPointAt(u,pt);curve.getTangentAt(u,tg);
     const off=(i%2?1:-1)*(HALF_W+2.1);
@@ -553,6 +744,24 @@ function portalTexture(s){
   }
 }
 
+/* 10) Vapor volumétrico leve: véus de neblina baixa dos lados da
+   pista (sprites macios, poucos, reciclados perto do foco).
+   Não é volume de verdade — é o truque que o celular aguenta. */
+{
+  const pt=new THREE.Vector3(),tg=new THREE.Vector3();
+  for(let i=0;i<14;i++){
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xf4fbff,
+      transparent:true,opacity:0.035+rnd()*0.03,depthWrite:false}));
+    const u=rnd();curve.getPointAt(u,pt);curve.getTangentAt(u,tg);
+    const off=(rnd()<0.5?-1:1)*(17+rnd()*22);
+    sp.position.set(pt.x-tg.z*off,2.2+rnd()*3.4,pt.z+tg.x*off);
+    sp.scale.set(22+rnd()*20,6+rnd()*5,1);
+    sp.userData={drift:0.25+rnd()*0.5,ph:rnd()*6.28,baseO:sp.material.opacity};
+    sp.visible=i<QUALITY[qLevel].vapor;
+    vaporSprites.push(sp);scene.add(sp);
+  }
+}
+
 /* ================= modelos de carro (low-poly, vistos de trás) =================
    Frente do carro = +Z. Cada modelo é estruturalmente diferente:
    carroceria, rodas, aerofólio, caçamba, teto, cabine etc. — não é só cor. */
@@ -561,23 +770,45 @@ const matCache=new Map();
 function M(color,rough=0.3){
   const bucket=rough<0.45?0.3:0.8; /* 2 faixas de brilho: junta mais peças */
   const k=color+"_"+bucket;
-  if(!matCache.has(k))matCache.set(k,new THREE.MeshStandardMaterial({
-    color,roughness:bucket,metalness:bucket<0.45?0.22:0.04}));
+  if(!matCache.has(k)){matCache.set(k,new THREE.MeshPhysicalMaterial({
+    color,roughness:bucket,metalness:bucket<0.45?0.22:0.04,
+    /* 2)+3) micro-relevo e rugosidade variada da pintura */
+    normalMap:PAINT_PBR.normal,normalScale:new THREE.Vector2(0.32,0.32),
+    roughnessMap:PAINT_PBR.roughness,
+    /* verniz por cima da tinta */
+    clearcoat:bucket<0.45?0.85:0.15,clearcoatRoughness:0.22,
+    /* 6) dispersão interna aproximada: brilho macio que atravessa
+       a superfície (sheen + espessura translúcida) */
+    sheen:0.7,sheenRoughness:0.45,sheenColor:new THREE.Color(color).lerp(new THREE.Color(0xffffff),0.55),
+    thickness:0.28,attenuationColor:new THREE.Color(color),attenuationDistance:2.6,
+    envMap:ENV_TEX,envMapIntensity:0.85}));
+    const pm=matCache.get(k);
+    pm.userData.clearcoat=pm.clearcoat;
+    if(qLevel>1){pm.clearcoat=0;pm.sheen=0;pm.envMap=null;}
+    FX.paint.add(pm);}
   return matCache.get(k);
 }
-const TIRE=new THREE.MeshStandardMaterial({color:0x141519,roughness:0.96,metalness:0}),
+const TIRE=new THREE.MeshStandardMaterial({color:0x141519,roughness:0.96,metalness:0,
+        normalMap:TIRE_PBR.normal,normalScale:new THREE.Vector2(0.55,0.55),
+        roughnessMap:TIRE_PBR.roughness}),
       DARK=M(0x23262e,0.75),
-      GLASS=new THREE.MeshStandardMaterial({color:0x8fd8f2,roughness:0.08,metalness:0.35,
-        transparent:true,opacity:0.58,emissive:0x1a4a66,emissiveIntensity:0.35}),
-      CHROME=new THREE.MeshStandardMaterial({color:0xe8edf2,roughness:0.18,metalness:0.92}),
+      GLASS=new THREE.MeshPhysicalMaterial({color:0x9fe0f5,roughness:0.06,metalness:0,
+        /* 7) refração de verdade no vidro (transmission + ior) */
+        transmission:QUALITY[qLevel].refracao,thickness:0.42,ior:1.45,
+        transparent:true,opacity:QUALITY[qLevel].refracao>0?0.72:0.58,
+        emissive:0x1a4a66,emissiveIntensity:0.3,envMapIntensity:1.35,
+        specularIntensity:1.1,envMap:ENV_TEX,clearcoat:0.6,clearcoatRoughness:0.12}),
+      CHROME=new THREE.MeshStandardMaterial({color:0xe8edf2,roughness:0.18,metalness:0.92,
+        roughnessMap:PAINT_PBR.roughness,envMap:ENV_TEX,envMapIntensity:1.25}),
       WHITE=M(0xf8f9fb,0.38),
       REDLIGHT=new THREE.MeshStandardMaterial({color:0xff2a22,roughness:0.3,
-        emissive:0xd80f08,emissiveIntensity:1.15}),
+        emissive:0xd80f08,emissiveIntensity:1.7}),
       AMBER=new THREE.MeshStandardMaterial({color:0xffa41f,roughness:0.3,
-        emissive:0xcc6a00,emissiveIntensity:0.95}),
+        emissive:0xcc6a00,emissiveIntensity:1.45}),
       HEADLIGHT=new THREE.MeshStandardMaterial({color:0xfff3c4,roughness:0.25,
-        emissive:0xffd76a,emissiveIntensity:1.25}),
+        emissive:0xffd76a,emissiveIntensity:1.9}),
       SEAT=M(0x333a4a,0.9);
+FX.glass=GLASS;
 function box(parent,w,h,d,x,y,z,material,rx=0,ry=0,rz=0){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
   m.position.set(x,y,z);m.rotation.set(rx,ry,rz);
@@ -612,7 +843,8 @@ function wheel(parent,x,y,z,r,w,hubColor){
   const spin=new THREE.Group();g.add(spin);                 /* grupo interno: gira rodando */
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,18),TIRE);
   tire.rotation.z=Math.PI/2;tire.castShadow=true;spin.add(tire);
-  const hubMat=new THREE.MeshStandardMaterial({map:hubTexture(hubColor||0xc9ced6),roughness:0.35,metalness:0.4});
+  const hubMat=new THREE.MeshStandardMaterial({map:hubTexture(hubColor||0xc9ced6),roughness:0.35,metalness:0.55,
+    roughnessMap:PAINT_PBR.roughness,envMap:ENV_TEX,envMapIntensity:1.0});
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(r*0.6,r*0.6,w+0.05,16),[DARK,hubMat,hubMat]);
   hub.rotation.z=Math.PI/2;spin.add(hub);
   for(const sx of[-1,1]){                                   /* anel colorido na lateral */
@@ -626,7 +858,8 @@ function helmet(parent,x,y,z,color,r=0.42,stripe=0x23262e){
   ball(parent,r,x,y,z,M(color,0.22));
   box(parent,r*0.36,r*0.4,r*1.55,x,y+r*0.9,z,M(stripe,0.3)); /* risquinho no topo, como no vídeo */
   box(parent,r*1.25,r*0.42,r*0.5,x,y+r*0.08,z+r*0.78,        /* viseira escura brilhante */
-      new THREE.MeshStandardMaterial({color:0x10131c,roughness:0.1,metalness:0.5}));
+      new THREE.MeshPhysicalMaterial({color:0x10131c,roughness:0.08,metalness:0.4,
+      clearcoat:0.9,clearcoatRoughness:0.1,envMap:ENV_TEX,envMapIntensity:1.2}));
   ball(parent,r*0.32,x-r*0.42,y+r*0.52,z-r*0.55,WHITE,1,0.55,1); /* brilho */
 }
 /* piloto visível: tronco de macacão, faixa nas costas, braços e capacete */
@@ -1650,6 +1883,14 @@ function buildCar(r){
     new THREE.MeshBasicMaterial({color:accent,transparent:true,opacity:0.3,
       depthWrite:false,blending:THREE.AdditiveBlending}));
   glow.rotation.x=-Math.PI/2;glow.position.y=0.035;
+  /* 4) oclusão de contato: sombra macia grudada embaixo do carro,
+     segura o carro no chão mesmo com a sombra do sol desligada */
+  const contactAO=new THREE.Mesh(new THREE.CircleGeometry(1.8,26),
+    new THREE.MeshBasicMaterial({map:glowTex,color:0x000000,transparent:true,
+      opacity:0.34,depthWrite:false}));
+  contactAO.rotation.x=-Math.PI/2;contactAO.position.y=0.022;
+  contactAO.scale.set((rear.g||1),1.5*(rear.g||1),1);
+  outer.add(contactAO);
   const gs=rear.g||1;glow.scale.set(gs,1.45*gs,1);
   outer.add(glow);
   /* número de corrida atrás */
@@ -2222,7 +2463,7 @@ function updateHud(){
   hudSig=sig;
   /* top 3 da rodada */
   $("top3").innerHTML=arr.slice(0,3).map((r,i)=>
-    `<div class="pill3 ${i===0?"ouro":""}"><span class="pos">${i+1}</span>${avatarHTML(r.pic,r.nick)}<span class="nome">${esc(r.nick)}</span><span class="gift">${Date.now()-r.giftedAt<20000?"⭐":i===0?"👑":""}</span></div>`
+    `<div class="pill3 ${i===0?"ouro":""}"><span class="pos">${i+1}</span>${avatarHTML(r.pic,r.nick)}<span class="nome">${esc(String(r.nick||"").split(/[\s._-]+/)[0])}</span><span class="gift">${Date.now()-r.giftedAt<20000?"⭐":i===0?"👑":""}</span></div>`
   ).join("")||`<div class="pill3"><span class="nome">Comente pra entrar na fila! 🎟️</span></div>`;
   /* caixa NO JOGO: janela de 5 ao redor do destaque */
   const box=$("nojogo");
@@ -2238,9 +2479,9 @@ function updateHud(){
   const fb=$("fila");
   fb.querySelector("h3").textContent=`🎟️ FILA: ${fila.length}`;
   $("filaRows").innerHTML=fila.length
-    ? fila.slice(0,5).map((q,i)=>
-        `<div class="row ${i===0?"proximo":""}"><span>${i+1}°</span>${avatarHTML(q.pic,q.nick)}<span class="nm">${esc(q.nick)}</span></div>`
-      ).join("")+(fila.length>5?`<div class="mais">+${fila.length-5} na fila…</div>`:"")
+    ? fila.slice(0,3).map((q,i)=>
+        `<div class="row ${i===0?"proximo":""}"><span>${i+1}°</span>${avatarHTML(q.pic,q.nick)}<span class="nm">${esc(String(q.nick||"").split(/[\s._-]+/)[0])}</span></div>`
+      ).join("")+(fila.length>3?`<div class="mais">+${fila.length-3} na fila…</div>`:"")
     : `<div class="vazia">Comente pra entrar na fila! 🏎️</div>`;
 }
 /* ================= painel Nomes ================= */
@@ -2462,8 +2703,8 @@ function animate(now){
   if(frameMsN>=90){
     const avg=frameMsAcc/frameMsN;frameMsAcc=0;frameMsN=0;
     if(qForced==null&&now>qCooldownUntil){
-      if(avg>26&&qLevel<2){qLevel++;applyQuality();qCooldownUntil=now+4000;}
-      else if(avg<13&&qLevel>0){qLevel--;applyQuality();qCooldownUntil=now+6000;}
+      if(avg>24&&qLevel<2){qLevel++;applyQuality();qCooldownUntil=now+4000;}
+      else if(avg<12.5&&qLevel>0){qLevel--;applyQuality();qCooldownUntil=now+6000;}
     }
   }
   const tNow=Date.now();
@@ -2680,9 +2921,34 @@ function animate(now){
     }
     sun.position.set(frame.pos.x+38,55,frame.pos.z+24);
     sun.target.position.copy(frame.pos);
+    /* 9) contorno vindo de trás/lado do foco */
+    if(rimLight){
+      rimLight.position.set(frame.pos.x-frame.tan.x*34-frame.tan.z*18,24,
+        frame.pos.z-frame.tan.z*34+frame.tan.x*18);
+      rimLight.target.position.copy(frame.pos);
+    }
+    /* 10) vapor deriva e recicla adiante do foco, sempre dos lados */
+    for(const sp of vaporSprites){
+      if(!sp.visible)continue;
+      sp.position.x+=Math.sin(now*0.00021+sp.userData.ph)*dt*sp.userData.drift;
+      sp.position.z+=Math.cos(now*0.00017+sp.userData.ph)*dt*sp.userData.drift;
+      sp.material.opacity=sp.userData.baseO*(0.75+0.25*Math.sin(now*0.0004+sp.userData.ph));
+      const dx=sp.position.x-frame.pos.x,dz=sp.position.z-frame.pos.z;
+      if(dx*dx+dz*dz>110*110){
+        const ahead=55+Math.random()*45,side=(Math.random()<0.5?-1:1)*(11+Math.random()*18);
+        sp.position.set(frame.pos.x+frame.tan.x*ahead-frame.tan.z*side,
+          2.2+Math.random()*3.4,
+          frame.pos.z+frame.tan.z*ahead+frame.tan.x*side);
+      }
+    }
   }
+  /* 8) cáustica se mexendo */
+  if(causticMesh&&causticMesh.visible)
+    causticMesh.material.uniforms.uTime.value=now/1000;
   if(now-hudAt>280){hudAt=now;updateHud();}
-  renderer.render(scene,camera);
+  /* 11) bloom só na alta; média/baixa vão direto (sem custo extra) */
+  if(QUALITY[qLevel].bloom&&composer)composer.render();
+  else renderer.render(scene,camera);
   lastDrawInfo={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 }
 requestAnimationFrame(animate);
@@ -2759,7 +3025,11 @@ window.__corrida3d={
   dia:()=>sortedPts(diaPts),seguidores:()=>sortedPts(segPts),
   trackLen:TRACK_LEN,
   quality:()=>({nivel:QUALITY[qLevel].nome,pr:renderer.getPixelRatio(),
-    sombra:QUALITY[qLevel].sombra,particulas:QUALITY[qLevel].particulas}),
+    sombra:QUALITY[qLevel].sombra,particulas:QUALITY[qLevel].particulas,
+    bloom:!!(QUALITY[qLevel].bloom&&composer),bloomPronto:!!composer,
+    caustica:QUALITY[qLevel].caustica,vapor:vaporSprites.filter(v=>v.visible).length,
+    refracao:FX.glass?FX.glass.transmission:0,
+    toneMapping:renderer.toneMapping,shadowType:renderer.shadowMap.type}),
   drawInfo:()=>lastDrawInfo
 };
 </script>
