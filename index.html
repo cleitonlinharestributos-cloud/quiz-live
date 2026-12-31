@@ -468,7 +468,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 .pix-card .pix-btn{width:100%;margin-top:16px;padding:15px;border:0;border-radius:16px;font-size:18px;font-weight:900;color:#fff;cursor:pointer;background:linear-gradient(90deg,#ff2d78,#a855f7,#2563eb);box-shadow:0 0 22px rgba(217,70,239,.55)}
 .pix-card .pix-voltar{margin-top:10px;background:none;border:0;color:#bdb4e8;font-size:15px;cursor:pointer;text-decoration:underline}
 </style>
-</head>
+<script>try{if(localStorage.getItem('cfg_fundo_vivo')==='0'){var st=document.createElement('style');st.textContent='#fundoVivo{display:none!important}';document.head.appendChild(st);}}catch(e){}</script></head>
 <body class="locked">
 
 <!-- Tela de login na entrada: aparece primeiro; só depois de entrar a pessoa vê os jogos -->
@@ -587,6 +587,23 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
   <div class="empty" id="none" hidden>Nenhum jogo encontrado.</div>
  </section>
 
+ <section id="tab-opcoes" class="panel" hidden>
+  <h2>⚙️ Opções</h2><p>Tudo organizado num lugar só. Fica salvo neste aparelho.</p>
+  <div class="planwrap">
+   <h3>🎮 Jogo</h3>
+   <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0"><div><b>🎙️ Voz e narrador</b><p style="margin:2px 0 0">Escolher voz, ligar/desligar narrador.</p></div><button class="chipbtn" id="opVoz" type="button">Abrir</button></div>
+   <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><div><b>✨ Fundo vivo</b><p style="margin:2px 0 0">Fundo se movendo atrás do site e dos jogos.</p></div><button class="chipbtn" id="opFundo" type="button" style="min-width:96px;font-weight:800">Ligado</button></div>
+   <div style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><div><b>🔎 Letra grande</b><p style="margin:2px 0 0">Texto maior neste site.</p></div><button class="chipbtn" id="opLetra" type="button" style="min-width:96px;font-weight:800">Desligada</button></div>
+  </div>
+  <div class="planwrap"><h3>📺 Live dentro das normas</h3>
+   <p>✅ Voz ao vivo e presença o tempo todo<br>✅ Responder o chat pelo nome<br>✅ Agradecer presente sem cobrar<br>✅ Pausar se sair de perto</p>
+   <p>🚫 Sem tela parada<br>🚫 Sem pedir presente toda hora<br>🚫 Sem preço/Pix na live<br>🚫 Presente não é condição pra jogar</p>
+  </div>
+  <div class="planwrap"><h3>ℹ️ Como funciona</h3>
+   <p>1. Conecte seu @ do TikTok.<br>2. Entre ao vivo compartilhando a tela.<br>3. Abra um jogo: o chat joga pelos comentários.<br>4. Você apresenta falando ao vivo.</p>
+   <button class="go" id="opConectar" type="button">Conectar com a live</button>
+  </div>
+ </section>
  <section id="tab-conn" class="panel" hidden>
   <h2>Conectar com a live</h2>
   <p>Digite seu @ do TikTok na primeira vez. Depois ele fica vinculado e você não precisa digitar de novo.</p>
@@ -832,6 +849,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
 <path d="M34 44h17M34 49h11" stroke="#f6ead0" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round"/>
 <path d="M11 20c10-2 30-2 42 1" fill="none" stroke="#fff8e7" stroke-opacity=".5" stroke-width="2.2" stroke-linecap="round"/></g>
 <path d="M50 4l2.2 5.4L58 11l-5.8 1.6L50 18l-2.2-5.4L42 11l5.8-1.6Z" fill="url(#icGem)"/></svg></span>Planos</button>
+ <button id="nav-opcoes" aria-label="Opções"><span class="nav-ic" aria-hidden="true" style="font-size:30px">⚙️</span>Opções</button>
  <button id="nav-perfil" aria-label="Perfil"><span class="nav-ic" aria-hidden="true"><svg viewBox="0 0 64 64" role="img">
 <defs><radialGradient id="icRing" cx=".35" cy=".28" r=".95"><stop offset="0" stop-color="#3a4a6e"/><stop offset=".62" stop-color="#141c2e"/><stop offset="1" stop-color="#0b0f1a"/></radialGradient>
 <linearGradient id="icBust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6ead0"/><stop offset=".55" stop-color="#e6cf9a"/><stop offset="1" stop-color="#9a7a38"/></linearGradient></defs>
@@ -897,8 +915,8 @@ try{const sv=savedUser();if(sv)$("u").value="@"+sv;}catch(_){}
 
 /* ---------- abas ---------- */
 function show(tab){
-  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";if(tab==="conn")cfgPaint();
-  $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");
+  $("tab-games").hidden=tab!=="games";$("tab-conn").hidden=tab!=="conn";$("tab-plans").hidden=tab!=="plans";$("tab-opcoes").hidden=tab!=="opcoes";if(tab==="conn")cfgPaint();
+  $("nav-games").classList.toggle("on",tab==="games");$("nav-plans").classList.toggle("on",tab==="plans");$("nav-opcoes").classList.toggle("on",tab==="opcoes");if(tab!=="plans")$("nav-perfil").classList.remove("on");
   window.scrollTo(0,0);
 }
 $("nav-games").onclick=()=>{show("games");$("nav-perfil").classList.remove("on");};
@@ -913,6 +931,12 @@ $("linkbtn").onclick=()=>show("conn");
    duas chaves ao abrir; não há mais botão de voz na tela do jogo. */
 function cfgGet(k,def){try{const v=localStorage.getItem(k);return v===null?def:v;}catch(_){return def;}}
 function cfgSet(k,v){try{localStorage.setItem(k,v);}catch(_){}}
+$("nav-opcoes").onclick=()=>show("opcoes");
+function opPaint(){var f=cfgGet("cfg_fundo_vivo","1")!=="0";$("opFundo").textContent=f?"Ligado":"Desligado";var cv=document.getElementById("fundoVivo");if(cv)cv.style.display=f?"":"none";var l=cfgGet("cfg_letra_grande","0")==="1";$("opLetra").textContent=l?"Ligada":"Desligada";document.documentElement.style.fontSize=l?"19px":"";}
+$("opFundo").onclick=()=>{cfgSet("cfg_fundo_vivo",cfgGet("cfg_fundo_vivo","1")==="0"?"1":"0");opPaint();};
+$("opLetra").onclick=()=>{cfgSet("cfg_letra_grande",cfgGet("cfg_letra_grande","0")==="1"?"0":"1");opPaint();};
+$("opVoz").onclick=()=>show("conn");$("opConectar").onclick=()=>show("conn");opPaint();
+
 function cfgPaint(){
   const voz=cfgGet("cfg_voz","1")!=="0",nar=cfgGet("cfg_narrador","1")!=="0";
   $("cfgVoz").textContent=voz?"🔊 Ligada":"🔇 Desligada";
@@ -2725,5 +2749,72 @@ button:active{filter:brightness(1.12)}
  window.__fundoVivoTest={canvas:function(){return cv;},frames:function(){return frames;},escada:escada};
 })();
 </script>
+
+<!--ANIMADO-VIVO-V3-->
+<style id="animVivoV3Css">
+/* ANIMADO VIVO V3 (Cleiton 2026-12-31): tudo na tela se mexendo, organizado.
+   Referencia: personagem grande a esquerda + grade a direita, site animado.
+   Boquenilce exata (recorte da referencia oficial, sem redesenhar) so no
+   acesso do criador; demais: site animado generico, sem ela. Normas:
+   sem pedir presente, sem pontos por presente, sem meta/tap-tap. */
+@keyframes avFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes avGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@keyframes avShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes avPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes avSpinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes avWiggle{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes avIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+body{animation:avGlow 6s ease-in-out infinite}
+h1,h2,.ttl,.theme,.caca-so-nome{animation:avFloat 3.2s ease-in-out infinite}
+[class*="card"],.panel,.rank,.words,.grid,.bottom>div{animation:avFloat 4.5s ease-in-out infinite}
+[class*="card"]:nth-child(2n){animation-delay:.7s}
+[class*="card"]:nth-child(3n){animation-delay:1.3s}
+button,.btn,[class*="btn"]{animation:avPulse 2.8s ease-in-out infinite}
+button:nth-child(2n),.btn:nth-child(2n){animation-delay:.5s}
+.topbar,.footer,.msg,.trio-banner{background-size:200% 100%!important;animation:avShine 5s linear infinite}
+.cell{transition:transform .25s}
+.w{animation:avIn .5s both}
+.w:nth-child(2n){animation-delay:.08s}.w:nth-child(3n){animation-delay:.16s}
+#boqAnim{position:fixed;left:-3vw;bottom:15vh;width:min(34vw,225px);z-index:55;pointer-events:none;display:none}
+body.boq-on #boqAnim{display:block}
+#boqAnim .boq-shadow{position:absolute;left:14%;right:14%;bottom:-2%;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);animation:boqShadow 2.4s ease-in-out infinite}
+#boqAnim img{width:100%;display:block;transform-origin:50% 92%;animation:boqDance 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+#boqAnim .boq-spark{position:absolute;font-size:20px;animation:boqSpark 2.8s ease-in-out infinite;opacity:.95}
+#boqAnim .s1{left:2%;top:16%}#boqAnim .s2{right:0;top:34%;animation-delay:.9s}#boqAnim .s3{left:8%;top:52%;animation-delay:1.7s}
+@keyframes boqDance{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}25%{transform:translateY(-14px) rotate(2deg) scale(1.02)}50%{transform:translateY(-4px) rotate(-1deg) scale(1.01)}75%{transform:translateY(-18px) rotate(2.5deg) scale(1.025)}}
+@keyframes boqShadow{0%,100%{transform:scaleX(1);opacity:.8}50%{transform:scaleX(.72);opacity:.45}}
+@keyframes boqSpark{0%,100%{transform:translateY(0) rotate(0) scale(1);opacity:.55}50%{transform:translateY(-22px) rotate(35deg) scale(1.35);opacity:1}}
+/* Caça igual referencia: grade/palavras/ranking encostam pra direita,
+   Boquenilce ocupa a esquerda sem cobrir letra */
+body.boq-on .gridwrap{margin-left:29vw}body.boq-on .words,body.boq-on .bottom{margin-left:27vw}body.boq-on .words .w{font-size:1.45cqh;letter-spacing:.02em}
+body.boq-on .theme,body.boq-on .status{margin-left:22vw}
+@media(max-width:480px){#boqAnim{width:36vw;bottom:16vh}body.boq-on .gridwrap{margin-left:31vw}body.boq-on .words,body.boq-on .bottom{margin-left:29vw}}
+</style>
+<script id="animVivoV3Js">
+(function(){
+ if(window.__animVivoV3)return;window.__animVivoV3=1;
+ var isCaca=/caca/.test(location.pathname)||document.getElementById('grid');
+ function ligarBoq(){
+   if(!isCaca||document.getElementById('boqAnim'))return;
+   var tok='';try{tok=localStorage.getItem('quiz_account_token')||'';}catch(e){}
+   var imgUrl='/boquenilce-animada.png'+(tok?('?token='+encodeURIComponent(tok)):'');
+   var d=document.createElement('div');d.id='boqAnim';d.setAttribute('aria-hidden','true');
+   d.innerHTML='<span class="boq-spark s1">✨</span><span class="boq-spark s2">⭐</span><span class="boq-spark s3">💖</span><img alt="" src="'+imgUrl+'"><div class="boq-shadow"></div>';
+   var img=d.querySelector('img');
+   img.onload=function(){document.body.classList.add('boq-on');window.__boqAnimOn=true;};
+   img.onerror=function(){d.remove();document.body.classList.remove('boq-on');};
+   document.body.appendChild(d);
+ }
+ // So mostra se servidor confirmar criador (arquivo tambem e 404 p/ demais).
+ function tentar(){
+   if(window.Vozes&&Vozes.verificarCriador){Vozes.verificarCriador().then(function(c){if(c)ligarBoq();});}
+   else if(window.__ehCriador){ligarBoq();}
+ }
+ window.addEventListener('criador-verificado',function(e){if(e.detail&&e.detail.criador)ligarBoq();});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tentar);else tentar();
+ setTimeout(tentar,1200);
+})();
+</script>
+<!--/ANIMADO-VIVO-V3-->
 </body>
 </html>

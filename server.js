@@ -1665,6 +1665,10 @@ const server = http.createServer((req, res) => {
   } else if (p === "/desenha-pintor.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "desenha-pintor.png")).pipe(res);
+  } else if (p === "/boquenilce-animada.png") {
+    // Boquenilce animada do Caca (2026-12-31): recorte exato, so criador (gate acima).
+    res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "private, max-age=86400" });
+    fs.createReadStream(path.join(__dirname, "boquenilce-animada.png")).pipe(res);
   } else if (p === "/boquenilce-rosto.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, "boquenilce-rosto.png")).pipe(res);

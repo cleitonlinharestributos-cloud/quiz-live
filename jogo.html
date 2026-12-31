@@ -372,7 +372,7 @@ body.clean #musicBtn{bottom:10px!important;right:64px!important;top:auto!importa
 body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!important}
 #agradecimentosBtn{left:10px!important;bottom:14px!important}
 </style>
-</head>
+<script>try{if(localStorage.getItem('cfg_fundo_vivo')==='0'){var st=document.createElement('style');st.textContent='#fundoVivo{display:none!important}';document.head.appendChild(st);}}catch(e){}</script></head>
 <body>
 <!--LIKES-GOAL-START-->
 <script src="/vozes.js?v=20261226b"></script>
@@ -1755,5 +1755,72 @@ render();setInterval(render,700);
  window.__fundoVivoTest={canvas:function(){return cv;},frames:function(){return frames;},escada:escada};
 })();
 </script>
+
+<!--ANIMADO-VIVO-V3-->
+<style id="animVivoV3Css">
+/* ANIMADO VIVO V3 (Cleiton 2026-12-31): tudo na tela se mexendo, organizado.
+   Referencia: personagem grande a esquerda + grade a direita, site animado.
+   Boquenilce exata (recorte da referencia oficial, sem redesenhar) so no
+   acesso do criador; demais: site animado generico, sem ela. Normas:
+   sem pedir presente, sem pontos por presente, sem meta/tap-tap. */
+@keyframes avFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes avGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@keyframes avShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes avPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes avSpinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes avWiggle{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes avIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+body{animation:avGlow 6s ease-in-out infinite}
+h1,h2,.ttl,.theme,.caca-so-nome{animation:avFloat 3.2s ease-in-out infinite}
+[class*="card"],.panel,.rank,.words,.grid,.bottom>div{animation:avFloat 4.5s ease-in-out infinite}
+[class*="card"]:nth-child(2n){animation-delay:.7s}
+[class*="card"]:nth-child(3n){animation-delay:1.3s}
+button,.btn,[class*="btn"]{animation:avPulse 2.8s ease-in-out infinite}
+button:nth-child(2n),.btn:nth-child(2n){animation-delay:.5s}
+.topbar,.footer,.msg,.trio-banner{background-size:200% 100%!important;animation:avShine 5s linear infinite}
+.cell{transition:transform .25s}
+.w{animation:avIn .5s both}
+.w:nth-child(2n){animation-delay:.08s}.w:nth-child(3n){animation-delay:.16s}
+#boqAnim{position:fixed;left:-3vw;bottom:15vh;width:min(34vw,225px);z-index:55;pointer-events:none;display:none}
+body.boq-on #boqAnim{display:block}
+#boqAnim .boq-shadow{position:absolute;left:14%;right:14%;bottom:-2%;height:18px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);animation:boqShadow 2.4s ease-in-out infinite}
+#boqAnim img{width:100%;display:block;transform-origin:50% 92%;animation:boqDance 2.4s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+#boqAnim .boq-spark{position:absolute;font-size:20px;animation:boqSpark 2.8s ease-in-out infinite;opacity:.95}
+#boqAnim .s1{left:2%;top:16%}#boqAnim .s2{right:0;top:34%;animation-delay:.9s}#boqAnim .s3{left:8%;top:52%;animation-delay:1.7s}
+@keyframes boqDance{0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}25%{transform:translateY(-14px) rotate(2deg) scale(1.02)}50%{transform:translateY(-4px) rotate(-1deg) scale(1.01)}75%{transform:translateY(-18px) rotate(2.5deg) scale(1.025)}}
+@keyframes boqShadow{0%,100%{transform:scaleX(1);opacity:.8}50%{transform:scaleX(.72);opacity:.45}}
+@keyframes boqSpark{0%,100%{transform:translateY(0) rotate(0) scale(1);opacity:.55}50%{transform:translateY(-22px) rotate(35deg) scale(1.35);opacity:1}}
+/* Caça igual referencia: grade/palavras/ranking encostam pra direita,
+   Boquenilce ocupa a esquerda sem cobrir letra */
+body.boq-on .gridwrap{margin-left:29vw}body.boq-on .words,body.boq-on .bottom{margin-left:27vw}body.boq-on .words .w{font-size:1.45cqh;letter-spacing:.02em}
+body.boq-on .theme,body.boq-on .status{margin-left:22vw}
+@media(max-width:480px){#boqAnim{width:36vw;bottom:16vh}body.boq-on .gridwrap{margin-left:31vw}body.boq-on .words,body.boq-on .bottom{margin-left:29vw}}
+</style>
+<script id="animVivoV3Js">
+(function(){
+ if(window.__animVivoV3)return;window.__animVivoV3=1;
+ var isCaca=/caca/.test(location.pathname)||document.getElementById('grid');
+ function ligarBoq(){
+   if(!isCaca||document.getElementById('boqAnim'))return;
+   var tok='';try{tok=localStorage.getItem('quiz_account_token')||'';}catch(e){}
+   var imgUrl='/boquenilce-animada.png'+(tok?('?token='+encodeURIComponent(tok)):'');
+   var d=document.createElement('div');d.id='boqAnim';d.setAttribute('aria-hidden','true');
+   d.innerHTML='<span class="boq-spark s1">✨</span><span class="boq-spark s2">⭐</span><span class="boq-spark s3">💖</span><img alt="" src="'+imgUrl+'"><div class="boq-shadow"></div>';
+   var img=d.querySelector('img');
+   img.onload=function(){document.body.classList.add('boq-on');window.__boqAnimOn=true;};
+   img.onerror=function(){d.remove();document.body.classList.remove('boq-on');};
+   document.body.appendChild(d);
+ }
+ // So mostra se servidor confirmar criador (arquivo tambem e 404 p/ demais).
+ function tentar(){
+   if(window.Vozes&&Vozes.verificarCriador){Vozes.verificarCriador().then(function(c){if(c)ligarBoq();});}
+   else if(window.__ehCriador){ligarBoq();}
+ }
+ window.addEventListener('criador-verificado',function(e){if(e.detail&&e.detail.criador)ligarBoq();});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tentar);else tentar();
+ setTimeout(tentar,1200);
+})();
+</script>
+<!--/ANIMADO-VIVO-V3-->
 </body>
 </html>
