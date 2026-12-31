@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Caça-Palavras</title>
-<script>window.TEMA_NATAL=true;/* chave do VISUAL de Natal: false volta o visual anterior. Nao trava o tema das palavras: Natal roda junto com os outros temas. */</script>
+<script>window.TEMA_NATAL=false;/* tema Natal removido a pedido do Cleiton (2026-12-31) */</script>
 
 <style>
 :root{--gold:#ff2e88;--gold2:#a855f7;--ok:#22c55e;--pink:#ff2d95;--cyan:#22d3ee;--purple:#7c3aed;color-scheme:dark}
@@ -679,19 +679,19 @@ try{
    }catch(_){}
  }
  var TAP_LINES=[
-  "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
-  "Vamos bater essa meta, minha gente! Tap tap na tela, tap tap agora todo mundo!",
-  "Tap tap na tela, pessoal! Bora bater essa meta e revelar uma palavra!",
-  "Quem tá assistindo, tap tap na tela! Vamos bater essa meta juntos!"];
+  "Tô aqui com vocês, minha gente! Comentem a palavra que vocês acharem!",
+  "Que bom ver tanta gente jogando junto!",
+  "Olhem a grade com calma, tem palavra escondida aí!",
+  "Quem chegou agora, seja bem-vindo ao jogo!"];
  var tapIdx=0;
  setInterval(function(){
    if(!document.body.classList.contains("clean")&&!room)return;
    if(celebrating)return;
-   narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+   narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
  },35000);
  setTimeout(function(){
    if(document.body.classList.contains("clean")||room)
-     narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+     narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
  },20000);
  /* Presentes (Cleiton 2026-12-14): narrador explica a mecânica de vez
     em quando, em prioridade baixa (greet: só com a voz livre, nunca
@@ -699,7 +699,7 @@ try{
  var GIFT_LINES=[
   "Lembrando as regras, minha gente: a primeira palavra achada da rodada vale cinco pontos, as demais valem três!",
   "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Bora seguir e compartilhar, minha gente!",
-  "Tap tap na tela revela uma palavra quando a gente bate a meta! Vamos bater essa meta, pessoal!"];
+  "Obrigado pela companhia, minha gente!"];
  var giftLineIdx=0;
  function giftRuleLine(){
    if((document.body.classList.contains("clean")||room)&&!celebrating)
@@ -714,7 +714,7 @@ try{
    setTimeout(function(){celeb.classList.remove("show");bar.classList.remove("lg-hit");celebrating=false;paint();},4200);
    var extra="";
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
-   narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
+   narrate("Obrigado pelas curtidas, minha gente! "+extra,"game");
  }
  function advance(hit){
    save();
@@ -812,7 +812,7 @@ let COLS=GRADE_MAIOR?15:12,ROWS=12,WORD_COUNT=GRADE_MAIOR?20:10;
 const SIZE=15;                 // compat: tamanho maximo da grade
 if(GRADE_MAIOR)document.body.classList.add("maior");
 let ROUND_MS=9*60*1000+27*1000; // 09:27 nos dois modos, como ja era no 12x12
-/* Banco de palavras: 13 temas (inclui NATAL), palavras mais difíceis (maioria de 6 a
+/* Banco de palavras: 13 temas (inclui NOMES DE PESSOAS), palavras mais difíceis (maioria de 6 a
    11 letras, sem acento). Cada rodada sorteia 10 palavras de UM tema
    por "shuffle-bag": embaralha o tema e vai tirando sem repetir até
    o tema acabar; só então reembaralha (sem repetir as da rodada em
@@ -820,7 +820,7 @@ let ROUND_MS=9*60*1000+27*1000; // 09:27 nos dois modos, como ja era no 12x12
    O que resta da bolsa fica salvo no navegador (localStorage), então
    recarregar a página NÃO repete palavra nem tema. */
 const THEMES=[
- {name:"NATAL",say:"Natal",words:"PAPAINOEL NATAL RENA TRENO PRESENTE NEVE SINO GUIRLANDA CHAMINE ESTRELA FAMILIA CEIA PANETONE ARVORE ENFEITE LUZES VELAS BENGALA MEIA BOTINHA SACO BRINQUEDO BONECO TRENZINHO FLOCO GELO INVERNO FESTA ABRACO CARINHO ALEGRIA MUSICA CORAL ANJO PASTOR MAGOS OURO INCENSO MIRRA LAPINHA MANJEDOURA PRESERPIO SININHO GORRO BARBA CASACO LUVAS CACHECOL CHOCOLATE BISCOITO DOCES".split(" ")},
+ {name:"NOMES DE PESSOAS",say:"nomes de pessoas",words:"FRANCISCO CLEITON MARIA JOSE ANTONIO CARLOS FERNANDA JULIANA RAFAEL GABRIEL LUCAS PEDRO PAULO MARCOS ANDRE FELIPE BRUNO DIEGO RODRIGO THIAGO VINICIUS EDUARDO LEONARDO GUSTAVO HENRIQUE MATHEUS GUILHERME ALESSANDRO CRISTIANO FABIO RENATO SERGIO ROBERTO RICARDO ALEXANDRE MARCELO ADRIANO LEANDRO MARIANA BEATRIZ CAMILA AMANDA LARISSA LETICIA GABRIELA RAFAELA PATRICIA ALINE VANESSA TATIANE CRISTINA DANIELA CAROLINA LUCIANA ADRIANA RENATA SIMONE FABIANA PRISCILA DEBORA".split(" ")},
  {name:"ANIMAIS",say:"animais",words:"CAPIVARA TAMANDUA PREGUICA GOLFINHO TARTARUGA BORBOLETA ELEFANTE GIRAFA HIPOPOTAMO RINOCERONTE CROCODILO ESCORPIAO CARANGUEJO PAPAGAIO FLAMINGO PINGUIM JAGUATIRICA CASTOR COELHO CAVALO GALINHA MACACO GORILA CHIMPANZE ORANGOTANGO LEOPARDO GUEPARDO PANTERA RAPOSA ESQUILO MORCEGO CORUJA FALCAO PELICANO AVESTRUZ TUBARAO BALEIA CAMARAO CARACOL MINHOCA ABELHA FORMIGA BESOURO MOSQUITO BARATA ARANHA LAGARTO IGUANA SUCURI JIBOIA PIRANHA DOURADO SALMAO SARDINHA BACALHAU LONTRA".split(" ")},
  {name:"FRUTAS",say:"frutas",words:"ABACAXI MARACUJA MELANCIA MORANGO BANANA LARANJA ABACATE GOIABA PITANGA JABUTICABA ACEROLA TAMARINDO GRAVIOLA CUPUACU BURITI AMEIXA PESSEGO NECTARINA CEREJA FRAMBOESA MIRTILO GROSELHA TANGERINA BERGAMOTA MEXERICA POMELO TORANJA MANGOSTAO RAMBUTAO LICHIA CARAMBOLA TAMARA UVAPASSA CASTANHA AMENDOA PISTACHE PINHAO SERIGUELA BACURI BACABA TAPEREBA MURICI CAMBUCI JENIPAPO".split(" ")},
  {name:"PROFISSÕES",say:"profissões",words:"PROFESSOR MEDICO ENGENHEIRO ADVOGADO ENFERMEIRO BOMBEIRO POLICIAL MOTORISTA COZINHEIRO GARCOM PEDREIRO ELETRICISTA ENCANADOR MECANICO CARPINTEIRO PINTOR JARDINEIRO DENTISTA VETERINARIO JORNALISTA FOTOGRAFO DESIGNER PROGRAMADOR ARQUITETO CONTADOR VENDEDOR ATENDENTE SECRETARIA CIENTISTA PESQUISADOR ASTRONAUTA PILOTO MARINHEIRO PESCADOR AGRICULTOR PECUARISTA COSTUREIRA ALFAIATE BARBEIRO MANICURE ESTETICISTA PSICOLOGO PSIQUIATRA PEDIATRA".split(" ")},
@@ -842,7 +842,7 @@ const BAG_KEY="caca_bag_v1_"+(room||"demo");
 let bagState=null;
 function loadBag(){
   if(bagState)return bagState;
-  bagState={themeOrder:[],bags:{},lastTheme:null,natalNaRotacao:false};
+  bagState={themeOrder:[],bags:{},lastTheme:null,nomesNaRotacao:false};
   try{
     const s=JSON.parse(localStorage.getItem(BAG_KEY)||"null");
     if(s&&typeof s==="object"){
@@ -852,7 +852,7 @@ function loadBag(){
         if(Array.isArray(b))bagState.bags[t.name]=b.filter((w,i,a)=>t.words.includes(w)&&a.indexOf(w)===i);
       }
       if(THEMES.some(t=>t.name===s.lastTheme))bagState.lastTheme=s.lastTheme;
-      bagState.natalNaRotacao=s.natalNaRotacao===true;
+      bagState.nomesNaRotacao=s.nomesNaRotacao===true;
     }
   }catch(_){}
   return bagState;
@@ -860,12 +860,12 @@ function loadBag(){
 function saveBag(){try{localStorage.setItem(BAG_KEY,JSON.stringify(bagState));}catch(_){}}
 function drawRoundWords(){
   const st=loadBag();
-  if(!st.natalNaRotacao){ /* aparelho antigo: poe o Natal na rotacao atual uma vez, sem repetir */
-    st.natalNaRotacao=true;
-    if(st.themeOrder.length&&!st.themeOrder.includes("NATAL")&&st.lastTheme!=="NATAL")
-      st.themeOrder.splice(Math.floor(Math.random()*(st.themeOrder.length+1)),0,"NATAL");
+  if(!st.nomesNaRotacao){ /* aparelho antigo: poe NOMES DE PESSOAS na rotacao atual uma vez, sem repetir */
+    st.nomesNaRotacao=true;
+    if(st.themeOrder.length&&!st.themeOrder.includes("NOMES DE PESSOAS")&&st.lastTheme!=="NOMES DE PESSOAS")
+      st.themeOrder.splice(Math.floor(Math.random()*(st.themeOrder.length+1)),0,"NOMES DE PESSOAS");
   }
-  /* Tema Natal entra na rotacao junto com os outros temas (Cleiton: "pode deixar os outros modos") */
+  /* NOMES DE PESSOAS entra na rotacao junto com os outros temas */
   if(!st.themeOrder.length){
     st.themeOrder=shuffled(THEMES.map(t=>t.name));
     /* não repetir o tema da rodada anterior na virada do ciclo */
@@ -926,7 +926,7 @@ function updateThemeUI(){
 /* Palavra achada vai INTEIRA pra voz (pedido do Cleiton: nada de
    soletrar letra por letra). Minuscula pra TTS nao ler como sigla;
    compostas ganham espaco pra pronunciar direito. */
-const SAY_WORD={PAPAINOEL:"papai noel",SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
+const SAY_WORD={SAOPAULO:"são paulo",PORTOALEGRE:"porto alegre",SAOLUIS:"são luís",CAMPOGRANDE:"campo grande",PORTOVELHO:"porto velho",BOAVISTA:"boa vista",RIOBRANCO:"rio branco",MORADANOVA:"morada nova",ARCOIRIS:"arco-íris",GUARDACHUVA:"guarda-chuva",UVAPASSA:"uva-passa",BEACHTENNIS:"beach tennis",JIUJITSU:"jiu-jitsu",MUAYTHAI:"muay thai",KUNGFU:"kung fu"};
 const sayWord=w=>SAY_WORD[w]||String(w).toLowerCase();
 const PTS_FIRST=5,PTS_NEXT=3;  // 1a palavra achada da rodada vale 5; as demais, 3. So UMA pessoa pontua por palavra
 /* ponto do presente pelo valor: ver PTS_POR_MOEDA/giftPtsInfo junto do onGift (rosa 1 moeda = 1 ponto) */
@@ -1436,7 +1436,7 @@ function showGiftPanel(p,totalPts,revealed){
    (5 rosas = 5 pontos). Presente sem valor conhecido no evento:
    minimo de 1 moeda por unidade. Pra trocar a conversao no futuro,
    mude SO a constante PTS_POR_MOEDA abaixo. */
-const PTS_POR_MOEDA=2; /* Cleiton 2026-12-22: presente vale o dobro (1 moeda=2, 5=10, 20=40) */
+const PTS_POR_MOEDA=0; /* normas LIVE: presente nao da vantagem */ /* Cleiton 2026-12-22: presente vale o dobro (1 moeda=2, 5=10, 20=40) */
 function giftPtsInfo(e,fallbackCoinsEach){
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e&&(e.repeatCount??e.count??e.quantity??1)))||1));
   let c=Number(e&&(e.coins??e.diamondCount??e.diamonds??e.value));
@@ -1508,8 +1508,8 @@ window.__roundFollowersList=function(){
    o mesmo evento nao agradece duas vezes. */
 const LOCUTOR_FALAS={
 A:[
-"Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Você ganhou [número] pontos!",
-"Eita, chegou presente! Obrigado, [nome]! Seu carinho vale [número] pontos no nosso jogo!",
+"Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Obrigado pelo carinho!",
+"Eita, chegou presente! Obrigado, [nome]! Obrigado pelo carinho!",
 "Olha só quem apareceu por aqui! Obrigado, [nome]! Seus pontos já foram adicionados!",
 "Que alegria receber seu carinho, [nome]! Muito obrigado pela participação!",
 "Aí sim! [nome] chegou junto com um presente! Muito obrigado!",
@@ -1517,16 +1517,16 @@ A:[
 "Oxente, presente recebido! Gratidão, [nome]!",
 "Nosso agradecimento especial vai para [nome]! Muito obrigado pela lembrança!"],
 B1:[
-"Atenção, minha gente! [nome] mandou um presente e revelou a palavra [palavra]!",
+"Muito obrigado pelo carinho, [nome]!",
 "Que participação arretada! [nome] revelou uma palavra e ganhou [número] pontos!",
 "Palavra descoberta! Obrigado, [nome], pela participação!",
 "Eita! Mais uma palavra revelada por aqui! Valeu, [nome]!",
 "[nome] chegou participando e ainda ajudou a movimentar nosso jogo!"],
-B2:["Olha a surpresa! O presente de [nome] revelou [número] palavras!"],
+B2:["Muito obrigado pelo carinho, [nome]!"],
 C:[
 "Minha gente, quem acompanha nossa brincadeira já faz parte dessa diversão!",
 "Sejam todos bem-vindos! Aqui todo mundo pode participar e se divertir!",
-"E quem gosta de apoiar nossas lives também pode mandar um presente, se desejar. Nosso muito obrigado!",
+"Obrigado a todo mundo que tá assistindo e jogando comigo!",
 "Cada demonstração de carinho é recebida com muita gratidão!",
 "O importante é participar, brincar e se divertir com a gente!",
 "Nosso cantinho fica mais animado com vocês por aqui!",
@@ -1587,10 +1587,10 @@ function onGift(e){
   const giftName=giftDisplayName(e);
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e.repeatCount??e.count??e.quantity??1))||1));
   const gInfo=giftPtsInfo(e);const totalPts=gInfo.pts; /* presente vale o dobro: 1 moeda = 2 pontos */
-  p.pts+=totalPts;markReached(p);giftRankAdd(e,p,gInfo.coins,totalPts);giftGoalAdd(qty);
+  p.pts+=totalPts;markReached(p);/* normas: sem ranking/meta de presentes */
   /* presente so revela palavra durante a rodada; no fim, so agradece
      (sem reivindicar palavra nem disparar o fim de novo) */
-  const missing=phase==="play"?WORDS.filter(w=>!(foundBy[w]&&foundBy[w].length)):[];
+  const missing=[]; /* normas: presente nao revela palavra */
   const revealed=[];
   while(revealed.length<Math.min(qty,missing.length)){
     const word=R(missing.filter(w=>!revealed.includes(w)));
@@ -1822,7 +1822,7 @@ window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kin
    e condicao pra participar nem pra ter destaque: todo mundo joga
    comentando a palavra. Agradecer quem assiste entra nas falas
    espacadas abaixo. */
-window.__apoioGate={lastAt:0,lastKind:"",minGapMs:600000,
+window.__apoioGate={lastAt:0,lastKind:"",minGapMs:1200000,
  can:function(now){return (now||Date.now())-this.lastAt>=this.minGapMs;},
  mark:function(kind,now){this.lastKind=kind;this.lastAt=now||Date.now();}};
 const GIFT_THANKS_PHRASES=LOCUTOR_FALAS.C;
@@ -1865,7 +1865,7 @@ const METINHA_ON=(function(){try{if(P.get("metinha")==="0")return false;if(P.get
 /* Metinha so no acesso do Cleiton (2026-12-26): opcao e falas fora
    pros demais, mesmo se &metinha=1 vier na URL. Espera a confirmacao
    do servidor antes de falar ou descartar meta batida. */
-function metinhaPermitida(){return !!(METINHA_ON&&window.Vozes&&Vozes.ehCriador&&Vozes.ehCriador());}
+function metinhaPermitida(){return false;} /* normas LIVE: sem metinha de presentes */
 function metinhaMeta(){try{return giftGoalTarget(giftGoalCount);}catch(_){return 5;}}
 function metinhaFaltam(){try{return Math.max(0,metinhaMeta()-(Number(giftGoalCount)||0));}catch(_){return 5;}}
 function metinhaPhrases(){return LOCUTOR_FALAS.D;}
@@ -2081,10 +2081,10 @@ function chatterLine(i){
   const tema=currentTheme?currentTheme.say:"palavras";
   const lines=["E aí, galera! Quem achar uma palavra de "+tema+" escondida na grade, comenta a palavra no chat!",
    "Bora caçar palavras, pessoal! O tema é "+tema+", tem "+(WORD_COUNT===20?"vinte":"dez")+" escondidas aí. A primeira palavra achada vale cinco pontos, as demais valem três!",
-   "Tap tap na tela revela uma palavra! Vamos dar tap tap na tela, pessoal, pra revelar uma palavra pra vocês! Tap tap agora, todo mundo!",
+   "Tô aqui com vocês, minha gente! Comentem a palavra que vocês acharem!",
    "Seguiu a live, ganhou cinco pontos! Compartilhou a live, ganhou dois pontos, uma vez por rodada! Quem ainda não seguiu, segue aí, minha gente!",
-   "Vamos bater essa meta de curtidas, minha gente! Tap tap na tela, tap tap agora todo mundo!",
-   "Presente aqui é muito bem-vindo, viu? Quem manda presente ganha pontuação: 1 moeda é equivalente a 2 pontos.",
+   "Que bom ver vocês por aqui!",
+   "Obrigado a todo mundo que tá aqui assistindo e jogando comigo, viu?",
    "Chama os amigos pra ajudar! Quanto mais gente procurando as palavras de "+tema+", mais rápido a gente acha tudo!",
    "Obrigado a todo mundo que tá assistindo, minha gente! Quem achar uma palavra, comenta aí!",
    "Olha bem a grade, pessoal! Tem palavra escondidinha aí esperando vocês!",
@@ -2549,7 +2549,7 @@ function render(){
  var podioTitles=["RANK DA RODADA","RANK DO DIA","RANK DA SEMANA"];
  var podioArrs=[roundArr,weekArr,semanaArr];
  var dots=[0,1,2].map(function(i){return i===pm?"\u25CF":"\u25CB";}).join(" ");
- var html='<div class="dual-rank quad-rank trio-rank">'+col("SEGUIDORES",segArr,"Siga e apareça aqui!")+col(podioTitles[pm]+' <span class="podio-dots">'+dots+'</span>',podioArrs[pm],"Pontue e apareça aqui!",true)+col("PRESENTES",giftArr,"Top presentes aqui!")+'</div>';
+ var html='<div class="dual-rank quad-rank trio-rank">'+col("SEGUIDORES",segArr,"Siga e apareça aqui!")+col(podioTitles[pm]+' <span class="podio-dots">'+dots+'</span>',podioArrs[pm],"Pontue e apareça aqui!",true)+col("PARTICIPANTES",giftArr,"Jogue e apareça aqui!")+'</div>';
  var el=document.getElementById("rank");
  if(el&&el.innerHTML!==html){lastHtml=html;el.innerHTML=html;}
  var h=el&&el.parentElement?el.parentElement.querySelector("h3"):null;
@@ -2651,7 +2651,7 @@ button{border-color:rgba(201,164,92,.5)}
 <script>
 (function(){
 "use strict";
-var TEMA_NATAL=true; /* chave reversível do tema */
+var TEMA_NATAL=false; /* Natal removido (Cleiton 2026-12-31) */
 window.TEMA_NATAL=TEMA_NATAL;
 if(TEMA_NATAL){
   var luz=document.createElement("div");luz.id="natalLuzes";document.body.appendChild(luz);
@@ -2672,8 +2672,6 @@ if(TEMA_NATAL){
 }
 /* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
 var FAIXAS=[
- {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
- {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
  {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
  {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
  {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
@@ -3266,7 +3264,7 @@ body:not(.clean) #likesGoal{font-size:1.58cqh!important;padding:.22cqh 3cqw .28c
 /* Letreiro: so as mensagens do Cleiton em rodizio. Texto curto fica
    parado e centralizado; texto maior que a faixa passa rolando. */
 (function(){
-  var DEFAULT="DIGITE A PALAVRA NO CHAT",GIFT="\uD83C\uDF39 REVELA UMA PALAVRA + 2 PONTOS",shown=null;
+  var DEFAULT="DIGITE A PALAVRA NO CHAT",GIFT="OBRIGADO A QUEM ESTÁ ASSISTINDO",shown=null;
   var idleSince=Date.now(),wasSpeaking=false;
   function banner(){return document.querySelector(".trio-banner");}
   function span(){var b=banner();if(!b)return null;
@@ -3450,12 +3448,6 @@ body.maior.clean .words .w.miss,body.maior .words .w.miss{font-size:min(1.05cqh,
    Configuracoes do site. Sem logo, fica so o nome Caca-Palavras. */
 .trio-head.sem-logo{display:flex;align-items:center;justify-content:center;min-height:7.2cqh;padding:.7cqh 3cqw;background:linear-gradient(180deg,rgba(4,47,32,.96),rgba(3,32,22,.96))}
 .caca-so-nome{font-size:4.4cqh;line-height:1;font-weight:950;letter-spacing:.04em;color:#ffe873;text-shadow:0 3px 0 rgba(0,0,0,.55),0 8px 22px rgba(0,0,0,.6);text-align:center}
-body[data-caca-tema="natal"]{background:radial-gradient(120% 55% at 50% -8%,rgba(142,31,47,.65),transparent 62%),radial-gradient(100% 50% at 50% 112%,rgba(20,83,45,.65),transparent 65%),linear-gradient(180deg,#18060b,#07140d 55%,#12060a)!important}
-body[data-caca-tema="natal"] .stage{background:radial-gradient(ellipse 70% 34% at 50% -6%,rgba(255,217,138,.30),transparent 70%),radial-gradient(ellipse 60% 42% at 6% 108%,rgba(20,83,45,.75),transparent 70%),radial-gradient(ellipse 60% 42% at 96% 104%,rgba(142,31,47,.70),transparent 70%),linear-gradient(168deg,#10261a,#07140d 46%,#18060b)!important}
-body[data-caca-tema="natal"] .game{background:linear-gradient(180deg,rgba(24,6,11,.82),rgba(7,20,13,.88))!important;border-color:#c9a45c!important}
-body[data-caca-tema="natal"] .grid{background:linear-gradient(180deg,#14532d,#0d3b21)!important;border-color:#c9a45c!important}
-body[data-caca-tema="natal"] .trio-banner{background:linear-gradient(180deg,#ffe19a,#c9a45c)!important;color:#3a2403!important;border-color:#fff3c4!important}
-body[data-caca-tema="natal"] .theme,body[data-caca-tema="natal"] .words{background:linear-gradient(180deg,rgba(24,6,11,.96),rgba(7,20,13,.97))!important;border-color:rgba(201,164,92,.85)!important}
 body[data-caca-tema="oceano"]{background:radial-gradient(120% 55% at 50% -8%,rgba(34,211,238,.45),transparent 62%),radial-gradient(100% 50% at 50% 112%,rgba(37,99,235,.55),transparent 65%),linear-gradient(180deg,#082f49,#041e33 55%,#020617)!important}
 body[data-caca-tema="oceano"] .stage{background:radial-gradient(ellipse 70% 34% at 50% -6%,rgba(103,232,249,.35),transparent 70%),radial-gradient(ellipse 60% 42% at 6% 108%,rgba(14,116,144,.75),transparent 70%),radial-gradient(ellipse 60% 42% at 96% 104%,rgba(37,99,235,.65),transparent 70%),linear-gradient(168deg,#0c4a6e,#082f49 46%,#020617)!important}
 body[data-caca-tema="oceano"] .game{background:linear-gradient(180deg,rgba(8,47,73,.82),rgba(2,6,23,.88))!important;border-color:#22d3ee!important;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 30px rgba(34,211,238,.40),inset 0 0 40px rgba(0,0,0,.35)!important}
@@ -3477,8 +3469,6 @@ body[data-caca-tema="neon"] .theme b{color:#67e8f9!important}
 body[data-caca-tema="neon"] .grid{background:linear-gradient(180deg,#6d28d9,#3b1166)!important;border-color:#e879f9!important}
 body[data-caca-tema="neon"] .cell{background:linear-gradient(180deg,#fae8ff,#f5d0fe)!important;color:#4a044e!important;border-color:rgba(168,85,247,.45)!important}
 
-body[data-caca-tema="natal"] .trio-rank .dr-col{background:linear-gradient(180deg,rgba(24,6,11,.95),rgba(7,20,13,.95))!important;border:1px solid rgba(201,164,92,.75)!important}
-body[data-caca-tema="natal"] .trio-rank .dr-rodada{background:radial-gradient(ellipse 90% 70% at 50% 0,rgba(201,164,92,.35),transparent 70%),linear-gradient(180deg,rgba(142,31,47,.95),rgba(20,83,45,.95))!important;border-color:#c9a45c!important}
 body[data-caca-tema="oceano"] .trio-rank .dr-col{background:linear-gradient(180deg,rgba(8,47,73,.95),rgba(2,6,23,.95))!important;border:1px solid rgba(103,232,249,.70)!important}
 body[data-caca-tema="oceano"] .trio-rank .dr-rodada{background:radial-gradient(ellipse 90% 70% at 50% 0,rgba(103,232,249,.35),transparent 70%),linear-gradient(180deg,rgba(14,116,144,.95),rgba(8,47,73,.95))!important;border-color:#67e8f9!important;box-shadow:0 8px 20px rgba(0,0,0,.6),0 0 20px rgba(34,211,238,.45),inset 0 2px 0 rgba(255,255,255,.35)!important}
 body[data-caca-tema="oceano"] .trio-rank .dr-title{color:#a5f3fc!important}
@@ -3509,7 +3499,7 @@ body[data-caca-tema="neon"] .trio-rank .pt,body[data-caca-tema="neon"] .trio-ran
         localStorage.setItem("cfg_caca_tema_padrao_20261226","1");
       }}catch(_){}
     var tema=q.get("temaVisual")||salvo("cfg_caca_tema_visual")||"selva";
-    if(["selva","natal","oceano","neon"].indexOf(tema)<0)tema="selva";
+    if(["selva","oceano","neon"].indexOf(tema)<0)tema="selva";
     document.body.dataset.cacaTema=tema;
     document.body.dataset.logoTrio="0";
     var head=document.querySelector(".trio-head");
@@ -3520,6 +3510,76 @@ body[data-caca-tema="neon"] .trio-rank .pt,body[data-caca-tema="neon"] .trio-ran
 </script>
 
 <style>.podio-dots{font-size:.62em;letter-spacing:.18em;color:#ffe873;vertical-align:middle}</style>
+
+<!-- FUNDO_VIVO: fundo atras do jogo movendo infinitamente, variado (Cleiton 2026-12-31) -->
+<script>
+(function(){
+ if(window.__fundoVivo)return; window.__fundoVivo=1;
+ var cv=document.createElement('canvas'); cv.id='fundoVivo'; cv.setAttribute('aria-hidden','true');
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none';
+ document.body.appendChild(cv); /* acima do .stage, abaixo do .game (z1) */
+ var ctx=cv.getContext('2d'); if(!ctx)return;
+ var W=0,H=0,DPR=1;
+ function resize(){DPR=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+ addEventListener('resize',resize); resize();
+ var seed=(Date.now()%2147483647)||12345;
+ function rnd(){seed=(seed*48271)%2147483647;return seed/2147483647}
+ // paletas neon do site, trocam devagar (nunca repete igual)
+ var PAL=[[255,45,149],[168,85,247],[34,211,238],[255,210,62],[34,197,94],[255,107,157]];
+ var parts=[],i;
+ for(i=0;i<80;i++)parts.push({x:rnd(),y:rnd(),r:.8+rnd()*2.6,sp:.008+rnd()*.035,drift:(rnd()-.5)*.02,ph:rnd()*6.28,tw:.5+rnd()*1.6,c:(rnd()*PAL.length)|0,layer:rnd()});
+ var orbs=[]; for(i=0;i<7;i++)orbs.push({x:rnd(),y:rnd(),r:.14+rnd()*.22,sp:.004+rnd()*.01,ph:rnd()*6.28,c:(rnd()*PAL.length)|0});
+ var shapes=[]; for(i=0;i<14;i++)shapes.push({x:rnd(),y:rnd(),s:6+rnd()*16,rot:rnd()*6.28,vr:(rnd()-.5)*.25,sp:.006+rnd()*.018,ph:rnd()*6.28,c:(rnd()*PAL.length)|0,k:(rnd()*3)|0});
+ var shoot=null,nextShoot=performance.now()+2500+rnd()*6000;
+ var t0=performance.now(),last=0;
+ function col(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden||now-last<33)return; // ~30fps, leve no celular
+  var dt=Math.min(.05,(now-last)/1000||.033); last=now;
+  var t=(now-t0)/1000;
+  ctx.clearRect(0,0,W,H);
+  // nebulosas grandes vagando em trajetorias diferentes
+  for(var j=0;j<orbs.length;j++){var o=orbs[j];
+   var ox=(o.x+Math.sin(t*o.sp*6.28+o.ph)*.14)*W, oy=(o.y+Math.cos(t*o.sp*4.7+o.ph*1.7)*.12)*H, orad=o.r*Math.max(W,H)*(1+.12*Math.sin(t*.13+o.ph));
+   var g=ctx.createRadialGradient(ox,oy,0,ox,oy,orad);
+   g.addColorStop(0,col(PAL[(o.c+((t/45)|0))%PAL.length],.20)); g.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,orad,0,6.29); ctx.fill();}
+  // ondas de luz subindo, fase sempre mudando
+  ctx.lineWidth=1.4;
+  for(var wv=0;wv<3;wv++){ctx.beginPath();
+   for(var x=0;x<=W;x+=18){var y=H*(.18+.3*wv)+Math.sin(x*.008+t*(.35+.13*wv)+wv*2.1)*22+Math.sin(x*.021-t*.22)*9;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+   ctx.strokeStyle=col(PAL[(wv+((t/30)|0))%PAL.length],.13); ctx.stroke();}
+  // formas flutuando e girando, sobem e renascem em outro lugar
+  for(j=0;j<shapes.length;j++){var s=shapes[j]; s.y-=s.sp*dt; s.rot+=s.vr*dt;
+   if(s.y<-.05){s.y=1.05;s.x=rnd();s.c=(rnd()*PAL.length)|0;s.k=(rnd()*3)|0}
+   var sx=(s.x+Math.sin(t*.4+s.ph)*.02)*W, sy=s.y*H;
+   ctx.save(); ctx.translate(sx,sy); ctx.rotate(s.rot);
+   ctx.strokeStyle=col(PAL[s.c],.30); ctx.lineWidth=1.6; ctx.beginPath();
+   if(s.k===0)ctx.arc(0,0,s.s*.55,0,6.29);
+   else if(s.k===1){ctx.moveTo(0,-s.s*.6);ctx.lineTo(s.s*.55,s.s*.45);ctx.lineTo(-s.s*.55,s.s*.45);ctx.closePath();}
+   else ctx.rect(-s.s*.45,-s.s*.45,s.s*.9,s.s*.9);
+   ctx.stroke(); ctx.restore();}
+  // particulas/estrelas em 3 camadas, velocidades e brilhos diferentes
+  for(j=0;j<parts.length;j++){var p=parts[j];
+   p.y-=p.sp*dt*(0.5+p.layer); p.x+=p.drift*dt+Math.sin(t*.6+p.ph)*.00012;
+   if(p.y<-.02){p.y=1.02;p.x=rnd();p.c=(rnd()*PAL.length)|0}
+   if(p.x<-.02)p.x=1.02; if(p.x>1.02)p.x=-.02;
+   var a=.25+.55*Math.abs(Math.sin(t*p.tw+p.ph));
+   ctx.fillStyle=col(PAL[p.c],a*(.35+.65*p.layer));
+   ctx.beginPath(); ctx.arc(p.x*W,p.y*H,p.r*(0.6+p.layer),0,6.29); ctx.fill();}
+  // estrela cadente em hora imprevisivel
+  if(!shoot&&now>nextShoot){shoot={x:rnd()*.7+.15,y:rnd()*.3,vx:(.25+rnd()*.3)*(rnd()<.5?-1:1),vy:.22+rnd()*.2,life:0}}
+  if(shoot){shoot.life+=dt; shoot.x+=shoot.vx*dt; shoot.y+=shoot.vy*dt;
+   var hx=shoot.x*W,hy=shoot.y*H,tx=hx-shoot.vx*W*.16,ty=hy-shoot.vy*H*.16;
+   var lg=ctx.createLinearGradient(hx,hy,tx,ty); lg.addColorStop(0,'rgba(255,255,255,.9)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.strokeStyle=lg; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(tx,ty); ctx.stroke();
+   if(shoot.life>1.1||shoot.y>1){shoot=null;nextShoot=now+4000+rnd()*9000}}
+ }
+ requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
 <!--
@@ -3531,7 +3591,7 @@ REGRAS DO CAÇA-PALAVRAS DO CHAT (implementadas neste arquivo):
   o resto é preenchido com letras aleatórias. A montagem nunca quebra:
   maiores primeiro, tenta a grade inteira de novo, troca palavra que
   não coube por outra da bolsa e, no limite, uma palavra por linha.
-- PALAVRAS: banco em 13 temas (inclui Natal) (animais, frutas,
+- PALAVRAS: banco em 13 temas (inclui nomes de pessoas) (animais, frutas,
   profissões, cidades e lugares, natureza, objetos, comidas, esportes,
   verbos difíceis, corpo humano, transporte, escola), maioria de 6 a
   11 letras, sem acento. Cada rodada sorteia 10 (12x12) ou 20

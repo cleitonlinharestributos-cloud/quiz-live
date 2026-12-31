@@ -81,8 +81,8 @@ body.clean #agradecimentosBtn{bottom:14px!important}
   <div class="nums"><span id="stepNow">0</span><span class="rec">Recorde <b id="record">0</b> · Meta <b>100.000</b></span><span id="deltaChip"></span></div>
   <div class="goalbar"><i id="goalFill"></i><span id="goalTxt">0 / 100.000 DEGRAUS</span></div>
  </div>
- <div class="likesline">❤️ <b>Curtidas fazem ele correr!</b></div>
- <div id="status">Escada Infinita pronta — tap tap pra ele correr!</div>
+ <div class="likesline">❤️ <b>Obrigado pela companhia!</b></div>
+ <div id="status">Escada Infinita pronta — bora subir juntos!</div>
 </div>
 <div id="timerLive">🔴 AO VIVO 00:00</div>
 <div id="fxBanner"><div class="who"></div><div class="what"></div></div>
@@ -204,10 +204,10 @@ $("narratorBtn").onclick=()=>{
 paintMic();
 const RULES=[
  "Minha gente, bem-vindos à Escada Infinita! São cem mil degraus até o topo!",
- "Tap tap na tela! Curtida faz ele correr escada acima!",
+ "Tô aqui com vocês, bora subir juntos!",
  "Sem curtida ele vai andando devagarzinho, degrau por degrau, com os dois anjos do lado!",
- "Comenta aí, minha gente, e tap tap na tela pra ele correr!",
- "Falta pouco pra próxima placa de mil degraus, bora tap tap!",
+ "Comenta aí, minha gente, quero saber quem tá aqui!",
+ "Olha só, ele tá chegando na próxima placa!",
  "Obrigado a todo mundo que tá assistindo e participando com a gente!",
 ];
 let ruleIdx=0,lastRuleAt=Date.now();
@@ -1133,6 +1133,7 @@ function giftEffect(e){
 }
 function onGift(e){
  const who=clean(e.nick)||"Alguém";
+ banner(who,"Obrigado pelo carinho!");speak("Muito obrigado pelo carinho, "+who+"!","gift");burst(0,3.4,0,40,0xffd23e);return; /* normas: presente sem vantagem */
  const coins=Math.max(0,Math.floor(Number(e.coins)||0));
  const count=Math.min(10,Math.max(1,Math.floor(Number(e.count)||1)));
  const ef=giftEffect(e);
@@ -1207,7 +1208,7 @@ function onChat(e){
  if(/\b(oi|ola|salve|opa|bom dia|boa tarde|boa noite|cheguei)\b/.test(t)
     &&!speaking&&!speakQ.length&&now-lastJoinSay>25000){
   lastJoinSay=now;
-  speak("Oi, "+who+"! Que bom te ver! Tap tap na tela pra ele correr escada acima!","greet");
+  speak("Oi, "+who+"! Que bom te ver! Que bom te ver por aqui!","greet");
  }
 }
 function onFollow(e){
@@ -1227,14 +1228,14 @@ function onJoin(e){
  joinSeen.set(u,now);joinQ.push(who);
  if(now-lastJoinSay>30000&&!speaking&&!speakQ.length){
   lastJoinSay=now;const names=joinQ.splice(0,2).join(" e ");joinQ.length=0;
-  speak("Olá, "+names+"! Bem-vindos à Escada Infinita! Tap tap pra ele correr!","greet");
+  speak("Olá, "+names+"! Bem-vindos à Escada Infinita! Bora subir juntos!","greet");
  }
 }
 function handle(m){
  if(!m||!m.type)return;
  if(m.type==="status"){
   $("status").innerHTML=m.state==="connected"
-   ?"ao vivo ✅ conectado · <b>tap tap pra ele correr!</b>"
+   ?"ao vivo ✅ conectado · <b>bora subir juntos!</b>"
    :esc(m.message||"Conectando com a live...");
  }else if(m.type==="gift")onGift(m);
  else if(m.type==="chat")onChat(m);
@@ -1253,7 +1254,7 @@ function connect(){
 }
 connect();
 if(!room&&!DEMO)$("status").textContent="Abra pelo menu com o @ conectado — ou use ?demo=1 para testar.";
-speak("Bem-vindos à Escada Infinita, minha gente! Cem mil degraus até o topo! Tap tap na tela pra ele correr, e os dois anjos vão junto!","game");
+speak("Bem-vindos à Escada Infinita, minha gente! Cem mil degraus até o topo! Os dois anjos vão junto com ele!","game");
 
 /* ---------- demo / simulacao ---------- */
 const DEMO_NAMES=["Ana","Bruno","Carla","Diego","Fernanda","Gustavo","Helena","Igor","Julia","Larissa","Marcos","Maria"];

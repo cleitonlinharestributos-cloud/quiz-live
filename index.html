@@ -624,7 +624,7 @@ nav button.on::after{content:"";position:absolute;left:50%;bottom:3px;width:22px
     <button class="go" id="cfgAbrirVozes" type="button" style="background:linear-gradient(135deg,#e50914,#8f060d);color:#fff;border:1px solid rgba(255,255,255,.28)">🎙️ Escolher vozes</button>
    </div>
    <div id="cfgMetinhaRow" hidden style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)">
-    <div><b>🌹 Metinha de presentes</b><p style="margin:2px 0 0">No Caça-Palavras, a narradora pede de tempos em tempos pro pessoal ajudar na metinha de presentes, sem cobrança.</p></div>
+    <div><b>Obrigado pela companhia</b><p style="margin:2px 0 0">A narradora agradece quem assiste, sem pedir presente.</p></div>
     <button class="chipbtn" id="cfgCacaMetinha" type="button" style="min-width:112px;font-weight:800">Ligada</button>
    </div>
    <div style="padding:10px 0;border-top:1px solid var(--line)">
@@ -966,11 +966,11 @@ if($("cfgCacaMetinha"))$("cfgCacaMetinha").onclick=()=>{
   $("cfgMsg").textContent=ligada?"Metinha de presentes ligada: a narradora pede ajuda no Caça-Palavras.":"Metinha de presentes desligada: a narradora não pede no Caça-Palavras.";
 };
 cfgCacaMetinhaPaint();
-const CACA_TEMAS=[["selva","🌿 Selva de Letras"],["natal","🎄 Natal"],["oceano","🌊 Oceano"],["neon","💜 Roxo Neon"]];
+const CACA_TEMAS=[["selva","🌿 Selva de Letras"],["oceano","🌊 Oceano"],["neon","💜 Roxo Neon"]];
 function cfgCacaTemaPaint(){
   const box=$("cfgCacaTema");if(!box)return;
   try{if(localStorage.getItem("cfg_caca_tema_padrao_20261226")!=="1"){localStorage.setItem("cfg_caca_tema_visual","selva");localStorage.setItem("cfg_caca_tema_padrao_20261226","1");}}catch(_){}
-  const atual=cfgGet("cfg_caca_tema_visual","selva");
+  let atual=cfgGet("cfg_caca_tema_visual","selva");if(!CACA_TEMAS.some(([id])=>id===atual)){atual="selva";cfgSet("cfg_caca_tema_visual",atual);}
   box.innerHTML="";
   CACA_TEMAS.forEach(([id,nome])=>{
     const b=document.createElement("button");
@@ -1719,7 +1719,7 @@ button{border-color:rgba(201,164,92,.5)}
 <script>
 (function(){
 "use strict";
-var TEMA_NATAL=true; /* chave reversível do tema */
+var TEMA_NATAL=false; /* Natal removido (Cleiton 2026-12-31) */
 window.TEMA_NATAL=TEMA_NATAL;
 if(TEMA_NATAL){
   var luz=document.createElement("div");luz.id="natalLuzes";document.body.appendChild(luz);
@@ -1740,8 +1740,6 @@ if(TEMA_NATAL){
 }
 /* ---------- TOCADOR: músicas baixadas no app/celular ---------- */
 var FAIXAS=[
- {id:"natal-sinos",nome:"Natal — Sinos",arq:"musicas/natal-sinos.mp3"},
- {id:"natal-noite",nome:"Natal — Noite Calma",arq:"musicas/natal-noite.mp3"},
  {id:"animada-live",nome:"Animada da Live",arq:"musicas/animada-live.mp3"},
  {id:"festa-jogo",nome:"Festa do Jogo",arq:"musicas/festa-jogo.mp3"},
  {id:"suspense-quiz",nome:"Suspense do Quiz",arq:"musicas/suspense-quiz.mp3"},
@@ -2157,7 +2155,7 @@ nav button.on{background:rgba(229,9,20,.14)}
     var reduz=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
     /* faixa passando */
     var faixa=document.createElement("div");faixa.id="faixaLive";faixa.setAttribute("aria-hidden","true");
-    var frase="<span>Comente pra jogar <b>•</b> Tap tap na live <b>•</b> Narrador chamando a galera <b>•</b> Presente vira ponto <b>•</b> 7 jogos pro chat <b>•</b></span>";
+    var frase="<span>Comente pra jogar <b>•</b> Jogue pelo chat <b>•</b> Narrador chamando a galera <b>•</b> Obrigado pela companhia <b>•</b> 7 jogos pro chat <b>•</b></span>";
     faixa.innerHTML='<div class="trilho">'+frase+frase+"</div>";
     hero.insertAdjacentElement("afterend",faixa);
     /* barrinha de progresso da troca do banner */

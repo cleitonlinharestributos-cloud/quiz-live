@@ -421,19 +421,19 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
    }catch(_){}
  }
  var TAP_LINES=[
-  "Bora, minha gente! Tap tap na tela!",
-  "Tap tap na tela, galera! Bora bater a meta!",
-  "Minha gente, tap tap na tela, sem parar!",
-  "Quem tá assistindo, tap tap na tela!"];
+  "Que bom ver vocês por aqui, minha gente!",
+  "Comentem aí, quero saber quem tá jogando comigo!",
+  "Tô aqui com vocês, bora brincar juntos!",
+  "Quem chegou agora, seja bem-vindo!"];
  var tapIdx=0;
  setInterval(function(){
    if(!document.body.classList.contains("clean")&&!room)return;
    if(celebrating)return;
-   narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+   narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
  },35000);
  setTimeout(function(){
    if(document.body.classList.contains("clean")||room)
-     narrate(TAP_LINES[tapIdx++%TAP_LINES.length]+" Faltam "+fmt(Math.max(0,goal()-total))+" curtidas pra meta de "+fmt(goal())+"!","greet");
+     narrate(TAP_LINES[tapIdx++%TAP_LINES.length],"greet");
  },20000);
  function celebrate(hit,next){
    if(!celeb)return;
@@ -442,7 +442,7 @@ body.clean #narratorBtn{bottom:10px!important;right:10px!important;top:auto!impo
    setTimeout(function(){celeb.classList.remove("show");bar.classList.remove("lg-hit");celebrating=false;paint();},4200);
    var extra="";
    try{if(typeof window.__likesGoalReveal==="function")extra=window.__likesGoalReveal()||"";}catch(_){}
-   narrate("Meta de "+fmt(hit)+" curtidas batida, minha gente! "+extra+" Bora bater a próxima meta de "+fmt(next)+"! Tap tap na tela!","game");
+   narrate("Obrigado pelas curtidas, minha gente! "+extra,"game");
  }
  function advance(hit){
    save();
@@ -1024,13 +1024,13 @@ window.__chatTalkTest={note:noteChatTalk,flush:chatTalkFlush,state:CHAT_TALK,kin
    portao unico de 10 min, intervalos longos, frases em saquinho.
    Pontuacao sem pressao, sem anunciar vantagem exclusiva e presente
    nao e condicao pra participar/destaque. Agradecer quem assiste. */
-window.__apoioGate={lastAt:0,lastKind:"",minGapMs:600000,
+window.__apoioGate={lastAt:0,lastKind:"",minGapMs:1200000,
  can:function(now){return (now||Date.now())-this.lastAt>=this.minGapMs;},
  mark:function(kind,now){this.lastKind=kind;this.lastAt=now||Date.now();}};
 const LOCUTOR_C=[
  "Minha gente, quem acompanha nossa brincadeira já faz parte dessa diversão!",
  "Sejam todos bem-vindos! Aqui todo mundo pode participar e se divertir!",
- "E quem gosta de apoiar nossas lives também pode mandar um presente, se desejar. Nosso muito obrigado!",
+ "Obrigado a todo mundo que tá assistindo e jogando comigo!",
  "Cada demonstração de carinho é recebida com muita gratidão!",
  "O importante é participar, brincar e se divertir com a gente!",
  "Nosso cantinho fica mais animado com vocês por aqui!",
@@ -1038,8 +1038,8 @@ const LOCUTOR_C=[
  "Muito obrigado a todos que fortalecem nossa comunidade de alguma forma!"
 ];
 const LOCUTOR_A=[
- "Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Você ganhou [número] pontos!",
- "Eita, chegou presente! Obrigado, [nome]! Seu carinho vale [número] pontos no nosso jogo!",
+ "Ô minha gente, que carinho bom! Muito obrigado, [nome], pelo presente! Obrigado pelo carinho!",
+ "Eita, chegou presente! Obrigado, [nome]! Obrigado pelo carinho!",
  "Olha só quem apareceu por aqui! Obrigado, [nome]! Seus pontos já foram adicionados!",
  "Que alegria receber seu carinho, [nome]! Muito obrigado pela participação!",
  "Aí sim! [nome] chegou junto com um presente! Muito obrigado!",
@@ -1141,7 +1141,7 @@ function handle(e){
    (5 rosas = 5 pontos). Presente sem valor conhecido no evento:
    minimo de 1 moeda por unidade. Pra trocar a conversao no futuro,
    mude SO a constante PTS_POR_MOEDA abaixo. */
-const PTS_POR_MOEDA=1;
+const PTS_POR_MOEDA=0; /* normas LIVE: presente nao da vantagem */
 function giftPtsInfo(e,fallbackCoinsEach){
   const qty=Math.max(1,Math.min(99,Math.floor(Number(e&&(e.repeatCount??e.count??e.quantity??1)))||1));
   let c=Number(e&&(e.coins??e.diamondCount??e.diamonds??e.value));
@@ -1675,6 +1675,76 @@ render();setInterval(render,700);
  }
  cleanAll();
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
+</script>
+
+<!-- FUNDO_VIVO: fundo atras do jogo movendo infinitamente, variado (Cleiton 2026-12-31) -->
+<script>
+(function(){
+ if(window.__fundoVivo)return; window.__fundoVivo=1;
+ var cv=document.createElement('canvas'); cv.id='fundoVivo'; cv.setAttribute('aria-hidden','true');
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none';
+ document.body.appendChild(cv); /* acima do .stage, abaixo do .game (z1) */
+ var ctx=cv.getContext('2d'); if(!ctx)return;
+ var W=0,H=0,DPR=1;
+ function resize(){DPR=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+ addEventListener('resize',resize); resize();
+ var seed=(Date.now()%2147483647)||12345;
+ function rnd(){seed=(seed*48271)%2147483647;return seed/2147483647}
+ // paletas neon do site, trocam devagar (nunca repete igual)
+ var PAL=[[255,45,149],[168,85,247],[34,211,238],[255,210,62],[34,197,94],[255,107,157]];
+ var parts=[],i;
+ for(i=0;i<80;i++)parts.push({x:rnd(),y:rnd(),r:.8+rnd()*2.6,sp:.008+rnd()*.035,drift:(rnd()-.5)*.02,ph:rnd()*6.28,tw:.5+rnd()*1.6,c:(rnd()*PAL.length)|0,layer:rnd()});
+ var orbs=[]; for(i=0;i<7;i++)orbs.push({x:rnd(),y:rnd(),r:.14+rnd()*.22,sp:.004+rnd()*.01,ph:rnd()*6.28,c:(rnd()*PAL.length)|0});
+ var shapes=[]; for(i=0;i<14;i++)shapes.push({x:rnd(),y:rnd(),s:6+rnd()*16,rot:rnd()*6.28,vr:(rnd()-.5)*.25,sp:.006+rnd()*.018,ph:rnd()*6.28,c:(rnd()*PAL.length)|0,k:(rnd()*3)|0});
+ var shoot=null,nextShoot=performance.now()+2500+rnd()*6000;
+ var t0=performance.now(),last=0;
+ function col(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden||now-last<33)return; // ~30fps, leve no celular
+  var dt=Math.min(.05,(now-last)/1000||.033); last=now;
+  var t=(now-t0)/1000;
+  ctx.clearRect(0,0,W,H);
+  // nebulosas grandes vagando em trajetorias diferentes
+  for(var j=0;j<orbs.length;j++){var o=orbs[j];
+   var ox=(o.x+Math.sin(t*o.sp*6.28+o.ph)*.14)*W, oy=(o.y+Math.cos(t*o.sp*4.7+o.ph*1.7)*.12)*H, orad=o.r*Math.max(W,H)*(1+.12*Math.sin(t*.13+o.ph));
+   var g=ctx.createRadialGradient(ox,oy,0,ox,oy,orad);
+   g.addColorStop(0,col(PAL[(o.c+((t/45)|0))%PAL.length],.20)); g.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,orad,0,6.29); ctx.fill();}
+  // ondas de luz subindo, fase sempre mudando
+  ctx.lineWidth=1.4;
+  for(var wv=0;wv<3;wv++){ctx.beginPath();
+   for(var x=0;x<=W;x+=18){var y=H*(.18+.3*wv)+Math.sin(x*.008+t*(.35+.13*wv)+wv*2.1)*22+Math.sin(x*.021-t*.22)*9;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+   ctx.strokeStyle=col(PAL[(wv+((t/30)|0))%PAL.length],.13); ctx.stroke();}
+  // formas flutuando e girando, sobem e renascem em outro lugar
+  for(j=0;j<shapes.length;j++){var s=shapes[j]; s.y-=s.sp*dt; s.rot+=s.vr*dt;
+   if(s.y<-.05){s.y=1.05;s.x=rnd();s.c=(rnd()*PAL.length)|0;s.k=(rnd()*3)|0}
+   var sx=(s.x+Math.sin(t*.4+s.ph)*.02)*W, sy=s.y*H;
+   ctx.save(); ctx.translate(sx,sy); ctx.rotate(s.rot);
+   ctx.strokeStyle=col(PAL[s.c],.30); ctx.lineWidth=1.6; ctx.beginPath();
+   if(s.k===0)ctx.arc(0,0,s.s*.55,0,6.29);
+   else if(s.k===1){ctx.moveTo(0,-s.s*.6);ctx.lineTo(s.s*.55,s.s*.45);ctx.lineTo(-s.s*.55,s.s*.45);ctx.closePath();}
+   else ctx.rect(-s.s*.45,-s.s*.45,s.s*.9,s.s*.9);
+   ctx.stroke(); ctx.restore();}
+  // particulas/estrelas em 3 camadas, velocidades e brilhos diferentes
+  for(j=0;j<parts.length;j++){var p=parts[j];
+   p.y-=p.sp*dt*(0.5+p.layer); p.x+=p.drift*dt+Math.sin(t*.6+p.ph)*.00012;
+   if(p.y<-.02){p.y=1.02;p.x=rnd();p.c=(rnd()*PAL.length)|0}
+   if(p.x<-.02)p.x=1.02; if(p.x>1.02)p.x=-.02;
+   var a=.25+.55*Math.abs(Math.sin(t*p.tw+p.ph));
+   ctx.fillStyle=col(PAL[p.c],a*(.35+.65*p.layer));
+   ctx.beginPath(); ctx.arc(p.x*W,p.y*H,p.r*(0.6+p.layer),0,6.29); ctx.fill();}
+  // estrela cadente em hora imprevisivel
+  if(!shoot&&now>nextShoot){shoot={x:rnd()*.7+.15,y:rnd()*.3,vx:(.25+rnd()*.3)*(rnd()<.5?-1:1),vy:.22+rnd()*.2,life:0}}
+  if(shoot){shoot.life+=dt; shoot.x+=shoot.vx*dt; shoot.y+=shoot.vy*dt;
+   var hx=shoot.x*W,hy=shoot.y*H,tx=hx-shoot.vx*W*.16,ty=hy-shoot.vy*H*.16;
+   var lg=ctx.createLinearGradient(hx,hy,tx,ty); lg.addColorStop(0,'rgba(255,255,255,.9)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.strokeStyle=lg; ctx.lineWidth=2.2; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(tx,ty); ctx.stroke();
+   if(shoot.life>1.1||shoot.y>1){shoot=null;nextShoot=now+4000+rnd()*9000}}
+ }
+ requestAnimationFrame(frame);
 })();
 </script>
 </body>
