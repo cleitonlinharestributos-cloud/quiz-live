@@ -1300,7 +1300,84 @@ $("falar").onclick=function(){falar($("texto").value);};
 $("texto").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();falar($("texto").value);}});
 $("sala").addEventListener("change",carrega);
 carrega();setInterval(carrega,3000);
-</script></body></html>`;
+</script><!-- FUNDO_VIVO_V2: fundo vivo VISIVEL em todos os modos/jogos/home/Escada, movendo infinitamente sem repetir (Cleiton 2026-12-31: "Quero em todos", site inteiro). Camada translucida acima do fundo/paineis e abaixo de HUD/modais/botoes, sem capturar clique. -->
+<script>
+(function(){
+ if(window.__fundoVivo)return; window.__fundoVivo=2;
+ var escada=/escada/.test(location.pathname)||!!document.getElementById('gl');
+ var cv=document.createElement('canvas'); cv.id='fundoVivo'; cv.setAttribute('aria-hidden','true');
+ /* z2: acima de .stage/.game (z0/z1) e do #gl da Escada, abaixo de HUD (z5+),
+    confete (z3), modais e botoes. Assim aparece em QUALQUER modo/tema/grade,
+    clean ou nao, sem esconder atras de painel opaco. */
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';
+ function mount(){if(!cv.isConnected&&document.body)document.body.appendChild(cv);}
+ mount(); setInterval(mount,2000);
+ var ctx=cv.getContext('2d'); if(!ctx)return;
+ var W=0,H=0,DPR=1;
+ function resize(){DPR=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+ addEventListener('resize',resize); addEventListener('orientationchange',resize); resize();
+ var seed=(Date.now()%2147483647)||12345;
+ function rnd(){seed=(seed*48271)%2147483647;return seed/2147483647;}
+ /* Escada: dourado/branco/ciano celestial sobre o ceu azul. Resto: neon do site. */
+ var PAL=escada?[[255,210,62],[255,255,255],[34,211,238],[255,157,46],[255,107,157],[168,85,247]]
+               :[[255,45,149],[168,85,247],[34,211,238],[255,210,62],[34,197,94],[255,107,157]];
+ var parts=[],i;
+ for(i=0;i<90;i++)parts.push({x:rnd(),y:rnd(),r:1.2+rnd()*2.6,sp:.035+rnd()*.075,drift:(rnd()-.5)*.05,ph:rnd()*6.28,tw:.8+rnd()*2.2,c:(rnd()*PAL.length)|0,layer:rnd()});
+ var orbs=[]; for(i=0;i<8;i++)orbs.push({x:rnd(),y:rnd(),r:.16+rnd()*.24,sp:.02+rnd()*.03,ph:rnd()*6.28,c:(rnd()*PAL.length)|0});
+ var shapes=[]; for(i=0;i<16;i++)shapes.push({x:rnd(),y:rnd(),s:10+rnd()*20,rot:rnd()*6.28,vr:(rnd()-.5)*.9,sp:.025+rnd()*.05,ph:rnd()*6.28,c:(rnd()*PAL.length)|0,k:(rnd()*3)|0});
+ var shoot=null,nextShoot=performance.now()+1500+rnd()*4000;
+ var t0=performance.now(),last=0,frames=0;
+ function col(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden||now-last<33)return; /* ~30fps, leve no celular */
+  var dt=Math.min(.05,(now-last)/1000||.033); last=now; frames++;
+  var t=(now-t0)/1000;
+  ctx.clearRect(0,0,W,H);
+  /* nebulosas grandes vagando rapido o bastante pra ver em 2 segundos */
+  for(var j=0;j<orbs.length;j++){var o=orbs[j];
+   var ox=(o.x+Math.sin(t*o.sp*6.28+o.ph)*.20)*W, oy=(o.y+Math.cos(t*o.sp*5.1+o.ph*1.7)*.17)*H,
+       orad=o.r*Math.max(W,H)*(1+.16*Math.sin(t*.5+o.ph));
+   var g=ctx.createRadialGradient(ox,oy,0,ox,oy,orad);
+   g.addColorStop(0,col(PAL[(o.c+((t/35)|0))%PAL.length],escada?.22:.24)); g.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,orad,0,6.29); ctx.fill();}
+  /* ondas de luz subindo, fase sempre mudando */
+  ctx.lineWidth=2;
+  for(var wv=0;wv<3;wv++){ctx.beginPath();
+   for(var x=0;x<=W;x+=16){var y=H*(.16+.32*wv)+Math.sin(x*.009+t*(.9+.3*wv)+wv*2.1)*30+Math.sin(x*.023-t*.6)*12;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+   ctx.strokeStyle=col(PAL[(wv+((t/25)|0))%PAL.length],.20); ctx.stroke();}
+  /* formas flutuando e girando, sobem e renascem em outro lugar */
+  for(j=0;j<shapes.length;j++){var s=shapes[j]; s.y-=s.sp*dt; s.rot+=s.vr*dt;
+   if(s.y<-.06){s.y=1.06;s.x=rnd();s.c=(rnd()*PAL.length)|0;s.k=(rnd()*3)|0;s.s=10+rnd()*20;}
+   var sx=(s.x+Math.sin(t*.8+s.ph)*.03)*W, sy=s.y*H;
+   ctx.save(); ctx.translate(sx,sy); ctx.rotate(s.rot);
+   ctx.strokeStyle=col(PAL[s.c],.38); ctx.lineWidth=2; ctx.beginPath();
+   if(s.k===0)ctx.arc(0,0,s.s*.55,0,6.29);
+   else if(s.k===1){ctx.moveTo(0,-s.s*.6);ctx.lineTo(s.s*.55,s.s*.45);ctx.lineTo(-s.s*.55,s.s*.45);ctx.closePath();}
+   else ctx.rect(-s.s*.45,-s.s*.45,s.s*.9,s.s*.9);
+   ctx.stroke(); ctx.restore();}
+  /* particulas grandes com halo, 3 camadas, subindo sem parar */
+  for(j=0;j<parts.length;j++){var p=parts[j];
+   p.y-=p.sp*dt*(0.6+p.layer); p.x+=p.drift*dt+Math.sin(t*1.1+p.ph)*.0004;
+   if(p.y<-.03){p.y=1.03;p.x=rnd();p.c=(rnd()*PAL.length)|0;}
+   if(p.x<-.03)p.x=1.03; if(p.x>1.03)p.x=-.03;
+   var a=.45+.40*Math.abs(Math.sin(t*p.tw+p.ph)), px=p.x*W, py=p.y*H, pr=p.r*(0.7+p.layer);
+   ctx.fillStyle=col(PAL[p.c],a*.20); ctx.beginPath(); ctx.arc(px,py,pr*2.6,0,6.29); ctx.fill();
+   ctx.fillStyle=col(PAL[p.c],a); ctx.beginPath(); ctx.arc(px,py,pr,0,6.29); ctx.fill();}
+  /* estrela cadente em hora imprevisivel */
+  if(!shoot&&now>nextShoot)shoot={x:rnd()*.7+.15,y:rnd()*.3,vx:(.35+rnd()*.35)*(rnd()<.5?-1:1),vy:.3+rnd()*.25,life:0};
+  if(shoot){shoot.life+=dt; shoot.x+=shoot.vx*dt; shoot.y+=shoot.vy*dt;
+   var hx=shoot.x*W,hy=shoot.y*H,tx=hx-shoot.vx*W*.18,ty=hy-shoot.vy*H*.18;
+   var lg=ctx.createLinearGradient(hx,hy,tx,ty); lg.addColorStop(0,'rgba(255,255,255,.95)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.strokeStyle=lg; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(tx,ty); ctx.stroke();
+   if(shoot.life>1.1||shoot.y>1){shoot=null;nextShoot=now+3000+rnd()*7000;}}
+ }
+ requestAnimationFrame(frame);
+ window.__fundoVivoTest={canvas:function(){return cv;},frames:function(){return frames;},escada:escada};
+})();
+</script>
+</body></html>`;
 }
 function previaBannerHtml() {
   return `<div id="previaBanner" style="position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483001;max-width:94vw;background:#7a1020;color:#fff;border:1px solid #ff5a6e;border-radius:12px;padding:8px 14px;font:800 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.5)">👀 PRÉVIA do site novo — ninguém em live está vendo isto</div>`
@@ -1383,7 +1460,84 @@ $("descartar").onclick=function(){api("/api/subida/descartar").then(function(st)
  .catch(function(e){mostra("⚠️ "+e.message,"erro");});};
 $("arquivos").onchange=function(){var n=[];Array.prototype.forEach.call(this.files,function(f){n.push(f.name);});$("escolhidos").innerHTML=n.length?"Escolhidos: <span class='arquivos'>"+n.join(", ")+"</span>":"<small>Nenhum arquivo escolhido ainda.</small>";};
 carrega();
-</script></body></html>`;
+</script><!-- FUNDO_VIVO_V2: fundo vivo VISIVEL em todos os modos/jogos/home/Escada, movendo infinitamente sem repetir (Cleiton 2026-12-31: "Quero em todos", site inteiro). Camada translucida acima do fundo/paineis e abaixo de HUD/modais/botoes, sem capturar clique. -->
+<script>
+(function(){
+ if(window.__fundoVivo)return; window.__fundoVivo=2;
+ var escada=/escada/.test(location.pathname)||!!document.getElementById('gl');
+ var cv=document.createElement('canvas'); cv.id='fundoVivo'; cv.setAttribute('aria-hidden','true');
+ /* z2: acima de .stage/.game (z0/z1) e do #gl da Escada, abaixo de HUD (z5+),
+    confete (z3), modais e botoes. Assim aparece em QUALQUER modo/tema/grade,
+    clean ou nao, sem esconder atras de painel opaco. */
+ cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none';
+ function mount(){if(!cv.isConnected&&document.body)document.body.appendChild(cv);}
+ mount(); setInterval(mount,2000);
+ var ctx=cv.getContext('2d'); if(!ctx)return;
+ var W=0,H=0,DPR=1;
+ function resize(){DPR=Math.min(1.5,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
+ addEventListener('resize',resize); addEventListener('orientationchange',resize); resize();
+ var seed=(Date.now()%2147483647)||12345;
+ function rnd(){seed=(seed*48271)%2147483647;return seed/2147483647;}
+ /* Escada: dourado/branco/ciano celestial sobre o ceu azul. Resto: neon do site. */
+ var PAL=escada?[[255,210,62],[255,255,255],[34,211,238],[255,157,46],[255,107,157],[168,85,247]]
+               :[[255,45,149],[168,85,247],[34,211,238],[255,210,62],[34,197,94],[255,107,157]];
+ var parts=[],i;
+ for(i=0;i<90;i++)parts.push({x:rnd(),y:rnd(),r:1.2+rnd()*2.6,sp:.035+rnd()*.075,drift:(rnd()-.5)*.05,ph:rnd()*6.28,tw:.8+rnd()*2.2,c:(rnd()*PAL.length)|0,layer:rnd()});
+ var orbs=[]; for(i=0;i<8;i++)orbs.push({x:rnd(),y:rnd(),r:.16+rnd()*.24,sp:.02+rnd()*.03,ph:rnd()*6.28,c:(rnd()*PAL.length)|0});
+ var shapes=[]; for(i=0;i<16;i++)shapes.push({x:rnd(),y:rnd(),s:10+rnd()*20,rot:rnd()*6.28,vr:(rnd()-.5)*.9,sp:.025+rnd()*.05,ph:rnd()*6.28,c:(rnd()*PAL.length)|0,k:(rnd()*3)|0});
+ var shoot=null,nextShoot=performance.now()+1500+rnd()*4000;
+ var t0=performance.now(),last=0,frames=0;
+ function col(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden||now-last<33)return; /* ~30fps, leve no celular */
+  var dt=Math.min(.05,(now-last)/1000||.033); last=now; frames++;
+  var t=(now-t0)/1000;
+  ctx.clearRect(0,0,W,H);
+  /* nebulosas grandes vagando rapido o bastante pra ver em 2 segundos */
+  for(var j=0;j<orbs.length;j++){var o=orbs[j];
+   var ox=(o.x+Math.sin(t*o.sp*6.28+o.ph)*.20)*W, oy=(o.y+Math.cos(t*o.sp*5.1+o.ph*1.7)*.17)*H,
+       orad=o.r*Math.max(W,H)*(1+.16*Math.sin(t*.5+o.ph));
+   var g=ctx.createRadialGradient(ox,oy,0,ox,oy,orad);
+   g.addColorStop(0,col(PAL[(o.c+((t/35)|0))%PAL.length],escada?.22:.24)); g.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,orad,0,6.29); ctx.fill();}
+  /* ondas de luz subindo, fase sempre mudando */
+  ctx.lineWidth=2;
+  for(var wv=0;wv<3;wv++){ctx.beginPath();
+   for(var x=0;x<=W;x+=16){var y=H*(.16+.32*wv)+Math.sin(x*.009+t*(.9+.3*wv)+wv*2.1)*30+Math.sin(x*.023-t*.6)*12;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+   ctx.strokeStyle=col(PAL[(wv+((t/25)|0))%PAL.length],.20); ctx.stroke();}
+  /* formas flutuando e girando, sobem e renascem em outro lugar */
+  for(j=0;j<shapes.length;j++){var s=shapes[j]; s.y-=s.sp*dt; s.rot+=s.vr*dt;
+   if(s.y<-.06){s.y=1.06;s.x=rnd();s.c=(rnd()*PAL.length)|0;s.k=(rnd()*3)|0;s.s=10+rnd()*20;}
+   var sx=(s.x+Math.sin(t*.8+s.ph)*.03)*W, sy=s.y*H;
+   ctx.save(); ctx.translate(sx,sy); ctx.rotate(s.rot);
+   ctx.strokeStyle=col(PAL[s.c],.38); ctx.lineWidth=2; ctx.beginPath();
+   if(s.k===0)ctx.arc(0,0,s.s*.55,0,6.29);
+   else if(s.k===1){ctx.moveTo(0,-s.s*.6);ctx.lineTo(s.s*.55,s.s*.45);ctx.lineTo(-s.s*.55,s.s*.45);ctx.closePath();}
+   else ctx.rect(-s.s*.45,-s.s*.45,s.s*.9,s.s*.9);
+   ctx.stroke(); ctx.restore();}
+  /* particulas grandes com halo, 3 camadas, subindo sem parar */
+  for(j=0;j<parts.length;j++){var p=parts[j];
+   p.y-=p.sp*dt*(0.6+p.layer); p.x+=p.drift*dt+Math.sin(t*1.1+p.ph)*.0004;
+   if(p.y<-.03){p.y=1.03;p.x=rnd();p.c=(rnd()*PAL.length)|0;}
+   if(p.x<-.03)p.x=1.03; if(p.x>1.03)p.x=-.03;
+   var a=.45+.40*Math.abs(Math.sin(t*p.tw+p.ph)), px=p.x*W, py=p.y*H, pr=p.r*(0.7+p.layer);
+   ctx.fillStyle=col(PAL[p.c],a*.20); ctx.beginPath(); ctx.arc(px,py,pr*2.6,0,6.29); ctx.fill();
+   ctx.fillStyle=col(PAL[p.c],a); ctx.beginPath(); ctx.arc(px,py,pr,0,6.29); ctx.fill();}
+  /* estrela cadente em hora imprevisivel */
+  if(!shoot&&now>nextShoot)shoot={x:rnd()*.7+.15,y:rnd()*.3,vx:(.35+rnd()*.35)*(rnd()<.5?-1:1),vy:.3+rnd()*.25,life:0};
+  if(shoot){shoot.life+=dt; shoot.x+=shoot.vx*dt; shoot.y+=shoot.vy*dt;
+   var hx=shoot.x*W,hy=shoot.y*H,tx=hx-shoot.vx*W*.18,ty=hy-shoot.vy*H*.18;
+   var lg=ctx.createLinearGradient(hx,hy,tx,ty); lg.addColorStop(0,'rgba(255,255,255,.95)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.strokeStyle=lg; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(tx,ty); ctx.stroke();
+   if(shoot.life>1.1||shoot.y>1){shoot=null;nextShoot=now+3000+rnd()*7000;}}
+ }
+ requestAnimationFrame(frame);
+ window.__fundoVivoTest={canvas:function(){return cv;},frames:function(){return frames;},escada:escada};
+})();
+</script>
+</body></html>`;
 }
 function servirHtml(res, arquivo, fonte) {
   const doMapa = fonte === "novo" ? (subidaPrevia && subidaPrevia.files[arquivo])
