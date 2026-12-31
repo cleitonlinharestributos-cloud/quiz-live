@@ -436,7 +436,7 @@ try{
 var FRASE_AGRADECIMENTOS="Minha gente, nossa live vai ser encerrada. Obrigado de coração a todo mundo que assistiu! Sigam o perfil para as novidades e fiquem atentos à próxima live, para não perder o ranking do dia!";
 var agradBtn=null,agradFalando=false;
 function pagina2D(){
- try{return /^\/(arena|bingo|caca|desenha-foto|desenho|forca|jogo|pipas|stop)(\.html)?$/.test(location.pathname);}catch(_){return false;}
+ try{return /^\/(arena|caca|desenho|escada|forca|jogo|stop)(\.html)?$/.test(location.pathname);}catch(_){return false;}
 }
 function agradRestaurar(){
  agradFalando=false;

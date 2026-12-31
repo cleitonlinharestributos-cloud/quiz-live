@@ -1155,7 +1155,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)cons
 // proprio server.js continua precisando de deploy (com o aviso de sempre).
 const SUBIDA_ARQUIVOS = { "index.html": "/", "jogo.html": "/jogo", "desenho.html": "/desenho",
   "arena.html": "/arena", "caca.html": "/caca", "forca.html": "/forca",
-  "stop.html": "/stop" };
+  "stop.html": "/stop", "escada.html": "/escada" };
 const SUBIDA_ESTADO = path.join(__dirname, "subida-estado.json");
 let subidaPrevia = null;   // { version, files:{arquivo:html}, at } aguardando troca
 let subidaAtiva = null;    // { version, files, at } ja valendo pra quem abrir
@@ -1330,7 +1330,7 @@ button:disabled{opacity:.45;cursor:default}#status{white-space:pre-wrap;backgrou
 <label class="btn escuro" for="arquivos">📁 Escolher arquivos .html</label><input type="file" id="arquivos" accept=".html,text/html" multiple style="display:none"><p id="escolhidos"><small>Nenhum arquivo escolhido ainda.</small></p>
 <input type="text" id="versao" placeholder="Nome da versão (opcional, ex.: caca-tema-novo)" maxlength="60">
 <button class="vermelho" id="enviar" type="button">Enviar para o site novo</button>
-<small>Arquivos aceitos: index.html, jogo.html, desenho.html, arena.html, caca.html, forca.html, stop.html.</small></div>
+<small>Arquivos aceitos: index.html, jogo.html, desenho.html, arena.html, caca.html, forca.html, stop.html, escada.html.</small></div>
 <div class="card"><span class="passo">PASSO 2</span><h2>Conferir na prévia</h2>
 <p>Abra o site novo do jeitinho que ele vai ficar, sem mexer no que está no ar.</p>
 <a class="btn escuro" href="/novo" target="_blank" rel="noopener">👀 Abrir a prévia (/novo)</a>
@@ -1405,7 +1405,7 @@ function servirHtml(res, arquivo, fonte) {
 }
 
 // ---------- servidor HTTP (serve o jogo) ----------
-const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
+const pages = { "/": "index.html", "/index.html": "index.html", "/jogo": "jogo.html", "/desenho": "desenho.html", "/arena": "arena.html", "/caca": "caca.html", "/forca": "forca.html", "/stop": "stop.html", "/escada": "escada.html", "/live-prototipo": "live-prototipo.html", "/laboratorio-vozes": "laboratorio-vozes.html" };
 const server = http.createServer((req, res) => {
   const p = new URL(req.url, "http://x").pathname;
   // Logo Boquenilce/Mainha fora pra TODOS (Cleiton 2026-12-26).
@@ -1426,7 +1426,7 @@ const server = http.createServer((req, res) => {
   if (p === "/sitemap.xml") {
     const base = "https://live-interativa-ttk.onrender.com";
     const hoje = new Date().toISOString().slice(0, 10);
-    const urls = [["/", "1.0"], ["/caca", "0.9"], ["/jogo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"]];
+    const urls = [["/", "1.0"], ["/caca", "0.9"], ["/jogo", "0.8"], ["/arena", "0.8"], ["/desenho", "0.7"], ["/forca", "0.7"], ["/stop", "0.7"], ["/escada", "0.8"]];
     const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls.map(([u, pr]) => "  <url><loc>" + base + u + "</loc><lastmod>" + hoje + "</lastmod><changefreq>weekly</changefreq><priority>" + pr + "</priority></url>").join("\n") +
       "\n</urlset>\n";
@@ -1489,7 +1489,7 @@ const server = http.createServer((req, res) => {
   } else if (p === "/icon-192.png" || p === "/icon-512.png") {
     res.writeHead(200, { "Content-Type": "image/png" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
-  } else if (/^\/card-(arena|caca|caca-generico|desenho|forca|quiz|stop|variados)\.jpg$/.test(p)) {
+  } else if (/^\/card-(arena|caca|caca-generico|desenho|escada|forca|quiz|stop|variados)\.jpg$/.test(p)) {
     res.writeHead(200, { "Content-Type": "image/jpeg" });
     fs.createReadStream(path.join(__dirname, p.slice(1))).pipe(res);
   } else if (p === "/desenha-fundo.jpg") {
